@@ -866,6 +866,8 @@ body.light .report-close{background:#eef1f5;color:#596574}
 body.light .report-section-title{color:#087a46}
 body.light .modal-btn.cancel{color:#596574}
 body.light .modal-btn.primary{color:#03210f}
+body.light .modal-handle{background:#cbd4de}
+body.light .modal-close-x{background:#eef1f5;border-color:#d4dbe3;color:#596574}
 
 /* Bottom app tabs: inactive labels/icons were too faint in light mode. */
 body.light .tabs{background:rgba(255,255,255,.97);border-top-color:#d4dbe3;box-shadow:0 -3px 12px rgba(25,35,45,.06)}
@@ -1062,7 +1064,7 @@ body.nav-fullscreen .nav-searchbar{left:56px}
 .np-sheet-bg.show{display:flex}
 .np-sheet{background:var(--bg);border-radius:20px 20px 0 0;width:100%;max-height:82vh;display:flex;flex-direction:column;overflow:hidden}
 .np-sheet-hdr{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 12px;flex-shrink:0}
-.np-sheet-title{font-size:15px;font-weight:700}
+.np-sheet-title{font-size:15px;font-weight:700;display:flex;align-items:center;gap:7px}
 .np-sheet-close{background:var(--card);border:1px solid var(--border);border-radius:50%;width:30px;height:30px;color:var(--text);cursor:pointer;font-size:14px;flex-shrink:0}
 .np-sheet-body{padding:0 20px 22px;overflow-y:auto}
 .np-swatch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
@@ -1122,7 +1124,7 @@ body.nav-fullscreen .nav-searchbar{left:56px}
 .sos-hazard-overlay.show{display:flex;animation:sosFlash 0.9s infinite}
 @keyframes sosFlash{0%,49%{background:#d50000}50%,100%{background:#ffab00;color:#111}}
 .chg-tab-row{display:flex;gap:6px;margin-bottom:10px}
-.chg-tab-btn{flex:1;padding:7px 10px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit}
+.chg-tab-btn{flex:1;padding:7px 10px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .chg-tab-btn.active{border-color:var(--green);color:var(--green);background:rgba(var(--green-rgb),.12)}
 .chg-kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .chg-kpi{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:9px 11px}
@@ -1572,15 +1574,22 @@ body.nav-fullscreen .nav-searchbar{left:56px}
   .settings-modal .preset-btn{flex:1 1 auto}
 }
 
+.ui-ico{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex-shrink:0;vertical-align:-2px}
+.ui-ico svg{width:100%;height:100%}
+.ui-ico-box{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:rgba(var(--green-rgb),.12);color:var(--green)}
+.ui-ico-box svg{width:19px;height:19px}
 .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:200;align-items:flex-end;justify-content:center}
 .modal-overlay.show{display:flex}
-.modal{background:var(--bg2);border:1px solid var(--border);border-radius:20px 20px 0 0;padding:22px 18px 30px;width:100%;max-width:430px;max-height:85vh;overflow-y:auto}
-.modal h3{font-size:17px;font-weight:700;margin-bottom:7px}
+.modal{position:relative;background:var(--bg2);border:1px solid var(--border);border-radius:22px 22px 0 0;padding:14px 18px 26px;width:100%;max-width:430px;max-height:86vh;overflow-y:auto}
+.modal-handle{width:38px;height:4px;border-radius:99px;background:var(--border);margin:0 auto 12px;opacity:.9}
+.modal-close-x{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:9px;background:var(--card);border:1px solid var(--border);color:var(--muted);display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;cursor:pointer;z-index:3;line-height:1;font-family:inherit}
+.modal h3{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;margin:0 0 8px;padding-right:38px;line-height:1.3}
+.modal.settings-modal h3{padding-right:16px}
 .modal p{font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5}
-.modal-actions{display:flex;justify-content:flex-end;gap:16px;margin-top:16px}
-.modal-btn{font-size:14px;font-weight:600;color:var(--green);cursor:pointer;background:none;border:none;font-family:'Inter',sans-serif;padding:4px 0}
+.modal-actions{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:16px}
+.modal-btn{font-size:13.5px;font-weight:600;color:var(--green);cursor:pointer;background:none;border:none;font-family:'Inter',sans-serif;min-height:40px;padding:8px 12px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .modal-btn.cancel{color:var(--muted)}
-.modal-btn.primary{background:var(--green);color:#000;border-radius:10px;padding:10px 20px;font-size:14px}
+.modal-btn.primary{background:var(--green);color:#000;border-radius:10px;padding:10px 18px;font-size:13.5px}
 .apk-dl-overlay{z-index:260;align-items:center;padding:20px;background:rgba(0,0,0,.84);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 .apk-dl-dialog{border-radius:20px;padding:20px 18px 18px;max-width:380px;border:1.5px solid rgba(255,193,7,.45);box-shadow:0 20px 56px rgba(0,0,0,.62),0 0 0 1px rgba(255,193,7,.12)}
 .apk-dl-warn{display:flex;align-items:flex-start;gap:10px;background:rgba(255,193,7,.11);border:1px solid rgba(255,193,7,.32);border-radius:12px;padding:10px 12px;margin-bottom:14px}
@@ -1599,8 +1608,8 @@ body.nav-fullscreen .nav-searchbar{left:56px}
 .preset-btn.active{background:rgba(var(--green-rgb),.15);border-color:var(--green);color:var(--green)}
 
 /* ── UTILITAS STANDAR (dipakai buat elemen baru, biar gak drift lagi) ── */
-.btn-std{padding:var(--pad-btn-md);border-radius:var(--radius-md);font-size:12px;font-weight:700;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-family:inherit}
-.btn-std-sm{padding:var(--pad-btn-sm);border-radius:var(--radius-sm);font-size:11px;font-weight:700;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-family:inherit}
+.btn-std{padding:var(--pad-btn-md);border-radius:var(--radius-md);font-size:12px;font-weight:700;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn-std-sm{padding:var(--pad-btn-sm);border-radius:var(--radius-sm);font-size:11px;font-weight:700;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:5px}
 .btn-std-pill{padding:var(--pad-btn-sm);border-radius:var(--radius-pill);font-size:11px;font-weight:700;border:none;cursor:pointer;font-family:inherit}
 .text-danger{color:var(--danger)!important}
 .text-warning{color:var(--warning)!important}
@@ -3226,13 +3235,13 @@ function motoImgFallback(img){
     </div>
     <!-- ECO feedback compact -->
     <div id="ecoFeedback" style="display:none;padding:6px 10px;background:rgba(0,230,118,0.1);border-radius:8px;border:1px solid rgba(0,230,118,.3);font-size:11px;color:var(--green);gap:6px;align-items:center;margin-top:6px">
-      <span>🌿</span>
+      <span class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4C12 4 6 8 6 15c0 3 2 5 5 5 7 0 9-7 9-16z"/><path d="M4 20c2-4 5-7 10-9"/></svg></span>
       <span id="ecoViolationTxt">Riding hemat energi ✓</span>
     </div>
     <div id="energyDetailBody" style="border-top:1px solid var(--border);margin-top:4px;padding-top:4px">
-      <div class="energy-row"><div class="energy-label">🔥 Daya Maks Trip</div><div class="energy-val" id="maxPowerLiveVal" style="font-size:12px;font-weight:500">— W</div></div>
-      <div class="energy-row"><div class="energy-label">♻️ Energi Regen</div><div class="energy-val" id="regenLiveVal" style="font-size:12px;font-weight:500;color:var(--teal)">— Wh (maks — W)</div></div>
-      <div class="energy-row"><div class="energy-label">🔌 Energi Charge</div><div class="energy-val" id="chargeLiveVal" style="font-size:12px;font-weight:500;color:var(--green)">— Wh</div></div>
+      <div class="energy-row"><div class="energy-label"><span class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg></span> Daya Maks Trip</div><div class="energy-val" id="maxPowerLiveVal" style="font-size:12px;font-weight:500">— W</div></div>
+      <div class="energy-row"><div class="energy-label"><span class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span> Energi Regen</div><div class="energy-val" id="regenLiveVal" style="font-size:12px;font-weight:500;color:var(--teal)">— Wh (maks — W)</div></div>
+      <div class="energy-row"><div class="energy-label"><span class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M7 8h10a1 1 0 0 1 1 1v3a6 6 0 0 1-6 6h0a6 6 0 0 1-6-6V9a1 1 0 0 1 1-1z"/><path d="M12 18v4"/></svg></span> Energi Charge</div><div class="energy-val" id="chargeLiveVal" style="font-size:12px;font-weight:500;color:var(--green)">— Wh</div></div>
       <div class="energy-row"><div class="energy-label"><span class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4C12 4 6 8 6 15c0 3 2 5 5 5 7 0 9-7 9-16z"/><path d="M4 20c2-4 5-7 10-9"/></svg></span> CO₂ Hemat</div><div class="energy-val" id="co2SaveVal" style="font-size:12px;font-weight:500;color:var(--green)">—</div></div>
       <div class="energy-row"><div class="energy-label"><span class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 8.5c-.7-.6-1.6-.9-2.7-.9-1.5 0-2.5.7-2.5 1.8 0 2.8 5.2 1.1 5.2 4 0 1.2-1 2-2.8 2-1.1 0-2.1-.4-2.8-1.1"/><path d="M12 5.5v13"/></svg></span> Biaya Listrik Trip</div><div class="energy-val" id="tripCostVal" style="font-size:12px;font-weight:700;color:var(--warning)">—</div></div>
       <div class="energy-row" style="flex-direction:column;align-items:stretch;gap:4px">
@@ -3284,17 +3293,17 @@ function motoImgFallback(img){
 
     <!-- ── LAST PARKED LOCATION ── -->
   <div id="parkedCard" class="parked-card">
-    <div class="parked-icon">🏍️</div>
+    <div class="parked-icon"><span class="ui-ico" style="width:20px;height:20px;color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span></div>
     <div class="parked-info">
       <div class="parked-title">Motor Terakhir Diparkir</div>
       <div class="parked-sub" id="parkedSub">Lokasi belum tersedia</div>
     </div>
-    <button class="parked-btn" onclick="navigateToParked()">🗺️ Navigasi</button>
+    <button class="parked-btn" onclick="navigateToParked()" style="display:inline-flex;align-items:center;gap:5px"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span>Navigasi</button>
   </div>
 
     <!-- Install PWA (hidden until available) -->
   <div style="padding:0 14px 4px;display:none" id="installBtn" onclick="installApp()">
-    <button style="width:100%;padding:11px;background:transparent;border:1px solid var(--green);border-radius:12px;color:var(--green);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">📲 Install App ke Homescreen</button>
+    <button style="width:100%;padding:11px;background:transparent;border:1px solid var(--green);border-radius:12px;color:var(--green);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px"><span class="ui-ico" style="width:15px;height:15px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></span>Install App ke Homescreen</button>
   </div>
 
   <!-- BLE Dev Log -->
@@ -3660,11 +3669,11 @@ function motoImgFallback(img){
       </div>
       <div style="margin-top:10px;padding:10px 12px;border:1px solid rgba(94,230,160,.28);border-radius:12px;background:rgba(94,230,160,.05);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <div>
-          <div style="font-size:11px;font-weight:800;color:var(--text)">📡 ESP32 CAN &amp; Firmware OTA</div>
+          <div style="font-size:11px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:5px"><span class="ui-ico" style="width:13px;height:13px;color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>ESP32 CAN &amp; Firmware OTA</div>
           <div style="font-size:10px;color:var(--muted)">Versi ESP32: <b id="b2FwVerText" style="color:var(--text)">—</b></div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" onclick="openEsp32DashModal()" style="padding:8px 10px;border-radius:10px;border:1px solid rgba(41,182,246,.45);background:rgba(41,182,246,.12);color:#29b6f6;font-weight:800;font-size:11px;cursor:pointer">📡 DASHBOARD</button>
+          <button type="button" onclick="openEsp32DashModal()" style="padding:8px 10px;border-radius:10px;border:1px solid rgba(41,182,246,.45);background:rgba(41,182,246,.12);color:#29b6f6;font-weight:800;font-size:11px;cursor:pointer;display:inline-flex;align-items:center;gap:5px"><span class="ui-ico" style="width:12px;height:12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>DASHBOARD</button>
           <button type="button" onclick="openEsp32PairModal()" style="padding:8px 10px;border-radius:10px;border:1px solid rgba(94,230,160,.45);background:rgba(94,230,160,.12);color:var(--green);font-weight:800;font-size:11px;cursor:pointer">KELOLA OTA &rarr;</button>
         </div>
       </div>
@@ -4216,7 +4225,7 @@ function motoImgFallback(img){
     <div class="np-sheet-body">
       <div id="spkluMolisSummary" class="molis-stat-card" style="padding:8px 10px;margin-bottom:8px">
         <div class="molis-stat-row">
-          <span style="font-weight:700">⚡ Database Molis</span>
+          <span style="font-weight:700;display:inline-flex;align-items:center;gap:5px"><span class="ui-ico" style="width:13px;height:13px;color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>Database Molis</span>
           <span class="molis-pill" id="spkluMolisCountPill">Memuat…</span>
         </div>
         <div id="spkluMolisSyncSub" style="font-size:10px;color:var(--muted);margin-top:3px">Menyiapkan data stasiun charging…</div>
@@ -4225,7 +4234,7 @@ function motoImgFallback(img){
       <button class="dash-link-btn" style="justify-content:center" onclick="closeNpSheet('spkluSheet');toggleChargingStations()">Lihat semua SPKLU di peta <span>›</span></button>
       <div style="display:flex;gap:8px;margin-top:10px">
         <button class="btn-std" style="flex:1" onclick="catatOpenSpklu()">+ Tambah SPKLU</button>
-        <button class="btn-std" style="flex:1" onclick="closeNpSheet('spkluSheet');openMolisImportModal()">📥 Import / Sync</button>
+        <button class="btn-std" style="flex:1" onclick="closeNpSheet('spkluSheet');openMolisImportModal()"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Import / Sync</button>
       </div>
       <button class="btn-std" style="width:100%;margin-top:8px;justify-content:center" onclick="closeNpSheet('spkluSheet');catatOpenList()">Catatan saya</button>
     </div>
@@ -4255,7 +4264,7 @@ function motoImgFallback(img){
       </div>
       <input id="molisImportFile" type="file" accept=".json,.geojson,.kml,.csv,.gpx,.txt,application/json,application/vnd.google-earth.kml+xml,text/csv,application/gpx+xml,text/plain" style="display:none" onchange="handleMolisFileImport(this)">
       <div style="display:flex;gap:8px">
-        <button class="modal-btn primary" style="flex:1.4" onclick="document.getElementById('molisImportFile').click()">📂 Pilih File (JSON / KML / CSV / GPX)</button>
+        <button class="modal-btn primary" style="flex:1.4" onclick="document.getElementById('molisImportFile').click()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>Pilih File (JSON / KML / CSV / GPX)</button>
         <button class="btn-std" style="flex:0.8" onclick="exportMolisJson()">Ekspor JSON</button>
       </div>
       <div style="font-size:10px;color:var(--muted);line-height:1.45;margin-top:6px">
@@ -4279,7 +4288,7 @@ function motoImgFallback(img){
         </label>
         <div style="display:flex;gap:8px">
           <button class="btn-std" style="flex:1" onclick="saveMolisSyncUrlFromUi()">Simpan URL</button>
-          <button class="modal-btn primary" style="flex:1.2" id="molisSyncNowBtn" onclick="syncMolisNowFromUi()">🔄 Sync Sekarang</button>
+          <button class="modal-btn primary" style="flex:1.2" id="molisSyncNowBtn" onclick="syncMolisNowFromUi()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span>Sync Sekarang</button>
         </div>
         <div id="molisSyncLastMsg" style="font-size:10px;color:var(--muted);margin-top:6px;line-height:1.4"></div>
       </div>
@@ -4312,10 +4321,10 @@ function motoImgFallback(img){
         <input id="chkNoteInput" type="text" autocomplete="off" placeholder="mis. Schuko 2 lubang aman, izin ke satpam" style="font-family:inherit">
       </div>
       <div style="display:flex;gap:8px;margin-top:8px">
-        <button class="modal-btn primary" style="flex:1.2" onclick="saveStationCheckin()">💾 Simpan Status</button>
-        <button class="btn-std" style="flex:1" onclick="sendCheckinToWa()">💬 Kirim ke WA</button>
+        <button class="modal-btn primary" style="flex:1.2" onclick="saveStationCheckin()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span>Simpan Status</button>
+        <button class="btn-std" style="flex:1" onclick="sendCheckinToWa()"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>Kirim ke WA</button>
       </div>
-      <button class="btn-std" style="width:100%;margin-top:8px;justify-content:center" onclick="exportMolisWithCheckinsJson()">📤 Ekspor JSON Update Komunitas (untuk Repo)</button>
+      <button class="btn-std" style="width:100%;margin-top:8px;justify-content:center" onclick="exportMolisWithCheckinsJson()"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>Ekspor JSON Update Komunitas (untuk Repo)</button>
       <button class="np-reset-link" id="chkClearBtn" style="display:none" onclick="clearStationCheckin()">Hapus Laporan Lokal Stasiun Ini</button>
     </div>
   </div>
@@ -4325,7 +4334,7 @@ function motoImgFallback(img){
 <div class="np-sheet-bg" id="emergencySheet" onclick="if(event.target===this)closeNpSheet('emergencySheet')">
   <div class="np-sheet">
     <div class="np-sheet-hdr">
-      <div class="np-sheet-title" style="color:#ff5252">🆘 Mode Touring &amp; Darurat</div>
+      <div class="np-sheet-title" style="color:var(--danger)"><span class="ui-ico" style="width:16px;height:16px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>Mode Touring &amp; Darurat</div>
       <button class="np-sheet-close" onclick="closeNpSheet('emergencySheet')">✕</button>
     </div>
     <div class="np-sheet-body">
@@ -4338,10 +4347,10 @@ function motoImgFallback(img){
 
       <div style="font-size:11.5px;font-weight:700;margin-bottom:6px">Situasi Saat Ini:</div>
       <div class="preset-row" id="sosSituationRow" style="margin-bottom:10px">
-        <button type="button" class="preset-btn active" data-sit="Baterai Habis / Kritis" onclick="selectSosSituation(this)">🪫 Baterai Habis</button>
-        <button type="button" class="preset-btn" data-sit="Motor Mogok / Error" onclick="selectSosSituation(this)">🔧 Mogok</button>
-        <button type="button" class="preset-btn" data-sit="Ban Bocor / Darurat" onclick="selectSosSituation(this)">🛞 Ban Bocor</button>
-        <button type="button" class="preset-btn" data-sit="Update Posisi Touring" onclick="selectSosSituation(this)">📍 Posisi Konvoi</button>
+        <button type="button" class="preset-btn active" data-sit="Baterai Habis / Kritis" onclick="selectSosSituation(this)">Baterai Habis</button>
+        <button type="button" class="preset-btn" data-sit="Motor Mogok / Error" onclick="selectSosSituation(this)">Mogok</button>
+        <button type="button" class="preset-btn" data-sit="Ban Bocor / Darurat" onclick="selectSosSituation(this)">Ban Bocor</button>
+        <button type="button" class="preset-btn" data-sit="Update Posisi Touring" onclick="selectSosSituation(this)">Posisi Konvoi</button>
       </div>
 
       <div style="display:flex;gap:8px">
@@ -4350,19 +4359,19 @@ function motoImgFallback(img){
       </div>
 
       <div style="display:flex;gap:8px;margin-top:6px">
-        <button class="modal-btn primary" style="flex:1.2;background:#25D366;color:#052e16" onclick="sendSosWhatsapp()">💬 Kirim SOS WhatsApp</button>
-        <button class="btn-std" style="flex:1" onclick="shareSosText()">📤 Bagikan Lokasi</button>
+        <button class="modal-btn primary" style="flex:1.2;background:#25D366;color:#052e16" onclick="sendSosWhatsapp()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>Kirim SOS WhatsApp</button>
+        <button class="btn-std" style="flex:1" onclick="shareSosText()"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></span>Bagikan Lokasi</button>
       </div>
       <div style="display:flex;gap:8px;margin-top:8px">
-        <button class="btn-std" style="flex:1" onclick="callSosContact()">📞 Telepon Kontak</button>
-        <button class="btn-std text-danger" style="flex:1" onclick="toggleSosHazard(true)">🚨 Hazard Layar</button>
+        <button class="btn-std" style="flex:1" onclick="callSosContact()"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>Telepon Kontak</button>
+        <button class="btn-std text-danger" style="flex:1" onclick="toggleSosHazard(true)"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>Hazard Layar</button>
       </div>
     </div>
   </div>
 </div>
 
 <div class="sos-hazard-overlay" id="sosHazardOverlay" onclick="toggleSosHazard(false)">
-  <div style="font-size:48px">⚠️</div>
+  <div style="color:#fff;display:flex;align-items:center;justify-content:center"><span class="ui-ico" style="width:52px;height:52px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span></div>
   <div style="font-size:26px;letter-spacing:2px">DARURAT / HAZARD</div>
   <div style="font-size:13px;font-weight:600;opacity:.9">Ketuk layar di mana saja untuk mematikan</div>
 </div>
@@ -4371,15 +4380,15 @@ function motoImgFallback(img){
 <div class="np-sheet-bg" id="chargeMonitorSheet" onclick="if(event.target===this)closeNpSheet('chargeMonitorSheet')">
   <div class="np-sheet">
     <div class="np-sheet-hdr">
-      <div class="np-sheet-title">⚡ Monitor &amp; Log Pengisian</div>
+      <div class="np-sheet-title"><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>Monitor &amp; Log Pengisian</div>
       <button class="np-sheet-close" onclick="closeNpSheet('chargeMonitorSheet')">✕</button>
     </div>
     <div class="np-sheet-body">
       <div class="molis-stat-card" id="chgLiveBox">Memuat status baterai…</div>
 
       <div class="chg-tab-row">
-        <button type="button" class="chg-tab-btn active" id="chgTabBtnMonitor" onclick="switchChargeTab('monitor')">⏱️ Estimator &amp; Alarm</button>
-        <button type="button" class="chg-tab-btn" id="chgTabBtnLog" onclick="switchChargeTab('log')">🧾 Catat &amp; Riwayat</button>
+        <button type="button" class="chg-tab-btn active" id="chgTabBtnMonitor" onclick="switchChargeTab('monitor')"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>Estimator &amp; Alarm</button>
+        <button type="button" class="chg-tab-btn" id="chgTabBtnLog" onclick="switchChargeTab('log')"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>Catat &amp; Riwayat</button>
       </div>
 
       <div id="chgTabMonitor">
@@ -4415,9 +4424,9 @@ function motoImgFallback(img){
 
         <label style="display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 11px;cursor:pointer;margin-bottom:8px">
           <input id="chgAlarmChk" type="checkbox" style="width:17px;height:17px;flex:none" onchange="toggleChargeTargetAlarm(this.checked)">
-          <span>🔔 Bunyikan alarm saat SOC live mencapai target</span>
+          <span>Bunyikan alarm saat SOC live mencapai target</span>
         </label>
-        <button class="modal-btn primary" style="width:100%" onclick="prefillChargeLogFromMonitor()">➕ Catat Sesi Ini ke Riwayat Biaya</button>
+        <button class="modal-btn primary" style="width:100%" onclick="prefillChargeLogFromMonitor()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>Catat Sesi Ini ke Riwayat Biaya</button>
       </div>
 
       <div id="chgTabLog" style="display:none">
@@ -4426,10 +4435,10 @@ function motoImgFallback(img){
           <div class="uuid-field" style="flex:1.2;margin-bottom:0">
             <label>Lokasi Cas</label>
             <select id="chgLogLoc" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-family:inherit;font-size:12px">
-              <option value="Rumah">🏠 Rumah</option>
-              <option value="SPLU PLN">⚡ SPLU PLN</option>
-              <option value="SPKLU">🔌 SPKLU</option>
-              <option value="Kantor / Lainnya">🏢 Kantor / Lainnya</option>
+              <option value="Rumah">Rumah</option>
+              <option value="SPLU PLN">SPLU PLN</option>
+              <option value="SPKLU">SPKLU</option>
+              <option value="Kantor / Lainnya">Kantor / Lainnya</option>
             </select>
           </div>
           <div class="uuid-field" style="flex:1;margin-bottom:0">
@@ -4447,8 +4456,8 @@ function motoImgFallback(img){
           <div class="uuid-field" style="flex:1;margin-bottom:0"><label>SOC Akhir %</label><input id="chgLogEnd" type="number" min="1" max="100" value="95" style="font-family:inherit"></div>
         </div>
         <div style="display:flex;gap:8px;margin-bottom:10px">
-          <button class="modal-btn primary" style="flex:1.3" onclick="saveChargeLogEntry()">💾 Simpan Catatan Cas</button>
-          <button class="btn-std" style="flex:0.9" onclick="copyChargeLogsSummary()">📋 Salin Rekap</button>
+          <button class="modal-btn primary" style="flex:1.3" onclick="saveChargeLogEntry()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span>Simpan Catatan Cas</button>
+          <button class="btn-std" style="flex:0.9" onclick="copyChargeLogsSummary()"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span>Salin Rekap</button>
         </div>
         <div id="chgLogList"></div>
       </div>
@@ -4460,7 +4469,7 @@ function motoImgFallback(img){
 <div class="np-sheet-bg" id="rangeCalcSheet" onclick="if(event.target===this)closeNpSheet('rangeCalcSheet')">
   <div class="np-sheet">
     <div class="np-sheet-hdr">
-      <div class="np-sheet-title">🧭 Kalkulator Jarak &amp; Eco Speed</div>
+      <div class="np-sheet-title"><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span>Kalkulator Jarak &amp; Eco Speed</div>
       <button class="np-sheet-close" onclick="closeNpSheet('rangeCalcSheet')">✕</button>
     </div>
     <div class="np-sheet-body">
@@ -4513,7 +4522,7 @@ function motoImgFallback(img){
 <div class="np-sheet-bg" id="devStatsSheet" onclick="if(event.target===this)closeNpSheet('devStatsSheet')">
   <div class="np-sheet">
     <div class="np-sheet-hdr">
-      <div class="np-sheet-title">🔐 Analitik Developer</div>
+      <div class="np-sheet-title"><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>Analitik Developer</div>
       <button class="np-sheet-close" onclick="closeNpSheet('devStatsSheet')">✕</button>
     </div>
     <div class="np-sheet-body">
@@ -4533,7 +4542,7 @@ function motoImgFallback(img){
           <span>Simpan token terotorisasi di perangkat ini saja</span>
         </label>
         <div id="devAuthErrBox" style="display:none;font-size:11.5px;color:var(--danger);background:rgba(255,82,82,.1);border:1px solid rgba(255,82,82,.35);border-radius:10px;padding:8px 10px;margin-bottom:10px"></div>
-        <button id="devVerifyBtn" class="modal-btn primary" style="width:100%" onclick="verifyDevGithubAccess()">🔓 Verifikasi &amp; Buka Analitik</button>
+        <button id="devVerifyBtn" class="modal-btn primary" style="width:100%" onclick="verifyDevGithubAccess()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg></span>Verifikasi &amp; Buka Analitik</button>
       </div>
 
       <div id="devStatsContentView" style="display:none">
@@ -4544,13 +4553,13 @@ function motoImgFallback(img){
           </div>
           <div style="display:flex;gap:6px;flex-shrink:0">
             <button type="button" class="btn-std-sm" onclick="refreshAllDevStats()">↻ Muat Ulang</button>
-            <button type="button" class="btn-std-sm text-danger" onclick="lockDevAnalytics()">🔒 Kunci</button>
+            <button type="button" class="btn-std-sm text-danger" onclick="lockDevAnalytics()"><span class="ui-ico" style="width:12px;height:12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>Kunci</button>
           </div>
         </div>
 
         <div class="chg-tab-row">
-          <button type="button" class="chg-tab-btn active" id="devTabBtnApk" onclick="switchDevStatsTab('apk')">📲 Unduhan APK</button>
-          <button type="button" class="chg-tab-btn" id="devTabBtnWeb" onclick="switchDevStatsTab('web')">🌐 Pages (gesits.pages.dev)</button>
+          <button type="button" class="chg-tab-btn active" id="devTabBtnApk" onclick="switchDevStatsTab('apk')"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Unduhan APK</button>
+          <button type="button" class="chg-tab-btn" id="devTabBtnWeb" onclick="switchDevStatsTab('web')"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>Pages (gesits.pages.dev)</button>
         </div>
 
         <div id="devTabApk">
@@ -4584,8 +4593,8 @@ function motoImgFallback(img){
               <input id="devCfSiteTagInput" type="text" autocomplete="off" placeholder="Opsional untuk filter khusus gesits.pages.dev" style="font-family:monospace;font-size:11px">
             </div>
             <div style="display:flex;gap:8px">
-              <button type="button" class="modal-btn primary" style="flex:1.2" onclick="saveAndFetchCfAnalytics()">💾 Simpan &amp; Muat Trafik</button>
-              <button type="button" class="btn-std" style="flex:1" onclick="openCloudflareDashboard()">📊 Buka Dashboard</button>
+              <button type="button" class="modal-btn primary" style="flex:1.2" onclick="saveAndFetchCfAnalytics()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span>Simpan &amp; Muat Trafik</button>
+              <button type="button" class="btn-std" style="flex:1" onclick="openCloudflareDashboard()"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Buka Dashboard</button>
             </div>
           </div>
           <div style="font-size:10px;color:var(--muted);line-height:1.45">
@@ -4724,7 +4733,7 @@ function motoImgFallback(img){
   </div>
 
   <div id="apkDownloadBanner" style="display:none;margin:16px 14px 0;background:linear-gradient(135deg,rgba(var(--green-rgb),.12),rgba(41,182,246,.08));border:1px solid rgba(var(--green-rgb),.3);border-radius:14px;padding:14px;align-items:center;gap:12px">
-    <div style="font-size:28px;flex-shrink:0">📲</div>
+    <div class="ui-ico-box" style="width:42px;height:42px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
     <div style="flex:1;min-width:0">
       <div style="font-size:13px;font-weight:700;color:var(--text)">Punya aplikasi Android-nya! <span id="apkBannerVerBadge" style="font-size:10.5px;color:var(--green);font-weight:800"></span></div>
       <div id="apkBannerSub" style="font-size:11px;color:var(--muted);margin-top:2px">Lebih stabil buat koneksi BT motor &amp; background. Install versi app-nya.</div>
@@ -4850,22 +4859,22 @@ function motoImgFallback(img){
   <!-- Backup & Restore JSON -->
   <div style="margin:12px 14px 0;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-      <div style="font-size:12.5px;font-weight:700;color:var(--text)">💾 Backup &amp; Restore Data</div>
+      <div style="font-size:12.5px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:6px"><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span>Backup &amp; Restore Data</div>
       <span style="font-size:10px;color:var(--muted)" id="backupStatsSub">—</span>
     </div>
     <div style="font-size:11px;color:var(--muted);line-height:1.4;margin-bottom:10px">
       Ekspor riwayat trip, telemetri, kalibrasi baterai paralel, log pengisian, servis &amp; pengaturan ke file <code>.json</code> (token GitHub/Cloudflare dikecualikan).
     </div>
     <div style="display:flex;gap:8px">
-      <button type="button" onclick="exportAppBackup()" style="flex:1;background:rgba(var(--green-rgb),.14);border:1px solid rgba(var(--green-rgb),.45);color:var(--green);border-radius:10px;padding:9px 10px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit">📤 Ekspor Backup</button>
-      <button type="button" onclick="triggerRestoreBackup()" style="flex:1;background:rgba(41,182,246,.12);border:1px solid rgba(41,182,246,.45);color:#29b6f6;border-radius:10px;padding:9px 10px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit">📥 Restore Backup</button>
+      <button type="button" onclick="exportAppBackup()" style="flex:1;background:rgba(var(--green-rgb),.14);border:1px solid rgba(var(--green-rgb),.45);color:var(--green);border-radius:10px;padding:9px 10px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>Ekspor Backup</button>
+      <button type="button" onclick="triggerRestoreBackup()" style="flex:1;background:rgba(41,182,246,.12);border:1px solid rgba(41,182,246,.45);color:#29b6f6;border-radius:10px;padding:9px 10px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Restore Backup</button>
     </div>
     <input type="file" id="appBackupFileInput" accept=".json,application/json" style="display:none" onchange="_onAppBackupFileSelected(this)">
   </div>
   <!-- Progress bar download update APK — hidden default, ditoggle dari JS -->
   <div id="akunApkProgressWrap" style="display:none;margin:8px 14px 0;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-      <div style="font-size:10.5px;font-weight:700;color:var(--text)">⬇️ Mengunduh APK…</div>
+      <div style="font-size:10.5px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:5px"><span class="ui-ico" style="width:13px;height:13px;color:#29b6f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Mengunduh APK…</div>
       <div style="font-size:10.5px;font-weight:800;color:#29b6f6" id="akunApkProgressPct">0%</div>
     </div>
     <div style="height:6px;border-radius:4px;background:var(--card2,var(--bg3));overflow:hidden">
@@ -5073,7 +5082,7 @@ function statsSvgIcon(name){
       <div class="telem-title"><span class="stats-ui-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17V7M9 17V4M14 17v-6M19 17V2"/></svg></span> Telemetri Trip Terakhir</div>
       <div style="display:flex;align-items:center;gap:6px">
         <div id="telemTripDate" style="font-size:10px;color:var(--muted)"></div>
-        <button type="button" onclick="exportBlackboxCsv()" style="background:rgba(41,182,246,.12);border:1px solid rgba(41,182,246,.4);color:#29b6f6;border-radius:7px;padding:3px 8px;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit">📥 Blackbox CSV</button>
+        <button type="button" onclick="exportBlackboxCsv()" style="background:rgba(41,182,246,.12);border:1px solid rgba(41,182,246,.4);color:#29b6f6;border-radius:7px;padding:3px 8px;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:4px"><span class="ui-ico" style="width:11px;height:11px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Blackbox CSV</button>
       </div>
     </div>
     <div class="telem-tabs">
@@ -5290,7 +5299,7 @@ function statsSvgIcon(name){
 <div class="story-overlay" id="storyOverlay">
   <div class="story-dots" id="storyDots"></div>
   <div class="story-hdr">
-    <div class="story-hdr-left">🏍️ <span id="storyHdrDate">Trip Summary</span></div>
+    <div class="story-hdr-left" style="display:flex;align-items:center;gap:6px"><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19H15a3 3 0 0 0 3-3v-1a3 3 0 0 0-3-3H9a3 3 0 0 1-3-3V6.8"/></svg></span><span id="storyHdrDate">Trip Summary</span></div>
     <div class="story-close" onclick="closeStory()">✕</div>
   </div>
   <div class="story-stage" id="storyStage">
@@ -5324,7 +5333,7 @@ function statsSvgIcon(name){
     </div>
 
     <div class="story-slide" data-slide="3">
-      <div class="story-eyebrow">🌱 Dampak</div>
+      <div class="story-eyebrow" style="display:inline-flex;align-items:center;gap:5px"><span class="ui-ico" style="width:14px;height:14px;color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4C12 4 6 8 6 15c0 3 2 5 5 5 7 0 9-7 9-16z"/><path d="M4 20c2-4 5-7 10-9"/></svg></span>Dampak</div>
       <div class="story-bigval" id="storySlideCo2">0 g</div>
       <div class="story-subval">CO₂ Dihemat vs Motor Bensin</div>
       <div class="story-statrow">
@@ -5333,16 +5342,16 @@ function statsSvgIcon(name){
     </div>
 
     <div class="story-slide" data-slide="4">
-      <div class="story-eyebrow">🏆 Riding Score</div>
+      <div class="story-eyebrow" style="display:inline-flex;align-items:center;gap:5px"><span class="ui-ico" style="width:14px;height:14px;color:var(--warning)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 5H4a2 2 0 0 0 2 4M17 5h3a2 2 0 0 1-2 4"/></svg></span>Riding Score</div>
       <div class="story-bigval" id="storySlideScore">—</div>
       <div class="story-subval" id="storySlideScoreLbl">Belum cukup data</div>
     </div>
   </div>
   <div class="story-footer">
     <button class="story-btn-close" onclick="closeStory()">Tutup</button>
-    <button class="story-btn-share" style="background:#29b6f6" onclick="openTripReport(storyState.tripIdx)">📊 Detail</button>
-    <button class="story-btn-share" style="background:var(--info)" onclick="saveStoryTripPng()">💾 Simpan</button>
-    <button class="story-btn-share" onclick="shareStoryTrip()">📤 Bagikan</button>
+    <button class="story-btn-share" style="background:#29b6f6;display:inline-flex;align-items:center;justify-content:center;gap:5px" onclick="openTripReport(storyState.tripIdx)"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Detail</button>
+    <button class="story-btn-share" style="background:var(--info);display:inline-flex;align-items:center;justify-content:center;gap:5px" onclick="saveStoryTripPng()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Simpan</button>
+    <button class="story-btn-share" style="display:inline-flex;align-items:center;justify-content:center;gap:5px" onclick="shareStoryTrip()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></span>Bagikan</button>
   </div>
 </div>
 
@@ -5352,7 +5361,7 @@ function statsSvgIcon(name){
     <div class="report-handle"></div>
     <div class="report-hdr">
       <div>
-        <div class="report-title">▶ Replay Trip</div>
+        <div class="report-title" style="display:flex;align-items:center;gap:6px"><span class="ui-ico" style="color:var(--info)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg></span>Replay Trip</div>
         <div class="report-subtitle" id="replaySubtitle">—</div>
       </div>
       <div class="report-close" onclick="closeTripReplay()">✕</div>
@@ -5392,7 +5401,7 @@ function statsSvgIcon(name){
     <div class="report-handle"></div>
     <div class="report-hdr">
       <div>
-        <div class="report-title">📄 Laporan Trip</div>
+        <div class="report-title" style="display:flex;align-items:center;gap:6px"><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>Laporan Trip</div>
         <div class="report-subtitle" id="reportSubtitle">—</div>
       </div>
       <div class="report-close" onclick="closeTripReport()">✕</div>
@@ -5423,8 +5432,8 @@ function statsSvgIcon(name){
 <!-- MODAL: DEV PIN -->
 <div class="modal-overlay" id="donationModal">
   <div class="modal">
-    <h3>☕ Dukung Pengembangan App</h3>
-    <p>App ini dikembangin & dirawat sendirian di waktu luang. Kalau kerasa manfaatnya, boleh banget traktir kopi lewat transfer di bawah — sepenuhnya sukarela, gak wajib buat tetap pakai app.</p>
+    <h3><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></span>Dukung Pengembangan App</h3>
+    <p>App ini dikembangin &amp; dirawat sendirian di waktu luang. Kalau kerasa manfaatnya, boleh banget traktir kopi lewat transfer di bawah — sepenuhnya sukarela, gak wajib buat tetap pakai app.</p>
     <div id="donationModalBody"></div>
     <div class="modal-actions">
       <button class="modal-btn cancel" onclick="closeModal('donationModal')">TUTUP</button>
@@ -5434,14 +5443,14 @@ function statsSvgIcon(name){
 
 <div class="modal-overlay" id="pinModal">
   <div class="modal">
-    <h3 id="pinModalTitle"><span style="display:inline-flex;width:15px;height:15px;vertical-align:-3px;margin-right:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>Akses Developer</h3>
-    <p id="pinModalDesc">Masukkan PIN untuk membuka BLE Serial Log & AT Command.</p>
+    <h3 id="pinModalTitle"><span class="ui-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>Akses Developer</h3>
+    <p id="pinModalDesc">Masukkan PIN untuk membuka BLE Serial Log &amp; AT Command.</p>
     <div class="uuid-field">
       <label>PIN (4-6 digit)</label>
       <input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="••••" style="font-size:18px;text-align:center;letter-spacing:6px" onkeydown="if(event.key==='Enter')submitPin()">
     </div>
     <hr class="modal-sep">
-    <div style="font-size:13px;font-weight:600;margin-bottom:8px"><span style="display:inline-flex;width:12px;height:12px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.3-.6 1.3-1.3 0-.3-.1-.6-.3-.8-.2-.3-.3-.6-.3-.9 0-.7.6-1.3 1.3-1.3H15c3.9 0 7-3.1 7-7 0-5-4.5-8.7-10-8.7z"/></svg></span>Tema Warna</div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:6px"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.3-.6 1.3-1.3 0-.3-.1-.6-.3-.8-.2-.3-.3-.6-.3-.9 0-.7.6-1.3 1.3-1.3H15c3.9 0 7-3.1 7-7 0-5-4.5-8.7-10-8.7z"/></svg></span>Tema Warna</div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px" id="themeGrid">
       <div class="theme-swatch" data-theme="default"  style="background:#00e676" onclick="applyColorTheme('default')"  title="Default Hijau"></div>
       <div class="theme-swatch" data-theme="cyan"     style="background:#00d4ff" onclick="applyColorTheme('cyan')"     title="Cyan"></div>
@@ -5454,15 +5463,15 @@ function statsSvgIcon(name){
     </div>
 
     <hr class="modal-sep">
-    <div style="font-size:13px;font-weight:600;margin-bottom:8px"><span style="display:inline-flex;width:12px;height:12px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg></span>Alarm SOC Rendah</div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:6px"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg></span>Alarm SOC Rendah</div>
     <div class="uuid-field">
       <label>Batas SOC (%)</label>
       <input id="socAlarmInput" type="number" min="5" max="50" placeholder="20">
     </div>
-    <div class="uuid-tip">💡 Notifikasi + getar saat SOC di bawah nilai ini.</div>
+    <div class="uuid-tip">Notifikasi + getar saat SOC di bawah nilai ini.</div>
     <hr class="modal-sep">
-    <div style="font-size:13px;font-weight:600;margin-bottom:8px"><span style="display:inline-flex;width:12px;height:12px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Export Data</div>
-    <button onclick="exportTripCSV()" style="width:100%;padding:11px;background:var(--card);border:1px solid var(--border);border-radius:10px;color:var(--green);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:10px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Download Riwayat Trip (CSV)</button>
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:6px"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Export Data</div>
+    <button onclick="exportTripCSV()" style="width:100%;padding:11px;background:var(--card);border:1px solid var(--border);border-radius:10px;color:var(--green);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:10px;display:inline-flex;align-items:center;justify-content:center;gap:6px"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Download Riwayat Trip (CSV)</button>
     <div class="modal-actions">
       <button class="modal-btn cancel" onclick="closeModal('pinModal')">BATAL</button>
       <button class="modal-btn primary" onclick="submitPin()">OK</button>
@@ -5473,15 +5482,13 @@ function statsSvgIcon(name){
 <!-- MODAL: CUSTOM MARKER -->
 <div class="modal-overlay" id="markerModal">
   <div class="modal">
-    <h3><span style="display:inline-flex;width:15px;height:15px;vertical-align:-3px;margin-right:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>Marker Navigasi Kustom</h3>
+    <h3><span class="ui-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>Marker Navigasi Kustom</h3>
     <p>Upload foto dari galeri untuk jadi penanda posisimu di peta saat navigasi.</p>
 
-    <!-- Preview area -->
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;padding:14px;background:var(--card);border:1px solid var(--border);border-radius:12px">
       <div id="markerPreviewWrap" style="position:relative;flex-shrink:0">
-        <div id="markerDefaultIcon" style="width:56px;height:56px;border-radius:50%;background:rgba(41,121,255,0.18);border:3px solid var(--info);display:flex;align-items:center;justify-content:center;font-size:22px">🏍️</div>
+        <div id="markerDefaultIcon" style="width:56px;height:56px;border-radius:50%;background:rgba(41,121,255,0.18);border:3px solid var(--info);display:flex;align-items:center;justify-content:center;color:var(--info)"><span class="ui-ico" style="width:24px;height:24px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span></div>
         <img id="markerPreviewImg" style="display:none;width:56px;height:56px;border-radius:50%;object-fit:cover;border:3px solid var(--green);box-shadow:0 0 12px rgba(var(--green-rgb),0.4)">
-        <!-- Direction indicator -->
         <div style="position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted)">▲</div>
       </div>
       <div style="flex:1">
@@ -5490,17 +5497,15 @@ function statsSvgIcon(name){
       </div>
     </div>
 
-    <!-- Input file hidden -->
     <input type="file" id="markerFileInput" accept="image/*" style="display:none" onchange="onMarkerFileSelected(this)">
 
-    <!-- Buttons -->
     <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
-      <button onclick="document.getElementById('markerFileInput').click()" style="width:100%;padding:12px;background:var(--green);color:#000;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit"><span style="display:inline-flex;width:14px;height:14px;vertical-align:-2px;margin-right:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>Pilih dari Galeri</button>
-      <button id="markerResetBtn" onclick="resetMarker()" style="display:none;width:100%;padding:11px;background:var(--card);border:1px solid var(--border);border-radius:10px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;font-family:inherit"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span>Kembali ke Default</button>
+      <button onclick="document.getElementById('markerFileInput').click()" style="width:100%;padding:12px;background:var(--green);color:#000;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px"><span class="ui-ico" style="width:15px;height:15px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>Pilih dari Galeri</button>
+      <button id="markerResetBtn" onclick="resetMarker()" style="display:none;width:100%;padding:11px;background:var(--card);border:1px solid var(--border);border-radius:10px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;font-family:inherit;align-items:center;justify-content:center;gap:6px"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span>Kembali ke Default</button>
     </div>
 
     <div style="background:rgba(var(--green-rgb),0.06);border:1px solid rgba(var(--green-rgb),0.2);border-radius:8px;padding:10px 12px;font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:14px">
-      💡 Foto disimpan lokal di perangkat — tidak dikirim ke server manapun. Foto terpotong otomatis jadi <b style="color:var(--green)">lingkaran 60×60px</b> agar ringan dan rapi di peta.
+      Foto disimpan lokal di perangkat — tidak dikirim ke server manapun. Foto terpotong otomatis jadi <b style="color:var(--green)">lingkaran 60×60px</b> agar ringan dan rapi di peta.
     </div>
 
     <div class="modal-actions">
@@ -5512,17 +5517,14 @@ function statsSvgIcon(name){
 <!-- MODAL: DISCONNECT -->
 <div class="modal-overlay" id="disconnModal">
   <div class="modal">
-    <h3>Putuskan Koneksi?</h3>
+    <h3><span class="ui-ico" style="color:var(--info)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg></span>Putuskan Koneksi?</h3>
     <p>Motor sedang terhubung. Apakah kamu ingin memutuskan koneksi Bluetooth?</p>
     <div id="macAddressInfo" style="font-size:12px;color:var(--muted);margin-bottom:8px;display:none">
       MAC: <span id="currentMacLabel">—</span>
       <span onclick="changeMacAddress()" style="color:var(--green);cursor:pointer;margin-left:8px;font-weight:700">[Ganti]</span>
     </div>
-    <!-- Akses BMS Jikong dari sini juga — sebelumnya begitu motor connected,
-         tombol atas cuma buka modal ini & jalur ke BMS keputus total,
-         bikin bingung mau pair BMS lewat mana. -->
     <div onclick="closeModal('disconnModal');openBmsPairModal()" style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:10px">
-      <div style="font-size:20px;flex-shrink:0">🔌</div>
+      <div class="ui-ico-box" style="width:34px;height:34px;border-radius:9px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M7 8h10a1 1 0 0 1 1 1v3a6 6 0 0 1-6 6h0a6 6 0 0 1-6-6V9a1 1 0 0 1 1-1z"/><path d="M12 18v4"/></svg></div>
       <div style="flex:1;min-width:0;text-align:left">
         <div style="font-size:12px;font-weight:700;color:var(--text)">BMS Jikong</div>
         <div style="font-size:10px;color:var(--muted)" id="disconnModalBmsSub">⚪ Belum terhubung</div>
@@ -5530,7 +5532,7 @@ function statsSvgIcon(name){
       <div style="font-size:16px;color:var(--muted)">›</div>
     </div>
     <div onclick="closeModal('disconnModal');openEsp32PairModal()" style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:10px">
-      <div style="font-size:20px;flex-shrink:0">🔧</div>
+      <div class="ui-ico-box" style="width:34px;height:34px;border-radius:9px;background:rgba(41,182,246,.14);color:#29b6f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg></div>
       <div style="flex:1;min-width:0;text-align:left">
         <div style="font-size:12px;font-weight:700;color:var(--text)">ESP32 CAN Sniffer</div>
         <div style="font-size:10px;color:var(--muted)" id="disconnModalEsp32Sub">⚪ Belum terhubung</div>
@@ -5539,9 +5541,8 @@ function statsSvgIcon(name){
     </div>
     <div class="modal-actions" style="flex-wrap:wrap;gap:8px">
       <button class="modal-btn cancel" onclick="closeModal('disconnModal')">BATAL</button>
-      <button class="modal-btn" onclick="forgetAndDisconnect()"
-        style="color:var(--danger);font-size:12px">🗑 Lupa Device</button>
-      <button class="modal-btn" onclick="disconnectBLE()">PUTUSKAN</button>
+      <button class="modal-btn" onclick="forgetAndDisconnect()" style="color:var(--danger);font-size:12px"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>Lupa Device</button>
+      <button class="modal-btn primary" onclick="disconnectBLE()">PUTUSKAN</button>
     </div>
   </div>
 </div>
@@ -5549,47 +5550,43 @@ function statsSvgIcon(name){
 <!-- MODAL: BLUETOOTH SCAN -->
 <div class="modal-overlay" id="btScanModal">
   <div class="modal">
-    <h3>🔵 Pilih Perangkat Bluetooth</h3>
+    <h3><span class="ui-ico" style="color:var(--info)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg></span>Pilih Perangkat Bluetooth</h3>
     <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Menampilkan perangkat yang sudah di-<b>pair</b> di HP kamu. Belum ada? Buka <b>Settings → Bluetooth</b> dulu lalu pair motor.</p>
 
-    <!-- Status scanning -->
     <div id="btScanStatus" style="text-align:center;padding:12px;font-size:13px;color:var(--muted)">
       <span class="spin" style="font-size:20px">↻</span><br>Mencari perangkat...
     </div>
 
-    <!-- Daftar device -->
     <div id="btDeviceList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px"></div>
 
-    <!-- Hint kalau kosong -->
     <div id="btScanEmpty" style="display:none;text-align:center;padding:16px;font-size:13px;color:var(--muted)">
-      😔 Tidak ada perangkat Bluetooth yang sudah di-pair.<br><br>
+      Tidak ada perangkat Bluetooth yang sudah di-pair.<br><br>
       <span style="font-size:11px">Buka <b>Pengaturan → Bluetooth</b> di HP kamu, lalu pair motor GESITS terlebih dahulu.</span>
     </div>
 
     <div class="modal-actions">
       <button class="modal-btn cancel" onclick="closeModal('btScanModal')">BATAL</button>
-      <button class="modal-btn" onclick="startBtScan()" style="color:var(--green)">🔄 REFRESH</button>
+      <button class="modal-btn" onclick="startBtScan()" style="color:var(--green)"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span>REFRESH</button>
     </div>
   </div>
 </div>
 
-<!-- MODAL: Scan BLE khusus BMS (jalur NATIVE — beda dari btScanModal motor
-     yg cuma list device ke-pair, ini scan BLE aktif krn BMS gak perlu pairing) -->
+<!-- MODAL: Scan BLE khusus BMS -->
 <div class="modal-overlay" id="bmsScanModal">
   <div class="modal">
-    <h3 id="bmsScanModalTitle">🔌 Cari BMS (BLE)</h3>
+    <h3><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M7 8h10a1 1 0 0 1 1 1v3a6 6 0 0 1-6 6h0a6 6 0 0 1-6-6V9a1 1 0 0 1 1-1z"/><path d="M12 18v4"/></svg></span><span id="bmsScanModalTitle">Cari BMS (BLE)</span></h3>
     <p id="bmsScanModalDesc" style="font-size:12px;color:var(--muted);margin-bottom:12px">Pastikan BMS menyala &amp; dalam jangkauan. Gak perlu pairing manual di Settings — cukup pilih dari daftar di bawah.</p>
     <div id="bmsScanStatus" style="text-align:center;padding:12px;font-size:13px;color:var(--muted)">
       <span class="spin" style="font-size:20px">↻</span><br>Mencari perangkat BLE...
     </div>
     <div id="bmsDeviceList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px"></div>
     <div id="bmsScanEmpty" style="display:none;text-align:center;padding:16px;font-size:13px;color:var(--muted)">
-      😔 <span id="bmsScanEmptyLabel">Belum ada BMS yang ketemu.</span><br><br>
+      <span id="bmsScanEmptyLabel">Belum ada BMS yang ketemu.</span><br><br>
       <span style="font-size:11px">Pastikan jenis BMS sudah sesuai, BMS menyala &amp; Bluetooth HP aktif.</span>
     </div>
     <div class="modal-actions">
       <button class="modal-btn cancel" onclick="closeModal('bmsScanModal')">BATAL</button>
-      <button class="modal-btn" onclick="bmsStartNativeScan()" style="color:var(--green)">🔄 REFRESH</button>
+      <button class="modal-btn" onclick="bmsStartNativeScan()" style="color:var(--green)"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span>REFRESH</button>
     </div>
   </div>
 </div>
@@ -5597,7 +5594,7 @@ function statsSvgIcon(name){
 <!-- MODAL: Scan device BLE Fardriver Controller (native) -->
 <div class="modal-overlay" id="fardriverScanModal">
   <div class="modal">
-    <h3>🎛️ Cari Kontroler Fardriver (BLE)</h3>
+    <h3><span class="ui-ico" style="color:var(--warning)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span>Cari Kontroler Fardriver (BLE)</h3>
     <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Pastikan dongle BLE Fardriver menyala &amp; dalam jangkauan (FF00/FFE0).</p>
     <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:10px;cursor:pointer">
       <input type="checkbox" id="fdScanAllToggle" onchange="fardriverStartNativeScan()" style="width:16px;height:16px">
@@ -5608,12 +5605,12 @@ function statsSvgIcon(name){
     </div>
     <div id="fardriverDeviceList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px"></div>
     <div id="fardriverScanEmpty" style="display:none;text-align:center;padding:16px;font-size:13px;color:var(--muted)">
-      😔 Belum ada kontroler Fardriver yang ketemu.<br><br>
+      Belum ada kontroler Fardriver yang ketemu.<br><br>
       <span style="font-size:11px">Centang "Tampilkan semua BLE" di atas kalau nama dongle tidak mengandung Fardriver.</span>
     </div>
     <div class="modal-actions">
       <button class="modal-btn cancel" onclick="closeModal('fardriverScanModal')">BATAL</button>
-      <button class="modal-btn" onclick="fardriverStartNativeScan()" style="color:var(--green)">🔄 REFRESH</button>
+      <button class="modal-btn" onclick="fardriverStartNativeScan()" style="color:var(--green)"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span>REFRESH</button>
     </div>
   </div>
 </div>
@@ -5621,23 +5618,23 @@ function statsSvgIcon(name){
 <!-- MODAL: CANCEL AUTO-RECONNECT -->
 <div class="modal-overlay" id="cancelReconnectModal">
   <div class="modal">
-    <h3>⏳ Sedang Menunggu Motor</h3>
+    <h3><span class="ui-ico" style="color:var(--warning)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>Sedang Menunggu Motor</h3>
     <p>App akan otomatis tersambung lagi begitu motor terdeteksi. Mau lanjut menunggu, atau pilih device secara manual sekarang?</p>
     <div class="modal-actions">
       <button class="modal-btn cancel" onclick="closeModal('cancelReconnectModal')">LANJUT MENUNGGU</button>
-      <button class="modal-btn" onclick="closeModal('cancelReconnectModal');stopReconnectWatcher();connectBLE()">KONEKSI MANUAL</button>
+      <button class="modal-btn primary" onclick="closeModal('cancelReconnectModal');stopReconnectWatcher();connectBLE()">KONEKSI MANUAL</button>
     </div>
   </div>
 </div>
 
-<!-- MODAL: PUSAT KONEKSI — semua koneksi independen & bisa aktif bersamaan -->
+<!-- MODAL: PUSAT KONEKSI -->
 <div class="modal-overlay" id="connectChooserModal">
   <div class="modal" style="max-height:85vh;overflow-y:auto">
-    <h3>🔗 Koneksi Perangkat</h3>
+    <h3><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>Koneksi Perangkat</h3>
     <p style="font-size:12px">Kelola Motor, Kontroler Fardriver, BMS (Jikong/Daly/ANT/JBD), dan ESP32 secara terpisah. Koneksi yang aktif <b>tidak perlu diputus</b> saat menyambungkan perangkat lain.</p>
     <div style="display:flex;flex-direction:column;gap:10px;margin:12px 0">
-      <div onclick="chooseConnectMotor()" style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer">
-        <div style="font-size:26px;flex-shrink:0">🏍️</div>
+      <div onclick="chooseConnectMotor()" style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:13px;display:flex;align-items:center;gap:12px;cursor:pointer">
+        <div class="ui-ico-box" style="background:rgba(var(--green-rgb),.14);color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg></div>
         <div style="flex:1;min-width:0;text-align:left">
           <div style="font-size:14px;font-weight:700;color:var(--text)">Motor GESITS (MID)</div>
           <div style="font-size:11px;color:var(--muted);margin-top:1px">Bluetooth Classic (RFCOMM) · AT+MID</div>
@@ -5645,8 +5642,8 @@ function statsSvgIcon(name){
         </div>
         <div style="font-size:18px;color:var(--muted)">›</div>
       </div>
-      <div id="connChooserMotorLeCard" onclick="chooseConnectMotorLE()" style="display:none;background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;align-items:center;gap:12px;cursor:pointer">
-        <div style="font-size:26px;flex-shrink:0">📡</div>
+      <div id="connChooserMotorLeCard" onclick="chooseConnectMotorLE()" style="display:none;background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:13px;align-items:center;gap:12px;cursor:pointer">
+        <div class="ui-ico-box" style="background:rgba(41,182,246,.14);color:#29b6f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></div>
         <div style="flex:1;min-width:0;text-align:left">
           <div style="font-size:14px;font-weight:700;color:var(--text)">Motor GESITS (LE)</div>
           <div style="font-size:11px;color:var(--muted);margin-top:1px">Bluetooth LE — fallback, gak difilter</div>
@@ -5654,8 +5651,8 @@ function statsSvgIcon(name){
         </div>
         <div style="font-size:18px;color:var(--muted)">›</div>
       </div>
-      <div onclick="chooseConnectFardriver()" style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer">
-        <div style="font-size:26px;flex-shrink:0">🎛️</div>
+      <div onclick="chooseConnectFardriver()" style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:13px;display:flex;align-items:center;gap:12px;cursor:pointer">
+        <div class="ui-ico-box" style="background:rgba(255,167,38,.14);color:var(--warning)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></div>
         <div style="flex:1;min-width:0;text-align:left">
           <div style="font-size:14px;font-weight:700;color:var(--text)">Kontroler Fardriver</div>
           <div style="font-size:11px;color:var(--muted);margin-top:1px">Bluetooth LE (FF00/FFE0) · RPM, V/A, Suhu, Throttle</div>
@@ -5663,8 +5660,8 @@ function statsSvgIcon(name){
         </div>
         <div style="font-size:18px;color:var(--muted)">›</div>
       </div>
-      <div onclick="chooseConnectBms()" style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer">
-        <div style="font-size:26px;flex-shrink:0">🔌</div>
+      <div onclick="chooseConnectBms()" style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:13px;display:flex;align-items:center;gap:12px;cursor:pointer">
+        <div class="ui-ico-box" style="background:rgba(var(--green-rgb),.14);color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M7 8h10a1 1 0 0 1 1 1v3a6 6 0 0 1-6 6h0a6 6 0 0 1-6-6V9a1 1 0 0 1 1-1z"/><path d="M12 18v4"/></svg></div>
         <div style="flex:1;min-width:0;text-align:left">
           <div style="font-size:14px;font-weight:700;color:var(--text)" id="connChooserBmsTitle">BMS Jikong / Daly / ANT / JBD</div>
           <div style="font-size:11px;color:var(--muted);margin-top:1px">Bluetooth LE (GATT) · pilih jenis BMS</div>
@@ -5672,8 +5669,8 @@ function statsSvgIcon(name){
         </div>
         <div style="font-size:18px;color:var(--muted)">›</div>
       </div>
-      <div onclick="chooseConnectEsp32()" style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer">
-        <div style="font-size:26px;flex-shrink:0">🔧</div>
+      <div onclick="chooseConnectEsp32()" style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:13px;display:flex;align-items:center;gap:12px;cursor:pointer">
+        <div class="ui-ico-box" style="background:rgba(41,182,246,.14);color:#29b6f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg></div>
         <div style="flex:1;min-width:0;text-align:left">
           <div style="font-size:14px;font-weight:700;color:var(--text)">ESP32 CAN Sniffer</div>
           <div style="font-size:11px;color:var(--muted);margin-top:1px">Bluetooth LE (GATT) — data langsung dari CAN bus</div>
@@ -5691,24 +5688,25 @@ function statsSvgIcon(name){
 <!-- MODAL: PAIR FARDRIVER CONTROLLER -->
 <div class="modal-overlay" id="fardriverPairModal">
   <div class="modal" style="max-height:78vh;overflow-y:auto">
-    <h3>🎛️ Kontroler Fardriver (BLE)</h3>
+    <h3><span class="ui-ico" style="color:var(--warning)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span>Kontroler Fardriver (BLE)</h3>
     <p style="font-size:12px">Baca telemetri langsung dari dongle BLE Fardriver (RPM → km/jam, voltase, arus, suhu controller &amp; motor, throttle, mode gear) dan terhubung ke speedometer &amp; trip tracker.</p>
     <div id="fardriverPairStatus" style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px">
       <span id="fardriverPairStatusDot">⚪</span>
       <span id="fardriverPairStatusText">Belum terhubung</span>
     </div>
-    <div id="fardriverCalibBadge" style="background:rgba(41,182,246,.08);border:1px solid rgba(41,182,246,.22);border-radius:10px;padding:10px;margin-bottom:10px;font-size:11px;color:var(--muted);line-height:1.45">
-      ⚙️ Kalibrasi kecepatan: <b id="fdCalibSummary" style="color:var(--text)">Rasio 1.0 · Ban 1450 mm</b>
+    <div id="fardriverCalibBadge" style="background:rgba(41,182,246,.08);border:1px solid rgba(41,182,246,.22);border-radius:10px;padding:10px;margin-bottom:10px;font-size:11px;color:var(--muted);line-height:1.45;display:flex;align-items:center;gap:6px">
+      <span class="ui-ico" style="width:13px;height:13px;color:#29b6f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+      <span>Kalibrasi kecepatan: <b id="fdCalibSummary" style="color:var(--text)">Rasio 1.0 · Ban 1450 mm</b></span>
     </div>
     <div id="fardriverPairUnsupported" style="display:none;font-size:12px;color:var(--warning);background:rgba(255,193,7,.08);border:1px solid rgba(255,193,7,.25);border-radius:10px;padding:10px;margin-bottom:10px">
-      ⚠️ Browser/WebView ini belum dukung Web Bluetooth. Buka pakai Chrome for Android versi terbaru atau gunakan aplikasi Android.
+      Browser/WebView ini belum dukung Web Bluetooth. Buka pakai Chrome for Android versi terbaru atau gunakan aplikasi Android.
     </div>
-    <div class="modal-actions" style="flex-direction:column;gap:8px">
-      <button class="modal-btn" id="fardriverScanBtn" onclick="fardriverConnect()">🔍 Cari &amp; Sambungkan Fardriver</button>
+    <div class="modal-actions" style="flex-direction:column;gap:8px;align-items:stretch">
+      <button class="modal-btn primary" id="fardriverScanBtn" onclick="fardriverConnect()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>Cari &amp; Sambungkan Fardriver</button>
       <button class="modal-btn cancel" id="fardriverDisconnectBtn" onclick="fardriverDisconnect()" style="display:none">Putuskan Koneksi</button>
-      <button class="modal-btn cancel" id="fardriverForgetBtn" onclick="forgetFardriver()" style="display:none;color:var(--danger);font-size:12px">🗑️ Lupakan Fardriver (stop auto-reconnect)</button>
-      <button class="modal-btn cancel" onclick="closeModal('fardriverPairModal');openSettings()" style="color:var(--green);border-color:rgba(var(--green-rgb),.35)">⚙️ Atur Rasio Gear &amp; Ukuran Ban</button>
-      <button class="modal-btn cancel" onclick="closeModal('fardriverPairModal');showDevLog()" style="color:#29b6f6;border-color:#29b6f6">📋 Lihat Log Mentah (debug)</button>
+      <button class="modal-btn cancel" id="fardriverForgetBtn" onclick="forgetFardriver()" style="display:none;color:var(--danger);font-size:12px"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>Lupakan Fardriver (stop auto-reconnect)</button>
+      <button class="modal-btn cancel" onclick="closeModal('fardriverPairModal');openSettings()" style="color:var(--green);border:1px solid rgba(var(--green-rgb),.35)"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Atur Rasio Gear &amp; Ukuran Ban</button>
+      <button class="modal-btn cancel" onclick="closeModal('fardriverPairModal');showDevLog()" style="color:#29b6f6;border:1px solid rgba(41,182,246,.45)"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></span>Lihat Log Mentah (debug)</button>
       <button class="modal-btn cancel" onclick="closeModal('fardriverPairModal')">TUTUP</button>
     </div>
   </div>
@@ -5716,14 +5714,14 @@ function statsSvgIcon(name){
 
 <div class="modal-overlay" id="bmsPairModal">
   <div class="modal" style="max-height:80vh;overflow-y:auto">
-    <h3><span style="display:inline-flex;width:15px;height:15px;vertical-align:-3px;margin-right:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M7 8h10a1 1 0 0 1 1 1v3a6 6 0 0 1-6 6h0a6 6 0 0 1-6-6V9a1 1 0 0 1 1-1z"/><path d="M12 18v4"/></svg></span><span id="bmsPairModalTitle">Pair BMS</span></h3>
+    <h3><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M7 8h10a1 1 0 0 1 1 1v3a6 6 0 0 1-6 6h0a6 6 0 0 1-6-6V9a1 1 0 0 1 1-1z"/><path d="M12 18v4"/></svg></span><span id="bmsPairModalTitle">Pair BMS</span></h3>
     <p style="font-size:12px">Pilih jenis BMS terlebih dahulu sebelum scan agar filter BLE &amp; protokol pembacaan sesuai dengan baterai Anda.</p>
     <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:8px 0 6px">Jenis / Protokol BMS</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px" id="bmsProtoBtns">
-      <button type="button" class="preset-btn" data-bms="jk" onclick="setBmsProtocolType('jk')">⚡ JK-BMS (Jikong)</button>
-      <button type="button" class="preset-btn" data-bms="daly" onclick="setBmsProtocolType('daly')">🔋 Daly Smart BMS</button>
-      <button type="button" class="preset-btn" data-bms="ant" onclick="setBmsProtocolType('ant')">🐜 ANT BMS</button>
-      <button type="button" class="preset-btn" data-bms="jbd" onclick="setBmsProtocolType('jbd')">📟 JBD / Xiaoxiang</button>
+      <button type="button" class="preset-btn" data-bms="jk" onclick="setBmsProtocolType('jk')">JK-BMS (Jikong)</button>
+      <button type="button" class="preset-btn" data-bms="daly" onclick="setBmsProtocolType('daly')">Daly Smart BMS</button>
+      <button type="button" class="preset-btn" data-bms="ant" onclick="setBmsProtocolType('ant')">ANT BMS</button>
+      <button type="button" class="preset-btn" data-bms="jbd" onclick="setBmsProtocolType('jbd')">JBD / Xiaoxiang</button>
     </div>
     <div id="bmsProtoHint" class="uuid-tip" style="margin-bottom:8px"></div>
     <div id="bmsPairStatus" style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px">
@@ -5731,13 +5729,13 @@ function statsSvgIcon(name){
       <span id="bmsPairStatusText">Belum terhubung</span>
     </div>
     <div id="bmsPairUnsupported" style="display:none;font-size:12px;color:var(--warning);background:rgba(255,193,7,.08);border:1px solid rgba(255,193,7,.25);border-radius:10px;padding:10px;margin-bottom:10px">
-      ⚠️ Browser/WebView ini belum dukung Web Bluetooth. Buka pakai Chrome for Android versi terbaru, di luar embedded WebView.
+      Browser/WebView ini belum dukung Web Bluetooth. Buka pakai Chrome for Android versi terbaru, di luar embedded WebView.
     </div>
-    <div class="modal-actions" style="flex-direction:column;gap:8px">
-      <button class="modal-btn" id="bmsScanBtn" onclick="bmsConnect()"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>Cari &amp; Sambungkan BMS</button>
+    <div class="modal-actions" style="flex-direction:column;gap:8px;align-items:stretch">
+      <button class="modal-btn primary" id="bmsScanBtn" onclick="bmsConnect()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>Cari &amp; Sambungkan BMS</button>
       <button class="modal-btn cancel" id="bmsDisconnectBtn" onclick="bmsDisconnect()" style="display:none">Putuskan Koneksi</button>
-      <button class="modal-btn cancel" id="bmsForgetBtn" onclick="forgetBms()" style="display:none;color:var(--danger);font-size:12px"><span style="display:inline-flex;width:12px;height:12px;vertical-align:-2px;margin-right:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>Lupakan BMS (stop auto-reconnect)</button>
-      <button class="modal-btn cancel" onclick="closeModal('bmsPairModal');showDevLog()" style="color:#29b6f6;border-color:#29b6f6">📋 Lihat Log Mentah (debug)</button>
+      <button class="modal-btn cancel" id="bmsForgetBtn" onclick="forgetBms()" style="display:none;color:var(--danger);font-size:12px"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>Lupakan BMS (stop auto-reconnect)</button>
+      <button class="modal-btn cancel" onclick="closeModal('bmsPairModal');showDevLog()" style="color:#29b6f6;border:1px solid rgba(41,182,246,.45)"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></span>Lihat Log Mentah (debug)</button>
       <button class="modal-btn cancel" onclick="closeModal('bmsPairModal')">TUTUP</button>
     </div>
   </div>
@@ -5746,19 +5744,19 @@ function statsSvgIcon(name){
 <!-- MODAL: Scan device BLE ESP32 #2 BMS ORI (native) -->
 <div class="modal-overlay" id="battery2Esp32ScanModal">
   <div class="modal">
-    <h3>🔋 Cari ESP32 #2 · BMS ORI</h3>
+    <h3><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg></span>Cari ESP32 #2 · BMS ORI</h3>
     <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Pilih ESP32 yang terpasang khusus pada baterai ORI. ESP32 CAN utama tetap terhubung sendiri.</p>
     <div id="battery2Esp32ScanStatus" style="text-align:center;padding:12px;font-size:13px;color:var(--muted)">
       <span class="spin" style="font-size:20px">↻</span><br>Mencari perangkat BLE...
     </div>
     <div id="battery2Esp32DeviceList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px"></div>
     <div id="battery2Esp32ScanEmpty" style="display:none;text-align:center;padding:16px;font-size:13px;color:var(--muted)">
-      😔 Belum ada ESP32 #2 yang ketemu.<br><br>
+      Belum ada ESP32 #2 yang ketemu.<br><br>
       <span style="font-size:11px">Pastikan ESP32 #2 menyala &amp; Bluetooth HP aktif.</span>
     </div>
     <div class="modal-actions">
       <button class="modal-btn cancel" onclick="closeModal('battery2Esp32ScanModal')">BATAL</button>
-      <button class="modal-btn" onclick="battery2Esp32StartNativeScan()" style="color:var(--green)">🔄 REFRESH</button>
+      <button class="modal-btn" onclick="battery2Esp32StartNativeScan()" style="color:var(--green)"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span>REFRESH</button>
     </div>
   </div>
 </div>
@@ -5766,51 +5764,52 @@ function statsSvgIcon(name){
 <!-- MODAL: Scan device BLE ESP32 CAN Sniffer (native) -->
 <div class="modal-overlay" id="esp32ScanModal">
   <div class="modal">
-    <h3>🔧 Cari ESP32 CAN Sniffer (BLE)</h3>
+    <h3><span class="ui-ico" style="color:#29b6f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg></span>Cari ESP32 CAN Sniffer (BLE)</h3>
     <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Pastikan ESP32 menyala &amp; dalam jangkauan. Cukup pilih dari daftar di bawah.</p>
     <div id="esp32ScanStatus" style="text-align:center;padding:12px;font-size:13px;color:var(--muted)">
       <span class="spin" style="font-size:20px">↻</span><br>Mencari perangkat BLE...
     </div>
     <div id="esp32DeviceList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px"></div>
     <div id="esp32ScanEmpty" style="display:none;text-align:center;padding:16px;font-size:13px;color:var(--muted)">
-      😔 Belum ada ESP32 CAN Sniffer yang ketemu.<br><br>
-      <span style="font-size:11px">Pastikan ESP32 menyala & Bluetooth HP aktif.</span>
+      Belum ada ESP32 CAN Sniffer yang ketemu.<br><br>
+      <span style="font-size:11px">Pastikan ESP32 menyala &amp; Bluetooth HP aktif.</span>
     </div>
     <div class="modal-actions">
       <button class="modal-btn cancel" onclick="closeModal('esp32ScanModal')">BATAL</button>
-      <button class="modal-btn" onclick="esp32StartNativeScan()" style="color:var(--green)">🔄 REFRESH</button>
+      <button class="modal-btn" onclick="esp32StartNativeScan()" style="color:var(--green)"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span>REFRESH</button>
     </div>
   </div>
 </div>
 
 <!-- MODAL: Pair ESP32 CAN Sniffer -->
 <div class="modal-overlay" id="esp32PairModal">
-  <div class="modal" style="max-height:75vh;overflow-y:auto">
-    <h3>🔧 Pair ESP32 CAN Sniffer</h3>
+  <div class="modal" style="max-height:78vh;overflow-y:auto">
+    <h3><span class="ui-ico" style="color:#29b6f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg></span>Pair ESP32 CAN Sniffer</h3>
     <p style="font-size:12px">Koneksi ini terpisah dari koneksi ke motor/BMS. Data diambil langsung dari CAN bus kontroler/baterai lewat ESP32 (kecepatan, throttle, mode, cruise, rem, side stand, dll).</p>
     <div id="esp32PairStatus" style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px">
       <span id="esp32PairStatusDot">⚪</span>
       <span id="esp32PairStatusText">Belum terhubung</span>
     </div>
     <div id="esp32PairUnsupported" style="display:none;font-size:12px;color:var(--warning);background:rgba(255,193,7,.08);border:1px solid rgba(255,193,7,.25);border-radius:10px;padding:10px;margin-bottom:10px">
-      ⚠️ Browser/WebView ini belum dukung Web Bluetooth. Buka pakai Chrome for Android versi terbaru, di luar embedded WebView.
+      Browser/WebView ini belum dukung Web Bluetooth. Buka pakai Chrome for Android versi terbaru, di luar embedded WebView.
     </div>
     <div style="margin:10px 0 4px;padding:11px 12px;border:1px solid rgba(94,230,160,.28);border-radius:12px;background:rgba(94,230,160,.05)">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
-        <span style="font-size:12px;font-weight:800;letter-spacing:.3px">📡 Firmware &amp; OTA ESP32</span>
+        <span style="font-size:12px;font-weight:800;letter-spacing:.3px;display:inline-flex;align-items:center;gap:6px"><span class="ui-ico" style="width:14px;height:14px;color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></span>Firmware &amp; OTA ESP32</span>
         <span id="esp32FwVerText" style="font-size:11px;font-weight:700;color:var(--muted)">FW: —</span>
       </div>
       <div style="font-size:11px;color:var(--muted);line-height:1.4;margin-bottom:8px">
         Unduh source sketch minimalis (<code>.ino</code>) atau flash pembaruan firmware <code>.bin</code> via Wi-Fi AP <b>Gesits CAN</b> (<code>192.168.4.1</code>).
       </div>
-      <div style="font-size:11px;color:var(--warning);background:rgba(255,167,38,.10);border:1px solid rgba(255,167,38,.35);border-radius:9px;padding:8px 10px;margin-bottom:9px;line-height:1.4">
-        ⚠️ <b>Peringatan Data Seluler:</b> Matikan <b>Data Seluler</b> HP terlebih dahulu saat terhubung ke Wi-Fi <b>Gesits CAN</b> agar HP tidak mengalihkan akses <code>192.168.4.1</code> ke jaringan seluler.
+      <div style="font-size:11px;color:var(--warning);background:rgba(255,167,38,.10);border:1px solid rgba(255,167,38,.35);border-radius:9px;padding:8px 10px;margin-bottom:9px;line-height:1.4;display:flex;align-items:flex-start;gap:7px">
+        <span class="ui-ico" style="width:14px;height:14px;margin-top:1px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+        <span><b>Peringatan Data Seluler:</b> Matikan <b>Data Seluler</b> HP terlebih dahulu saat terhubung ke Wi-Fi <b>Gesits CAN</b> agar HP tidak mengalihkan akses <code>192.168.4.1</code> ke jaringan seluler.</span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
-        <button class="modal-btn" type="button" onclick="downloadEsp32Sketch()" style="font-size:11px;padding:9px 8px;margin:0">📥 Unduh Sketch (.ino)</button>
-        <button class="modal-btn cancel" type="button" onclick="triggerEsp32OtaPicker()" style="font-size:11px;padding:9px 8px;margin:0;color:var(--green);border-color:rgba(var(--green-rgb),.45)">📦 Flash OTA (.bin)</button>
-        <button class="modal-btn cancel" type="button" onclick="downloadAndFlashReleaseBin()" style="font-size:11px;padding:9px 8px;margin:0;color:#29b6f6;border-color:rgba(41,182,246,.45)">☁️ Cek .bin Rilis</button>
-        <button class="modal-btn cancel" type="button" onclick="openEsp32OtaWeb()" style="font-size:11px;padding:9px 8px;margin:0;color:var(--warning);border-color:rgba(255,167,38,.45)">🌐 Web OTA (192.168.4.1)</button>
+        <button class="modal-btn" type="button" onclick="downloadEsp32Sketch()" style="font-size:11px;padding:9px 8px;margin:0;border:1px solid rgba(var(--green-rgb),.35)"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Unduh Sketch (.ino)</button>
+        <button class="modal-btn cancel" type="button" onclick="triggerEsp32OtaPicker()" style="font-size:11px;padding:9px 8px;margin:0;color:var(--green);border:1px solid rgba(var(--green-rgb),.45)"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>Flash OTA (.bin)</button>
+        <button class="modal-btn cancel" type="button" onclick="downloadAndFlashReleaseBin()" style="font-size:11px;padding:9px 8px;margin:0;color:#29b6f6;border:1px solid rgba(41,182,246,.45)"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg></span>Cek .bin Rilis</button>
+        <button class="modal-btn cancel" type="button" onclick="openEsp32OtaWeb()" style="font-size:11px;padding:9px 8px;margin:0;color:var(--warning);border:1px solid rgba(255,167,38,.45)"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>Web OTA</button>
       </div>
       <input type="file" id="esp32OtaFileInput" accept=".bin,application/octet-stream" style="display:none" onchange="_esp32OnOtaFileSelected(this)">
       <div id="esp32OtaProgressWrap" style="display:none;margin-top:9px">
@@ -5820,13 +5819,13 @@ function statsSvgIcon(name){
       </div>
       <div id="esp32OtaStatusText" style="font-size:11px;color:var(--muted);margin-top:7px;line-height:1.35"></div>
     </div>
-    <div class="modal-actions" style="flex-direction:column;gap:8px">
-      <button class="modal-btn" id="esp32ScanBtn" onclick="esp32Connect()"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>Cari &amp; Sambungkan ESP32</button>
-      <button class="modal-btn cancel" onclick="esp32ForgetAndReconnect()" style="color:var(--warning);border-color:rgba(255,167,38,.4)">🧹 Lupakan Cache &amp; Sambung Ulang</button>
+    <div class="modal-actions" style="flex-direction:column;gap:8px;align-items:stretch">
+      <button class="modal-btn primary" id="esp32ScanBtn" onclick="esp32Connect()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>Cari &amp; Sambungkan ESP32</button>
+      <button class="modal-btn cancel" onclick="esp32ForgetAndReconnect()" style="color:var(--warning);border:1px solid rgba(255,167,38,.4)"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span>Lupakan Cache &amp; Sambung Ulang</button>
       <button class="modal-btn cancel" id="esp32DisconnectBtn" onclick="esp32Disconnect()" style="display:none">Putuskan Koneksi</button>
-      <button class="modal-btn cancel" onclick="closeModal('esp32PairModal');showDevLog()" style="color:#29b6f6;border-color:#29b6f6">📋 Lihat Log Mentah (debug)</button>
-      <button class="modal-btn cancel" type="button" onclick="closeModal('esp32PairModal');openEsp32DashModal()" style="color:#29b6f6;border-color:rgba(41,182,246,.5);background:rgba(41,182,246,.10)">📡 Dashboard ESP32 (In-App)</button>
-      <button class="modal-btn cancel" type="button" onclick="openEsp32DashboardWeb()" style="color:var(--green);border-color:rgba(var(--green-rgb),.45)">🌐 Buka Web ESP32 di Browser</button>
+      <button class="modal-btn cancel" onclick="closeModal('esp32PairModal');showDevLog()" style="color:#29b6f6;border:1px solid rgba(41,182,246,.45)"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></span>Lihat Log Mentah (debug)</button>
+      <button class="modal-btn cancel" type="button" onclick="closeModal('esp32PairModal');openEsp32DashModal()" style="color:#29b6f6;border:1px solid rgba(41,182,246,.5);background:rgba(41,182,246,.10)"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>Dashboard ESP32 (In-App)</button>
+      <button class="modal-btn cancel" type="button" onclick="openEsp32DashboardWeb()" style="color:var(--green);border:1px solid rgba(var(--green-rgb),.45)"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>Buka Web ESP32 di Browser</button>
       <button class="modal-btn cancel" onclick="closeModal('esp32PairModal')">TUTUP</button>
     </div>
     <p style="font-size:11px;color:var(--muted);margin-top:8px">Pakai "Lupakan Cache" kalau habis update firmware ESP32 dan tombol kontak di Home gak berfungsi meski status di sini "Terhubung" — ini bersihkan cache characteristic lama yg tersimpan di HP/browser.</p>
@@ -5834,10 +5833,10 @@ function statsSvgIcon(name){
 </div>
 
 <!-- MODAL: Dashboard ESP32 CAN Ringkas (In-App) -->
-<div class="modal-overlay" id="esp32DashModal" onclick="if(event.target===this)closeEsp32DashModal()">
+<div class="modal-overlay" id="esp32DashModal">
   <div class="modal" style="max-width:460px;max-height:86vh;overflow-y:auto;text-align:left">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-      <h3 style="margin:0;font-size:16px">📡 Dashboard ESP32 CAN</h3>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;padding-right:38px">
+      <h3 style="margin:0;padding-right:0;font-size:16px"><span class="ui-ico" style="color:#29b6f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>Dashboard ESP32 CAN</h3>
       <span id="e3dFwBadge" style="font-size:10px;font-weight:800;padding:3px 8px;border-radius:99px;background:rgba(94,230,160,.12);border:1px solid rgba(94,230,160,.35);color:var(--green)">FW: —</span>
     </div>
     <div id="e3dBanner" style="font-size:11px;color:var(--warning);background:rgba(255,167,38,.10);border:1px solid rgba(255,167,38,.35);border-radius:10px;padding:8px 10px;margin-bottom:10px;line-height:1.4">
@@ -5867,21 +5866,21 @@ function statsSvgIcon(name){
           <option value="100000">100 kbps</option>
           <option value="50000">50 kbps</option>
         </select>
-        <button type="button" class="modal-btn" onclick="e3dApplyBaud()" style="margin:0;width:auto;padding:7px 10px;font-size:11px">Terapkan</button>
-        <button type="button" class="modal-btn cancel" onclick="e3dAutoDetect()" style="margin:0;width:auto;padding:7px 10px;font-size:11px;color:var(--warning);border-color:rgba(255,167,38,.45)">Auto-Detect</button>
+        <button type="button" class="modal-btn primary" onclick="e3dApplyBaud()" style="margin:0;width:auto;padding:7px 12px;font-size:11px">Terapkan</button>
+        <button type="button" class="modal-btn cancel" onclick="e3dAutoDetect()" style="margin:0;width:auto;padding:7px 10px;font-size:11px;color:var(--warning);border:1px solid rgba(255,167,38,.45)">Auto-Detect</button>
       </div>
       <div id="e3dAbText" style="font-size:10px;color:var(--muted);margin-top:5px;display:none"></div>
     </div>
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
       <div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:9px;font-size:11px">
-        <div style="font-weight:800;margin-bottom:5px;color:var(--green)">🔋 Baterai <span id="e3dBSrc" style="color:var(--muted);font-weight:600">(—)</span></div>
+        <div style="font-weight:800;margin-bottom:5px;color:var(--green);display:flex;align-items:center;gap:5px"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg></span>Baterai <span id="e3dBSrc" style="color:var(--muted);font-weight:600">(—)</span></div>
         <div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--border)"><span style="color:var(--muted)">SOC / SOH</span><b id="e3dBSoc" style="font-family:monospace">—</b></div>
         <div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--border)"><span style="color:var(--muted)">Volt / Arus</span><b id="e3dBVI" style="font-family:monospace">—</b></div>
         <div style="display:flex;justify-content:space-between;padding:2px 0"><span style="color:var(--muted)">Suhu / Cycle</span><b id="e3dBTC" style="font-family:monospace">—</b></div>
       </div>
       <div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:9px;font-size:11px">
-        <div style="font-weight:800;margin-bottom:5px;color:#29b6f6">⚡ Kontroler</div>
+        <div style="font-weight:800;margin-bottom:5px;color:#29b6f6;display:flex;align-items:center;gap:5px"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>Kontroler</div>
         <div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--border)"><span style="color:var(--muted)">Speed</span><b id="e3dMSpd" style="font-family:monospace">—</b></div>
         <div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--border)"><span style="color:var(--muted)">Throt / Trq</span><b id="e3dMTrt" style="font-family:monospace">—</b></div>
         <div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--border)"><span style="color:var(--muted)">Suhu I / M</span><b id="e3dMTmp" style="font-family:monospace">—</b></div>
@@ -5893,9 +5892,9 @@ function statsSvgIcon(name){
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px;font-size:11px">
         <span>Frame: <b id="e3dTot">0</b> · Unik: <b id="e3dUniq">0</b></span>
         <div style="display:flex;gap:5px">
-          <button id="e3dPauseBtn" type="button" class="modal-btn cancel" onclick="e3dTogglePause()" style="margin:0;width:auto;padding:5px 8px;font-size:10px">⏸ Pause</button>
-          <button type="button" class="modal-btn cancel" onclick="e3dClearFrames()" style="margin:0;width:auto;padding:5px 8px;font-size:10px">🗑 Clear</button>
-          <button type="button" class="modal-btn cancel" onclick="e3dDownloadCsv()" style="margin:0;width:auto;padding:5px 8px;font-size:10px;color:var(--green);border-color:rgba(var(--green-rgb),.45)">📥 CSV</button>
+          <button id="e3dPauseBtn" type="button" class="modal-btn cancel" onclick="e3dTogglePause()" style="margin:0;width:auto;min-height:30px;padding:4px 8px;font-size:10px;border:1px solid var(--border)"><span class="ui-ico" style="width:11px;height:11px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></span>Pause</button>
+          <button type="button" class="modal-btn cancel" onclick="e3dClearFrames()" style="margin:0;width:auto;min-height:30px;padding:4px 8px;font-size:10px;border:1px solid var(--border)"><span class="ui-ico" style="width:11px;height:11px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></span>Clear</button>
+          <button type="button" class="modal-btn cancel" onclick="e3dDownloadCsv()" style="margin:0;width:auto;min-height:30px;padding:4px 8px;font-size:10px;color:var(--green);border:1px solid rgba(var(--green-rgb),.45)"><span class="ui-ico" style="width:11px;height:11px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>CSV</button>
         </div>
       </div>
       <div style="overflow-x:auto;max-height:190px;overflow-y:auto">
@@ -5916,7 +5915,7 @@ function statsSvgIcon(name){
     </div>
 
     <div class="modal-actions" style="gap:8px">
-      <button class="modal-btn cancel" type="button" onclick="openEsp32DashboardWeb()" style="color:#29b6f6;border-color:rgba(41,182,246,.45)">🌐 Buka Web Penuh</button>
+      <button class="modal-btn cancel" type="button" onclick="openEsp32DashboardWeb()" style="color:#29b6f6;border:1px solid rgba(41,182,246,.45)"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>Buka Web Penuh</button>
       <button class="modal-btn cancel" type="button" onclick="closeEsp32DashModal()">TUTUP</button>
     </div>
   </div>
@@ -5925,7 +5924,7 @@ function statsSvgIcon(name){
 <!-- MODAL: CATAT LOG PENGISIAN -->
 <div class="modal-overlay" id="chargeLogModal">
   <div class="modal" style="max-width:360px;text-align:left">
-    <h3 style="margin-top:0">🔌 Catat Pengisian Daya</h3>
+    <h3><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M7 8h10a1 1 0 0 1 1 1v3a6 6 0 0 1-6 6h0a6 6 0 0 1-6-6V9a1 1 0 0 1 1-1z"/><path d="M12 18v4"/></svg></span>Catat Pengisian Daya</h3>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
       <div>
         <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:3px">SOC Awal (%)</label>
@@ -5949,7 +5948,7 @@ function statsSvgIcon(name){
     <div style="font-size:12px;color:var(--green);font-weight:700;margin-bottom:10px" id="chgEstCostPreview">Estimasi biaya: Rp —</div>
     <div class="modal-actions">
       <button class="modal-btn cancel" type="button" onclick="closeModal('chargeLogModal')">BATAL</button>
-      <button class="modal-btn" type="button" onclick="saveChargeLogFromModal()">SIMPAN</button>
+      <button class="modal-btn primary" type="button" onclick="saveChargeLogFromModal()">SIMPAN</button>
     </div>
   </div>
 </div>
@@ -5957,7 +5956,7 @@ function statsSvgIcon(name){
 <!-- MODAL: TAMBAH PENGINGAT SERVIS -->
 <div class="modal-overlay" id="serviceReminderModal">
   <div class="modal" style="max-width:360px;text-align:left">
-    <h3 style="margin-top:0">🛠️ Tambah Jadwal Servis</h3>
+    <h3><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>Tambah Jadwal Servis</h3>
     <div style="margin-bottom:8px">
       <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:3px">Nama Komponen / Servis</label>
       <input type="text" id="svcNameInput" placeholder="mis. Ganti Minyak Rem" style="width:100%;background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px;font-size:13px">
@@ -5974,27 +5973,27 @@ function statsSvgIcon(name){
     </div>
     <div class="modal-actions">
       <button class="modal-btn cancel" type="button" onclick="closeModal('serviceReminderModal')">BATAL</button>
-      <button class="modal-btn" type="button" onclick="saveNewServiceReminder()">TAMBAH</button>
+      <button class="modal-btn primary" type="button" onclick="saveNewServiceReminder()">TAMBAH</button>
     </div>
   </div>
 </div>
 <div class="modal-overlay" id="trendPickerModal">
   <div class="modal" style="max-height:70vh;overflow-y:auto">
-    <h3>➕ Tambah Metrik</h3>
+    <h3><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>Tambah Metrik</h3>
     <p style="font-size:12px">Pilih metrik tambahan buat ditampilkan bareng di grafik ini. Tap lagi buat lepas.</p>
     <div id="trendPickerBody"></div>
     <div class="modal-actions">
-      <button class="modal-btn" onclick="closeTrendPicker()">SELESAI</button>
+      <button class="modal-btn primary" onclick="closeTrendPicker()">SELESAI</button>
     </div>
   </div>
 </div>
 <div class="modal-overlay" id="autoConnectTimeoutModal">
   <div class="modal">
-    <h3>📡 Tidak Dapat Terhubung</h3>
+    <h3><span class="ui-ico" style="color:var(--warning)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></span>Tidak Dapat Terhubung</h3>
     <p>Motor tidak terdeteksi selama <strong>15 detik</strong>. Ingin terus mencoba atau berhenti?</p>
     <div class="modal-actions">
       <button class="modal-btn cancel" onclick="closeModal('autoConnectTimeoutModal');stopAutoConnectTimeout()">BERHENTI</button>
-      <button class="modal-btn" onclick="closeModal('autoConnectTimeoutModal');retryAutoConnect()">COBA LAGI</button>
+      <button class="modal-btn primary" onclick="closeModal('autoConnectTimeoutModal');retryAutoConnect()">COBA LAGI</button>
     </div>
   </div>
 </div>
@@ -6002,11 +6001,11 @@ function statsSvgIcon(name){
 <!-- MODAL: RECONNECT TIMEOUT 15 DETIK (disconnect tak terduga di tengah jalan) -->
 <div class="modal-overlay" id="midSessionReconnectModal">
   <div class="modal">
-    <h3>⚠️ Motor Belum Terdeteksi</h3>
+    <h3><span class="ui-ico" style="color:var(--warning)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>Motor Belum Terdeteksi</h3>
     <p>Koneksi terputus dan motor belum terdeteksi lagi selama <strong>15 detik</strong>. Lanjutkan menunggu otomatis atau coba sambungkan manual?</p>
     <div class="modal-actions">
       <button class="modal-btn cancel" onclick="closeModal('midSessionReconnectModal');keepWaitingReconnect()">TERUS MENUNGGU</button>
-      <button class="modal-btn" onclick="closeModal('midSessionReconnectModal');manualReconnectNow()">SAMBUNGKAN MANUAL</button>
+      <button class="modal-btn primary" onclick="closeModal('midSessionReconnectModal');manualReconnectNow()">SAMBUNGKAN MANUAL</button>
     </div>
   </div>
 </div>
@@ -6014,11 +6013,11 @@ function statsSvgIcon(name){
 <!-- MODAL: RESET TRIP CONFIRM -->
 <div class="modal-overlay" id="resetTripModal">
   <div class="modal">
-    <h3>🔄 Reset Trip?</h3>
+    <h3><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span>Reset Trip?</h3>
     <p id="resetTripDesc">Trip saat ini akan disimpan ke riwayat, lalu jarak &amp; statistik trip dimulai dari 0 lagi.</p>
     <div class="modal-actions">
       <button class="modal-btn cancel" onclick="closeModal('resetTripModal')">BATAL</button>
-      <button class="modal-btn" onclick="confirmResetTrip()">RESET</button>
+      <button class="modal-btn primary" onclick="confirmResetTrip()">RESET</button>
     </div>
   </div>
 </div>
@@ -6026,7 +6025,7 @@ function statsSvgIcon(name){
 <!-- MODAL: KONFIRMASI TOGGLE KONTAK MOTOR (lapis ke-2 setelah tekan & tahan) -->
 <div class="modal-overlay" id="kontakConfirmModal">
   <div class="modal">
-    <h3 id="kontakConfirmTitle">🔌 Ubah Kontak Motor?</h3>
+    <h3><span class="ui-ico" style="color:var(--warning)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg></span><span id="kontakConfirmTitle">Ubah Kontak Motor?</span></h3>
     <p id="kontakConfirmDesc">—</p>
     <div class="slide-confirm-track" id="kontakSlideTrack">
       <div class="slide-confirm-fill" id="kontakSlideFill"></div>
@@ -6043,12 +6042,12 @@ function statsSvgIcon(name){
 <!-- MODAL: RESET TRIP BUTUH KONEKSI -->
 <div class="modal-overlay" id="resetTripNeedsConnModal">
   <div class="modal">
-    <h3>⚠️ Motor Belum Konek</h3>
+    <h3><span class="ui-ico" style="color:var(--warning)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>Motor Belum Konek</h3>
     <p>Reset Trip butuh motor dalam keadaan <b>konek ke aplikasi</b> — kalau direset saat belum konek, data awal trip (ODO/SOC) bisa salah/gak akurat.</p>
     <p style="margin-top:8px">Hubungkan dulu ke motor, baru reset trip.</p>
     <div class="modal-actions">
       <button class="modal-btn cancel" onclick="closeModal('resetTripNeedsConnModal')">TUTUP</button>
-      <button class="modal-btn" onclick="closeModal('resetTripNeedsConnModal'); onBtClick();">HUBUNGKAN</button>
+      <button class="modal-btn primary" onclick="closeModal('resetTripNeedsConnModal'); onBtClick();">HUBUNGKAN</button>
     </div>
   </div>
 </div>
@@ -6056,8 +6055,8 @@ function statsSvgIcon(name){
 <!-- MODAL: SETTINGS -->
 <div class="modal-overlay" id="mirrorModal">
   <div class="modal">
-    <h3>Mirror Layar HP</h3>
-    <div class="uuid-tip" style="margin-bottom:10px">💡 Layar HP ditangkap, di-crop, lalu dikirim ke layar Maps motor dengan ukuran <b id="mirrorSizeInfo">350×220</b> (ikut <b>Resolusi Maps</b> di Pengaturan, maks 7000 karakter). Setelah mulai, setujui izin rekam layar lalu buka Google Maps mode navigasi. Atur batas kiri/kanan/atas/bawah supaya tombol, bar atas &amp; panel bawah Maps tidak ikut.</div>
+    <h3><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>Mirror Layar HP</h3>
+    <div class="uuid-tip" style="margin-bottom:10px"><span class="ui-ico" style="width:13px;height:13px;color:var(--warning);margin-right:4px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>Layar HP ditangkap, di-crop, lalu dikirim ke layar Maps motor dengan ukuran <b id="mirrorSizeInfo">350×220</b> (ikut <b>Resolusi Maps</b> di Pengaturan, maks 7000 karakter). Setelah mulai, setujui izin rekam layar lalu buka Google Maps mode navigasi. Atur batas kiri/kanan/atas/bawah supaya tombol, bar atas &amp; panel bawah Maps tidak ikut.</div>
     <div style="display:flex;gap:10px;margin-bottom:8px">
       <div style="flex:1"><label style="font-size:10px;color:var(--muted);display:block;margin-bottom:4px">Batas kiri (%)</label>
         <input id="inMirrorLeft" type="number" min="0" max="89" inputmode="numeric" placeholder="0" onchange="applyMirrorCrop()"></div>
@@ -6076,7 +6075,7 @@ function statsSvgIcon(name){
       <option value="bottom">Strip di bagian bawah peta</option>
     </select>
     <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin:2px 0 8px"><input type="checkbox" id="inMirrorRegion" checked onchange="applyMirrorRegionPref()"> Tampilkan overlay area rekam di layar</label>
-    <div class="uuid-tip" style="margin-bottom:8px">💡 Overlay menandai area yang benar-benar dikirim ke motor: bagian di luar area diredupkan dan ada garis tepi hijau. Area aktual bisa lebih kecil dari batas yang kamu isi, karena otomatis dipangkas ke rasio ukuran kirim. Butuh izin <b>Tampil di atas aplikasi lain</b>.</div>
+    <div class="uuid-tip" style="margin-bottom:8px"><span class="ui-ico" style="width:13px;height:13px;color:var(--warning);margin-right:4px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>Overlay menandai area yang benar-benar dikirim ke motor: bagian di luar area diredupkan dan ada garis tepi hijau. Area aktual bisa lebih kecil dari batas yang kamu isi, karena otomatis dipangkas ke rasio ukuran kirim. Butuh izin <b>Tampil di atas aplikasi lain</b>.</div>
     <button type="button" class="preset-btn" id="mirrorFitBtn" onclick="mirrorFitScreenRatio()" style="margin-bottom:6px">Samakan ukuran kirim dengan rasio layar HP</button>
     <div class="uuid-tip" style="margin-bottom:10px">Hanya pilihan. Yang disamakan adalah rasio, lalu ukurannya diperbesar sampai batas MID (lebar maks 350, tinggi maks 500). Ukuran tetap bisa diisi manual di Pengaturan › Resolusi Maps. Angkanya sama dengan Resolusi Maps, jadi peta biasa ikut berubah ukurannya.</div>
     <button type="button" class="preset-btn" id="mirrorRegionTestBtn" onclick="mirrorRegionPreview()" style="margin-bottom:10px">Lihat Area Rekam (6 detik)</button>
@@ -6933,29 +6932,31 @@ function refreshAboutAppModalIfOpen(forcePopulate){
   const ntEl  = document.getElementById('aboutChangelogBox');
   const btnEl = document.getElementById('aboutActionBtn');
   if(curEl) curEl.textContent = `v${info.version}` + (info.code ? ` (Build ${info.code})` : '');
+  const _icoRefresh = '<span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span>';
+  const _icoDl = '<span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>';
   if(IS_NATIVE_ANDROID){
     if(!_nativeAppUpdate.checked){
       if(stEl) stEl.innerHTML = _nativeAppUpdate.noReleaseYet
         ? '<span style="color:var(--muted)">Belum ada rilis publik di GitHub / gesits.pages.dev</span>'
         : '<span style="color:var(--muted)">Belum dicek / menunggu jaringan</span>';
       if(ntEl) ntEl.style.display = 'none';
-      if(btnEl){ btnEl.textContent = '🔄 Cek Update Sekarang'; btnEl.onclick = ()=>{ checkNativeAppVersion(true); }; }
+      if(btnEl){ btnEl.innerHTML = _icoRefresh + 'Cek Update Sekarang'; btnEl.onclick = ()=>{ checkNativeAppVersion(true); }; }
     } else if(_nativeAppUpdate.available){
       if(stEl) stEl.innerHTML = `<span style="color:var(--warning);font-weight:700">Versi baru v${escapeHtml(_nativeAppUpdate.latestVersion)} tersedia!</span>`;
       if(ntEl){
         ntEl.style.display = '';
         ntEl.innerHTML = `<div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px">Perubahan di v${escapeHtml(_nativeAppUpdate.latestVersion)}:</div>` + _formatChangelogMd(_nativeAppUpdate.notes);
       }
-      if(btnEl){ btnEl.textContent = '⬇️ Update Sekarang'; btnEl.onclick = ()=>{ closeModal('aboutAppModal'); showUpdateDialog(true); }; }
+      if(btnEl){ btnEl.innerHTML = _icoDl + 'Update Sekarang'; btnEl.onclick = ()=>{ closeModal('aboutAppModal'); showUpdateDialog(true); }; }
     } else {
-      if(stEl) stEl.innerHTML = '<span style="color:var(--green);font-weight:700">✅ Sudah versi terbaru</span>';
+      if(stEl) stEl.innerHTML = '<span style="color:var(--green);font-weight:700">Sudah versi terbaru</span>';
       if(ntEl && _nativeAppUpdate.notes){
         ntEl.style.display = '';
         ntEl.innerHTML = `<div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px">Catatan rilis v${escapeHtml(_nativeAppUpdate.latestVersion || info.version)}:</div>` + _formatChangelogMd(_nativeAppUpdate.notes);
       } else if(ntEl){
         ntEl.style.display = 'none';
       }
-      if(btnEl){ btnEl.textContent = '🔄 Cek Update Ulang'; btnEl.onclick = ()=>{ checkNativeAppVersion(true); }; }
+      if(btnEl){ btnEl.innerHTML = _icoRefresh + 'Cek Update Ulang'; btnEl.onclick = ()=>{ checkNativeAppVersion(true); }; }
     }
   } else {
     const pwaReady = !!(document.getElementById('updateBanner')?.classList.contains('show') || pendingSW);
@@ -6969,7 +6970,7 @@ function refreshAboutAppModalIfOpen(forcePopulate){
       ntEl.style.display = 'none';
     }
     if(btnEl){
-      btnEl.textContent = pwaReady ? '⬇️ Update Sekarang' : '📲 Download APK Terbaru';
+      btnEl.innerHTML = _icoDl + (pwaReady ? 'Update Sekarang' : 'Download APK Terbaru');
       btnEl.onclick = ()=>{ closeModal('aboutAppModal'); if(pwaReady) showPwaUpdatePrompt(); else downloadApk(); };
     }
   }
@@ -13691,7 +13692,7 @@ function _bmsApplyProtoLabels(){
   const title = document.getElementById('bmsPairModalTitle');
   if(title) title.textContent = 'Pair ' + m.short;
   const scanTitle = document.getElementById('bmsScanModalTitle');
-  if(scanTitle) scanTitle.textContent = '🔌 Cari ' + m.short + ' (BLE)';
+  if(scanTitle) scanTitle.textContent = 'Cari ' + m.short + ' (BLE)';
   const emptyLbl = document.getElementById('bmsScanEmptyLabel');
   if(emptyLbl) emptyLbl.textContent = 'Belum ada ' + m.short + ' yang ketemu.';
   const panelTitle = document.getElementById('bmsPanelTitle');
@@ -25007,7 +25008,7 @@ function openKontakConfirm(){
   _kontakPendingNext = !motorContactOn;
   const title = document.getElementById('kontakConfirmTitle');
   const desc  = document.getElementById('kontakConfirmDesc');
-  if(title) title.textContent = _kontakPendingNext ? '🔌 Nyalakan Kontak Motor?' : '🔌 Matikan Kontak Motor?';
+  if(title) title.textContent = _kontakPendingNext ? 'Nyalakan Kontak Motor?' : 'Matikan Kontak Motor?';
   if(desc)  desc.textContent  = _kontakPendingNext
     ? 'Kontak motor akan diaktifkan lewat modul ESP32. Pastikan area sekitar motor aman sebelum lanjut.'
     : 'Kontak motor akan dimatikan lewat modul ESP32. JANGAN lakukan ini saat motor sedang jalan/dikendarai.';
@@ -30231,8 +30232,8 @@ function renderFuelSavings(){
     <div class="uuid-tip" id="maintModalStatus">—</div>
     <div class="modal-actions" style="flex-wrap:wrap;gap:8px">
       <button class="modal-btn cancel" onclick="closeModal('maintModal')">TUTUP</button>
-      <button class="modal-btn" onclick="logServiceNow()" style="background:var(--green);color:#000">✅ CATAT SERVIS SEKARANG</button>
-      <button class="modal-btn primary" onclick="saveMaintSettings()">SIMPAN PENGATURAN</button>
+      <button class="modal-btn primary" onclick="logServiceNow()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>CATAT SERVIS SEKARANG</button>
+      <button class="modal-btn cancel" onclick="saveMaintSettings()" style="border:1px solid var(--border);color:var(--green)">SIMPAN PENGATURAN</button>
     </div>
     <hr class="modal-sep">
     <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Riwayat Servis</div>
@@ -30241,9 +30242,9 @@ function renderFuelSavings(){
 </div>
 
 <!-- ══ DIALOG UPDATE APLIKASI ══ -->
-<div class="modal-overlay" id="updateDialogModal" onclick="if(event.target===this)deferAppUpdate()">
+<div class="modal-overlay" id="updateDialogModal">
   <div class="modal" style="max-height:84vh;overflow-y:auto">
-    <h3>🆕 Pembaruan Aplikasi Tersedia</h3>
+    <h3><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="16 12 12 8 8 12"/><line x1="12" y1="16" x2="12" y2="8"/></svg></span>Pembaruan Aplikasi Tersedia</h3>
     <div style="display:flex;gap:8px;margin-bottom:10px">
       <div style="flex:1;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 10px">
         <div style="font-size:10px;color:var(--muted)">Terpasang saat ini</div>
@@ -30258,7 +30259,7 @@ function renderFuelSavings(){
     <div id="updateDialogNotes" style="font-size:12.5px;line-height:1.5;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:8px;max-height:220px;overflow-y:auto">—</div>
     <div class="modal-actions">
       <button class="modal-btn cancel" onclick="deferAppUpdate()">Nanti</button>
-      <button class="modal-btn primary" onclick="startUpdateFromDialog()">⬇️ Update Sekarang</button>
+      <button class="modal-btn primary" onclick="startUpdateFromDialog()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Update Sekarang</button>
     </div>
   </div>
 </div>
@@ -30267,7 +30268,7 @@ function renderFuelSavings(){
 <div class="modal-overlay apk-dl-overlay" id="apkDownloadModal" role="dialog" aria-modal="true" aria-labelledby="apkModalTitle">
   <div class="modal apk-dl-dialog">
     <div class="apk-dl-warn">
-      <div class="apk-dl-warn-ico" aria-hidden="true">⚠️</div>
+      <div class="apk-dl-warn-ico" aria-hidden="true" style="color:var(--warning);display:flex;align-items:center;justify-content:center"><span class="ui-ico" style="width:20px;height:20px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span></div>
       <div>
         <div class="apk-dl-warn-title" id="apkModalTitle">Sedang Mengunduh Pembaruan</div>
         <div class="apk-dl-warn-desc">Mohon tunggu dan <b>jangan tutup aplikasi</b> hingga proses unduhan selesai agar pemasangan tidak terganggu.</div>
@@ -30295,9 +30296,9 @@ function renderFuelSavings(){
 </div>
 
 <!-- ══ DIALOG TENTANG & VERSI APLIKASI ══ -->
-<div class="modal-overlay" id="aboutAppModal" onclick="if(event.target===this)closeModal('aboutAppModal')">
+<div class="modal-overlay" id="aboutAppModal">
   <div class="modal" style="max-height:84vh;overflow-y:auto">
-    <h3>ℹ️ Tentang Aplikasi</h3>
+    <h3><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>Tentang Aplikasi</h3>
     <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:12px;line-height:1.6">
       <div><b>GESITS Dashboard &amp; Nav</b></div>
       <div style="color:var(--muted);user-select:none;cursor:pointer" onclick="onAboutVersionTap()">Versi terpasang: <b id="aboutInstalledVer" style="color:var(--text)">—</b></div>
@@ -30307,24 +30308,24 @@ function renderFuelSavings(){
     <div id="aboutChangelogBox" style="display:none;font-size:12px;line-height:1.5;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;max-height:210px;overflow-y:auto"></div>
     <div class="modal-actions">
       <button class="modal-btn cancel" onclick="closeModal('aboutAppModal')">Tutup</button>
-      <button class="modal-btn primary" id="aboutActionBtn">🔄 Cek Update</button>
+      <button class="modal-btn primary" id="aboutActionBtn"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span>Cek Update</button>
     </div>
   </div>
 </div>
 
 <!-- ══ DIALOG BENTROK SIGNATURE / VERSI APK ══ -->
-<div class="modal-overlay" id="apkConflictModal" onclick="if(event.target===this)closeModal('apkConflictModal')">
+<div class="modal-overlay" id="apkConflictModal">
   <div class="modal" style="max-height:84vh;overflow-y:auto">
-    <h3>⚠️ Paket Bentrok Saat Update</h3>
+    <h3><span class="ui-ico" style="color:var(--warning)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>Paket Bentrok Saat Update</h3>
     <div id="apkConflictDesc" style="font-size:12.5px;line-height:1.55;color:var(--text);margin-bottom:10px">—</div>
     <div id="apkConflictMeta" style="font-size:10.5px;font-family:monospace;color:var(--muted);background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:12px">—</div>
     <div style="display:flex;gap:8px;margin-bottom:8px">
-      <button class="btn-std" style="flex:1" onclick="closeModal('apkConflictModal');if(typeof Android!=='undefined'&&Android.openUrl)Android.openUrl('https://github.com/armadit-eng/gesits-dashboard/releases/latest');">🌐 Halaman Rilis</button>
+      <button class="btn-std" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px" onclick="closeModal('apkConflictModal');if(typeof Android!=='undefined'&&Android.openUrl)Android.openUrl('https://github.com/armadit-eng/gesits-dashboard/releases/latest');"><span class="ui-ico" style="width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>Halaman Rilis</button>
       <button class="btn-std" style="flex:1" onclick="closeModal('apkConflictModal');if(typeof Android!=='undefined'&&Android.retryInstallDownloadedApk)Android.retryInstallDownloadedApk();">Tetap Coba Pasang</button>
     </div>
     <div class="modal-actions" style="margin-top:8px">
       <button class="modal-btn cancel" onclick="closeModal('apkConflictModal')">Tutup</button>
-      <button class="modal-btn primary" onclick="closeModal('apkConflictModal');if(typeof Android!=='undefined'&&Android.openAppDetailsSettings)Android.openAppDetailsSettings();">⚙️ Info App (Uninstall)</button>
+      <button class="modal-btn primary" onclick="closeModal('apkConflictModal');if(typeof Android!=='undefined'&&Android.openAppDetailsSettings)Android.openAppDetailsSettings();"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Info App (Uninstall)</button>
     </div>
   </div>
 </div>
@@ -31113,10 +31114,13 @@ function e3dAutoDetect(){
   e3dSendAction('/can/autodetect', 'Auto-Detect bitrate dimulai (±10 detik)...');
 }
 
+const _e3dIcoPause = '<span class="ui-ico" style="width:11px;height:11px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></span>Pause';
+const _e3dIcoPlay = '<span class="ui-ico" style="width:11px;height:11px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg></span>Lanjut';
+
 function e3dTogglePause(){
   _e3dPaused = !_e3dPaused;
   const btn = document.getElementById('e3dPauseBtn');
-  if(btn) btn.textContent = _e3dPaused ? '▶ Lanjut' : '⏸ Pause';
+  if(btn) btn.innerHTML = _e3dPaused ? _e3dIcoPlay : _e3dIcoPause;
   if(!_e3dPaused && _e3dOpen) _e3dPollTick();
 }
 
@@ -31160,7 +31164,7 @@ function openEsp32DashModal(){
   _e3dNeedStatus = true;
   _e3dPollCount = 0;
   const pBtn = document.getElementById('e3dPauseBtn');
-  if(pBtn) pBtn.textContent = '⏸ Pause';
+  if(pBtn) pBtn.innerHTML = _e3dIcoPause;
 
   if(IS_NATIVE_ANDROID && window.Android && typeof Android.bindEsp32Wifi === 'function'){
     try{ _e3dBindState = Android.bindEsp32Wifi(true) || 'unknown'; }catch(e){ _e3dBindState = 'error'; }
@@ -31169,7 +31173,7 @@ function openEsp32DashModal(){
   }
 
   if(_e3dBindState === 'no_wifi'){
-    _e3dSetBanner('⚠️ Wi-Fi HP belum aktif. Sambungkan Wi-Fi ke <b>Gesits CAN</b> (<code>12345678</code>) terlebih dahulu.', 'err');
+    _e3dSetBanner('Wi-Fi HP belum aktif. Sambungkan Wi-Fi ke <b>Gesits CAN</b> (<code>12345678</code>) terlebih dahulu.', 'err');
   } else {
     _e3dSetBanner('Menghubungkan ke <code>192.168.4.1</code>... Pastikan Wi-Fi terhubung ke <b>Gesits CAN</b> (matikan Data Seluler jika perlu).', 'warn');
   }
@@ -31203,6 +31207,43 @@ function openEsp32DashboardWeb(){
   }
   showToast('Buka http://192.168.4.1 — pastikan Wi-Fi "Gesits CAN" aktif & DATA SELULER dimatikan!');
 }
+
+function initStandardModals(){
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    if(!overlay.id || overlay.id === 'apkDownloadModal') return;
+    const closeFn = () => {
+      if(overlay.id === 'updateDialogModal') deferAppUpdate();
+      else if(overlay.id === 'mirrorModal') closeMirrorModal();
+      else if(overlay.id === 'esp32DashModal') closeEsp32DashModal();
+      else if(overlay.id === 'trendPickerModal') closeTrendPicker();
+      else closeModal(overlay.id);
+    };
+    if(!overlay.dataset.modalBound){
+      overlay.dataset.modalBound = '1';
+      overlay.addEventListener('click', (e) => {
+        if(e.target === overlay) closeFn();
+      });
+    }
+    const box = overlay.querySelector('.modal');
+    if(!box || box.classList.contains('settings-modal') || box.classList.contains('apk-dl-dialog') || overlay.id === 'settingsModal') return;
+    if(!box.querySelector('.modal-handle, .report-handle')){
+      const handle = document.createElement('div');
+      handle.className = 'modal-handle';
+      handle.setAttribute('aria-hidden', 'true');
+      box.insertBefore(handle, box.firstChild);
+    }
+    if(!box.querySelector('.modal-close-x')){
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'modal-close-x';
+      btn.setAttribute('aria-label', 'Tutup');
+      btn.textContent = '✕';
+      btn.addEventListener('click', closeFn);
+      box.insertBefore(btn, box.firstChild);
+    }
+  });
+}
+initStandardModals();
 
 </script>
 </body>
