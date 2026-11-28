@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.42",
-  "versionCode": 23,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.42/GesitsDashboard-v1.0.1.42-vc23-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.42",
-  "notes": "- feat: add initial dashboard structure and assets"
+  "version": "1.0.1.43",
+  "versionCode": 24,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.43/GesitsDashboard-v1.0.1.43-vc24-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.43",
+  "notes": "- feat: add mp4-muxer for motovlog recording"
 }
