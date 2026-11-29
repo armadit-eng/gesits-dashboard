@@ -4710,7 +4710,13 @@ function motoImgFallback(img){
     </div>
     <div class="np-sheet-body">
       <div id="layersList"></div>
-      <div class="np-legend-row">
+      <div class="np-legend-row" style="flex-wrap:wrap;gap:8px 12px">
+        <span><span class="np-legend-dot" style="background:#00e676"></span>Beroperasi (✓)</span>
+        <span><span class="np-legend-dot" style="background:#ffb300"></span>Penuh / Izin</span>
+        <span><span class="np-legend-dot" style="background:#ff5252"></span>Rusak / Tutup (✕)</span>
+        <span><span class="np-legend-dot" style="background:#0097a7"></span>Belum Dicek</span>
+      </div>
+      <div class="np-legend-row" style="margin-top:4px;font-size:10px;opacity:.85">
         <span><span class="np-legend-dot" style="background:#00e676"></span>Hemat</span>
         <span><span class="np-legend-dot" style="background:#ffa726"></span>Sedang</span>
         <span><span class="np-legend-dot" style="background:#ff3d3d"></span>Boros</span>
@@ -19449,7 +19455,17 @@ function initMap(){
     const ro = new ResizeObserver(()=>{ if(mapInstance) mapInstance.resize(); });
     ro.observe(document.getElementById('mapContainer'));
   }
-  mapInstance.once('load', ()=>{ mapInstance.resize(); if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(true); });
+  mapInstance.once('load', ()=>{
+    mapInstance.resize();
+    if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(true);
+    if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
+    if(typeof _startChargingLayerRealtimeLoop==='function') _startChargingLayerRealtimeLoop();
+  });
+  mapInstance.on('styleimagemissing', e=>{
+    if(e && e.id && e.id.startsWith('charging-status-') && typeof _registerSingleChargingIcon==='function'){
+      _registerSingleChargingIcon(mapInstance, e.id);
+    }
+  });
 
   // User marker — mulai dengan mode free drive (dot bulat biru)
   const arrowEl = buildUserMarkerEl('freedrive');
@@ -19486,6 +19502,12 @@ function initMap(){
   mapInstance.on('click', e=>{
     if(tpPickModeIdx!==null){ tpHandleMapPick(e.lngLat.lng, e.lngLat.lat); return; }
     if(navActive) return;
+    try{
+      if(mapInstance.getLayer && mapInstance.getLayer('gesits-charging-status-layer')){
+        const hit = mapInstance.queryRenderedFeatures(e.point, { layers:['gesits-charging-status-layer'] });
+        if(hit && hit.length) return;
+      }
+    }catch(_){}
     showMapPlaceCard(e.lngLat.lng, e.lngLat.lat, e.point);   // kartu info tempat dulu; rute hanya lewat tombol
   });
 
@@ -19575,10 +19597,15 @@ function setMapStyle(style){
   if(!mapInstance) return;
   currentStyle=style;
   mapInstance.setStyle(getMapStyle(style));
-  mapInstance.once('styledata',()=>{
+  const _reapplyCustomLayers = ()=>{
     if(routeActive) redrawRoute();
     if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(true);
+    if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
     updateMapAttribution();
+  };
+  mapInstance.once('styledata', _reapplyCustomLayers);
+  mapInstance.once('idle', ()=>{
+    if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
   });
   updateStyleBtns();
 }
@@ -20424,6 +20451,7 @@ async function runMolisBackgroundSync(opts){
     } else if(chargingActive && mapInstance && userLat != null){
       fetchChargingStations({ quiet: true });
     }
+    if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
     if(!silent) showToast(`✅ Sync selesai: ${items.length} titik charging Molis`);
     else log(`Sync Molis background: ${items.length} titik`, 'ok');
     return true;
@@ -20540,6 +20568,7 @@ async function handleMolisFileImport(inputEl){
     if(chargingActive && mapInstance && userLat != null){
       fetchChargingStations({ quiet: true });
     }
+    if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
     showToast(`✅ Berhasil import ${parsed.length} titik (${ext}) · Total import: ${next.length}`);
   }catch(e){
     showToast('⚠️ Gagal import: ' + (e && e.message ? e.message : 'Format tidak dikenali'));
@@ -20554,6 +20583,7 @@ async function toggleMolisIncludeBundled(checked){
   _spkluAheadTs = 0;
   await refreshMolisUiStatus();
   if(chargingActive && mapInstance && userLat != null) fetchChargingStations({ quiet: true });
+  if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
   showToast(checked ? '✅ Data bawaan Indonesia diaktifkan' : 'Data bawaan disembunyikan');
 }
 
@@ -20564,6 +20594,7 @@ async function clearMolisImportedData(){
   _spkluAheadTs = 0;
   await refreshMolisUiStatus();
   if(chargingActive && mapInstance && userLat != null) fetchChargingStations({ quiet: true });
+  if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
   showToast('🗑️ Data import manual dihapus');
 }
 
@@ -20728,6 +20759,7 @@ async function saveStationCheckin(){
   _spkluAheadTs = 0;
   closeNpSheet('stationCheckinSheet');
   renderSpkluSheetList();
+  if(typeof updateChargingStatusMapLayer==='function') await updateChargingStatusMapLayer({ force:true });
   if(chargingActive && mapInstance && userLat != null){
     await fetchChargingStations({ quiet: true, noFit: true });
   }
@@ -20742,6 +20774,7 @@ async function clearStationCheckin(){
   _saveCheckinsMap(map);
   closeNpSheet('stationCheckinSheet');
   renderSpkluSheetList();
+  if(typeof updateChargingStatusMapLayer==='function') await updateChargingStatusMapLayer({ force:true });
   if(chargingActive && mapInstance && userLat != null){
     await fetchChargingStations({ quiet: true, noFit: true });
   }
@@ -21507,18 +21540,19 @@ function resetNavSettings(){
 }
 
 // ── Layers ──
-const NAV_LAYERS_DEFAULT = { trip:true, spklu:false, traffic:false, weather:false, heatmap:false };
+const NAV_LAYERS_DEFAULT = { trip:true, spklu:false, chargingStatus:true, traffic:false, weather:false, heatmap:false };
 function getNavLayers(){
   try{ return {...NAV_LAYERS_DEFAULT, ...JSON.parse(localStorage.getItem('nav_layers')||'{}')}; }
   catch(e){ return {...NAV_LAYERS_DEFAULT}; }
 }
 function saveNavLayers(s){ localStorage.setItem('nav_layers', JSON.stringify(s)); }
 const NAV_LAYERS_ROWS = [
-  {key:'trip',    label:'Jalur Trip'},
-  {key:'spklu',   label:'SPKLU'},
-  {key:'traffic', label:'Lalu Lintas'},
-  {key:'weather', label:'Cuaca'},
-  {key:'heatmap', label:'Heatmap Efisiensi'}
+  {key:'trip',           label:'Jalur Trip'},
+  {key:'chargingStatus', label:'Status Charging (Check-in Komunitas)'},
+  {key:'spklu',          label:'SPKLU (Marker Terdekat)'},
+  {key:'traffic',        label:'Lalu Lintas'},
+  {key:'weather',        label:'Cuaca'},
+  {key:'heatmap',        label:'Heatmap Efisiensi'}
 ];
 function renderLayersList(){
   const s = getNavLayers();
@@ -21534,7 +21568,10 @@ function onNavLayerToggle(key,val){
   const s = getNavLayers();
   s[key]=val;
   saveNavLayers(s);
-  if(key==='spklu'){
+  if(key==='chargingStatus'){
+    if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
+    showToast(val ? '⚡ Layer status charging aktif' : 'Layer status charging disembunyikan');
+  } else if(key==='spklu'){
     if(val && !chargingActive) toggleChargingStations();
     if(!val && chargingActive) toggleChargingStations();
   } else {
@@ -22045,7 +22082,10 @@ function catatSave(sendWa){
   if(_catat.type==='spklu'){ e.op=v('catatOp'); e.kw=v('catatKw'); e.cost=v('catatCost'); e.conns=_catat.conns.slice(); }
   const all=catatLoad(); all.push(e); catatStore(all);
   closeNpSheet('catatSheet');
-  if(e.type==='spklu'){ try{ lastChargingResults=[]; }catch(x){} }   // paksa daftar SPKLU dimuat ulang
+  if(e.type==='spklu'){
+    try{ lastChargingResults=[]; }catch(x){}
+    if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
+  }
   showToast('Tersimpan: '+name+' ('+all.length+' catatan)');
   if(sendWa===true) catatSendWa([e]);
 }
@@ -22082,7 +22122,10 @@ function catatFly(id){
 function catatDelete(id){
   const all=catatLoad(), e=all.find(x=>x.id===id);
   catatStore(all.filter(x=>x.id!==id));
-  if(e&&e.type==='spklu'){ try{ lastChargingResults=[]; }catch(x){} }
+  if(e&&e.type==='spklu'){
+    try{ lastChargingResults=[]; }catch(x){}
+    if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
+  }
   catatRenderList();
 }
 function _catatText(list){
@@ -27265,6 +27308,7 @@ async function fetchChargingStations(opts){
 
     // Simpan untuk dipakai trip planner (auto-suggest SPKLU di rute)
     lastChargingResults = elements;
+    if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
 
     if(mapInstance && (chargingActive || !noFit)){
       elements.forEach((el,idx)=>{
@@ -27327,16 +27371,416 @@ function makeChargingMarkerEl(el){
   const div=document.createElement('div');
   const chk = molisGetCheckin(el);
   let cls = 'charging-marker';
+  let icoHtml = svgIco('zap',15);
   if(el && el.isMolis) cls += ' molis';
   if(chk){
-    if(chk.status === 'ok') cls += ' chk-ok';
-    else if(chk.status === 'busy' || chk.status === 'perm') cls += ' chk-busy';
-    else if(chk.status === 'broken') cls += ' chk-broken';
+    if(chk.status === 'ok'){
+      cls += ' chk-ok';
+      icoHtml = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    } else if(chk.status === 'busy' || chk.status === 'perm'){
+      cls += ' chk-busy';
+      icoHtml = chk.status === 'busy'
+        ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>';
+    } else if(chk.status === 'broken'){
+      cls += ' chk-broken';
+      icoHtml = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+    }
+  } else if(el && el.available === false){
+    cls += ' chk-broken';
+    icoHtml = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
   }
   div.className = cls;
-  div.innerHTML = svgIco('zap',15);
+  div.innerHTML = icoHtml;
   return div;
 }
+
+// ═══════════════════════════════════════════════════════════
+// MAPLIBRE CUSTOM CHARGING STATUS LAYER (COMMUNITY CHECK-IN)
+// ═══════════════════════════════════════════════════════════
+const _CHARGING_STATUS_SRC = 'gesits-charging-status-src';
+const _CHARGING_STATUS_HALO_LAYER = 'gesits-charging-status-halo';
+const _CHARGING_STATUS_LAYER = 'gesits-charging-status-layer';
+let _chargingLayerStationMap = {};
+let _chargingLayerPopup = null;
+let _chargingLayerPopupKey = null;
+let _chargingRealtimeTimer = null;
+let _chargingLastSyncCheckTs = 0;
+
+function _buildChargingStatusIconData(variant){
+  const size = 64;
+  const cv = document.createElement('canvas');
+  cv.width = size; cv.height = size;
+  const ctx = cv.getContext('2d');
+  const cx = size / 2, cy = size / 2;
+
+  const palette = {
+    ok:      { bg:'#00c853', ring:'#ffffff', badgeBg:'#004d25', badgeFg:'#69f0ae', glow:'rgba(0,230,118,0.35)' },
+    broken:  { bg:'#d32f2f', ring:'#ffffff', badgeBg:'#4a0007', badgeFg:'#ffffff', glow:'rgba(255,82,82,0.38)' },
+    busy:    { bg:'#f59e0b', ring:'#ffffff', badgeBg:'#451a03', badgeFg:'#fef08a', glow:'rgba(245,158,11,0.34)' },
+    perm:    { bg:'#0288d1', ring:'#ffffff', badgeBg:'#082f49', badgeFg:'#bae6fd', glow:'rgba(41,182,246,0.32)' },
+    unknown: { bg:'#00838f', ring:'#e2e8f0', badgeBg:'#0f172a', badgeFg:'#e2e8f0', glow:'rgba(0,151,167,0.24)' }
+  }[variant] || { bg:'#00838f', ring:'#e2e8f0', badgeBg:'#0f172a', badgeFg:'#e2e8f0', glow:'rgba(0,151,167,0.24)' };
+
+  // Soft drop shadow
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy + 2, 24, 0, Math.PI * 2);
+  ctx.fillStyle = palette.glow;
+  ctx.fill();
+  ctx.restore();
+
+  // Main pin body circle
+  ctx.beginPath();
+  ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+  ctx.fillStyle = palette.bg;
+  ctx.fill();
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = palette.ring;
+  ctx.stroke();
+
+  // Center icon glyph
+  ctx.save();
+  if(variant === 'broken'){
+    // Dim lightning behind bold X cross so broken status is unmistakable
+    ctx.globalAlpha = 0.28;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(cx + 2, cy - 11);
+    ctx.lineTo(cx - 7, cy + 1);
+    ctx.lineTo(cx - 1, cy + 1);
+    ctx.lineTo(cx - 3, cy + 11);
+    ctx.lineTo(cx + 7, cy - 1);
+    ctx.lineTo(cx + 1, cy - 1);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - 8, cy - 8);
+    ctx.lineTo(cx + 8, cy + 8);
+    ctx.moveTo(cx + 8, cy - 8);
+    ctx.lineTo(cx - 8, cy + 8);
+    ctx.stroke();
+  } else {
+    // Crisp lightning bolt
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(cx + 2.5, cy - 11);
+    ctx.lineTo(cx - 7.5, cy + 1.2);
+    ctx.lineTo(cx - 0.8, cy + 1.2);
+    ctx.lineTo(cx - 3.2, cy + 11);
+    ctx.lineTo(cx + 7.5, cy - 1.2);
+    ctx.lineTo(cx + 0.8, cy - 1.2);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Distinct status sub-badge on top-right corner for quick scanning
+  if(variant !== 'unknown'){
+    const bx = cx + 14, by = cy - 14;
+    ctx.beginPath();
+    ctx.arc(bx, by, 9.5, 0, Math.PI * 2);
+    ctx.fillStyle = palette.badgeBg;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    ctx.strokeStyle = palette.badgeFg;
+    ctx.fillStyle = palette.badgeFg;
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if(variant === 'ok'){
+      ctx.beginPath();
+      ctx.moveTo(bx - 4, by + 0.5);
+      ctx.lineTo(bx - 1, by + 3.5);
+      ctx.lineTo(bx + 4.5, by - 3);
+      ctx.stroke();
+    } else if(variant === 'broken'){
+      ctx.beginPath();
+      ctx.moveTo(bx - 3.2, by - 3.2);
+      ctx.lineTo(bx + 3.2, by + 3.2);
+      ctx.moveTo(bx + 3.2, by - 3.2);
+      ctx.lineTo(bx - 3.2, by + 3.2);
+      ctx.stroke();
+    } else if(variant === 'busy'){
+      ctx.beginPath();
+      ctx.moveTo(bx, by - 3.8);
+      ctx.lineTo(bx, by + 0.5);
+      ctx.lineTo(bx + 3.2, by + 2.2);
+      ctx.stroke();
+    } else if(variant === 'perm'){
+      ctx.beginPath();
+      ctx.arc(bx - 1.8, by, 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(bx + 0.8, by);
+      ctx.lineTo(bx + 4.5, by);
+      ctx.lineTo(bx + 4.5, by + 2.2);
+      ctx.stroke();
+    }
+  }
+
+  return ctx.getImageData(0, 0, size, size);
+}
+
+function _registerSingleChargingIcon(map, iconId){
+  if(!map || !iconId || (map.hasImage && map.hasImage(iconId))) return;
+  const variant = iconId.replace('charging-status-', '');
+  try{
+    const imgData = _buildChargingStatusIconData(variant);
+    map.addImage(iconId, imgData, { pixelRatio: 2 });
+  }catch(e){}
+}
+
+function _ensureChargingStatusIcons(map){
+  ['ok','broken','busy','perm','unknown'].forEach(v=>{
+    _registerSingleChargingIcon(map, 'charging-status-' + v);
+  });
+}
+
+function _resolveChargingStatusMeta(el){
+  const chk = molisGetCheckin(el);
+  if(chk && chk.status){
+    if(chk.status === 'ok'){
+      return { statusKey:'ok', icon:'charging-status-ok', haloColor:'#00e676', statusTitle:'Beroperasi (Check-in Komunitas)', sortKey:4, chk };
+    }
+    if(chk.status === 'broken'){
+      return { statusKey:'broken', icon:'charging-status-broken', haloColor:'#ff5252', statusTitle:'Rusak / Tutup (Check-in Komunitas)', sortKey:5, chk };
+    }
+    if(chk.status === 'busy'){
+      return { statusKey:'busy', icon:'charging-status-busy', haloColor:'#ffb300', statusTitle:'Penuh / Antre (Check-in Komunitas)', sortKey:3, chk };
+    }
+    if(chk.status === 'perm'){
+      return { statusKey:'perm', icon:'charging-status-perm', haloColor:'#29b6f6', statusTitle:'Wajib Izin / Terbatas (Check-in)', sortKey:2, chk };
+    }
+  }
+  if(el && el.available === false){
+    return { statusKey:'broken', icon:'charging-status-broken', haloColor:'#ff5252', statusTitle:'Dilaporkan Tidak Beroperasi', sortKey:5, chk:null };
+  }
+  return { statusKey:'unknown', icon:'charging-status-unknown', haloColor:'transparent', statusTitle:'Belum Ada Check-in Komunitas', sortKey:1, chk:null };
+}
+
+function _chargingLayerPopupHtml(el, key){
+  const meta = _resolveChargingStatusMeta(el);
+  const chkHtml = molisCheckinBadgeHtml(el, false);
+  const distKm = (userLat != null && userLng != null)
+    ? (haversine(userLat, userLng, el.lat, el.lon) / 1000).toFixed(1) + ' km dari lokasi'
+    : `${Number(el.lat).toFixed(4)}, ${Number(el.lon).toFixed(4)}`;
+  const statusColor = meta.statusKey === 'ok' ? 'var(--green)'
+    : meta.statusKey === 'broken' ? 'var(--danger-ui)'
+    : meta.statusKey === 'busy' ? 'var(--warning-ui)'
+    : meta.statusKey === 'perm' ? 'var(--info-ui)'
+    : 'var(--muted)';
+  const safeKey = String(key).replace(/'/g, "\\'");
+  return `<div style="font-size:13px;font-weight:700"><span style="color:${statusColor}">${svgIco('zap',14)}</span> ${escapeHtml(el.name || 'SPKLU Molis')}</div>
+    ${chkHtml ? `<div>${chkHtml}</div>` : `<div style="font-size:10.5px;color:${statusColor};margin-top:3px;font-weight:600">${escapeHtml(meta.statusTitle)}</div>`}
+    <div style="font-size:11px;color:var(--muted);margin-top:3px">Provider: ${el.operator?escapeHtml(el.operator):'tidak diketahui'}</div>
+    ${el.addr?`<div style="font-size:11px;color:var(--muted);margin-top:2px">${escapeHtml(el.addr)}</div>`:''}
+    <div style="font-size:11px;color:var(--muted);margin-top:3px">${escapeHtml(distKm)}</div>
+    <div style="font-size:11px;color:var(--green);margin-top:2px">Sambungan: ${el.types?escapeHtml(el.types):'SPLU / Umum'}${el.maxKw?' · maks '+el.maxKw+'kW':''}${el.opCount?' · '+el.opCount+' konektor':''}</div>
+    <div class="spklu-popup-actions">
+      <button class="spklu-route-btn" onclick="routeToSpkluByLayerKey('${safeKey}')">${svgIco('nav',13)} Rute</button>
+      <button class="spklu-checkin-btn" onclick="openStationCheckinByLayerKey('${safeKey}')">📝 Lapor</button>
+    </div>`;
+}
+
+function routeToSpkluByLayerKey(key){
+  const el = _chargingLayerStationMap[key];
+  if(!el) return;
+  if(userLng==null || userLat==null){ showToast('⚠️ Menunggu lokasi GPS kamu dulu'); return; }
+  if(_chargingLayerPopup){ try{ _chargingLayerPopup.remove(); }catch(e){} _chargingLayerPopup = null; }
+  selectDestination(el.lon, el.lat, el.name || 'SPKLU Molis');
+  showToast('🧭 Membuat rute ke ' + (el.name || 'SPKLU'));
+}
+
+function openStationCheckinByLayerKey(key){
+  const el = _chargingLayerStationMap[key];
+  if(!el) return;
+  if(_chargingLayerPopup){ try{ _chargingLayerPopup.remove(); }catch(e){} _chargingLayerPopup = null; }
+  openStationCheckinByObj(el);
+}
+
+function _ensureChargingStatusLayers(map){
+  if(!map || !map.getSource || !map.addSource || !map.addLayer) return null;
+  try{
+    _ensureChargingStatusIcons(map);
+    let src = map.getSource(_CHARGING_STATUS_SRC);
+    if(!src){
+      map.addSource(_CHARGING_STATUS_SRC, {
+        type: 'geojson',
+        data: { type:'FeatureCollection', features:[] }
+      });
+      src = map.getSource(_CHARGING_STATUS_SRC);
+    }
+    const visible = getNavLayers().chargingStatus !== false ? 'visible' : 'none';
+    if(!map.getLayer(_CHARGING_STATUS_HALO_LAYER)){
+      map.addLayer({
+        id: _CHARGING_STATUS_HALO_LAYER,
+        type: 'circle',
+        source: _CHARGING_STATUS_SRC,
+        filter: ['in', ['get', 'statusKey'], ['literal', ['ok', 'broken', 'busy', 'perm']]],
+        layout: { visibility: visible },
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 12, 13, 18, 17, 22],
+          'circle-color': ['get', 'haloColor'],
+          'circle-opacity': 0.24
+        }
+      });
+    } else {
+      map.setLayoutProperty(_CHARGING_STATUS_HALO_LAYER, 'visibility', visible);
+    }
+    if(!map.getLayer(_CHARGING_STATUS_LAYER)){
+      map.addLayer({
+        id: _CHARGING_STATUS_LAYER,
+        type: 'symbol',
+        source: _CHARGING_STATUS_SRC,
+        layout: {
+          visibility: visible,
+          'icon-image': ['get', 'icon'],
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 6, 0.56, 11, 0.80, 15, 1.02],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+          'symbol-sort-key': ['get', 'sortKey']
+        }
+      });
+    } else {
+      map.setLayoutProperty(_CHARGING_STATUS_LAYER, 'visibility', visible);
+    }
+    if(!map._gesitsChargingLayerBound){
+      map._gesitsChargingLayerBound = true;
+      map.on('click', _CHARGING_STATUS_LAYER, ev => {
+        if(!ev || !ev.features || !ev.features.length) return;
+        const f = ev.features[0];
+        const key = f.properties && f.properties.key;
+        const el = key ? _chargingLayerStationMap[key] : null;
+        if(!el) return;
+        if(_chargingLayerPopup){ try{ _chargingLayerPopup.remove(); }catch(e){} }
+        _chargingLayerPopupKey = key;
+        _chargingLayerPopup = new mapboxgl.Popup({ offset: 18, closeButton: true, closeOnClick: true, maxWidth: '280px' })
+          .setLngLat([el.lon, el.lat])
+          .setHTML(_chargingLayerPopupHtml(el, key))
+          .addTo(map);
+        _chargingLayerPopup.on('close', ()=>{ if(_chargingLayerPopupKey===key) _chargingLayerPopupKey = null; });
+      });
+      map.on('mouseenter', _CHARGING_STATUS_LAYER, ()=>{ try{ map.getCanvas().style.cursor='pointer'; }catch(e){} });
+      map.on('mouseleave', _CHARGING_STATUS_LAYER, ()=>{ try{ map.getCanvas().style.cursor=''; }catch(e){} });
+    }
+    return src;
+  }catch(e){
+    return null;
+  }
+}
+
+async function updateChargingStatusMapLayer(opts){
+  if(!mapInstance) return;
+  const src = _ensureChargingStatusLayers(mapInstance);
+  if(!src) return;
+  const enabled = getNavLayers().chargingStatus !== false;
+  if(!enabled){
+    src.setData({ type:'FeatureCollection', features:[] });
+    if(_chargingLayerPopup){ try{ _chargingLayerPopup.remove(); }catch(e){} _chargingLayerPopup = null; }
+    return;
+  }
+
+  try{
+    const allMolis = await getAllMolisElements().catch(()=>[]);
+    const userEls = (typeof userSpkluElements === 'function') ? userSpkluElements() : [];
+    const liveEls = Array.isArray(lastChargingResults) ? lastChargingResults : [];
+    const merged = [];
+    const pushItem = (item)=>{
+      if(!item || !Number.isFinite(Number(item.lat)) || !Number.isFinite(Number(item.lon))) return;
+      const lat = Number(item.lat), lon = Number(item.lon);
+      if(merged.some(e => Math.abs(e.lat - lat) < 0.00045 && Math.abs(e.lon - lon) < 0.00045 && haversine(e.lat, e.lon, lat, lon) < 45)) return;
+      merged.push(Object.assign({}, item, { lat, lon }));
+    };
+
+    userEls.forEach(pushItem);
+    liveEls.forEach(pushItem);
+    allMolis.forEach(pushItem);
+
+    // Sertakan check-in komunitas di luar daftar Molis/OCM yang sudah ada
+    const chkMap = _loadCheckinsMap();
+    Object.keys(chkMap).forEach(k=>{
+      const chk = chkMap[k];
+      if(!chk || !Number.isFinite(Number(chk.lat)) || !Number.isFinite(Number(chk.lon))) return;
+      pushItem({
+        id: k,
+        lat: Number(chk.lat),
+        lon: Number(chk.lon),
+        name: chk.stationName || 'SPKLU Komunitas',
+        operator: '',
+        addr: chk.note || '',
+        types: 'SPLU / Schuko Molis',
+        isMolis: true,
+        isMolisFriendly: chk.status !== 'broken',
+        available: chk.status !== 'broken',
+        sourceLabel: 'Check-in Komunitas',
+        communityStatus: chk.status,
+        communityNote: chk.note || '',
+        communityUpdatedAt: chk.ts || 0
+      });
+    });
+
+    const nextMap = {};
+    const features = merged.map(el=>{
+      const rawKey = molisStationKey(el) || String(el.id || (el.lat.toFixed(5)+'_'+el.lon.toFixed(5)));
+      const key = String(rawKey).replace(/[^a-zA-Z0-9_.:-]/g, '_');
+      nextMap[key] = el;
+      const meta = _resolveChargingStatusMeta(el);
+      return {
+        type: 'Feature',
+        geometry: { type:'Point', coordinates:[el.lon, el.lat] },
+        properties: {
+          key,
+          name: el.name || 'SPKLU Molis',
+          statusKey: meta.statusKey,
+          icon: meta.icon,
+          haloColor: meta.haloColor,
+          sortKey: meta.sortKey
+        }
+      };
+    });
+
+    _chargingLayerStationMap = nextMap;
+    src.setData({ type:'FeatureCollection', features });
+
+    // Jika popup stasiun sedang terbuka, perbarui isinya secara real-time
+    if(_chargingLayerPopup && _chargingLayerPopupKey && nextMap[_chargingLayerPopupKey]){
+      _chargingLayerPopup.setHTML(_chargingLayerPopupHtml(nextMap[_chargingLayerPopupKey], _chargingLayerPopupKey));
+    }
+  }catch(e){}
+}
+
+function _startChargingLayerRealtimeLoop(){
+  if(_chargingRealtimeTimer) return;
+  _chargingRealtimeTimer = setInterval(()=>{
+    if(!mapInstance || getNavLayers().chargingStatus === false) return;
+    updateChargingStatusMapLayer();
+    const now = Date.now();
+    if(navigator.onLine && isMolisAutoSyncEnabled() && (now - _chargingLastSyncCheckTs > 180000)){
+      _chargingLastSyncCheckTs = now;
+      if(typeof runMolisBackgroundSync === 'function') runMolisBackgroundSync({ silent:true });
+    }
+  }, 45000);
+}
+
+window.addEventListener('storage', ev=>{
+  if(!ev) return;
+  if(ev.key === MOLIS_CHECKIN_KEY || ev.key === 'nav_layers' || ev.key === 'molis_synced_v1_ls'){
+    if(typeof updateChargingStatusMapLayer === 'function') updateChargingStatusMapLayer({ force:true });
+    if(ev.key === MOLIS_CHECKIN_KEY && chargingActive && mapInstance && userLat != null){
+      fetchChargingStations({ quiet:true, noFit:true });
+    }
+  }
+});
 
 // ═══════════════════════════════════════════
 // FAVORITE DESTINATIONS
