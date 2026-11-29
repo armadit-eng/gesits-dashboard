@@ -2888,7 +2888,7 @@ function motoImgFallback(img){
           <div id="heroB1Info" style="color:var(--muted)">—% · —V · —W</div>
         </div>
         <div style="padding:5px 6px;border:1px solid rgba(41,182,246,.20);border-radius:8px;background:rgba(0,0,0,.14)">
-          <div style="color:#29b6f6;font-weight:800">B2 · ESP32 BMS</div>
+          <div style="color:var(--info-ui);font-weight:800">B2 · ESP32 BMS</div>
           <div id="heroB2Info" style="color:var(--muted)">—% · —V · —W</div>
         </div>
       </div>
@@ -3838,16 +3838,16 @@ function motoImgFallback(img){
       <div style="display:flex;width:100%;gap:8px;align-items:center">
         <input id="hudSearchInput" type="text"
           placeholder="Cari tujuan..."
-          style="flex:1;background:var(--bg2);color:#fff;border:1px solid var(--border);
+          style="flex:1;background:var(--bg2);color:var(--text);border:1px solid var(--border);
                  border-radius:10px;padding:10px 14px;font-size:15px;
                  -webkit-appearance:none"
           onkeydown="if(event.key==='Enter'){doHudSearch(this.value)}"
         />
         <button onclick="doHudSearch(document.getElementById('hudSearchInput').value)"
-          style="background:var(--info);color:#fff;border:none;border-radius:10px;
+          style="background:var(--info-ui);color:var(--on-info);border:none;border-radius:10px;
                  padding:10px 16px;font-size:15px;font-weight:700">Cari</button>
         <button onclick="toggleHudSearch()"
-          style="background:var(--card2);color:#fff;border:none;border-radius:10px;
+          style="background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:10px;
                  padding:10px 14px;font-size:18px">✕</button>
       </div>
       <div id="hudSearchResults" style="width:100%;max-height:200px;overflow-y:auto;
@@ -3942,10 +3942,10 @@ function motoImgFallback(img){
 
       <div style="padding:6px 20px 22px;display:flex;gap:8px;flex-shrink:0">
         <button onclick="tpClearAll()" style="flex:1;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:12px;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">Reset</button>
-        <button onclick="calculateTripPlan()" style="flex:2;padding:12px;background:var(--teal);border:none;border-radius:12px;color:#06231a;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8" y2="11.01"/><line x1="12" y1="11" x2="12" y2="11.01"/><line x1="16" y1="11" x2="16" y2="11.01"/><line x1="8" y1="15" x2="8" y2="15.01"/><line x1="12" y1="15" x2="12" y2="15.01"/><line x1="16" y1="15" x2="16" y2="15.01"/></svg></span>Hitung Rencana Trip</button>
+        <button onclick="calculateTripPlan()" style="flex:2;padding:12px;background:var(--teal);border:none;border-radius:12px;color:var(--on-primary);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8" y2="11.01"/><line x1="12" y1="11" x2="12" y2="11.01"/><line x1="16" y1="11" x2="16" y2="11.01"/><line x1="8" y1="15" x2="8" y2="15.01"/><line x1="12" y1="15" x2="12" y2="15.01"/><line x1="16" y1="15" x2="16" y2="15.01"/></svg></span>Hitung Rencana Trip</button>
       </div>
       <div style="padding:0 20px 20px;flex-shrink:0">
-        <button id="tpStartBtn" onclick="tpStartFirstLeg()" style="display:none;width:100%;padding:13px;background:var(--green);border:none;border-radius:12px;color:#000;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">▶ Mulai Navigasi ke Titik 1</button>
+        <button id="tpStartBtn" onclick="tpStartFirstLeg()" style="display:none;width:100%;padding:13px;background:var(--green);border:none;border-radius:12px;color:var(--on-primary);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">▶ Mulai Navigasi ke Titik 1</button>
       </div>
     </div>
   </div>
@@ -3956,7 +3956,7 @@ function motoImgFallback(img){
     <div id="mapPlaceholder" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px;color:var(--muted);font-size:13px;background:var(--card)">
       <div style="opacity:.8;display:flex;justify-content:center"><span style="display:inline-flex;width:40px;height:40px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span></div>
       <div style="font-weight:600">Token Mapbox belum diatur</div>
-      <button onclick="openSettings()" style="background:var(--green);color:#000;border:none;border-radius:10px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;margin-top:4px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Atur Token</button>
+      <button onclick="openSettings()" style="background:var(--green);color:var(--on-primary);border:none;border-radius:10px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;margin-top:4px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Atur Token</button>
       <div style="font-size:11px;opacity:.7">atau pilih sumber peta <b>OSM (Gratis)</b> di Pengaturan — tanpa token</div>
     </div>
     <div id="mapAttribution" style="display:none;position:absolute;bottom:4px;right:8px;z-index:5;font-size:9px;color:rgba(255,255,255,0.45);pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6)"></div>
@@ -5037,7 +5037,7 @@ function statsSvgIcon(name){
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
       <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px"><span class="stats-ui-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span> Ringkasan Periode</div>
       <div style="display:flex;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:2px;gap:2px">
-        <button id="periodTabWeek" onclick="switchStatsPeriod('week')" style="border:none;background:var(--green);color:#000;font-weight:700;font-size:10px;padding:5px 10px;border-radius:7px;cursor:pointer;font-family:inherit">Mingguan</button>
+        <button id="periodTabWeek" onclick="switchStatsPeriod('week')" style="border:none;background:var(--green);color:var(--on-primary);font-weight:700;font-size:10px;padding:5px 10px;border-radius:7px;cursor:pointer;font-family:inherit">Mingguan</button>
         <button id="periodTabMonth" onclick="switchStatsPeriod('month')" style="border:none;background:transparent;color:var(--muted);font-weight:700;font-size:10px;padding:5px 10px;border-radius:7px;cursor:pointer;font-family:inherit">Bulanan</button>
       </div>
     </div>
@@ -5384,8 +5384,8 @@ function statsSvgIcon(name){
   </div>
   <div class="story-footer">
     <button class="story-btn-close" onclick="closeStory()">Tutup</button>
-    <button class="story-btn-share" style="background:#29b6f6;display:inline-flex;align-items:center;justify-content:center;gap:5px" onclick="openTripReport(storyState.tripIdx)"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Detail</button>
-    <button class="story-btn-share" style="background:var(--info);display:inline-flex;align-items:center;justify-content:center;gap:5px" onclick="saveStoryTripPng()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Simpan</button>
+    <button class="story-btn-share" style="background:var(--info-ui);color:var(--on-info);display:inline-flex;align-items:center;justify-content:center;gap:5px" onclick="openTripReport(storyState.tripIdx)"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Detail</button>
+    <button class="story-btn-share" style="background:var(--info-ui);color:var(--on-info);display:inline-flex;align-items:center;justify-content:center;gap:5px" onclick="saveStoryTripPng()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Simpan</button>
     <button class="story-btn-share" style="display:inline-flex;align-items:center;justify-content:center;gap:5px" onclick="shareStoryTrip()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></span>Bagikan</button>
   </div>
 </div>
@@ -9371,7 +9371,7 @@ function renderHealthCard(){
     [ICO_BRAKE,'Sistem Rem', 'Tidak dipantau', 'unknown'],
     [ICO_TIRE,'Ban', 'Tidak dipantau', 'unknown'],
   ];
-  const chipColors = {ok:'rgba(0,230,118,.16);color:var(--green)', warn:'rgba(255,167,38,.16);color:#ffa726', err:'rgba(255,82,82,.16);color:#ff5252', unknown:'rgba(120,144,156,.16);color:#90a4ae'};
+  const chipColors = {ok:'rgba(var(--green-rgb),.16);color:var(--green)', warn:'rgba(255,167,38,.16);color:var(--warning-ui)', err:'rgba(255,82,82,.16);color:var(--danger-ui)', unknown:'rgba(120,144,156,.16);color:var(--muted)'};
   el.innerHTML = items.map(it=>`
     <div class="health-item">
       <div class="health-item-name"><span class="health-ico" style="background:${chipColors[it[3]]}">${it[0]}</span>${it[1]}</div>
@@ -12113,24 +12113,41 @@ function loadEnergyDetailPref(){
 // TEMA WARNA
 // ============================================================
 const THEMES = {
-  default: { primary:'#00e676', tab:'#00e676',   green:'#00e676', teal:'#00bcd4', greenRgb:'0,230,118',  tealRgb:'0,188,212' },
-  cyan:    { primary:'#00d4ff', tab:'#00d4ff',   green:'#00d4ff', teal:'#0088aa', greenRgb:'0,212,255',  tealRgb:'0,136,170' },
-  orange:  { primary:'#ff9100', tab:'#ff9100',   green:'#ff9100', teal:'#ff6d00', greenRgb:'255,145,0',  tealRgb:'255,109,0' },
-  purple:  { primary:'#ce93d8', tab:'#ce93d8',   green:'#ce93d8', teal:'#ab47bc', greenRgb:'206,147,216',tealRgb:'171,71,188' },
-  red:     { primary:'#e5383b', tab:'#e5383b',   green:'#e5383b', teal:'#ff6a4d', greenRgb:'229,56,59',  tealRgb:'255,106,77' },
-  yellow:  { primary:'#ffd740', tab:'#ffd740',   green:'#ffd740', teal:'#ffab00', greenRgb:'255,215,64', tealRgb:'255,171,0' },
-  white:   { primary:'#e8eaf0', tab:'#e8eaf0',   green:'#e8eaf0', teal:'#b0bec5', greenRgb:'232,234,240',tealRgb:'176,190,197' },
-  pink:    { primary:'#f48fb1', tab:'#f48fb1',   green:'#f48fb1', teal:'#f06292', greenRgb:'244,143,177',tealRgb:'240,98,146' },
+  default: { primary:'#00e676', tab:'#00e676',   green:'#00e676', teal:'#00bcd4', greenRgb:'0,230,118',  tealRgb:'0,188,212',  lightGreen:'#009a4e', lightTeal:'#00838f', lightGreenRgb:'0,154,78',   lightTealRgb:'0,131,143', onPrimaryDark:'#041e11', onPrimaryLight:'#ffffff' },
+  cyan:    { primary:'#00d4ff', tab:'#00d4ff',   green:'#00d4ff', teal:'#0088aa', greenRgb:'0,212,255',  tealRgb:'0,136,170',  lightGreen:'#0277bd', lightTeal:'#006064', lightGreenRgb:'2,119,189',  lightTealRgb:'0,96,100',  onPrimaryDark:'#021824', onPrimaryLight:'#ffffff' },
+  orange:  { primary:'#ff9100', tab:'#ff9100',   green:'#ff9100', teal:'#ff6d00', greenRgb:'255,145,0',  tealRgb:'255,109,0',  lightGreen:'#c25e00', lightTeal:'#bf360c', lightGreenRgb:'194,94,0',   lightTealRgb:'191,54,12', onPrimaryDark:'#1f0f00', onPrimaryLight:'#ffffff' },
+  purple:  { primary:'#ce93d8', tab:'#ce93d8',   green:'#ce93d8', teal:'#ab47bc', greenRgb:'206,147,216',tealRgb:'171,71,188', lightGreen:'#7b1fa2', lightTeal:'#6a1b9a', lightGreenRgb:'123,31,162', lightTealRgb:'106,27,154',onPrimaryDark:'#1b0622', onPrimaryLight:'#ffffff' },
+  red:     { primary:'#e5383b', tab:'#e5383b',   green:'#e5383b', teal:'#ff6a4d', greenRgb:'229,56,59',  tealRgb:'255,106,77', lightGreen:'#c62828', lightTeal:'#d84315', lightGreenRgb:'198,40,40',  lightTealRgb:'216,67,21', onPrimaryDark:'#ffffff', onPrimaryLight:'#ffffff' },
+  yellow:  { primary:'#ffd740', tab:'#ffd740',   green:'#ffd740', teal:'#ffab00', greenRgb:'255,215,64', tealRgb:'255,171,0',  lightGreen:'#9a6700', lightTeal:'#8d5a00', lightGreenRgb:'154,103,0',  lightTealRgb:'141,90,0',  onPrimaryDark:'#1f1600', onPrimaryLight:'#ffffff' },
+  white:   { primary:'#e8eaf0', tab:'#e8eaf0',   green:'#e8eaf0', teal:'#b0bec5', greenRgb:'232,234,240',tealRgb:'176,190,197',lightGreen:'#334155', lightTeal:'#475569', lightGreenRgb:'51,65,85',   lightTealRgb:'71,85,105', onPrimaryDark:'#111827', onPrimaryLight:'#ffffff' },
+  pink:    { primary:'#f48fb1', tab:'#f48fb1',   green:'#f48fb1', teal:'#f06292', greenRgb:'244,143,177',tealRgb:'240,98,146', lightGreen:'#ad1457', lightTeal:'#c2185b', lightGreenRgb:'173,20,87',  lightTealRgb:'194,24,91', onPrimaryDark:'#240413', onPrimaryLight:'#ffffff' },
 };
+
+function _isLightTheme(){
+  return document.body && document.body.classList.contains('light');
+}
 
 function applyColorTheme(name){
   const t = THEMES[name] || THEMES.default;
+  const isLight = _isLightTheme();
   const root = document.documentElement;
-  root.style.setProperty('--green', t.green);
-  root.style.setProperty('--teal',  t.teal);
-  root.style.setProperty('--green-rgb', t.greenRgb);
-  root.style.setProperty('--teal-rgb',  t.tealRgb);
-  root.style.setProperty('--theme-primary', t.primary);
+  const effGreen = isLight ? t.lightGreen : t.green;
+  const effTeal  = isLight ? t.lightTeal : t.teal;
+  const effGreenRgb = isLight ? t.lightGreenRgb : t.greenRgb;
+  const effTealRgb  = isLight ? t.lightTealRgb : t.tealRgb;
+  const onPrimary = isLight ? t.onPrimaryLight : t.onPrimaryDark;
+  const infoUi = isLight ? '#0277bd' : '#29b6f6';
+  const onInfo = isLight ? '#ffffff' : '#031926';
+  root.style.setProperty('--green', effGreen);
+  root.style.setProperty('--teal',  effTeal);
+  root.style.setProperty('--green-rgb', effGreenRgb);
+  root.style.setProperty('--teal-rgb',  effTealRgb);
+  root.style.setProperty('--theme-primary', effGreen);
+  root.style.setProperty('--on-primary', onPrimary);
+  root.style.setProperty('--info-ui', infoUi);
+  root.style.setProperty('--on-info', onInfo);
+  root.style.setProperty('--warning-ui', isLight ? '#b45309' : '#ffa726');
+  root.style.setProperty('--danger-ui', isLight ? '#c62828' : '#ff5252');
   // Update tab active color
   const style = document.getElementById('themeStyle') || (() => {
     const s = document.createElement('style');
@@ -12139,21 +12156,54 @@ function applyColorTheme(name){
     return s;
   })();
   style.textContent = `
-    .tab.active{color:${t.tab}!important;border-bottom-color:${t.tab}!important}
-    .bt-btn.connected{color:${t.green}!important;border-color:${t.green}!important}
-    .stat-card.soc-gradient{background:linear-gradient(135deg,${t.green}22,${t.teal}22)!important}
-    .status-dot.on{color:${t.green}!important}
-    .nav-mode-btn.active{background:${t.green}22!important;color:${t.green}!important}
-    .nav-mode-btn.active .nb-mlabel{color:${t.green}!important}
+    .tab.active{color:${effGreen}!important;border-bottom-color:${effGreen}!important}
+    .bt-btn.connected{color:${effGreen}!important;border-color:${effGreen}!important}
+    .stat-card.soc-gradient{background:linear-gradient(135deg,rgba(${effGreenRgb},0.13),rgba(${effTealRgb},0.13))!important}
+    .status-dot.on{color:${effGreen}!important}
+    .nav-mode-btn.active{background:rgba(${effGreenRgb},0.13)!important;color:${effGreen}!important}
+    .nav-mode-btn.active .nb-mlabel{color:${effGreen}!important}
   `;
   localStorage.setItem('color_theme', name);
-  // Mark active swatch
   document.querySelectorAll('.theme-swatch').forEach(s=>s.classList.toggle('active',s.dataset.theme===name));
 }
 
 function loadSavedTheme(){
   const saved = localStorage.getItem('color_theme') || 'default';
   applyColorTheme(saved);
+}
+
+function _cssVar(name, fallback=''){
+  try{
+    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback;
+  }catch(e){ return fallback; }
+}
+
+function _resolveCanvasColor(val, fallback='#00e676'){
+  if(!val || typeof val !== 'string') return fallback;
+  const s = val.trim();
+  const m = s.match(/^var\((--[^,\s)]+)(?:,\s*([^)]+))?\)$/);
+  if(m) return _cssVar(m[1], (m[2]||fallback).trim());
+  return s;
+}
+
+function _chartPalette(){
+  const light = _isLightTheme();
+  return {
+    light,
+    grid: light ? 'rgba(23,32,43,0.10)' : 'rgba(255,255,255,0.06)',
+    gridSoft: light ? 'rgba(23,32,43,0.07)' : 'rgba(255,255,255,0.04)',
+    label: light ? 'rgba(44,56,72,0.78)' : 'rgba(255,255,255,0.34)',
+    labelStrong: light ? 'rgba(23,32,43,0.88)' : 'rgba(255,255,255,0.72)',
+    green: _cssVar('--green', light ? '#009a4e' : '#00e676'),
+    teal: _cssVar('--teal', light ? '#00838f' : '#00bcd4'),
+    info: _cssVar('--info-ui', light ? '#0277bd' : '#29b6f6'),
+    warn: _cssVar('--warning-ui', light ? '#b45309' : '#ffa726'),
+    danger: _cssVar('--danger-ui', light ? '#c62828' : '#ff5252'),
+    accent: _cssVar('--accent', '#ff3d3d'),
+    greenRgb: _cssVar('--green-rgb', light ? '0,154,78' : '0,230,118'),
+    tealRgb: _cssVar('--teal-rgb', light ? '0,131,143' : '0,188,212')
+  };
 }
 
 function openFavPanel(){
@@ -12443,18 +12493,20 @@ function drawSocChart(){
   const range=maxS-minS||1;
   const sx=W/(socHistory.length-1);
 
+  const p = _chartPalette();
+
   // Grid
-  ctx.strokeStyle='rgba(255,255,255,0.05)'; ctx.lineWidth=1;
+  ctx.strokeStyle=p.grid; ctx.lineWidth=1;
   [25,50,75].forEach(v=>{
     const y=H-((v-minS)/range)*H;
     ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
-    ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='9px Inter,sans-serif';
+    ctx.fillStyle=p.label;ctx.font='9px Inter,sans-serif';
     ctx.fillText(v+'%',4,y-3);
   });
 
   // SOC line
   const grad=ctx.createLinearGradient(0,0,W,0);
-  grad.addColorStop(0,'#ff5252'); grad.addColorStop(0.5,'#ffa726'); grad.addColorStop(1,'#00e676');
+  grad.addColorStop(0,p.danger); grad.addColorStop(0.5,p.warn); grad.addColorStop(1,p.green);
   ctx.beginPath();
   socHistory.forEach((v,i)=>{
     const x=i*sx, y=H-((v-minS)/range)*H;
@@ -12465,12 +12517,12 @@ function drawSocChart(){
   // Area fill
   ctx.lineTo((socHistory.length-1)*sx,H); ctx.lineTo(0,H); ctx.closePath();
   const fill=ctx.createLinearGradient(0,0,0,H);
-  fill.addColorStop(0,'rgba(0,212,255,0.15)'); fill.addColorStop(1,'rgba(0,212,255,0)');
+  fill.addColorStop(0,`rgba(${p.tealRgb},0.18)`); fill.addColorStop(1,`rgba(${p.tealRgb},0)`);
   ctx.fillStyle=fill; ctx.fill();
 
   // Current SOC label
   const lastY=H-((socHistory[socHistory.length-1]-minS)/range)*H;
-  ctx.fillStyle='var(--accent)';ctx.font='bold 11px Inter,sans-serif';ctx.textAlign='right';
+  ctx.fillStyle=p.accent;ctx.font='bold 11px Inter,sans-serif';ctx.textAlign='right';
   ctx.fillText(socHistory[socHistory.length-1]+'%',W-4,lastY-4);
   ctx.textAlign='left';
 }
@@ -12489,6 +12541,7 @@ function drawTripCompareChart(){
   const ctx=canvas.getContext('2d');
   ctx.clearRect(0,0,W,H);
 
+  const p = _chartPalette();
   const effs=hist.map(t=>t.efficiency||0);
   const maxE=Math.max(...effs,40);
   const bw=(W-40)/(hist.length);
@@ -12498,27 +12551,27 @@ function drawTripCompareChart(){
     const bh=eff>0 ? (eff/maxE)*(H-30) : 0;
     const x=40+i*bw+bw*0.15;
     const bwActual=bw*0.7;
-    const color = eff<=25?'#00e676':eff<=35?'#ffa726':'#ff5252';
+    const color = eff<=25?p.green:eff<=35?p.warn:p.danger;
     ctx.fillStyle=color;
     ctx.beginPath();
     ctx.roundRect(x,H-20-bh,bwActual,bh,4);
     ctx.fill();
     // Label
-    ctx.fillStyle='rgba(255,255,255,0.7)';ctx.font='9px Inter,sans-serif';ctx.textAlign='center';
+    ctx.fillStyle=p.labelStrong;ctx.font='9px Inter,sans-serif';ctx.textAlign='center';
     const d=new Date(t.date);
     ctx.fillText(`${d.getDate()}/${d.getMonth()+1}`,x+bwActual/2,H-6);
     if(eff>0) ctx.fillText(eff.toFixed(0),x+bwActual/2,H-24-bh);
   });
 
   // Y axis
-  ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='9px Inter,sans-serif';ctx.textAlign='right';
+  ctx.fillStyle=p.label;ctx.font='9px Inter,sans-serif';ctx.textAlign='right';
   [10,20,30,40].forEach(v=>{
     const y=H-20-(v/maxE)*(H-30);
     ctx.fillText(v,36,y+3);
-    ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=1;
+    ctx.strokeStyle=p.gridSoft;ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(40,y);ctx.lineTo(W,y);ctx.stroke();
   });
-  ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='10px Inter,sans-serif';ctx.textAlign='left';
+  ctx.fillStyle=p.labelStrong;ctx.font='10px Inter,sans-serif';ctx.textAlign='left';
   ctx.fillText('Wh/km',2,12);
 }
 
@@ -13139,6 +13192,18 @@ function exportBlackboxCsv(){
   showToast('📥 Blackbox CSV berhasil diunduh');
 }
 
+function _telemColor(key){
+  const cfg = TELEM_CFG[key];
+  if(!cfg) return '#00e676';
+  if(!_isLightTheme()) return cfg.color;
+  const lightMap = { spd:'#008f47', pwr:'#c63f17', regen:'#007c8a', soc:'#b45309', temp:'#c62828', vbat:'#9a6700' };
+  return lightMap[key] || cfg.color;
+}
+function _telemOnColor(key){
+  if(_isLightTheme()) return '#ffffff';
+  return key === 'temp' ? '#ffffff' : '#000000';
+}
+
 function switchTelemTab(tab){
   _telemActiveTab = tab;
   Object.keys(TELEM_CFG).forEach(k=>{
@@ -13146,8 +13211,8 @@ function switchTelemTab(tab){
     if(!el) return;
     const active = k===tab;
     el.classList.toggle('active', active);
-    el.style.background = active ? TELEM_CFG[k].color : '';
-    el.style.color = active ? '#000' : '';
+    el.style.background = active ? _telemColor(k) : '';
+    el.style.color = active ? _telemOnColor(k) : '';
   });
   renderTelemChart();
 }
@@ -13220,12 +13285,15 @@ function _doRenderTelemChart(){
   const xOf = i => PAD.left + (i/(ds.length-1||1)) * cW;
   const yOf = v => PAD.top  + cH - (v/maxV) * cH;
 
+  const p = _chartPalette();
+  const telemCol = _telemColor(_telemActiveTab);
+
   // Grid
-  ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 1;
+  ctx.strokeStyle = p.grid; ctx.lineWidth = 1;
   [0.25,0.5,0.75,1].forEach(f=>{
     const y = PAD.top + cH*(1-f);
     ctx.beginPath(); ctx.moveTo(PAD.left,y); ctx.lineTo(PAD.left+cW,y); ctx.stroke();
-    ctx.fillStyle='rgba(255,255,255,.28)'; ctx.font='9px Inter,sans-serif'; ctx.textAlign='right';
+    ctx.fillStyle=p.label; ctx.font='9px Inter,sans-serif'; ctx.textAlign='right';
     ctx.fillText(Math.round(maxV*f), PAD.left-3, y+3);
   });
 
@@ -13241,11 +13309,11 @@ function _doRenderTelemChart(){
   // Line
   ctx.beginPath();
   ds.forEach((v,i)=> i===0 ? ctx.moveTo(xOf(i),yOf(v)) : ctx.lineTo(xOf(i),yOf(v)));
-  ctx.strokeStyle=cfg.color; ctx.lineWidth=2; ctx.lineJoin='round'; ctx.stroke();
+  ctx.strokeStyle=telemCol; ctx.lineWidth=2; ctx.lineJoin='round'; ctx.stroke();
 
   // Summary
   document.getElementById('telemSummary').innerHTML = cfg.sumFn(data).map(s=>
-    `<div class="telem-sum-item"><div class="telem-sum-val" style="color:${cfg.color}">${s.v}</div><div class="telem-sum-lbl">${s.l}</div></div>`
+    `<div class="telem-sum-item"><div class="telem-sum-val" style="color:${telemCol}">${s.v}</div><div class="telem-sum-lbl">${s.l}</div></div>`
   ).join('');
 
   // X-axis waktu
@@ -13378,6 +13446,12 @@ function renderTrendCharts(){
   _renderTrendCard('Temp',  TREND_SERIES_TEMP);
 }
 
+function _trendColor(c){
+  if(!_isLightTheme()) return c;
+  const map = {'#00e676':'#008f47','#29b6f6':'#0277bd','#ffca28':'#b45309','#26c6da':'#00838f','#ff7043':'#c63f17','#ab47bc':'#7b1fa2','#ef5350':'#c62828'};
+  return map[c] || c;
+}
+
 function _renderTrendCard(suffix, baseSeriesDefs){
   const canvas   = document.getElementById('trendCanvas'+suffix);
   const chipsEl  = document.getElementById('trendChips'+suffix);
@@ -13391,10 +13465,11 @@ function _renderTrendCard(suffix, baseSeriesDefs){
   if(chipsEl){
     chipsEl.innerHTML = seriesDefs.map(s=>{
       const off = !_trendVisible[s.key];
+      const sc = _trendColor(s.color);
       return `<div class="trend-chip${off?' off':''}" onclick="toggleTrendSeries('${s.key}')">
-        <span class="trend-chip-dot" style="background:${s.color}"></span>${s.label}
+        <span class="trend-chip-dot" style="background:${sc}"></span>${s.label}
       </div>`;
-    }).join('') + `<div class="trend-chip" style="border-style:dashed;color:#29b6f6" onclick="openTrendPicker('${suffix}')">+ Tambah</div>`;
+    }).join('') + `<div class="trend-chip" style="border-style:dashed;color:var(--info-ui)" onclick="openTrendPicker('${suffix}')">+ Tambah</div>`;
   }
 
   const data = _trendGetData();
@@ -13427,9 +13502,10 @@ function _renderTrendCard(suffix, baseSeriesDefs){
   const ds = []; for(let i=0;i<N;i++) ds.push(data[Math.floor(i*step)]);
 
   const xOf = i => PAD.left + (i/(ds.length-1||1)) * cW;
+  const p = _chartPalette();
 
   if(!visibleSeries.length){
-    ctx.fillStyle='rgba(255,255,255,.3)'; ctx.font='11px Inter,sans-serif'; ctx.textAlign='center';
+    ctx.fillStyle=p.label; ctx.font='11px Inter,sans-serif'; ctx.textAlign='center';
     ctx.fillText('Semua metrik dimatikan', W/2, H/2);
     if(axisEl) axisEl.innerHTML='';
     return;
@@ -13439,11 +13515,11 @@ function _renderTrendCard(suffix, baseSeriesDefs){
   const primary = visibleSeries[0];
   const primaryVals = ds.map(r=>r[primary.idx]);
   const pMax = Math.max(...primaryVals, 1), pMin = Math.min(...primaryVals, 0);
-  ctx.strokeStyle='rgba(255,255,255,.09)'; ctx.lineWidth=1;
+  ctx.strokeStyle=p.grid; ctx.lineWidth=1;
   [0,0.25,0.5,0.75,1].forEach(f=>{
     const y = PAD.top + cH*(1-f);
     ctx.beginPath(); ctx.moveTo(PAD.left,y); ctx.lineTo(PAD.left+cW,y); ctx.stroke();
-    ctx.fillStyle='rgba(255,255,255,.28)'; ctx.font='9px Inter,sans-serif'; ctx.textAlign='right';
+    ctx.fillStyle=p.label; ctx.font='9px Inter,sans-serif'; ctx.textAlign='right';
     ctx.fillText(Math.round(pMin + (pMax-pMin)*f), PAD.left-4, y+3);
   });
 
@@ -13457,7 +13533,7 @@ function _renderTrendCard(suffix, baseSeriesDefs){
     const yOf = v => PAD.top + cH - ((v-mn)/range)*cH;
     ctx.beginPath();
     vals.forEach((v,i)=> i===0 ? ctx.moveTo(xOf(i),yOf(v)) : ctx.lineTo(xOf(i),yOf(v)));
-    ctx.strokeStyle=s.color; ctx.lineWidth=2; ctx.lineJoin='round'; ctx.stroke();
+    ctx.strokeStyle=_trendColor(s.color); ctx.lineWidth=2; ctx.lineJoin='round'; ctx.stroke();
   });
 
   // Sumbu X — waktu jam:menit dari timestamp asli (bukan cuma durasi relatif)
@@ -13506,7 +13582,9 @@ let _trendState = {};
 function initTelemTabColors(){
   Object.keys(TELEM_CFG).forEach(k=>{
     const el=document.getElementById('ttab-'+k);
-    if(el && k===_telemActiveTab){ el.style.background=TELEM_CFG[k].color; el.style.color='#000'; }
+    if(!el) return;
+    if(k===_telemActiveTab){ el.style.background=_telemColor(k); el.style.color=_telemOnColor(k); }
+    else { el.style.background=''; el.style.color=''; }
   });
 }
 
@@ -14740,7 +14818,7 @@ function renderBmsPanel(){
     listEl.style.gridTemplateRows = `repeat(${Math.ceil(bmsData.cells.length/2)}, auto)`;
     listEl.innerHTML = indexed.map(({v,i})=>{
       const isMin = v===minV, isMax = v===maxV;
-      const color = isMax ? 'var(--danger)' : isMin ? '#29b6f6' : 'var(--text)';
+      const color = isMax ? 'var(--danger-ui)' : isMin ? 'var(--info-ui)' : 'var(--text)';
       return `<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:11px;color:${color}">
         <span>Cell ${i+1}</span><span style="font-weight:700">${v.toFixed(3)} V</span>
       </div>`;
@@ -17028,7 +17106,7 @@ async function doHudSearch(query){
   if(!query || !query.trim()) return;
   const resultsEl = document.getElementById('hudSearchResults');
   if(resultsEl) resultsEl.innerHTML =
-    '<div style="color:#8b949e;padding:12px;font-size:13px">⏳ Mencari...</div>';
+    '<div style="color:var(--muted);padding:12px;font-size:13px">⏳ Mencari...</div>';
 
   try{
     const url = `https://nominatim.openstreetmap.org/search?format=json&q=`+
@@ -17041,15 +17119,15 @@ async function doHudSearch(query){
     if(!resultsEl) return;
     if(!results.length){
       resultsEl.innerHTML =
-        '<div style="color:#8b949e;padding:12px;font-size:13px">😔 Tidak ditemukan</div>';
+        '<div style="color:var(--muted);padding:12px;font-size:13px">😔 Tidak ditemukan</div>';
       return;
     }
 
     resultsEl.innerHTML = results.map((item, i)=>`
       <div onclick="selectHudDest(${item.lat},${item.lon},'${
         item.display_name.replace(/'/g,"\\'").substring(0,80)}')"
-        style="padding:12px 14px;font-size:13px;color:#fff;cursor:pointer;
-               border-bottom:1px solid #30363d;
+        style="padding:12px 14px;font-size:13px;color:var(--text);cursor:pointer;
+               border-bottom:1px solid var(--border);
                ${i===0?'border-radius:10px 10px 0 0':''}">
         📍 ${item.display_name.substring(0,80)}${item.display_name.length>80?'...':''}
       </div>`).join('');
@@ -17300,11 +17378,12 @@ function renderLiveEfficiencyGraph(){
   const PAD={l:34,r:8,t:10,b:8},cW=W-PAD.l-PAD.r,cH=H-PAD.t-PAD.b;
   const ds=usable.slice(-120), max=Math.max(...ds.map(x=>x.eff),1), min=Math.min(...ds.map(x=>x.eff),0);
   const range=Math.max(1,max-min),x=i=>PAD.l+(i/(ds.length-1||1))*cW,y=v=>PAD.t+cH-(v-min)/range*cH;
-  ctx.strokeStyle='rgba(255,255,255,.07)';ctx.lineWidth=1;[0,.5,1].forEach(f=>{const yy=PAD.t+cH*(1-f);ctx.beginPath();ctx.moveTo(PAD.l,yy);ctx.lineTo(PAD.l+cW,yy);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.3)';ctx.font='8px Inter';ctx.textAlign='right';ctx.fillText((min+range*f).toFixed(0),PAD.l-4,yy+3);});
-  const g=ctx.createLinearGradient(0,PAD.t,0,PAD.t+cH);g.addColorStop(0,'rgba(0,230,118,.30)');g.addColorStop(1,'rgba(0,230,118,.02)');
+  const p=_chartPalette();
+  ctx.strokeStyle=p.grid;ctx.lineWidth=1;[0,.5,1].forEach(f=>{const yy=PAD.t+cH*(1-f);ctx.beginPath();ctx.moveTo(PAD.l,yy);ctx.lineTo(PAD.l+cW,yy);ctx.stroke();ctx.fillStyle=p.label;ctx.font='8px Inter';ctx.textAlign='right';ctx.fillText((min+range*f).toFixed(0),PAD.l-4,yy+3);});
+  const g=ctx.createLinearGradient(0,PAD.t,0,PAD.t+cH);g.addColorStop(0,`rgba(${p.greenRgb},.28)`);g.addColorStop(1,`rgba(${p.greenRgb},.02)`);
   ctx.beginPath();ctx.moveTo(x(0),PAD.t+cH);ds.forEach((d,i)=>ctx.lineTo(x(i),y(d.eff)));ctx.lineTo(x(ds.length-1),PAD.t+cH);ctx.closePath();ctx.fillStyle=g;ctx.fill();
-  ctx.beginPath();ds.forEach((d,i)=>i?ctx.lineTo(x(i),y(d.eff)):ctx.moveTo(x(i),y(d.eff)));ctx.strokeStyle='var(--green)';ctx.lineWidth=2;ctx.lineJoin='round';ctx.stroke();
-  const last=ds[ds.length-1];ctx.fillStyle='var(--green)';ctx.beginPath();ctx.arc(x(ds.length-1),y(last.eff),3,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ds.forEach((d,i)=>i?ctx.lineTo(x(i),y(d.eff)):ctx.moveTo(x(i),y(d.eff)));ctx.strokeStyle=p.green;ctx.lineWidth=2;ctx.lineJoin='round';ctx.stroke();
+  const last=ds[ds.length-1];ctx.fillStyle=p.green;ctx.beginPath();ctx.arc(x(ds.length-1),y(last.eff),3,0,Math.PI*2);ctx.fill();
 }
 
 function analyzeHillSegments(data){
@@ -17584,16 +17663,16 @@ function _tripSumEnd(){
   try{ if(_nativeMapOn) Android.nativeMapUpdate(JSON.stringify({ sum:null })); }catch(e){}
 }
 function _tripSumSheetRender(sm){
-  const box = (l,v,sub,col)=>`<div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:11px;padding:9px 10px"><div style="font-size:9.5px;color:var(--muted);letter-spacing:.5px">${l}</div><div style="font-size:19px;font-weight:700;margin-top:2px;${col?'color:'+col:''}">${v}</div>${sub?`<div style="font-size:10px;color:var(--muted);margin-top:1px">${sub}</div>`:''}</div>`;
+  const box = (l,v,sub,col)=>`<div style="background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:9px 10px"><div style="font-size:9.5px;color:var(--muted);letter-spacing:.5px">${l}</div><div style="font-size:19px;font-weight:700;margin-top:2px;${col?'color:'+col:''}">${v}</div>${sub?`<div style="font-size:10px;color:var(--muted);margin-top:1px">${sub}</div>`:''}</div>`;
   const good = (sm.pred!=null && sm.whKm!=null) ? (sm.whKm <= sm.pred*1.05) : null;
   let h = sm.dest ? `<div style="font-size:12px;color:var(--muted);margin-bottom:8px">${sm.dest.replace(/</g,'&lt;')}</div>` : '';
   h += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">`
      + box('JARAK', sm.km.toFixed(1)+' km') + box('WAKTU BERGERAK', sm.min+' mnt', sm.avg!=null ? 'rata-rata '+Math.round(sm.avg)+' km/j' : '')
-     + box('EFISIENSI', sm.whKm!=null ? Math.round(sm.whKm)+' Wh/km' : '--', sm.pred!=null ? 'prediksi '+Math.round(sm.pred)+' Wh/km' : '', good==null?'':(good?'var(--green)':'#ffb300'))
+     + box('EFISIENSI', sm.whKm!=null ? Math.round(sm.whKm)+' Wh/km' : '--', sm.pred!=null ? 'prediksi '+Math.round(sm.pred)+' Wh/km' : '', good==null?'':(good?'var(--green)':'var(--warning-ui)'))
      + box('SOC', (sm.soc0!=null&&sm.soc1!=null) ? sm.soc0+'% → '+sm.soc1+'%' : '--', sm.wh+' Wh terpakai')
      + box('NAIK / TURUN', '▲'+sm.up+' m  ▼'+sm.dn+' m', sm.regen>0 ? 'regen '+sm.regen+' Wh' : '')
      + box('BIAYA', sm.cost>0 ? 'Rp '+sm.cost : '--') + `</div>`;
-  if(sm.partial) h += `<div style="font-size:10.5px;color:#ffb300;margin-top:8px">Trip sempat di-reset di tengah jalan, sebagian angka mungkin tidak utuh.</div>`;
+  if(sm.partial) h += `<div style="font-size:10.5px;color:var(--warning-ui);margin-top:8px">Trip sempat di-reset di tengah jalan, sebagian angka mungkin tidak utuh.</div>`;
   document.getElementById('tsTitle').textContent = sm.kind==='nav' ? '🏁 Sampai di tujuan' : '🏁 Trip selesai';
   document.getElementById('tsBody').innerHTML = h;
 }
@@ -17620,7 +17699,7 @@ function renderTripLogCard(){
   list.innerHTML = log.slice(0,6).map(x=>{
     const d = new Date(x.ts), p2 = n=>String(n).padStart(2,'0');
     const tg = `${p2(d.getDate())}/${p2(d.getMonth()+1)} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
-    return `<div class="eh-item"><div class="eh-badge" style="background:${x.kind==='nav'?'#00e676':'#64b5f6'}">${x.kind==='nav'?'NAV':'RIDE'}</div>
+    return `<div class="eh-item"><div class="eh-badge" style="background:${x.kind==='nav'?'var(--green)':'var(--info-ui)'};color:${x.kind==='nav'?'var(--on-primary)':'var(--on-info)'}">${x.kind==='nav'?'NAV':'RIDE'}</div>
       <div class="eh-main"><b>${tg} · ${x.km.toFixed(1)} km · ${x.min} mnt</b><span>${x.whKm!=null?Math.round(x.whKm)+' Wh/km':'--'} · SOC ${x.soc0!=null?x.soc0:'-'}→${x.soc1!=null?x.soc1:'-'}% · ⬆${x.up} ⬇${x.dn}${x.dest?' · '+x.dest.replace(/</g,'&lt;').slice(0,24):''}</span></div></div>`;
   }).join('');
 }
@@ -19047,6 +19126,10 @@ function drawChart(){
     ctx.fillText(Math.round(v)+'%', YAXIS_W-4, y+3);
   });
 
+  const light=document.body.classList.contains('light');
+  const thrCol = light ? '#b45309' : '#ffca28';
+  const thrFill = light ? 'rgba(180,83,9,0.12)' : 'rgba(255,202,40,0.12)';
+
   ctx.save();
   ctx.translate(YAXIS_W,0);
 
@@ -19054,46 +19137,46 @@ function drawChart(){
   ctx.beginPath(); ctx.moveTo(0,h);
   throttleHistory.forEach((v,i)=>ctx.lineTo(i*sx, toY(v)));
   ctx.lineTo(w,h); ctx.closePath();
-  ctx.fillStyle='rgba(255,202,40,0.12)'; ctx.fill();
+  ctx.fillStyle=thrFill; ctx.fill();
 
   // Garis throttle
   ctx.beginPath();
   throttleHistory.forEach((v,i)=>i===0?ctx.moveTo(0,toY(v)):ctx.lineTo(i*sx,toY(v)));
-  ctx.strokeStyle='#ffca28'; ctx.lineWidth=2.5; ctx.lineJoin='round'; ctx.stroke();
+  ctx.strokeStyle=thrCol; ctx.lineWidth=2.5; ctx.lineJoin='round'; ctx.stroke();
 
   // Titik nilai terkini (paling kanan) — readout live tanpa perlu tap
   const lastIdx = throttleHistory.length-1;
   const lastVal = throttleHistory[lastIdx];
   const lastX = lastIdx*sx, lastY = toY(lastVal);
   ctx.beginPath(); ctx.arc(lastX,lastY,3.5,0,Math.PI*2);
-  ctx.fillStyle='#ffca28'; ctx.fill();
+  ctx.fillStyle=thrCol; ctx.fill();
 
   // Tooltip pas user tap/klik titik tertentu di chart
   if(_throttleTapIdx!==null && throttleHistory[_throttleTapIdx]!==undefined){
     const tv = throttleHistory[_throttleTapIdx];
     const tx = _throttleTapIdx*sx, ty = toY(tv);
-    ctx.strokeStyle=document.body.classList.contains('light')?'rgba(32,39,51,0.28)':'rgba(255,255,255,0.35)'; ctx.setLineDash([3,3]); ctx.lineWidth=1;
+    ctx.strokeStyle=light?'rgba(32,39,51,0.28)':'rgba(255,255,255,0.35)'; ctx.setLineDash([3,3]); ctx.lineWidth=1;
     ctx.beginPath(); ctx.moveTo(tx,0); ctx.lineTo(tx,h); ctx.stroke();
     ctx.setLineDash([]);
     ctx.beginPath(); ctx.arc(tx,ty,4,0,Math.PI*2);
     ctx.fillStyle='#fff'; ctx.fill();
-    ctx.strokeStyle='#ffca28'; ctx.lineWidth=2; ctx.stroke();
+    ctx.strokeStyle=thrCol; ctx.lineWidth=2; ctx.stroke();
 
     const label = Math.round(tv)+'%';
     ctx.font='10px Inter,sans-serif';
     const labelW = ctx.measureText(label).width+10;
     let boxX = tx-labelW/2; boxX=Math.max(2,Math.min(w-labelW-2,boxX));
     const boxY = Math.max(2, ty-22);
-    ctx.fillStyle='rgba(10,20,30,0.92)';
-    ctx.strokeStyle='rgba(255,202,40,0.6)'; ctx.lineWidth=1;
+    ctx.fillStyle=light?'rgba(255,255,255,0.96)':'rgba(10,20,30,0.92)';
+    ctx.strokeStyle=light?'rgba(180,83,9,0.55)':'rgba(255,202,40,0.6)'; ctx.lineWidth=1;
     ctx.beginPath(); ctx.roundRect ? ctx.roundRect(boxX,boxY,labelW,16,4) : ctx.rect(boxX,boxY,labelW,16);
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle='#ffca28'; ctx.textAlign='center';
+    ctx.fillStyle=thrCol; ctx.textAlign='center';
     ctx.fillText(label, boxX+labelW/2, boxY+11);
   }
 
   // Legend
-  ctx.font='10px Inter,sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#ffca28';
+  ctx.font='10px Inter,sans-serif'; ctx.textAlign='left'; ctx.fillStyle=thrCol;
   ctx.fillText('🎚 Throttle (AT+TRT)',8,14);
   ctx.restore();
 }
@@ -23671,9 +23754,9 @@ function showArrivalBanner(){
     banner.innerHTML = `
       <div style="font-size:64px">🏁</div>
       <div style="font-family:'Rajdhani',sans-serif;font-size:28px;font-weight:700;color:var(--green);text-align:center">Tiba di Tujuan!</div>
-      <div id="arrivalDestName" style="font-size:14px;color:#b0bec5;text-align:center;max-width:240px;padding:0 20px"></div>
+      <div id="arrivalDestName" style="font-size:14px;color:var(--muted);text-align:center;max-width:240px;padding:0 20px"></div>
       <button onclick="stopNavigation();document.getElementById('arrivalBanner').remove()"
-        style="margin-top:8px;background:var(--green);color:#000;border:none;border-radius:14px;
+        style="margin-top:8px;background:var(--green);color:var(--on-primary);border:none;border-radius:14px;
                padding:13px 36px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit">
         ✓ Selesai
       </button>
@@ -25583,11 +25666,21 @@ function showErrorFix(i){
 // ═══════════════════════════════════════════
 // THEME TOGGLE
 // ═══════════════════════════════════════════
+function _redrawThemeSensitiveViews(){
+  try{ if(typeof drawChart==='function') drawChart(); }catch(e){}
+  try{ if(typeof renderTelemChart==='function') renderTelemChart(); }catch(e){}
+  try{ if(typeof renderTrendCharts==='function') renderTrendCharts(); }catch(e){}
+  try{ if(typeof renderLiveEfficiencyGraph==='function') renderLiveEfficiencyGraph(); }catch(e){}
+  try{ if(typeof renderStatsPage==='function'){ const st=document.getElementById('screen-stats'); if(st && st.classList.contains('active')) renderStatsPage(); } }catch(e){}
+  try{ if(typeof drawReplayChart==='function' && typeof _replayRows!=='undefined' && _replayRows && _replayRows.length) drawReplayChart(_replayRows, _replayIdx||0); }catch(e){}
+}
 function applyTheme(){
   const t = localStorage.getItem('theme') || 'dark';
   document.body.classList.toggle('light', t==='light');
   const lbl = document.getElementById('themeToggleLabel');
   if(lbl) lbl.textContent = t==='light' ? 'Tema Gelap' : 'Tema Terang';
+  try{ applyColorTheme(localStorage.getItem('color_theme') || 'default'); }catch(e){}
+  _redrawThemeSensitiveViews();
 }
 function toggleTheme(){
   const cur = localStorage.getItem('theme') || 'dark';
@@ -25683,7 +25776,7 @@ function pathToSvgPoints(path, w, h, pad=4){
 }
 function tripThumbnailSvg(path, w=200, h=64){
   const ptsStr = path && path.length>1 ? pathToSvgPoints(path, w, h, 8) : null;
-  if(!ptsStr) return `<div style="width:100%;height:100%;border-radius:10px;background:rgba(255,255,255,0.04);display:flex;align-items:center;justify-content:center;font-size:18px;opacity:.3">🗺️</div>`;
+  if(!ptsStr) return `<div style="width:100%;height:100%;border-radius:10px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:18px;opacity:.45">🗺️</div>`;
   return `<svg width="100%" height="100%" viewBox="0 0 ${w} ${h}" style="border-radius:10px;background:rgba(var(--green-rgb),0.06);display:block">
     <polyline points="${ptsStr}" fill="none" style="stroke:var(--green)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>`;
@@ -26865,9 +26958,10 @@ function drawReplayChart(rows,idx){
   const start=Math.max(0,idx-90), pts=rows.slice(start,idx+1); if(pts.length<2) return;
   const vals=pts.map(r=>Number(r[10])).filter(Number.isFinite); if(!vals.length)return;
   let mn=Math.min(...vals),mx=Math.max(...vals); if(mx-mn<1){mn-=1;mx+=1;}
-  ctx.strokeStyle='rgba(41,182,246,.16)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(8,h-18);ctx.lineTo(w-8,h-18);ctx.stroke();
+  const p=_chartPalette();
+  ctx.strokeStyle=p.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(8,h-18);ctx.lineTo(w-8,h-18);ctx.stroke();
   ctx.beginPath(); pts.forEach((r,j)=>{const v=Number(r[10]);const x=8+(j/(pts.length-1))*(w-16);const y=h-18-((v-mn)/(mx-mn))*(h-30);j?ctx.lineTo(x,y):ctx.moveTo(x,y);});
-  ctx.strokeStyle='#29b6f6';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+  ctx.strokeStyle=p.info;ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
 }
 
 function openTripHistory(){
@@ -26892,8 +26986,8 @@ function renderTripHistory(){
         <div class="trip-item-date">${dateStr}</div>
         <div style="display:flex;gap:10px">
           <div class="trip-item-share" style="color:var(--green)" onclick="openStory(${i})"><span style="display:inline-flex;width:9px;height:9px;vertical-align:-1px;margin-right:3px"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"/></svg></span>Story</div>
-          <div class="trip-item-share" style="color:#29b6f6" onclick="openTripReport(${i})"><span style="display:inline-flex;width:11px;height:11px;vertical-align:-2px;margin-right:3px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Detail</div>
-          <div class="trip-item-share" style="color:#29b6f6" onclick="openTripReplay(${i})"><span style="display:inline-flex;width:11px;height:11px;vertical-align:-2px;margin-right:3px">▶</span>Replay</div>
+          <div class="trip-item-share" style="color:var(--info-ui)" onclick="openTripReport(${i})"><span style="display:inline-flex;width:11px;height:11px;vertical-align:-2px;margin-right:3px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Detail</div>
+          <div class="trip-item-share" style="color:var(--info-ui)" onclick="openTripReplay(${i})"><span style="display:inline-flex;width:11px;height:11px;vertical-align:-2px;margin-right:3px">▶</span>Replay</div>
           <div class="trip-item-share" onclick="shareTrip(${i})"><span style="display:inline-flex;width:11px;height:11px;vertical-align:-2px;margin-right:3px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg></span>Share</div>
           <div class="trip-item-share" onclick="saveTripPng(${i})"><span style="display:inline-flex;width:11px;height:11px;vertical-align:-2px;margin-right:3px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span>Simpan</div>
           <div class="trip-item-share" style="color:#fc4c02" onclick="shareTripToStrava(${i})"><span style="display:inline-flex;width:11px;height:11px;vertical-align:-2px;margin-right:3px"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M13.5 2 6 15h4l-2 7 8.5-13h-4z"/></svg></span>Strava</div>
@@ -26915,7 +27009,7 @@ function renderTripHistory(){
         <div><span class="trip-item-lbl"><span style="display:inline-flex;width:11px;height:11px;vertical-align:-2px;margin-right:3px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg></span>Delta SOC</span>${formatDeltaSoc(t.socStart, t.socEnd)}</div>
         <div style="grid-column:span 2;background:rgba(255,167,38,0.08);border:1px solid rgba(255,167,38,0.25);border-radius:8px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;margin-top:2px">
           <span style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px"><span style="display:inline-flex;width:11px;height:11px;vertical-align:-2px;margin-right:3px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01M18 12h.01"/></svg></span>Biaya Listrik</span>
-          <span style="font-size:16px;font-weight:800;color:#ffa726">${t.costIDR ? 'Rp '+Math.round(t.costIDR).toLocaleString('id-ID') : (t.energyWh>0 ? 'Rp '+Math.round((t.energyWh/1000)*1447).toLocaleString('id-ID') : '—')}</span>
+          <span style="font-size:16px;font-weight:800;color:var(--warning-ui)">${t.costIDR ? 'Rp '+Math.round(t.costIDR).toLocaleString('id-ID') : (t.energyWh>0 ? 'Rp '+Math.round((t.energyWh/1000)*1447).toLocaleString('id-ID') : '—')}</span>
         </div>
         ${t.ridingScore!=null?`<div style="grid-column:span 2;margin-top:4px"><span class="trip-item-lbl"><span style="display:inline-flex;width:11px;height:11px;vertical-align:-2px;margin-right:3px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 5H4a2 2 0 0 0 2 4M17 5h3a2 2 0 0 1-2 4"/></svg></span>Score</span><b style="color:${t.ridingScore>=80?'var(--green)':t.ridingScore>=60?'var(--warning)':'var(--danger)'}">${t.ridingScore}/100</b></div>`:''}
       </div>
@@ -27687,7 +27781,7 @@ function renderTripSummary(legs, warnCount, autoStopCount){
   </div>`;
 
   if(autoStopCount > 0){
-    html += `<div style="background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.35);border-radius:8px;padding:7px 10px;margin-bottom:8px;font-size:11px;color:#00e5ff;font-weight:600">⚡ ${autoStopCount} titik cas Molis otomatis disisipkan di sepanjang rute (estimasi isi ke ${TP_RECHARGE_TARGET_SOC}%).</div>`;
+    html += `<div style="background:rgba(var(--teal-rgb),0.10);border:1px solid rgba(var(--teal-rgb),0.35);border-radius:8px;padding:7px 10px;margin-bottom:8px;font-size:11px;color:var(--info-ui);font-weight:600">⚡ ${autoStopCount} titik cas Molis otomatis disisipkan di sepanjang rute (estimasi isi ke ${TP_RECHARGE_TARGET_SOC}%).</div>`;
   }
   if(warnCount>0){
     html += `<div style="background:rgba(255,61,61,0.1);border:1px solid var(--accent);border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:11px;color:var(--accent);font-weight:600">⚠️ ${warnCount} segmen tetap berisiko kurang daya — cek titik cas di sekitar segmen tersebut.</div>`;
@@ -27698,10 +27792,10 @@ function renderTripSummary(legs, warnCount, autoStopCount){
     const statusTxt = l.enough ? `✓ tiba ~${l.socAfter}% SOC` : `⚠️ butuh ~${l.whNeeded.toFixed(0)}Wh, SOC tak cukup`;
     let spkluHtml='';
     if(l.autoChargeStop){
-      spkluHtml = `<div style="font-size:10.5px;color:#00e5ff;margin-top:3px">🔌 Berhenti cas → target ${l.chargeToSoc}% (±${l.chargeMin} mnt${l.detourKm != null ? ' · deviasi ' + l.detourKm.toFixed(1) + ' km' : ''})</div>`;
+      spkluHtml = `<div style="font-size:10.5px;color:var(--info-ui);margin-top:3px">🔌 Berhenti cas → target ${l.chargeToSoc}% (±${l.chargeMin} mnt${l.detourKm != null ? ' · deviasi ' + l.detourKm.toFixed(1) + ' km' : ''})</div>`;
     } else if(l.suggestSpklu){
       const d=(l.suggestSpklu.distToB/1000).toFixed(1);
-      spkluHtml = `<div style="font-size:11px;color:#ffa726;margin-top:3px">⚡ Saran isi: ${escapeHtml(l.suggestSpklu.name)} (~${d} km dari ${escapeHtml(l.to)})</div>`;
+      spkluHtml = `<div style="font-size:11px;color:var(--warning-ui);margin-top:3px">⚡ Saran isi: ${escapeHtml(l.suggestSpklu.name)} (~${d} km dari ${escapeHtml(l.to)})</div>`;
     }
     return `<div class="tp-leg">
       <div style="flex:1">
@@ -27826,17 +27920,21 @@ function drawStatsChart(canvasId, labels, values, color, fillColor){
   const cH = H - pad.top - pad.bottom;
   const max = Math.max(...values, 1);
 
+  const p = _chartPalette();
+  const resolvedCol = _resolveCanvasColor(color, p.green);
+  const resolvedFill = _resolveCanvasColor(fillColor, `rgba(${p.greenRgb},0.14)`);
+
   // Grid
-  ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
+  ctx.strokeStyle = p.grid; ctx.lineWidth = 1;
   [0,.5,1].forEach(t => {
     const y = pad.top + cH*(1-t);
     ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W-pad.right, y); ctx.stroke();
-    ctx.fillStyle='rgba(255,255,255,0.3)'; ctx.font='9px Inter,sans-serif'; ctx.textAlign='right';
+    ctx.fillStyle=p.label; ctx.font='9px Inter,sans-serif'; ctx.textAlign='right';
     ctx.fillText(Math.round(max*t), pad.left-4, y+3);
   });
 
   if(values.length < 2){
-    ctx.fillStyle='rgba(255,255,255,0.3)'; ctx.font='11px Inter,sans-serif'; ctx.textAlign='center';
+    ctx.fillStyle=p.label; ctx.font='11px Inter,sans-serif'; ctx.textAlign='center';
     ctx.fillText('Belum cukup data', W/2, H/2); return;
   }
 
@@ -27847,20 +27945,20 @@ function drawStatsChart(canvasId, labels, values, color, fillColor){
 
   // Fill
   ctx.beginPath(); ctx.moveTo(pts[0].x, pad.top+cH);
-  pts.forEach(p => ctx.lineTo(p.x, p.y));
+  pts.forEach(pt => ctx.lineTo(pt.x, pt.y));
   ctx.lineTo(pts[pts.length-1].x, pad.top+cH);
-  ctx.closePath(); ctx.fillStyle = fillColor; ctx.fill();
+  ctx.closePath(); ctx.fillStyle = resolvedFill; ctx.fill();
 
   // Line
-  ctx.beginPath(); pts.forEach((p,i) => i===0 ? ctx.moveTo(p.x,p.y) : ctx.lineTo(p.x,p.y));
-  ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.beginPath(); pts.forEach((pt,i) => i===0 ? ctx.moveTo(pt.x,pt.y) : ctx.lineTo(pt.x,pt.y));
+  ctx.strokeStyle = resolvedCol; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
 
   // Dots + x labels
-  pts.forEach((p,i) => {
-    ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI*2);
-    ctx.fillStyle = color; ctx.fill();
-    ctx.fillStyle='rgba(255,255,255,0.4)'; ctx.font='9px Inter,sans-serif'; ctx.textAlign='center';
-    ctx.fillText(labels[i], p.x, H-4);
+  pts.forEach((pt,i) => {
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, 3, 0, Math.PI*2);
+    ctx.fillStyle = resolvedCol; ctx.fill();
+    ctx.fillStyle=p.labelStrong; ctx.font='9px Inter,sans-serif'; ctx.textAlign='center';
+    ctx.fillText(labels[i], pt.x, H-4);
   });
 }
 
@@ -28217,9 +28315,9 @@ function _monthKey(d){
 function switchStatsPeriod(mode){
   _statsPeriodMode = mode;
   document.getElementById('periodTabWeek').style.background  = mode==='week'  ? 'var(--green)':'transparent';
-  document.getElementById('periodTabWeek').style.color        = mode==='week'  ? '#000':'var(--muted)';
+  document.getElementById('periodTabWeek').style.color        = mode==='week'  ? 'var(--on-primary)':'var(--muted)';
   document.getElementById('periodTabMonth').style.background = mode==='month' ? 'var(--green)':'transparent';
-  document.getElementById('periodTabMonth').style.color       = mode==='month' ? '#000':'var(--muted)';
+  document.getElementById('periodTabMonth').style.color       = mode==='month' ? 'var(--on-primary)':'var(--muted)';
   renderPeriodStats();
 }
 
@@ -28251,7 +28349,8 @@ function renderPeriodStats(){
   });
 
   setTimeout(()=>{
-    drawStatsChart('statsPeriodChart', buckets.map(b=>b.label), buckets.map(b=>b.km), 'var(--teal)', 'rgba(0,188,212,0.12)');
+    const p = _chartPalette();
+    drawStatsChart('statsPeriodChart', buckets.map(b=>b.label), buckets.map(b=>b.km), 'var(--teal)', `rgba(${p.tealRgb},0.14)`);
   }, 50);
 
   // Bandingkan periode ini vs periode sebelumnya
@@ -28302,10 +28401,12 @@ function renderStatsPage(){
   }
 
   setTimeout(()=>{
-    const greenRgba = 'rgba(0,230,118,0.12)';
-    const tealRgba  = 'rgba(0,188,212,0.12)';
+    const p = _chartPalette();
+    const greenRgba = `rgba(${p.greenRgb},0.14)`;
+    const tealRgba  = `rgba(${p.tealRgb},0.14)`;
     drawStatsChart('statsKmChart',  days, kmByDay,  'var(--green)', greenRgba);
     drawStatsChart('statsEffChart', days, effByDay, 'var(--teal)',  tealRgba);
+    switchStatsPeriod(_statsPeriodMode);
     initTelemTabColors();
     renderTelemChart();
   }, 200); // [FIX4] 200ms agar Android WebView selesai layout sebelum baca offsetWidth
@@ -31641,5 +31742,128 @@ body.light #tripReplayOverlay button[onclick*="replayStep"]{
 body.light #tripReplayOverlay #replayPlayBtn{
   background:var(--info-ui)!important;
   color:var(--on-info)!important;
+}
+:root{
+  --info-ui:#29b6f6;
+  --on-info:#031926;
+  --on-primary:#041e11;
+  --warning-ui:#ffa726;
+  --danger-ui:#ff5252;
+}
+body.light{
+  --info:#0277bd;
+  --info-ui:#0277bd;
+  --on-info:#ffffff;
+  --warning:#b45309;
+  --warning-ui:#b45309;
+  --danger:#c62828;
+  --danger-ui:#c62828;
+  --chart-grid:rgba(23,32,43,0.09);
+  --chart-label:rgba(44,56,72,0.72);
+}
+body.light .modal-btn.primary,
+body.light .dash-primary-btn,
+body.light #tpStartBtn,
+body.light #apkDownloadBanner button,
+body.light #markerModal button[onclick*="markerFileInput"]{
+  color:var(--on-primary)!important;
+}
+body.light #heroBatterySplit > div,
+body.light .kontrol-note,
+body.light #b2CanCtl,
+body.light #b2SimCtl,
+body.light .batt2-connect-card,
+body.light .dev-features-toggle,
+body.light .musik-card,
+body.light .music-card{
+  border-color:#d4dbe3!important;
+}
+body.light #heroBatterySplit > div{
+  background:#f3f6f9!important;
+}
+body.light .dev-features-toggle{
+  background:#ffffff!important;
+  color:#17202b!important;
+}
+body.light .kontrol-note{
+  background:#fff8ec!important;
+  color:#7c3a00!important;
+}
+body.light #lastTripThumb{
+  background:#f1f5f9!important;
+}
+body.light #statsHistCount,
+body.light .telem-sum-lbl,
+body.light .eff-live-sub,
+body.light .hill-note,
+body.light .batt2-note{
+  color:#4d5a68!important;
+}
+body.light #esp32DashModal .modal,
+body.light #aboutAppModal .modal,
+body.light #apkDownloadModal .modal,
+body.light #tripReportOverlay .report-sheet{
+  background:#ffffff!important;
+  color:#17202b!important;
+}
+body.light #esp32DashModal div[style*="background:rgba(0,0,0"],
+body.light #bmsPairModal div[style*="background:rgba(0,0,0"],
+body.light #esp32PairModal div[style*="background:rgba(0,0,0"]{
+  background:#eef2f6!important;
+}
+body.light #e3dBanner{
+  background:#fff8ec!important;
+  color:#92400e!important;
+  border-color:rgba(180,83,9,.32)!important;
+}
+body.light #esp32PairModal div[style*="rgba(255,167,38,.10)"]{
+  background:#fff8ec!important;
+  color:#92400e!important;
+}
+body.light #screen-navigasi .side-ctrl-btn[onclick="openEmergencyModal()"]{
+  color:#c62828!important;
+}
+body.light #navQuickBtns button{
+  background:rgba(255,255,255,.94)!important;
+  color:#17202b!important;
+  border-color:#cbd4de!important;
+  box-shadow:0 2px 8px rgba(25,35,45,.10);
+}
+body.light #mapPlaceholder{
+  background:#eef2f6!important;
+  color:#4d5a68!important;
+}
+body.light #mapPlaceholder button{
+  color:var(--on-primary)!important;
+}
+body.light .trend-no-data,
+body.light .eff-live-empty,
+body.light .telem-no-data{
+  color:#4d5a68!important;
+}
+body.light .gm-badge.locked{
+  opacity:.55;
+}
+body.light .trip-item,
+body.light .eh-item{
+  background:#ffffff!important;
+  border-color:#d4dbe3!important;
+}
+body.light #arrivalBanner{
+  background:rgba(244,246,249,.94)!important;
+  color:#17202b!important;
+}
+body.light #hudSearchResults{
+  background:#ffffff!important;
+  border:1px solid #d4dbe3!important;
+}
+body.light .health-pill.warn{
+  color:#b45309!important;
+}
+body.light .health-pill.err{
+  color:#c62828!important;
+}
+body.light .health-pill.unknown{
+  color:#4d5a68!important;
 }
 </style>
