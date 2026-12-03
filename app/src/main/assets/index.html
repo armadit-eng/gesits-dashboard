@@ -913,14 +913,43 @@ body.light input,body.light select,body.light textarea{color:var(--text)}
 body.light input::placeholder,body.light textarea::placeholder{color:#7a8592}
 
 /* ── TRIP HISTORY SCREEN ── */
-.trip-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px 15px;margin-bottom:10px}
-.trip-item-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.trip-item-date{font-size:11px;color:var(--muted);font-weight:600}
-.trip-item-share{font-size:11px;color:var(--green);cursor:pointer;font-weight:600}
-.trip-item-dist{font-family:'Rajdhani',sans-serif;font-size:26px;font-weight:700;margin-bottom:8px}
-.trip-item-dist-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.trip-item-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px}
-.trip-item-lbl{color:var(--muted);margin-right:4px}
+.trip-item{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:13px 14px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,.16)}
+.trip-item-hdr{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.trip-item-date{font-size:11.5px;color:var(--muted);font-weight:600}
+.trip-score-pill{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(var(--green-rgb),.12);color:var(--green);border:1px solid rgba(var(--green-rgb),.3)}
+.trip-score-pill.warn{background:rgba(255,167,38,.14);color:var(--warning-ui);border-color:rgba(255,167,38,.35)}
+.trip-score-pill.err{background:rgba(255,82,82,.14);color:var(--danger);border-color:rgba(255,82,82,.35)}
+.trip-item-hero{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.trip-item-hero-l{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.trip-item-dist-row{display:flex;align-items:baseline;gap:5px}
+.trip-item-dist{font-family:'Rajdhani',sans-serif;font-size:30px;font-weight:800;line-height:1;color:var(--text)}
+.trip-item-unit{font-size:12px;font-weight:700;color:var(--muted)}
+.trip-item-sub{font-size:11.5px;color:var(--muted);line-height:1.35}
+.trip-soc-pill{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;margin-top:2px;padding:3px 8px;border-radius:8px;font-size:10.5px;font-weight:600;background:var(--card2);border:1px solid var(--border);color:var(--text)}
+.trip-thumb-box{width:112px;height:68px;flex-shrink:0;border-radius:11px;overflow:hidden;border:1px solid var(--border);background:var(--bg2)}
+.trip-item-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.trip-metric-cell{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:7px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.trip-metric-cell.cost{background:rgba(255,167,38,.08);border-color:rgba(255,167,38,.28)}
+.trip-metric-lbl{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.35px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trip-metric-val{font-size:13px;font-weight:700;color:var(--text);display:flex;align-items:baseline;justify-content:space-between;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trip-metric-val small{font-size:10.5px;font-weight:500;color:var(--muted)}
+.trip-metric-cell.cost .trip-metric-val{color:var(--warning-ui);font-weight:800}
+.trip-item-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-top:2px;border-top:1px solid var(--border)}
+.trip-act-btn{min-height:34px;padding:6px 8px;border-radius:9px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:11px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-family:inherit;white-space:nowrap}
+.trip-act-btn.pri{background:rgba(var(--green-rgb),.12);border-color:rgba(var(--green-rgb),.32);color:var(--green)}
+.trip-act-btn.info{background:rgba(41,182,246,.10);border-color:rgba(41,182,246,.28);color:var(--info-ui)}
+.trip-act-btn.strava{color:#ff7043;border-color:rgba(252,76,2,.28);background:rgba(252,76,2,.08)}
+.trip-act-btn:active{transform:scale(.97)}
+body.light #tripHistScreen .trip-item{background:#ffffff;border-color:#d4dbe3;box-shadow:0 2px 10px rgba(25,35,45,.06)}
+body.light #tripHistScreen .trip-metric-cell,
+body.light #tripHistScreen .trip-soc-pill,
+body.light #tripHistScreen .trip-act-btn{background:#f5f7fa;border-color:#d4dbe3;color:#17202b}
+body.light #tripHistScreen .trip-metric-cell.cost{background:#fff8ec;border-color:rgba(180,83,9,.28)}
+body.light #tripHistScreen .trip-metric-cell.cost .trip-metric-val{color:#b45309}
+body.light #tripHistScreen .trip-thumb-box{background:#eef2f6;border-color:#d4dbe3}
+body.light #tripHistScreen .trip-act-btn.pri{background:rgba(var(--green-rgb),.12);color:var(--green)}
+body.light #tripHistScreen .trip-act-btn.info{background:rgba(2,132,199,.10);color:var(--info-ui)}
+body.light #tripHistScreen .trip-act-btn.strava{background:rgba(252,76,2,.08);color:#d84315}
 
 /* ── FAVORITE STAR BTN ── */
 .dest-fav-btn{background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:9px;width:32px;height:32px;cursor:pointer;flex-shrink:0;font-size:15px;display:flex;align-items:center;justify-content:center}
@@ -947,11 +976,11 @@ body.light input::placeholder,body.light textarea::placeholder{color:#7a8592}
 /* ── ERROR STATUS FULLSCREEN ── */
 .err-screen{display:none;position:fixed;inset:0;z-index:150;background:var(--bg);flex-direction:column;max-width:430px;margin:0 auto}
 .err-screen.show{display:flex}
-.err-topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--bg2);border-bottom:1px solid var(--border)}
-.err-back{font-size:22px;cursor:pointer;width:24px}
+.err-topbar{display:flex;align-items:center;justify-content:space-between;padding:max(14px,calc(10px + env(safe-area-inset-top,0px))) 14px 12px;background:var(--bg2);border-bottom:1px solid var(--border)}
+.err-back{font-size:20px;cursor:pointer;width:38px;height:38px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center}
 .err-title{font-size:17px;font-weight:700}
 
-.err-list{padding:14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+.err-list{padding:14px 14px max(24px,calc(14px + env(safe-area-inset-bottom,0px)));display:flex;flex-direction:column;gap:10px;overflow-y:auto}
 .err-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .err-item.active{border-color:var(--accent);background:rgba(255,23,68,0.08)}
 .err-item-label{font-size:14px;color:var(--muted);flex:1}
@@ -2776,7 +2805,7 @@ body.light .hill-item{background:#fff}
 
 /* Tablet / foldable portrait: manfaatkan lebar layar dengan batas baca yang nyaman */
 @media (min-width:600px){
-  body,.story-overlay{max-width:720px}
+  body,.story-overlay,.err-screen{max-width:720px}
   #tripPlannerPanel > div,#favPanel > div,.np-sheet{max-width:640px;margin:0 auto}
   #screen-navigasi .dest-panel,#screen-navigasi .route-bar{max-width:540px;margin:0 auto}
 }
@@ -5470,9 +5499,16 @@ function statsSvgIcon(name){
     <div class="replay-scroll" style="padding:4px 14px 18px">
       <div id="replayNoData" style="display:none;text-align:center;padding:28px 10px;color:var(--muted);font-size:12px">Telemetry trip ini belum tersedia untuk Replay.</div>
       <div id="replayStage" style="display:none">
-        <div class="replay-map-wrap" id="replayMapWrap" style="position:relative;height:200px;border-radius:14px;overflow:hidden;margin-bottom:10px;background:rgba(0,0,0,.28);border:1px solid rgba(0,212,255,.14)">
-          <div id="replayMap" style="width:100%;height:100%"><div class="report-map-placeholder">Memuat rute Replay…</div></div>
-          <div id="replayMapBadge" style="position:absolute;right:8px;top:8px;z-index:5;padding:4px 7px;border-radius:8px;background:rgba(8,14,20,.78);border:1px solid rgba(255,255,255,.10);color:#fff;font-size:9px;font-weight:700;backdrop-filter:blur(5px)">GPS</div>
+        <div class="replay-map-wrap" id="replayMapWrap">
+          <div id="replayMap" style="width:100%;height:100%"><div class="report-map-placeholder">Memuat rute Replay 3D…</div></div>
+          <div class="replay-horizon-fade" id="replayHorizonFade"></div>
+          <div class="replay-cam-bar">
+            <button type="button" class="replay-hud-btn active" id="replayCamToggle" onclick="toggleReplayCameraMode()" title="Beralih tampilan 3D Navigasi / 2D Rute">🧭 3D Nav</button>
+            <button type="button" class="replay-hud-btn" id="replayMapThemeBtn" onclick="toggleReplayMapTheme()" title="Ganti peta Siang / Malam">☀️ Siang</button>
+          </div>
+          <div id="replayMapBadge" class="replay-hud-badge">GPS</div>
+          <div id="replayMapSpeedHud" class="replay-hud-speed" style="display:none"><strong id="replayHudSpd">0</strong><span>km/h</span></div>
+          <button type="button" id="replayRecenterBtn" class="replay-recenter-btn" style="display:none" onclick="recenterReplayCamera()">⌖ Ikuti 3D</button>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
           <div class="stat-card"><div class="stat-label">Kecepatan</div><div class="stat-value" id="replaySpeed">—</div><div class="stat-sub" id="replayThrottleSub">km/h · THR —</div></div>
@@ -26409,10 +26445,15 @@ function pathToSvgPoints(path, w, h, pad=4){
   return pts ? pts.map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join(' ') : null;
 }
 function tripThumbnailSvg(path, w=200, h=64){
-  const ptsStr = path && path.length>1 ? pathToSvgPoints(path, w, h, 8) : null;
-  if(!ptsStr) return `<div style="width:100%;height:100%;border-radius:10px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:18px;opacity:.45">🗺️</div>`;
-  return `<svg width="100%" height="100%" viewBox="0 0 ${w} ${h}" style="border-radius:10px;background:rgba(var(--green-rgb),0.06);display:block">
-    <polyline points="${ptsStr}" fill="none" style="stroke:var(--green)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  const pts = path && path.length>1 ? projectPathToBox(path, w, h, 9) : null;
+  if(!pts) return `<div style="width:100%;height:100%;border-radius:10px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:18px;opacity:.45">🗺️</div>`;
+  const ptsStr = pts.map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const [sx,sy] = pts[0], [ex,ey] = pts[pts.length-1];
+  return `<svg width="100%" height="100%" viewBox="0 0 ${w} ${h}" style="border-radius:10px;background:radial-gradient(circle at 70% 30%, rgba(var(--green-rgb),0.10), rgba(var(--green-rgb),0.02));display:block">
+    <polyline points="${ptsStr}" fill="none" style="stroke:var(--green);opacity:.26" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="${ptsStr}" fill="none" style="stroke:var(--green)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="2.6" fill="#29b6f6" stroke="#0d1117" stroke-width="1"/>
+    <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="2.8" fill="#ffffff" stroke="#0d1117" stroke-width="1"/>
   </svg>`;
 }
 
@@ -26925,7 +26966,6 @@ async function _renderTripCanvas(i, callback){
   const capacityAh = (t.energyWh && t.maxVbat) ? t.energyWh/((t.maxVbat+((t.minVbat||t.maxVbat)))/2) : null;
   const consumptionAhKm = (capacityAh && t.distance>0.3) ? capacityAh/t.distance : null;
   const regenRatio = (t.regenWh && t.energyWh) ? (t.regenWh/(t.energyWh+t.regenWh))*100 : 0;
-  const scoreInfo = _scoreLabel(t.ridingScore);
   const tripTag = t.ridingScore>=90 ? 'Excellent Trip!' : t.ridingScore>=75 ? 'Good Trip!' : t.ridingScore>=50 ? 'Fair Trip' : 'Rough Trip';
   const co2 = calcCO2Saving(t.distance, t.energyWh);
   const co2Str = co2>=1000 ? (co2/1000).toFixed(2)+' kg' : Math.round(co2)+' g';
@@ -26935,7 +26975,19 @@ async function _renderTripCanvas(i, callback){
   const tarifPerKm = t.distance>0.3 ? elecCost/t.distance : null;
   const rp = v => 'Rp '+Math.round(v).toLocaleString('id-ID');
   const fmtJam = ms => ms!=null ? new Date(ms).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace(':','.') : '—';
+  const smoothArr = (arr, rad=1) => {
+    if(!Array.isArray(arr) || arr.length<6) return arr;
+    return arr.map((_, idx)=>{
+      let sum=0, cnt=0;
+      for(let k=-rad; k<=rad; k++){
+        const j=idx+k;
+        if(j>=0 && j<arr.length){ sum+=arr[j]; cnt++; }
+      }
+      return sum/cnt;
+    });
+  };
 
+  // 12 metrik simetris (grid 4x3 penuh tanpa baris yatim)
   const tiles = [
     ['battery','Delta SOC',        formatDeltaSoc(t.socStart, t.socEnd), socUsed!=null && socUsed>0 ? '#69f0ae':'#ff6e6e'],
     ['bolt','Voltase Maks',        t.maxVbat!=null ? t.maxVbat.toFixed(1)+' V' : '—', '#ffa726'],
@@ -26945,11 +26997,10 @@ async function _renderTripCanvas(i, callback){
     ['currentA','Arus Puncak',     t.maxCurrentA!=null ? t.maxCurrentA.toFixed(1)+' A' : '—', '#29b6f6'],
     ['bolt','Energi Terpakai',     (t.energyWh||0).toFixed(0)+' Wh', '#ffa726'],
     ['barchart','Efisiensi',       t.efficiency ? t.efficiency.toFixed(1)+' Wh/km' : '—', '#e8eaf0'],
-    ['recycle','Energi Pengereman',(t.regenWh||0).toFixed(0)+' Wh', '#00e676'],
-    ['wave','Daya Pengereman Maks',t.maxRegenW ? t.maxRegenW.toFixed(0)+' W' : '—', '#29b6f6'],
+    ['recycle','Energi Regen',     (t.regenWh||0).toFixed(0)+' Wh', '#00e676'],
+    ['wave','Regen Puncak',        t.maxRegenW ? t.maxRegenW.toFixed(0)+' W' : '—', '#29b6f6'],
     ['batteryBolt','Energi Charge',(t.chargeWh||0).toFixed(0)+' Wh', '#00e676'],
-    ['percent','Rasio Pengereman', regenRatio.toFixed(1)+' %', '#ff5252'],
-    ['leaf','Konsumsi',            consumptionAhKm!=null ? consumptionAhKm.toFixed(2)+' Ah/km' : '—', '#69f0ae'],
+    ['percent','Rasio Regen',      regenRatio.toFixed(1)+' %', '#ff5252'],
   ];
   const costTiles = [
     ['plug','BIAYA LISTRIK',    elecCost>0 ? rp(elecCost) : '—',        '#e8eaf0'],
@@ -26964,36 +27015,35 @@ async function _renderTripCanvas(i, callback){
   const SEC_H = 24, GAP_SM = 8, GAP_MD = 14;
   const TILE_GAP = 8;
 
-  const LEFT_W = 250;
+  const LEFT_W = 248;
   const RIGHT_W = W-PAD*2-LEFT_W-14;
-  const MAP_H = 148;
-  const ELEV_H = hasTelem ? 106 : 0;
+  const MAP_H = 150;
+  const ELEV_H = hasTelem ? 108 : 0;
   const ELEV_GAP = hasTelem ? 10 : 0;
-  const SUMMARY_CARD_H = MAP_H + ELEV_GAP + ELEV_H; // tinggi card kanan (peta+elevasi), kiri ikut nyamain
+  const SUMMARY_CARD_H = MAP_H + ELEV_GAP + ELEV_H;
 
   const COLS = 4;
   const TILE_W = (W-PAD*2-TILE_GAP*(COLS-1))/COLS;
-  const TILE_H = 66;
+  const TILE_H = 64;
   const GRID_ROWS = Math.ceil(tiles.length/COLS);
   const GRID_H = GRID_ROWS*TILE_H + (GRID_ROWS-1)*TILE_GAP;
 
-  const COST_H = 70;
+  const COST_H = 68;
 
   const CHART_ROW_H = hasTelem ? 210 : 0;
   const CHART_GAP = hasTelem ? GAP_MD : 0;
   const CHART_L_W = Math.round((W-PAD*2-14)*0.6);
   const CHART_R_W = W-PAD*2-14-CHART_L_W;
 
-  const FOOTER_H = 46;
+  const FOOTER_H = 38;
 
   const H = HEADER_H
     + (SEC_H+GAP_SM+SUMMARY_CARD_H+GAP_MD)
     + (SEC_H+GAP_SM+GRID_H+GAP_MD)
     + (SEC_H+GAP_SM+COST_H+GAP_MD)
     + (CHART_ROW_H+CHART_GAP)
-    + FOOTER_H;
+    + FOOTER_H + 12;
 
-  // Muat gambar peta statis (mode siang) & avatar profil SEBELUM mulai gambar.
   const [mapImg, avatarImg] = await Promise.all([
     (t.path && t.path.length>1) ? _loadTripSummaryMapImage(t.path, Math.round(RIGHT_W), Math.round(MAP_H)) : Promise.resolve(null),
     PROFIL_AVATAR_B64 ? _loadImageFromB64(PROFIL_AVATAR_B64) : Promise.resolve(null),
@@ -27006,23 +27056,36 @@ async function _renderTripCanvas(i, callback){
   ctx.scale(SCALE, SCALE);
   ctx.textBaseline = 'alphabetic';
 
-  // --- BG: gradasi 2 warna gelap → terang ---
+  const fitText = (txt, maxW) => {
+    let s = String(txt || '');
+    while(ctx.measureText(s).width > maxW && s.length > 3) s = s.slice(0, -1);
+    return s;
+  };
+
+  // --- BG: gradasi halus ---
   const grad = ctx.createLinearGradient(0,0,0,H);
-  grad.addColorStop(0,'#070b0f'); grad.addColorStop(1,'#22392e');
+  grad.addColorStop(0,'#070b10'); grad.addColorStop(0.55,'#0e1b22'); grad.addColorStop(1,'#182d27');
   ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
 
-  function sectionHeader(label, x, y, w, withShare){
+  function sectionHeader(label, x, y, w, pillText){
     ctx.fillStyle='#00e676'; ctx.fillRect(x, y+3, 3, 15);
-    ctx.fillStyle='#e8eaf0'; ctx.font='800 13px Arial'; ctx.textAlign='left';
+    ctx.fillStyle='#e8eaf0'; ctx.font='800 12.5px Arial'; ctx.textAlign='left';
     ctx.fillText(label, x+11, y+15);
-    if(withShare){
-      _drawTileIcon(ctx, 'share', x+w-12, y+11, 8, '#8a93a8');
+    if(pillText){
+      ctx.font='700 9.5px Arial';
+      const pw = ctx.measureText(pillText).width + 18;
+      _rrectPath(ctx, x+w-pw, y+1, pw, 20, 10);
+      ctx.fillStyle='rgba(0,230,118,0.10)'; ctx.fill();
+      ctx.strokeStyle='rgba(0,230,118,0.28)'; ctx.lineWidth=1; ctx.stroke();
+      ctx.fillStyle='#8fd6a8'; ctx.textAlign='center';
+      ctx.fillText(pillText, x+w-pw/2, y+14);
+      ctx.textAlign='left';
     }
   }
   function cardBg(x,y,w,h){
     _rrectPath(ctx,x,y,w,h,12);
     ctx.fillStyle='rgba(255,255,255,0.035)'; ctx.fill();
-    ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=1; ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=1; ctx.stroke();
   }
 
   // ── Header: avatar + nama + brand kiri, tanggal/jam kanan ──
@@ -27054,15 +27117,13 @@ async function _renderTripCanvas(i, callback){
 
   // ── TRIP SUMMARY ──
   let y = HEADER_H;
-  sectionHeader('TRIP SUMMARY', PAD, y, W-PAD*2, true);
+  const summaryPill = consumptionAhKm!=null ? ('Konsumsi '+consumptionAhKm.toFixed(2)+' Ah/km') : null;
+  sectionHeader('TRIP SUMMARY', PAD, y, W-PAD*2, summaryPill);
   y += SEC_H+GAP_SM;
 
   // Card kiri: stat + info ringkas
   cardBg(PAD, y, LEFT_W, SUMMARY_CARD_H);
   const lx = PAD+16;
-  // Blok "Total Trip/Skor/Badge" tingginya tetap (~154px) — kalau card lebih
-  // tinggi drpd itu (krn card kanan ditambah panel elevasi), center-in aja
-  // vertikal drpd nyisain kosong cuma di bawah.
   const contentBlockH = 154;
   const vOff = Math.max(0, (SUMMARY_CARD_H-contentBlockH)/2);
   ctx.fillStyle='#7a8599'; ctx.font='700 9px Arial';
@@ -27078,14 +27139,14 @@ async function _renderTripCanvas(i, callback){
   ctx.fillStyle='#e8eaf0'; ctx.font='800 26px Rajdhani, Arial';
   ctx.fillText(String((t.ridingScore!=null?t.ridingScore:'—')), lx, y+vOff+110);
 
-  _rrectPath(ctx, lx-6, y+vOff+122, 130, 26, 13);
+  _rrectPath(ctx, lx-6, y+vOff+122, 128, 26, 13);
   ctx.fillStyle='rgba(0,230,118,0.12)'; ctx.fill();
   ctx.strokeStyle='rgba(0,230,118,0.4)'; ctx.lineWidth=1; ctx.stroke();
-  ctx.fillStyle='#00e676'; ctx.font='700 11px Arial'; ctx.textAlign='left';
-  ctx.fillText('★  '+tripTag, lx+8, y+vOff+139);
+  ctx.fillStyle='#00e676'; ctx.font='700 10.5px Arial'; ctx.textAlign='left';
+  ctx.fillText('★  '+tripTag, lx+7, y+vOff+139);
 
   // 3 baris info kanan card kiri
-  const infoX = PAD+140, infoW = LEFT_W-140-16;
+  const infoX = PAD+138, infoW = LEFT_W-138-14;
   const infoRows = [
     ['gauge','Top Speed', t.maxSpeed.toFixed(0)+' km/h'],
     ['trend','Rata-rata', t.avgSpeed.toFixed(1)+' km/h'],
@@ -27098,11 +27159,11 @@ async function _renderTripCanvas(i, callback){
       ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=1;
       ctx.beginPath(); ctx.moveTo(infoX, ry); ctx.lineTo(infoX+infoW, ry); ctx.stroke();
     }
-    _drawTileIcon(ctx, r[0], infoX+11, ry+infoRowH/2, 10, '#8a93a8');
-    ctx.fillStyle='#8a93a8'; ctx.font='600 10.5px Arial'; ctx.textAlign='left';
-    ctx.fillText(r[1], infoX+28, ry+infoRowH*0.42);
-    ctx.fillStyle='#e8eaf0'; ctx.font='700 17px Rajdhani, Arial';
-    ctx.fillText(r[2], infoX+28, ry+infoRowH*0.42+22);
+    _drawTileIcon(ctx, r[0], infoX+10, ry+infoRowH/2, 10, '#8a93a8');
+    ctx.fillStyle='#8a93a8'; ctx.font='600 10px Arial'; ctx.textAlign='left';
+    ctx.fillText(r[1], infoX+26, ry+infoRowH*0.42);
+    ctx.fillStyle='#e8eaf0'; ctx.font='700 16px Rajdhani, Arial';
+    ctx.fillText(r[2], infoX+26, ry+infoRowH*0.42+21);
   });
 
   // Card kanan: peta + elevasi
@@ -27112,84 +27173,124 @@ async function _renderTripCanvas(i, callback){
   _rrectPath(ctx, rx, y, RIGHT_W, MAP_H, 12);
   ctx.clip();
   if(mapImg){
-    ctx.globalAlpha=0.55; ctx.drawImage(mapImg, rx, y, RIGHT_W, MAP_H); ctx.globalAlpha=1;
+    ctx.globalAlpha=0.58; ctx.drawImage(mapImg, rx, y, RIGHT_W, MAP_H); ctx.globalAlpha=1;
     const scrim = ctx.createLinearGradient(0,y,0,y+MAP_H);
-    scrim.addColorStop(0,'rgba(7,11,15,0.35)'); scrim.addColorStop(1,'rgba(7,11,15,0.55)');
+    scrim.addColorStop(0,'rgba(7,11,15,0.38)'); scrim.addColorStop(1,'rgba(7,11,15,0.58)');
     ctx.fillStyle=scrim; ctx.fillRect(rx,y,RIGHT_W,MAP_H);
   }else{
-    ctx.fillStyle='rgba(255,255,255,0.04)'; ctx.fillRect(rx,y,RIGHT_W,MAP_H);
+    ctx.fillStyle='rgba(255,255,255,0.03)'; ctx.fillRect(rx,y,RIGHT_W,MAP_H);
     ctx.fillStyle='rgba(255,255,255,0.05)';
-    for(let gx=rx+8; gx<rx+RIGHT_W; gx+=16) for(let gy=y+8; gy<y+MAP_H; gy+=16){ ctx.beginPath(); ctx.arc(gx,gy,1,0,Math.PI*2); ctx.fill(); }
+    for(let gx=rx+10; gx<rx+RIGHT_W; gx+=16) for(let gy=y+10; gy<y+MAP_H; gy+=16){ ctx.beginPath(); ctx.arc(gx,gy,1,0,Math.PI*2); ctx.fill(); }
   }
   let startPt=null, endPt=null;
   if(t.path && t.path.length>1){
-    const pts = projectPathToBox(t.path, RIGHT_W, MAP_H, 24);
+    const pts = projectPathToBox(t.path, RIGHT_W, MAP_H, 26);
     if(pts){
-      ctx.strokeStyle='#00e676'; ctx.lineWidth=3.5; ctx.lineCap='round'; ctx.lineJoin='round';
-      ctx.shadowColor='#00e676'; ctx.shadowBlur=6;
+      ctx.strokeStyle='rgba(0,230,118,0.28)'; ctx.lineWidth=7.5; ctx.lineCap='round'; ctx.lineJoin='round';
       ctx.beginPath();
       pts.forEach(([px,py],idx)=> idx===0 ? ctx.moveTo(rx+px,y+py) : ctx.lineTo(rx+px,y+py));
       ctx.stroke();
-      ctx.shadowBlur=0;
+
+      ctx.strokeStyle='#00e676'; ctx.lineWidth=3; ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.beginPath();
+      pts.forEach(([px,py],idx)=> idx===0 ? ctx.moveTo(rx+px,y+py) : ctx.lineTo(rx+px,y+py));
+      ctx.stroke();
       startPt=[rx+pts[0][0], y+pts[0][1]];
       endPt=[rx+pts[pts.length-1][0], y+pts[pts.length-1][1]];
     }
   }
   ctx.restore();
+
   if(startPt){
-    ctx.fillStyle='#2196f3';
-    ctx.beginPath(); ctx.arc(startPt[0], startPt[1], 6, 0, Math.PI*2); ctx.fill();
-    ctx.strokeStyle='#ffffff'; ctx.lineWidth=2.5;
-    ctx.beginPath(); ctx.arc(startPt[0], startPt[1], 6, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle='#29b6f6';
+    ctx.beginPath(); ctx.arc(startPt[0], startPt[1], 5.5, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#ffffff'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(startPt[0], startPt[1], 5.5, 0, Math.PI*2); ctx.stroke();
   }
   if(endPt){
-    _drawTileIcon(ctx, 'pin', endPt[0], endPt[1]-9, 9, '#00e676');
+    const samePt = startPt && Math.hypot(endPt[0]-startPt[0], endPt[1]-startPt[1]) < 12;
+    const pinX = samePt ? endPt[0]+6 : endPt[0];
+    const pinY = samePt ? endPt[1]-10 : endPt[1]-9;
+    _drawTileIcon(ctx, 'pin', pinX, pinY, 8.5, '#00e676');
   }
-  // Label START/FINISH (kalau ada ruang & data waktu)
-  ctx.font='700 9px Arial'; ctx.fillStyle='#e8eaf0';
-  if(startPt){
-    const anchorL = startPt[0] < rx+RIGHT_W/2;
-    ctx.textAlign = anchorL ? 'left':'right';
-    const tx = startPt[0] + (anchorL? 12 : -12);
-    ctx.fillText('START', tx, startPt[1]+3);
-    ctx.fillStyle='#aab2c5'; ctx.font='600 8px Arial';
-    ctx.fillText(fmtJam(t.startTimeMs), tx, startPt[1]+14);
+
+  // Label START/FINISH: cegah tabrakan saat rute pulang-pergi (round-trip)
+  const startJam = fmtJam(t.startTimeMs);
+  const endJam = fmtJam(new Date(t.date).getTime());
+  const markerDistPx = (startPt && endPt) ? Math.hypot(endPt[0]-startPt[0], endPt[1]-startPt[1]) : 999;
+  const drawMapTag = (title, sub, px, py, colorDot, alignLeft) => {
+    ctx.font='700 8.5px Arial';
+    const w1 = ctx.measureText(title).width;
+    ctx.font='600 8px Arial';
+    const w2 = ctx.measureText(sub).width;
+    const boxW = Math.max(w1, w2) + 18;
+    const boxH = 24;
+    let bx = alignLeft ? px + 10 : px - 10 - boxW;
+    bx = Math.max(rx+8, Math.min(rx+RIGHT_W-boxW-8, bx));
+    let by = py - boxH/2;
+    by = Math.max(y+8, Math.min(y+MAP_H-boxH-32, by));
+    _rrectPath(ctx, bx, by, boxW, boxH, 7);
+    ctx.fillStyle='rgba(7,11,15,0.82)'; ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=1; ctx.stroke();
+    ctx.fillStyle=colorDot;
+    ctx.beginPath(); ctx.arc(bx+7, by+9, 2.5, 0, Math.PI*2); ctx.fill();
+    ctx.textAlign='left';
+    ctx.fillStyle='#e8eaf0'; ctx.font='700 8px Arial';
+    ctx.fillText(title, bx+13, by+11);
+    ctx.fillStyle='#9aa4b8'; ctx.font='600 7.5px Arial';
+    ctx.fillText(sub, bx+13, by+20);
+  };
+
+  if(startPt && endPt && markerDistPx < 62){
+    const txt = `Start ${startJam}  ·  Finish ${endJam}`;
+    ctx.font='700 8.5px Arial';
+    const pw = Math.min(RIGHT_W-16, ctx.measureText(txt).width + 30);
+    const px = rx+8, py = y+8;
+    _rrectPath(ctx, px, py, pw, 20, 10);
+    ctx.fillStyle='rgba(7,11,15,0.82)'; ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.14)'; ctx.lineWidth=1; ctx.stroke();
+    ctx.fillStyle='#29b6f6'; ctx.beginPath(); ctx.arc(px+10, py+10, 3, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle='#e8eaf0'; ctx.textAlign='left';
+    ctx.fillText(txt, px+17, py+13);
+  } else {
+    if(startPt) drawMapTag('START', startJam, startPt[0], startPt[1], '#29b6f6', startPt[0] < rx+RIGHT_W/2);
+    if(endPt)   drawMapTag('FINISH', endJam, endPt[0], endPt[1], '#00e676', endPt[0] < rx+RIGHT_W/2);
   }
-  if(endPt){
-    ctx.font='700 9px Arial'; ctx.fillStyle='#e8eaf0';
-    const anchorL = endPt[0] < rx+RIGHT_W/2;
-    ctx.textAlign = anchorL ? 'left':'right';
-    const tx = endPt[0] + (anchorL? 12 : -12);
-    ctx.fillText('FINISH', tx, endPt[1]-14);
-    ctx.fillStyle='#aab2c5'; ctx.font='600 8px Arial';
-    ctx.fillText(fmtJam(new Date(t.date).getTime()), tx, endPt[1]-3);
-  }
-  ctx.textAlign='left';
-  // Badge jarak pojok kanan-bawah peta
-  const distBadgeW = 78;
-  _rrectPath(ctx, rx+RIGHT_W-distBadgeW-10, y+MAP_H-28, distBadgeW, 20, 10);
-  ctx.fillStyle='rgba(7,11,15,0.75)'; ctx.fill();
-  ctx.strokeStyle='rgba(0,230,118,0.4)'; ctx.lineWidth=1; ctx.stroke();
-  ctx.fillStyle='#e8eaf0'; ctx.font='700 10px Arial'; ctx.textAlign='center';
-  ctx.fillText(t.distance.toFixed(1)+' km', rx+RIGHT_W-distBadgeW/2-10, y+MAP_H-14);
   ctx.textAlign='left';
 
-  // Elevasi area chart (dari telemetri asli)
+  // Badge jarak pojok kanan-bawah peta
+  const distBadgeW = 74;
+  _rrectPath(ctx, rx+RIGHT_W-distBadgeW-8, y+MAP_H-26, distBadgeW, 19, 9.5);
+  ctx.fillStyle='rgba(7,11,15,0.82)'; ctx.fill();
+  ctx.strokeStyle='rgba(0,230,118,0.4)'; ctx.lineWidth=1; ctx.stroke();
+  ctx.fillStyle='#e8eaf0'; ctx.font='700 9.5px Arial'; ctx.textAlign='center';
+  ctx.fillText(t.distance.toFixed(1)+' km', rx+RIGHT_W-distBadgeW/2-8, y+MAP_H-13);
+  ctx.textAlign='left';
+
+  // Elevasi area chart (dari telemetri asli, dihaluskan)
   if(hasTelem){
     const ey = y+MAP_H+ELEV_GAP;
     ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=1;
     ctx.beginPath(); ctx.moveTo(rx, ey); ctx.lineTo(rx+RIGHT_W, ey); ctx.stroke();
-    const elevs = t.telem.map(r=>r[10]||0);
+    const rawElevs = t.telem.map(r=>r[10]||0);
+    let gain=0;
+    for(let k=1;k<rawElevs.length;k++){ const diff=rawElevs[k]-rawElevs[k-1]; if(diff>0) gain+=diff; }
+    const elevs = smoothArr(rawElevs, 1);
     const minE=Math.min(...elevs), maxE=Math.max(...elevs);
     const rangeE = Math.max(1, maxE-minE);
-    let gain=0;
-    for(let k=1;k<elevs.length;k++){ const diff=elevs[k]-elevs[k-1]; if(diff>0) gain+=diff; }
-    ctx.fillStyle='#8a93a8'; ctx.font='700 9px Arial'; ctx.textAlign='left';
-    ctx.fillText('Elevasi (m)', rx+4, ey+14);
-    ctx.textAlign='right'; ctx.fillStyle='#00e676'; ctx.font='700 9px Arial';
-    ctx.fillText('Gain +'+Math.round(gain)+' m', rx+RIGHT_W-4, ey+14);
 
-    const chartX=rx+4, chartY=ey+22, chartW=RIGHT_W-8, chartH=ELEV_H-40;
+    ctx.fillStyle='#8a93a8'; ctx.font='700 9px Arial'; ctx.textAlign='left';
+    ctx.fillText('Elevasi (m)', rx+10, ey+14);
+    ctx.textAlign='right'; ctx.fillStyle='#00e676'; ctx.font='700 9px Arial';
+    ctx.fillText('Gain +'+Math.round(gain)+' m', rx+RIGHT_W-10, ey+14);
+
+    const chartX=rx+10, chartY=ey+22, chartW=RIGHT_W-20, chartH=ELEV_H-42;
+    ctx.strokeStyle='rgba(255,255,255,0.05)'; ctx.lineWidth=1;
+    [0.25, 0.6].forEach(f=>{
+      const gy=chartY+chartH*f;
+      ctx.beginPath(); ctx.moveTo(chartX, gy); ctx.lineTo(chartX+chartW, gy); ctx.stroke();
+    });
+
     const pts = elevs.map((v,idx)=>[chartX+(idx/(elevs.length-1))*chartW, chartY+chartH-((v-minE)/rangeE)*chartH]);
     ctx.beginPath();
     ctx.moveTo(pts[0][0], chartY+chartH);
@@ -27197,54 +27298,53 @@ async function _renderTripCanvas(i, callback){
     ctx.lineTo(pts[pts.length-1][0], chartY+chartH);
     ctx.closePath();
     const eg = ctx.createLinearGradient(0,chartY,0,chartY+chartH);
-    eg.addColorStop(0,'rgba(0,230,118,0.45)'); eg.addColorStop(1,'rgba(0,230,118,0.03)');
+    eg.addColorStop(0,'rgba(0,230,118,0.42)'); eg.addColorStop(1,'rgba(0,230,118,0.02)');
     ctx.fillStyle=eg; ctx.fill();
     ctx.strokeStyle='#00e676'; ctx.lineWidth=1.6;
     ctx.beginPath(); pts.forEach(([px,py],idx)=> idx===0?ctx.moveTo(px,py):ctx.lineTo(px,py)); ctx.stroke();
 
-    ctx.fillStyle='#6d7688'; ctx.font='600 8px Arial'; ctx.textAlign='center';
+    ctx.fillStyle='#6d7688'; ctx.font='600 8px Arial';
     [0,0.25,0.5,0.75,1].forEach(f=>{
       const lx2 = chartX+f*chartW;
-      ctx.fillText((t.distance*f).toFixed(1)+' km', lx2, chartY+chartH+12);
+      ctx.textAlign = f===0 ? 'left' : (f===1 ? 'right' : 'center');
+      ctx.fillText((t.distance*f).toFixed(1)+' km', lx2, chartY+chartH+13);
     });
     ctx.textAlign='left';
   }
   y += SUMMARY_CARD_H + GAP_MD;
 
-  // ── PERFORMA ──
-  sectionHeader('PERFORMA', PAD, y, W-PAD*2, false);
+  // ── PERFORMA (simetris 4x3) ──
+  sectionHeader('PERFORMA', PAD, y, W-PAD*2, null);
   y += SEC_H+GAP_SM;
   tiles.forEach((tile,idx)=>{
     const col=idx%COLS, row=Math.floor(idx/COLS);
     const tx=PAD+col*(TILE_W+TILE_GAP), ty=y+row*(TILE_H+TILE_GAP);
     cardBg(tx,ty,TILE_W,TILE_H);
-    _drawTileIcon(ctx, tile[0], tx+22, ty+TILE_H/2, 11, tile[3]);
+    _drawTileIcon(ctx, tile[0], tx+20, ty+TILE_H/2, 10.5, tile[3]);
     ctx.textAlign='left';
-    ctx.fillStyle='#8a93a8'; ctx.font='600 9.5px Arial';
-    ctx.fillText(tile[1], tx+42, ty+26);
-    ctx.fillStyle='#e8eaf0'; ctx.font='700 14px Arial';
-    let val=tile[2];
-    while(ctx.measureText(val).width > TILE_W-50 && val.length>3){ val=val.slice(0,-1); }
-    ctx.fillText(val, tx+42, ty+48);
+    ctx.fillStyle='#8a93a8'; ctx.font='600 9px Arial';
+    ctx.fillText(fitText(tile[1], TILE_W-46), tx+38, ty+25);
+    ctx.fillStyle='#e8eaf0'; ctx.font='700 13.5px Arial';
+    ctx.fillText(fitText(tile[2], TILE_W-46), tx+38, ty+46);
   });
   y += GRID_H + GAP_MD;
 
   // ── BIAYA & PENGHEMATAN ──
-  sectionHeader('BIAYA & PENGHEMATAN', PAD, y, W-PAD*2, false);
+  sectionHeader('BIAYA & PENGHEMATAN', PAD, y, W-PAD*2, null);
   y += SEC_H+GAP_SM;
   costTiles.forEach((c,idx)=>{
     const cx2=PAD+idx*(TILE_W+TILE_GAP);
     _rrectPath(ctx,cx2,y,TILE_W,COST_H,12);
     ctx.fillStyle='rgba(0,230,118,0.08)'; ctx.fill();
-    ctx.strokeStyle='rgba(0,230,118,0.22)'; ctx.lineWidth=1; ctx.stroke();
-    _drawTileIcon(ctx, c[0], cx2+22, y+22, 11, c[3]);
+    ctx.strokeStyle='rgba(0,230,118,0.24)'; ctx.lineWidth=1; ctx.stroke();
+    _drawTileIcon(ctx, c[0], cx2+20, y+23, 10.5, c[3]);
     ctx.textAlign='left';
     ctx.fillStyle='#8fd6a8'; ctx.font='700 8px Arial';
-    ctx.fillText(c[1], cx2+42, y+18);
+    ctx.fillText(fitText(c[1], TILE_W-46), cx2+38, y+21);
     ctx.fillStyle=c[3]; ctx.font='800 15px Rajdhani, Arial';
-    ctx.fillText(c[2], cx2+42, y+42);
+    ctx.fillText(fitText(c[2], TILE_W-46), cx2+38, y+45);
   });
-  y += COST_H + (hasTelem ? GAP_MD : GAP_MD);
+  y += COST_H + GAP_MD;
 
   // ── KECEPATAN & ELEVASI + DISTRIBUSI ENERGI ──
   if(hasTelem){
@@ -27252,14 +27352,14 @@ async function _renderTripCanvas(i, callback){
     cardBg(chL_x, y, CHART_L_W, CHART_ROW_H);
     cardBg(chR_x, y, CHART_R_W, CHART_ROW_H);
 
-    // Kecepatan & Elevasi (dual line)
+    // Kecepatan & Elevasi (dual line, smooth)
     ctx.fillStyle='#e8eaf0'; ctx.font='700 11px Arial'; ctx.textAlign='left';
     ctx.fillText('KECEPATAN & ELEVASI', chL_x+14, y+22);
-    const maxSpd = Math.max(1,...t.telem.map(r=>r[1]));
+    const maxSpd = Math.max(t.maxSpeed||0, ...t.telem.map(r=>r[1]||0), 1);
     ctx.textAlign='right'; ctx.fillStyle='#8a93a8'; ctx.font='600 8.5px Arial';
     ctx.fillText('Max '+Math.round(maxSpd)+' km/h', chL_x+CHART_L_W-14, y+22);
     ctx.textAlign='left';
-    // legenda
+
     ctx.fillStyle='#00e676'; ctx.fillRect(chL_x+14, y+32, 8, 8);
     ctx.fillStyle='#c7cce0'; ctx.font='600 8px Arial';
     ctx.fillText('Kecepatan', chL_x+26, y+39);
@@ -27267,25 +27367,37 @@ async function _renderTripCanvas(i, callback){
     ctx.fillStyle='#c7cce0';
     ctx.fillText('Elevasi', chL_x+102, y+39);
 
-    const cX=chL_x+16, cY=y+50, cW=CHART_L_W-32, cH=CHART_ROW_H-78;
-    const spds=t.telem.map(r=>r[1]), elevs2=t.telem.map(r=>r[10]||0);
+    const cX=chL_x+14, cY=y+50, cW=CHART_L_W-28, cH=CHART_ROW_H-78;
+    ctx.strokeStyle='rgba(255,255,255,0.05)'; ctx.lineWidth=1;
+    [0.25, 0.5, 0.75].forEach(f=>{
+      const gy=cY+cH*f;
+      ctx.beginPath(); ctx.moveTo(cX, gy); ctx.lineTo(cX+cW, gy); ctx.stroke();
+    });
+
+    const spds = smoothArr(t.telem.map(r=>r[1]||0), 1);
+    const elevs2 = smoothArr(t.telem.map(r=>r[10]||0), 1);
     const minEl=Math.min(...elevs2), maxEl=Math.max(...elevs2), rngEl=Math.max(1,maxEl-minEl);
-    const spdPts = spds.map((v,idx)=>[cX+(idx/(spds.length-1))*cW, cY+cH-(v/maxSpd)*cH]);
+    const spdPts = spds.map((v,idx)=>[cX+(idx/(spds.length-1))*cW, cY+cH-(Math.min(v,maxSpd)/maxSpd)*cH]);
     const elPts  = elevs2.map((v,idx)=>[cX+(idx/(elevs2.length-1))*cW, cY+cH-((v-minEl)/rngEl)*cH]);
 
     ctx.beginPath(); ctx.moveTo(elPts[0][0], cY+cH); elPts.forEach(([px,py])=>ctx.lineTo(px,py)); ctx.lineTo(elPts[elPts.length-1][0],cY+cH); ctx.closePath();
     const eg2=ctx.createLinearGradient(0,cY,0,cY+cH);
-    eg2.addColorStop(0,'rgba(41,182,246,0.4)'); eg2.addColorStop(1,'rgba(41,182,246,0.02)');
+    eg2.addColorStop(0,'rgba(41,182,246,0.22)'); eg2.addColorStop(1,'rgba(41,182,246,0.01)');
     ctx.fillStyle=eg2; ctx.fill();
-    ctx.strokeStyle='#29b6f6'; ctx.lineWidth=1.4;
+    ctx.strokeStyle='rgba(41,182,246,0.8)'; ctx.lineWidth=1.3;
     ctx.beginPath(); elPts.forEach(([px,py],idx)=>idx===0?ctx.moveTo(px,py):ctx.lineTo(px,py)); ctx.stroke();
 
-    ctx.strokeStyle='#00e676'; ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.moveTo(spdPts[0][0], cY+cH); spdPts.forEach(([px,py])=>ctx.lineTo(px,py)); ctx.lineTo(spdPts[spdPts.length-1][0],cY+cH); ctx.closePath();
+    const sg2=ctx.createLinearGradient(0,cY,0,cY+cH);
+    sg2.addColorStop(0,'rgba(0,230,118,0.18)'); sg2.addColorStop(1,'rgba(0,230,118,0.01)');
+    ctx.fillStyle=sg2; ctx.fill();
+    ctx.strokeStyle='#00e676'; ctx.lineWidth=1.8;
     ctx.beginPath(); spdPts.forEach(([px,py],idx)=>idx===0?ctx.moveTo(px,py):ctx.lineTo(px,py)); ctx.stroke();
 
-    ctx.fillStyle='#6d7688'; ctx.font='600 7.5px Arial'; ctx.textAlign='center';
+    ctx.fillStyle='#6d7688'; ctx.font='600 7.5px Arial';
     [0,0.25,0.5,0.75,1].forEach(f=>{
-      ctx.fillText((t.distance*f).toFixed(1)+' km', cX+f*cW, cY+cH+12);
+      ctx.textAlign = f===0 ? 'left' : (f===1 ? 'right' : 'center');
+      ctx.fillText((t.distance*f).toFixed(1)+' km', cX+f*cW, cY+cH+13);
     });
     ctx.textAlign='left';
 
@@ -27296,10 +27408,13 @@ async function _renderTripCanvas(i, callback){
     const totalE = Math.max(0.0001, eTerpakai+ePengereman+eCharge);
     const segs=[
       ['Energi Terpakai', eTerpakai, '#ffa726'],
-      ['Energi Pengereman', ePengereman, '#00e676'],
+      ['Energi Regen', ePengereman, '#00e676'],
       ['Energi Charge', eCharge, '#8a93a8'],
     ];
-    const donutCx=chR_x+CHART_R_W*0.32, donutCy=y+CHART_ROW_H*0.52, donutR=38, donutW=11;
+    const donutCx=chR_x+CHART_R_W*0.32, donutCy=y+CHART_ROW_H*0.54, donutR=38, donutW=11;
+    ctx.strokeStyle='rgba(255,255,255,0.06)'; ctx.lineWidth=donutW;
+    ctx.beginPath(); ctx.arc(donutCx, donutCy, donutR, 0, Math.PI*2); ctx.stroke();
+
     let ang=-Math.PI/2;
     segs.forEach(s=>{
       const frac=s[1]/totalE;
@@ -27319,8 +27434,8 @@ async function _renderTripCanvas(i, callback){
     const legX = chR_x+CHART_R_W*0.32+donutR+18;
     const legW = chR_x+CHART_R_W-14-legX;
     segs.forEach((s,idx)=>{
-      const ly=y+38+idx*30;
-      if(legX+legW < chR_x+CHART_R_W){
+      const ly=y+46+idx*34;
+      if(legX+legW <= chR_x+CHART_R_W){
         ctx.fillStyle=s[2]; ctx.beginPath(); ctx.arc(legX+4, ly+4, 4, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle='#8a93a8'; ctx.font='600 7.5px Arial'; ctx.textAlign='left';
         ctx.fillText(s[0], legX+13, ly+3);
@@ -27331,12 +27446,11 @@ async function _renderTripCanvas(i, callback){
     y += CHART_ROW_H + GAP_MD;
   }
 
-  // ── Footer bar ──
-  _rrectPath(ctx, PAD, y, W-PAD*2, FOOTER_H, 10);
-  ctx.fillStyle='rgba(0,230,118,0.06)'; ctx.fill();
-  ctx.strokeStyle='rgba(0,230,118,0.3)'; ctx.lineWidth=1; ctx.stroke();
-  ctx.textAlign='center'; ctx.fillStyle='#69f0ae'; ctx.font='800 13px Arial';
-  ctx.fillText('G E S I T S   D A S H B O A R D', W/2, y+FOOTER_H/2+5);
+  // ── Footer branding halus (bukan tampilan tombol) ──
+  ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(PAD, y+4); ctx.lineTo(W-PAD, y+4); ctx.stroke();
+  ctx.textAlign='center'; ctx.fillStyle='#7fdca6'; ctx.font='700 10px Arial';
+  ctx.fillText('GESITS ELECTRIC  ·  TELEMETRY TRIP REPORT', W/2, y+26);
   ctx.textAlign='left';
 
   canvas.toBlob(callback, 'image/png');
@@ -27428,13 +27542,23 @@ function drawTripRouteShape(ctx, path, boxX, boxY, boxW, boxH){
 }
 
 // ══════════════════════════════════════════════════════════
-// ── TRIP REPLAY v1 ──
+// ── TRIP REPLAY v2 (3D Navigasi ala Google Maps) ──
 // Replay hanya membaca snapshot telemetry yg sudah tersimpan di trip history.
 // Tidak mengirim command apa pun ke motor/BMS/ESP32.
-let _replayState={trip:null,rows:[],idx:0,timer:null,playing:false,speed:5,metric:'spd',map:null,mapPath:[],mapMarker:null,mapBounds:null,moments:[]};
+let _replayState={
+  trip:null, rows:[], idx:0, curTs:0, rafId:null, lastFrameMs:0, lastDomMs:0, lastTrailMs:0,
+  timer:null, playing:false, speed:5, metric:'spd',
+  map:null, mapReady:false, mapPath:[], mapCoords:[], mapMarker:null, mapBounds:null,
+  cameraMode:'3d', mapStyleName:(function(){ try{ return localStorage.getItem('replay_map_style')==='night'?'night':'day'; }catch(e){ return 'day'; } })(),
+  userPanned:false, camLng:null, camLat:null, camBearing:0, camZoom:17, markerBearing:0,
+  moments:[]
+};
 function _destroyReplayMap(){
+  if(_replayState.rafId){ cancelAnimationFrame(_replayState.rafId); _replayState.rafId=null; }
   try{ if(_replayState.map) _replayState.map.remove(); }catch(e){}
-  _replayState.map=null; _replayState.mapMarker=null; _replayState.mapPath=[]; _replayState.mapBounds=null;
+  _replayState.map=null; _replayState.mapReady=false; _replayState.mapMarker=null;
+  _replayState.mapPath=[]; _replayState.mapCoords=[]; _replayState.mapBounds=null;
+  _replayState.camLng=null; _replayState.camLat=null;
 }
 function _replayPathClean(t){
   const raw=Array.isArray(t&&t.path)?t.path:[];
@@ -27450,70 +27574,418 @@ function _replayPositionAt(ts,path){
   if(!path.length) return null;
   if(ts<=path[0][2]) return [path[0][0],path[0][1],0];
   const last=path[path.length-1];
-  if(ts>=last[2]) return [last[0],last[1],0];
+  if(ts>=last[2]) return [last[0],last[1],path.length-1];
   let lo=0,hi=path.length-1;
   while(lo+1<hi){ const m=(lo+hi)>>1; if(path[m][2]<=ts) lo=m; else hi=m; }
-  const a=path[lo],b=path[hi], span=Math.max(1,b[2]-a[2]), f=Math.max(0,Math.min(1,(ts-a[2])/span));
-  return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,0];
+  const a=path[lo],b=path[hi], span=Math.max(0.001,b[2]-a[2]), f=Math.max(0,Math.min(1,(ts-a[2])/span));
+  return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,lo];
 }
-function _replayBearingAt(ts,path){
-  if(path.length<2) return 0;
-  let p=_replayPositionAt(ts,path); if(!p) return 0;
-  let best=0,dist=Infinity;
-  for(let i=0;i<path.length-1;i++){
-    const d=Math.abs(path[i][2]-ts); if(d<dist){dist=d;best=i;}
-  }
-  const a=path[best], b=path[Math.min(path.length-1,best+1)];
-  const lat1=a[1]*Math.PI/180, lat2=b[1]*Math.PI/180, dl=(b[0]-a[0])*Math.PI/180;
-  const y=Math.sin(dl)*Math.cos(lat2), x=Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dl);
+function _replayDistMeters(lng1,lat1,lng2,lat2){
+  const latRad=((lat1+lat2)*0.5)*Math.PI/180;
+  const dx=(lng2-lng1)*111320*Math.cos(latRad);
+  const dy=(lat2-lat1)*110540;
+  return Math.hypot(dx,dy);
+}
+function _replayCalcBearing(lng1,lat1,lng2,lat2){
+  const lat1R=lat1*Math.PI/180, lat2R=lat2*Math.PI/180, dl=(lng2-lng1)*Math.PI/180;
+  const y=Math.sin(dl)*Math.cos(lat2R), x=Math.cos(lat1R)*Math.sin(lat2R)-Math.sin(lat1R)*Math.cos(lat2R)*Math.cos(dl);
   const br=(Math.atan2(y,x)*180/Math.PI+360)%360;
   return Number.isFinite(br)?br:0;
+}
+function _replayBearingAt(ts,path,lookAheadMeters){
+  if(path.length<2) return 0;
+  const pos=_replayPositionAt(ts,path); if(!pos) return 0;
+  const targetM=lookAheadMeters||18;
+  let i=Math.max(0,Math.min(path.length-2, pos[2]||0));
+  let curLng=pos[0], curLat=pos[1], acc=0;
+  for(let k=i+1;k<path.length;k++){
+    const segD=_replayDistMeters(curLng,curLat,path[k][0],path[k][1]);
+    if(acc+segD>=targetM && segD>0.2){
+      const need=Math.max(0,targetM-acc)/segD;
+      const aimLng=curLng+(path[k][0]-curLng)*need;
+      const aimLat=curLat+(path[k][1]-curLat)*need;
+      return _replayCalcBearing(pos[0],pos[1],aimLng,aimLat);
+    }
+    acc+=segD; curLng=path[k][0]; curLat=path[k][1];
+  }
+  // Dekat akhir rute: pakai segmen terakhir yg cukup panjang
+  for(let k=path.length-1;k>0;k--){
+    if(_replayDistMeters(path[k-1][0],path[k-1][1],path[k][0],path[k][1])>=2){
+      return _replayCalcBearing(path[k-1][0],path[k-1][1],path[k][0],path[k][1]);
+    }
+  }
+  return _replayCalcBearing(path[0][0],path[0][1],path[path.length-1][0],path[path.length-1][1]);
+}
+function _replayLerpAngle(cur,target,alpha){
+  const diff=((target-cur+540)%360)-180;
+  return (cur+diff*alpha+360)%360;
+}
+function _replayIdxForTs(ts,rows){
+  if(!rows||!rows.length) return 0;
+  if(ts<=Number(rows[0][0])) return 0;
+  const last=rows.length-1;
+  if(ts>=Number(rows[last][0])) return last;
+  let lo=0,hi=last;
+  while(lo+1<hi){ const m=(lo+hi)>>1; if(Number(rows[m][0])<=ts) lo=m; else hi=m; }
+  const dLo=Math.abs(ts-Number(rows[lo][0])), dHi=Math.abs(Number(rows[hi][0])-ts);
+  return dHi<dLo?hi:lo;
+}
+function _replayInterpSpeed(ts,rows){
+  if(!rows||!rows.length) return 0;
+  if(ts<=Number(rows[0][0])) return Number(rows[0][1]||0);
+  const last=rows.length-1;
+  if(ts>=Number(rows[last][0])) return Number(rows[last][1]||0);
+  let lo=0,hi=last;
+  while(lo+1<hi){ const m=(lo+hi)>>1; if(Number(rows[m][0])<=ts) lo=m; else hi=m; }
+  const t0=Number(rows[lo][0]), t1=Number(rows[hi][0]);
+  const f=t1>t0?(ts-t0)/(t1-t0):0;
+  return Number(rows[lo][1]||0)+(Number(rows[hi][1]||0)-Number(rows[lo][1]||0))*f;
 }
 function _replayMarkerElement(){
   const el=document.createElement('div');
   el.className='replay-rider-marker';
-  el.innerHTML='<div style="width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(8,14,20,.88);border:2px solid #29b6f6;box-shadow:0 0 0 3px rgba(41,182,246,.18),0 0 16px rgba(41,182,246,.55);color:#fff;font-size:19px;line-height:1">🏍️</div>';
+  el.style.cssText='width:54px;height:64px;pointer-events:none;display:flex;align-items:center;justify-content:center';
+  el.innerHTML=`<svg width="54" height="64" viewBox="0 0 54 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="rpBeam" x1="27" y1="36" x2="27" y2="2" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#29b6f6" stop-opacity="0.45"/>
+        <stop offset="100%" stop-color="#29b6f6" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path d="M11 6 L43 6 L33 38 L21 38 Z" fill="url(#rpBeam)"/>
+    <circle cx="27" cy="38" r="17" fill="rgba(41,182,246,0.22)" stroke="rgba(41,182,246,0.5)" stroke-width="1.2"/>
+    <circle cx="27" cy="38" r="12" fill="#0d1b28" stroke="#ffffff" stroke-width="2.4"/>
+    <path d="M27 28.5 L34.2 44.5 L27 40.8 L19.8 44.5 Z" fill="#29b6f6" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>
+  </svg>`;
   return el;
+}
+function _syncReplayCameraHud(){
+  const is3d=(_replayState.cameraMode==='3d');
+  const wrap=document.getElementById('replayMapWrap');
+  if(wrap) wrap.classList.toggle('is-2d', !is3d);
+  const camBtn=document.getElementById('replayCamToggle');
+  if(camBtn){
+    camBtn.classList.toggle('active', is3d);
+    camBtn.textContent=is3d ? '🧭 3D Nav' : '🗺️ 2D Rute';
+  }
+  const themeBtn=document.getElementById('replayMapThemeBtn');
+  if(themeBtn){
+    const isNight=(_replayState.mapStyleName==='night');
+    themeBtn.textContent=isNight ? '🌙 Malam' : '☀️ Siang';
+  }
+  const recBtn=document.getElementById('replayRecenterBtn');
+  if(recBtn) recBtn.style.display=(_replayState.userPanned && _replayState.mapReady) ? 'inline-flex' : 'none';
+  const spdHud=document.getElementById('replayMapSpeedHud');
+  if(spdHud) spdHud.style.display=_replayState.mapReady ? 'flex' : 'none';
+}
+function _applyReplay3dLayers(){
+  const map=_replayState.map;
+  if(!map || !_replayState.mapCoords.length) return;
+  const isNight=(_replayState.mapStyleName==='night');
+  const coords=_replayState.mapCoords;
+
+  // Sky / atmosfer horizon 3D (jika didukung versi MapLibre)
+  try{
+    if(typeof map.setSky==='function'){
+      map.setSky(isNight
+        ? {'sky-color':'#09131e','sky-horizon-blend':0.45,'horizon-color':'#142a40','horizon-fog-blend':0.7,'fog-color':'#0c1a28','fog-ground-blend':0.45}
+        : {'sky-color':'#7cc0f8','sky-horizon-blend':0.5,'horizon-color':'#dceeff','horizon-fog-blend':0.75,'fog-color':'#e7f1fa','fog-ground-blend':0.4}
+      );
+    }
+  }catch(e){}
+
+  // Temukan layer label pertama & source vector bangunan (untuk ekstrusi gedung 3D)
+  let firstSymbolId;
+  let buildingLayerMeta=null;
+  let hasExtrusion=false;
+  try{
+    const layers=(map.getStyle()&&map.getStyle().layers)||[];
+    for(const l of layers){
+      if(l.type==='fill-extrusion') hasExtrusion=true;
+      if(!firstSymbolId && l.type==='symbol') firstSymbolId=l.id;
+      if(!buildingLayerMeta && l.source && l['source-layer'] && String(l['source-layer']).toLowerCase().includes('building')){
+        buildingLayerMeta={source:l.source, sourceLayer:l['source-layer']};
+      }
+    }
+  }catch(e){}
+
+  // Rute lengkap (casing + garis biru navigasi)
+  try{
+    ['replay-route-done-line','replay-route-done-glow','replay-route-line','replay-route-casing','replay-3d-buildings'].forEach(id=>{
+      if(map.getLayer(id)) map.removeLayer(id);
+    });
+    if(map.getSource('replay-route-done')) map.removeSource('replay-route-done');
+    if(map.getSource('replay-route')) map.removeSource('replay-route');
+  }catch(e){}
+
+  map.addSource('replay-route',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:coords}}});
+  map.addSource('replay-route-done',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:[coords[0],coords[0]]}}});
+
+  const beforeId = firstSymbolId || undefined;
+  map.addLayer({
+    id:'replay-route-casing',type:'line',source:'replay-route',
+    layout:{'line-cap':'round','line-join':'round'},
+    paint:{
+      'line-color': isNight ? 'rgba(4,12,20,.88)' : 'rgba(255,255,255,.92)',
+      'line-width':['interpolate',['linear'],['zoom'],12,7,17,13],
+      'line-opacity':0.9
+    }
+  }, beforeId);
+  map.addLayer({
+    id:'replay-route-line',type:'line',source:'replay-route',
+    layout:{'line-cap':'round','line-join':'round'},
+    paint:{
+      'line-color': isNight ? '#1b72a8' : '#3b82f6',
+      'line-width':['interpolate',['linear'],['zoom'],12,4.5,17,8],
+      'line-opacity':0.88
+    }
+  }, beforeId);
+  map.addLayer({
+    id:'replay-route-done-glow',type:'line',source:'replay-route-done',
+    layout:{'line-cap':'round','line-join':'round'},
+    paint:{
+      'line-color':'rgba(0,230,118,0.34)',
+      'line-width':['interpolate',['linear'],['zoom'],12,9,17,16]
+    }
+  }, beforeId);
+  map.addLayer({
+    id:'replay-route-done-line',type:'line',source:'replay-route-done',
+    layout:{'line-cap':'round','line-join':'round'},
+    paint:{
+      'line-color':'#00e676',
+      'line-width':['interpolate',['linear'],['zoom'],12,4.5,17,8.5],
+      'line-opacity':0.98
+    }
+  }, beforeId);
+
+  // Gedung 3D (fill-extrusion) bila peta vector menyediakan layer building & belum punya 3D
+  if(!hasExtrusion && buildingLayerMeta){
+    try{
+      map.addLayer({
+        id:'replay-3d-buildings',
+        source:buildingLayerMeta.source,
+        'source-layer':buildingLayerMeta.sourceLayer,
+        type:'fill-extrusion',
+        minzoom:14.2,
+        paint:{
+          'fill-extrusion-color': isNight ? '#1c2f42' : '#d5dde7',
+          'fill-extrusion-height':['interpolate',['linear'],['zoom'],14.2,0,15.2,['coalesce',['get','render_height'],['get','height'],11]],
+          'fill-extrusion-base':['interpolate',['linear'],['zoom'],14.2,0,15.2,['coalesce',['get','render_min_height'],['get','min_height'],0]],
+          'fill-extrusion-opacity': isNight ? 0.76 : 0.72
+        }
+      }, beforeId);
+    }catch(e){}
+  }
 }
 function _initReplayMap(t){
   const el=document.getElementById('replayMap'),badge=document.getElementById('replayMapBadge');
   if(!el) return;
   _destroyReplayMap();
   const path=_replayPathClean(t); _replayState.mapPath=path;
-  if(path.length<2){ el.innerHTML='<div class="report-map-placeholder">Rute GPS tidak tersedia pada trip ini</div>'; if(badge) badge.textContent='GPS tidak tersedia'; return; }
-  if(typeof mapboxgl==='undefined' || !canInitMap()){ el.innerHTML='<div class="report-map-placeholder">Peta belum tersedia · aktifkan provider peta terlebih dahulu</div>'; if(badge) badge.textContent='Peta'; return; }
+  if(path.length<2){
+    el.innerHTML='<div class="report-map-placeholder">Rute GPS tidak tersedia pada trip ini</div>';
+    if(badge) badge.textContent='GPS tidak tersedia';
+    _syncReplayCameraHud();
+    return;
+  }
+  if(typeof mapboxgl==='undefined' || !canInitMap()){
+    el.innerHTML='<div class="report-map-placeholder">Peta belum tersedia · aktifkan provider peta terlebih dahulu</div>';
+    if(badge) badge.textContent='Peta';
+    _syncReplayCameraHud();
+    return;
+  }
   if(MAP_PROVIDER==='mapbox' && typeof mapboxgl.accessToken!=='undefined') mapboxgl.accessToken=MAPBOX_TOKEN||'';
   el.innerHTML='';
-  const center=[path[Math.floor(path.length/2)][0],path[Math.floor(path.length/2)][1]];
-  _replayState.map=new mapboxgl.Map({container:el,style:getMapStyle('day'),center,zoom:14,attributionControl:false,interactive:true,preserveDrawingBuffer:true});
+  const coords=path.map(p=>[p[0],p[1]]);
+  _replayState.mapCoords=coords;
+  _replayState.mapBounds=coords.reduce((b,c)=>b.extend(c),new mapboxgl.LngLatBounds(coords[0],coords[0]));
+  const initBr=_replayBearingAt(path[0][2],path,18);
+  _replayState.camBearing=initBr; _replayState.markerBearing=initBr;
+  _replayState.camLng=coords[0][0]; _replayState.camLat=coords[0][1];
+  _replayState.camZoom=17.1; _replayState.userPanned=false;
+  const is3d=(_replayState.cameraMode==='3d');
+
+  _replayState.map=new mapboxgl.Map({
+    container:el,
+    style:getMapStyle(_replayState.mapStyleName||'day'),
+    center:coords[0],
+    zoom:is3d ? 17.1 : 14,
+    pitch:is3d ? 62 : 0,
+    bearing:is3d ? initBr : 0,
+    maxPitch:72,
+    attributionControl:false,
+    interactive:true,
+    preserveDrawingBuffer:true
+  });
+
+  const onUserControl=(e)=>{
+    if(e && e.originalEvent && !_replayState.userPanned){
+      _replayState.userPanned=true;
+      _syncReplayCameraHud();
+    }
+  };
+  _replayState.map.on('dragstart', onUserControl);
+  _replayState.map.on('rotatestart', onUserControl);
+  _replayState.map.on('pitchstart', onUserControl);
+  _replayState.map.on('wheel', onUserControl);
+
   _replayState.map.once('load',()=>{
-    const coords=path.map(p=>[p[0],p[1]]);
-    const src={type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:coords}}};
-    _replayState.map.addSource('replay-route',src);
-    _replayState.map.addLayer({id:'replay-route-shadow',type:'line',source:'replay-route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'rgba(0,0,0,.55)','line-width':7,'line-opacity':.65}});
-    _replayState.map.addLayer({id:'replay-route-line',type:'line',source:'replay-route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#29b6f6','line-width':4,'line-opacity':.95}});
-    const bounds=coords.reduce((b,c)=>b.extend(c),new mapboxgl.LngLatBounds(coords[0],coords[0]));
-    _replayState.map.fitBounds(bounds,{padding:{top:35,bottom:35,left:35,right:35},maxZoom:16,duration:0});
+    if(!_replayState.map) return;
+    _replayState.mapReady=true;
+    _applyReplay3dLayers();
     const start=document.createElement('div');start.className='report-route-marker report-route-start';start.textContent='A';
     const end=document.createElement('div');end.className='report-route-marker report-route-end';end.textContent='B';
     new mapboxgl.Marker({element:start,anchor:'center'}).setLngLat(coords[0]).addTo(_replayState.map);
     new mapboxgl.Marker({element:end,anchor:'center'}).setLngLat(coords[coords.length-1]).addTo(_replayState.map);
     const marker=_replayMarkerElement();
-    _replayState.mapMarker=new mapboxgl.Marker({element:marker,anchor:'center',rotationAlignment:'map'}).setLngLat(coords[0]).addTo(_replayState.map);
+    _replayState.mapMarker=new mapboxgl.Marker({
+      element:marker, anchor:'center', rotationAlignment:'map', pitchAlignment:'map'
+    }).setLngLat(coords[0]).setRotation(initBr).addTo(_replayState.map);
     _replayState.map.resize();
-    renderTripReplay();
+    if(!is3d && _replayState.mapBounds){
+      _replayState.map.fitBounds(_replayState.mapBounds,{padding:{top:36,bottom:36,left:36,right:36},maxZoom:16,duration:0});
+    }
+    _syncReplayCameraHud();
+    _updateReplayMap(true, 1);
   });
   _replayState.map.on('error',()=>{if(badge)badge.textContent='GPS';});
+  _syncReplayCameraHud();
   if(badge) badge.textContent=path.length+' titik GPS';
 }
-function _updateReplayMap(){
-  const map=_replayState.map, path=_replayState.mapPath, rows=_replayState.rows, r=rows[_replayState.idx];
-  if(!map||!path.length||!r||!_replayState.mapMarker) return;
-  const ts=Number(r[0]); const pos=_replayPositionAt(ts,path); if(!pos) return;
-  const bearing=_replayBearingAt(ts,path); _replayState.mapMarker.setLngLat([pos[0],pos[1]]).setRotation(bearing);
-  const badge=document.getElementById('replayMapBadge'); if(badge) badge.textContent='GPS · '+(bearing||0).toFixed(0)+'°';
-  const p=map.project([pos[0],pos[1]]); const pad=55;
-  if(p.x<pad||p.x>map.getContainer().clientWidth-pad||p.y<pad||p.y>map.getContainer().clientHeight-pad) map.easeTo({center:[pos[0],pos[1]],duration:220});
+function toggleReplayCameraMode(){
+  _replayState.cameraMode = (_replayState.cameraMode==='3d') ? '2d' : '3d';
+  _replayState.userPanned=false;
+  _syncReplayCameraHud();
+  const map=_replayState.map;
+  if(!map || !_replayState.mapReady) return;
+  const rows=_replayState.rows, path=_replayState.mapPath;
+  const ts=_replayState.curTs || (rows.length?Number(rows[_replayState.idx][0]):0);
+  const pos=_replayPositionAt(ts,path);
+  if(_replayState.cameraMode==='3d' && pos){
+    const spd=_replayInterpSpeed(ts,rows);
+    const tZoom=Math.max(16.2,Math.min(17.5,17.45-(spd/75)*1.15));
+    const br=_replayBearingAt(ts,path,18);
+    _replayState.camLng=pos[0]; _replayState.camLat=pos[1]; _replayState.camBearing=br; _replayState.camZoom=tZoom;
+    map.easeTo({
+      center:[pos[0],pos[1]], zoom:tZoom, pitch:62, bearing:br,
+      padding:{top:96,bottom:16,left:0,right:0}, duration:650
+    });
+  } else if(_replayState.mapBounds){
+    map.easeTo({padding:{top:36,bottom:36,left:36,right:36},pitch:0,bearing:0,duration:350});
+    setTimeout(()=>{
+      if(_replayState.map && _replayState.cameraMode==='2d' && _replayState.mapBounds){
+        _replayState.map.fitBounds(_replayState.mapBounds,{padding:{top:36,bottom:36,left:36,right:36},maxZoom:16,duration:550});
+      }
+    }, 60);
+  }
+}
+function toggleReplayMapTheme(){
+  _replayState.mapStyleName = (_replayState.mapStyleName==='night') ? 'day' : 'night';
+  try{ localStorage.setItem('replay_map_style', _replayState.mapStyleName); }catch(e){}
+  _syncReplayCameraHud();
+  const map=_replayState.map;
+  if(!map) return;
+  try{
+    map.setStyle(getMapStyle(_replayState.mapStyleName));
+    map.once('style.load',()=>{
+      _applyReplay3dLayers();
+      _updateReplayMap(true, 1);
+    });
+  }catch(e){}
+}
+function recenterReplayCamera(){
+  _replayState.userPanned=false;
+  _syncReplayCameraHud();
+  const map=_replayState.map, rows=_replayState.rows, path=_replayState.mapPath;
+  if(!map || !_replayState.mapReady || !path.length) return;
+  const ts=_replayState.curTs || (rows.length?Number(rows[_replayState.idx][0]):0);
+  const pos=_replayPositionAt(ts,path);
+  if(_replayState.cameraMode==='3d' && pos){
+    const spd=_replayInterpSpeed(ts,rows);
+    const tZoom=Math.max(16.2,Math.min(17.5,17.45-(spd/75)*1.15));
+    const br=_replayBearingAt(ts,path,18);
+    _replayState.camLng=pos[0]; _replayState.camLat=pos[1]; _replayState.camBearing=br; _replayState.camZoom=tZoom;
+    map.easeTo({
+      center:[pos[0],pos[1]], zoom:tZoom, pitch:62, bearing:br,
+      padding:{top:96,bottom:16,left:0,right:0}, duration:550
+    });
+  } else if(_replayState.mapBounds){
+    map.fitBounds(_replayState.mapBounds,{padding:{top:36,bottom:36,left:36,right:36},maxZoom:16,duration:500});
+  }
+}
+function _updateReplayMap(immediate, dtSec){
+  const map=_replayState.map, path=_replayState.mapPath, rows=_replayState.rows;
+  if(!map||!_replayState.mapReady||!path.length||!rows.length||!_replayState.mapMarker) return;
+  const r=rows[_replayState.idx]; if(!r) return;
+  const ts=_replayState.playing ? (_replayState.curTs||Number(r[0])) : Number(r[0]);
+  const pos=_replayPositionAt(ts,path); if(!pos) return;
+  const spd=_replayState.playing ? _replayInterpSpeed(ts,rows) : Number(r[1]||0);
+  const hudSpd=document.getElementById('replayHudSpd'); if(hudSpd) hudSpd.textContent=Math.round(spd);
+
+  const rawBearing=_replayBearingAt(ts,path,18);
+  const dt=Math.max(0.008, Math.min(0.12, dtSec||0.033));
+  if(immediate){
+    _replayState.markerBearing=rawBearing;
+    _replayState.camBearing=rawBearing;
+    _replayState.camLng=pos[0]; _replayState.camLat=pos[1];
+  } else {
+    _replayState.markerBearing=_replayLerpAngle(_replayState.markerBearing, rawBearing, 1-Math.exp(-10*dt));
+    _replayState.camBearing=_replayLerpAngle(_replayState.camBearing, rawBearing, 1-Math.exp(-4.5*dt));
+    if(_replayState.camLng==null){ _replayState.camLng=pos[0]; _replayState.camLat=pos[1]; }
+    else {
+      const aPos=1-Math.exp(-11*dt);
+      _replayState.camLng+= (pos[0]-_replayState.camLng)*aPos;
+      _replayState.camLat+= (pos[1]-_replayState.camLat)*aPos;
+    }
+  }
+  _replayState.mapMarker.setLngLat([pos[0],pos[1]]).setRotation(_replayState.markerBearing);
+  const badge=document.getElementById('replayMapBadge');
+  if(badge) badge.textContent=(_replayState.cameraMode==='3d'?'3D · ':'2D · ')+(_replayState.markerBearing||0).toFixed(0)+'°';
+
+  // Update jejak rute yg sudah dilalui (di-throttle ringan saat play)
+  const now=performance.now();
+  if(immediate || now-_replayState.lastTrailMs>=65){
+    _replayState.lastTrailMs=now;
+    try{
+      const doneSrc=map.getSource('replay-route-done');
+      if(doneSrc && _replayState.mapCoords.length){
+        const segIdx=Math.max(0,Math.min(_replayState.mapCoords.length-1,pos[2]||0));
+        const doneCoords=ts<=path[0][2]
+          ? [_replayState.mapCoords[0],_replayState.mapCoords[0]]
+          : (ts>=path[path.length-1][2]
+            ? _replayState.mapCoords
+            : _replayState.mapCoords.slice(0,segIdx+1).concat([[pos[0],pos[1]]]));
+        doneSrc.setData({type:'Feature',geometry:{type:'LineString',coordinates:doneCoords}});
+      }
+    }catch(e){}
+  }
+
+  if(_replayState.userPanned) return;
+  if(_replayState.cameraMode==='3d'){
+    const targetZoom=Math.max(16.2,Math.min(17.5,17.45-(spd/75)*1.15));
+    if(immediate){
+      _replayState.camZoom=targetZoom;
+      if(_replayState.playing){
+        map.jumpTo({center:[pos[0],pos[1]],zoom:targetZoom,pitch:62,bearing:_replayState.camBearing,padding:{top:96,bottom:16,left:0,right:0}});
+      } else {
+        map.easeTo({center:[pos[0],pos[1]],zoom:targetZoom,pitch:62,bearing:_replayState.camBearing,padding:{top:96,bottom:16,left:0,right:0},duration:280});
+      }
+    } else {
+      _replayState.camZoom+=(targetZoom-_replayState.camZoom)*(1-Math.exp(-3.5*dt));
+      map.jumpTo({
+        center:[_replayState.camLng,_replayState.camLat],
+        zoom:_replayState.camZoom,
+        pitch:62,
+        bearing:_replayState.camBearing,
+        padding:{top:96,bottom:16,left:0,right:0}
+      });
+    }
+  } else if(!immediate){
+    const p=map.project([pos[0],pos[1]]); const pad=50;
+    if(p.x<pad||p.x>map.getContainer().clientWidth-pad||p.y<pad||p.y>map.getContainer().clientHeight-pad){
+      map.easeTo({center:[pos[0],pos[1]],duration:260});
+    }
+  }
 }
 
 function _replayComputeMoments(rows){
@@ -27555,30 +28027,17 @@ function setReplayMetric(metric){
   _syncReplayTabButtons();
   drawReplayChart(_replayState.rows, _replayState.idx);
 }
-function _replayTickIntervalMs(){
-  const rows=_replayState.rows;
-  let avgDt=1.5;
-  if(rows.length>=2){
-    const span=Math.max(1, Number(rows[rows.length-1][0])-Number(rows[0][0]));
-    avgDt=Math.max(0.5, Math.min(10, span/(rows.length-1)));
-  }
-  const speed=_replayState.speed||5;
-  return Math.max(45, Math.min(1600, Math.round((avgDt*1000)/speed)));
-}
 function setReplaySpeed(mult){
   const m=Number(mult)||5;
   _replayState.speed=m;
   _syncReplayTabButtons();
-  if(_replayState.playing){
-    if(_replayState.timer){ clearInterval(_replayState.timer); _replayState.timer=null; }
-    _replayState.timer=setInterval(_replayAdvanceTick, _replayTickIntervalMs());
-  }
 }
 function jumpReplayTo(idx){
   if(!_replayState.rows.length) return;
   stopTripReplay();
   _replayState.idx=Math.max(0,Math.min(_replayState.rows.length-1,Number(idx)||0));
-  renderTripReplay();
+  _replayState.curTs=Number(_replayState.rows[_replayState.idx][0]);
+  renderTripReplay(true);
 }
 function _bindReplayChartSeek(){
   const c=document.getElementById('replayChart');
@@ -27592,7 +28051,8 @@ function _bindReplayChartSeek(){
     const frac=Math.max(0, Math.min(1, (clientX-rect.left-pad)/usable));
     stopTripReplay();
     _replayState.idx=Math.round(frac*(rows.length-1));
-    renderTripReplay();
+    _replayState.curTs=Number(rows[_replayState.idx][0]);
+    renderTripReplay(true);
   };
   c.addEventListener('pointerdown', e=>{ dragging=true; try{c.setPointerCapture(e.pointerId);}catch(err){} seekAtClientX(e.clientX); });
   c.addEventListener('pointermove', e=>{ if(dragging) seekAtClientX(e.clientX); });
@@ -27618,10 +28078,15 @@ function openTripReplay(idx){
   stopTripReplay();
   _destroyReplayMap();
   const rows=Array.isArray(t.telem)?t.telem.filter(r=>Array.isArray(r)&&r.length>=12&&Number.isFinite(Number(r[0]))):[];
+  const savedStyle=(function(){ try{ return localStorage.getItem('replay_map_style')==='night'?'night':'day'; }catch(e){ return 'day'; } })();
   _replayState={
-    trip:t, rows:rows, idx:0, timer:null, playing:false,
+    trip:t, rows:rows, idx:0, curTs:rows.length?Number(rows[0][0]):0,
+    rafId:null, lastFrameMs:0, lastDomMs:0, lastTrailMs:0,
+    timer:null, playing:false,
     speed:_replayState.speed||5, metric:_replayState.metric||'spd',
-    map:null, mapPath:[], mapMarker:null, mapBounds:null,
+    map:null, mapReady:false, mapPath:[], mapCoords:[], mapMarker:null, mapBounds:null,
+    cameraMode:_replayState.cameraMode||'3d', mapStyleName:savedStyle,
+    userPanned:false, camLng:null, camLat:null, camBearing:0, camZoom:17.1, markerBearing:0,
     moments:_replayComputeMoments(rows)
   };
   const sub=document.getElementById('replaySubtitle');
@@ -27633,11 +28098,17 @@ function openTripReplay(idx){
   else {
     no.style.display='none'; stage.style.display='block';
     seek.max=String(Math.max(0,rows.length-1)); seek.value='0';
-    seek.oninput=()=>{ stopTripReplay(); _replayState.idx=Math.max(0,Math.min(rows.length-1,Number(seek.value)||0)); renderTripReplay(); };
+    seek.oninput=()=>{
+      stopTripReplay();
+      _replayState.idx=Math.max(0,Math.min(rows.length-1,Number(seek.value)||0));
+      _replayState.curTs=Number(rows[_replayState.idx][0]);
+      renderTripReplay(true);
+    };
     _syncReplayTabButtons();
+    _syncReplayCameraHud();
     _renderReplayMoments();
     _bindReplayChartSeek();
-    renderTripReplay();
+    renderTripReplay(true);
     requestAnimationFrame(()=>_initReplayMap(t));
   }
   document.getElementById('tripReplayOverlay').classList.add('show');
@@ -27645,27 +28116,65 @@ function openTripReplay(idx){
 function closeTripReplay(){ stopTripReplay(); _destroyReplayMap(); document.getElementById('tripReplayOverlay').classList.remove('show'); }
 function stopTripReplay(){
   if(_replayState.timer){clearInterval(_replayState.timer);_replayState.timer=null;}
+  if(_replayState.rafId){cancelAnimationFrame(_replayState.rafId);_replayState.rafId=null;}
   _replayState.playing=false;
   const b=document.getElementById('replayPlayBtn'); if(b) b.textContent='▶ Putar';
 }
-function _replayAdvanceTick(){
-  _replayState.idx++;
-  if(_replayState.idx>=_replayState.rows.length){ _replayState.idx=_replayState.rows.length-1; stopTripReplay(); }
-  renderTripReplay();
+function _replayRafStep(nowMs){
+  if(!_replayState.playing) return;
+  const rows=_replayState.rows;
+  if(!rows.length){ stopTripReplay(); return; }
+  if(!_replayState.lastFrameMs) _replayState.lastFrameMs=nowMs;
+  const dtSec=Math.max(0.001, Math.min(0.1, (nowMs-_replayState.lastFrameMs)/1000));
+  _replayState.lastFrameMs=nowMs;
+
+  const tStart=Number(rows[0][0]), tEnd=Number(rows[rows.length-1][0]);
+  const mult=_replayState.speed||5;
+  _replayState.curTs=Math.min(tEnd, (_replayState.curTs||tStart) + dtSec*mult);
+  const newIdx=_replayIdxForTs(_replayState.curTs, rows);
+  const idxChanged=(newIdx!==_replayState.idx);
+  _replayState.idx=newIdx;
+
+  // Update kamera 3D & marker pada 60fps
+  _updateReplayMap(false, dtSec);
+
+  // Update kartu telemetry & grafik pada ~15fps atau saat sample berganti
+  if(idxChanged || nowMs-_replayState.lastDomMs>=65){
+    _replayState.lastDomMs=nowMs;
+    _renderReplayTelemetryUi();
+  }
+
+  if(_replayState.curTs>=tEnd){
+    _replayState.idx=rows.length-1;
+    _replayState.curTs=tEnd;
+    _renderReplayTelemetryUi();
+    _updateReplayMap(true, dtSec);
+    stopTripReplay();
+    return;
+  }
+  _replayState.rafId=requestAnimationFrame(_replayRafStep);
 }
 function toggleTripReplay(){
-  if(!_replayState.rows.length) return;
+  const rows=_replayState.rows;
+  if(!rows.length) return;
   if(_replayState.playing){stopTripReplay();return;}
-  if(_replayState.idx>=_replayState.rows.length-1) _replayState.idx=0;
+  if(_replayState.idx>=rows.length-1){
+    _replayState.idx=0;
+    _replayState.curTs=Number(rows[0][0]);
+    _updateReplayMap(true, 0.033);
+  }
+  if(!_replayState.curTs) _replayState.curTs=Number(rows[_replayState.idx][0]);
   _replayState.playing=true;
+  _replayState.lastFrameMs=0; _replayState.lastDomMs=0;
   const b=document.getElementById('replayPlayBtn'); if(b) b.textContent='⏸ Jeda';
-  _replayState.timer=setInterval(_replayAdvanceTick, _replayTickIntervalMs());
+  _replayState.rafId=requestAnimationFrame(_replayRafStep);
 }
 function replayStep(delta){
   if(!_replayState.rows.length) return;
   stopTripReplay();
   _replayState.idx=Math.max(0,Math.min(_replayState.rows.length-1,_replayState.idx+delta));
-  renderTripReplay();
+  _replayState.curTs=Number(_replayState.rows[_replayState.idx][0]);
+  renderTripReplay(true);
 }
 function _replayPowerW(r){
   if(!Array.isArray(r)) return null;
@@ -27681,13 +28190,14 @@ function _replayPowerW(r){
   }
   return Number.isFinite(p) ? p : null;
 }
-function renderTripReplay(){
+function _renderReplayTelemetryUi(){
   const rows=_replayState.rows, i=_replayState.idx, r=rows[i]; if(!r) return;
   const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
   const spd=Number(r[1]||0);
   const thr=Number(r[11]);
   set('replaySpeed',spd.toFixed(0));
   set('replayThrottleSub',`km/h · THR ${Number.isFinite(thr)?Math.round(thr)+'%':'—'}`);
+  if(!_replayState.playing) set('replayHudSpd',spd.toFixed(0));
 
   const regenW=Number(r[3]||0);
   const pwrW=_replayPowerW(r);
@@ -27711,13 +28221,17 @@ function renderTripReplay(){
   const tmot=Number(r[6]), tbat=Number(r[7]);
   set('replayTempSub',`m · MOT ${Number.isFinite(tmot)&&tmot>0?Math.round(tmot)+'°':'—'} · BAT ${Number.isFinite(tbat)&&tbat>0?Math.round(tbat)+'°':'—'}`);
 
-  const first=Number(rows[0][0]), cur=Number(r[0]), total=Math.max(0,Number(rows[rows.length-1][0])-first);
+  const first=Number(rows[0][0]), cur=_replayState.playing?(_replayState.curTs||Number(r[0])):Number(r[0]);
+  const total=Math.max(0,Number(rows[rows.length-1][0])-first);
   set('replayElapsed',fmtReplaySec(Math.max(0,cur-first)));
   set('replaySampleInfo',`${i+1}/${rows.length}`);
   set('replayTotal',fmtReplaySec(total));
   const seek=document.getElementById('replaySeek'); if(seek) seek.value=String(i);
   drawReplayChart(rows,i);
-  _updateReplayMap();
+}
+function renderTripReplay(immediate){
+  _renderReplayTelemetryUi();
+  _updateReplayMap(immediate!==false, 0.033);
 }
 function fmtReplaySec(sec){sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;return (h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
 function drawReplayChart(rows,idx){
@@ -27843,38 +28357,51 @@ function renderTripHistory(){
   }
   el.innerHTML = hist.map((t,i) => {
     const d = new Date(t.date);
-    const dateStr = d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}) + ' ' + d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+    const dateStr = d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}) + ' · ' + d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+    const durMinRaw = typeof getTripDurationMin==='function' ? getTripDurationMin(t) : null;
+    const durMin = durMinRaw!=null ? Math.round(durMinRaw) : null;
+    const durLabel = durMin!=null ? (durMin>=60 ? Math.floor(durMin/60)+'j '+String(durMin%60).padStart(2,'0')+'m' : durMin+' mnt') : null;
+    const scoreCls = t.ridingScore==null ? '' : (t.ridingScore>=80 ? '' : (t.ridingScore>=60 ? ' warn' : ' err'));
+    const costVal = t.costIDR ? 'Rp\u00a0'+Math.round(t.costIDR).toLocaleString('id-ID') : (t.energyWh>0 ? 'Rp\u00a0'+Math.round((t.energyWh/1000)*1447).toLocaleString('id-ID') : '—');
+    const socTxt = formatDeltaSoc(t.socStart, t.socEnd);
     return `<div class="trip-item">
       <div class="trip-item-hdr">
         <div class="trip-item-date">${dateStr}</div>
-        <div style="display:flex;gap:10px">
-          <div class="trip-item-share" style="color:var(--green)" onclick="openStory(${i})"><span style="display:inline-flex;width:9px;height:9px;vertical-align:-1px;margin-right:3px"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"/></svg></span>Story</div>
-          <div class="trip-item-share" style="color:var(--info-ui)" onclick="openTripReport(${i})"><span style="display:inline-flex;width:11px;height:11px;vertical-align:-2px;margin-right:3px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Detail</div>
-          <div class="trip-item-share" style="color:var(--info-ui)" onclick="openTripReplay(${i})"><span style="display:inline-flex;width:11px;height:11px;vertical-align:-2px;margin-right:3px">▶</span>Replay</div>
-          <div class="trip-item-share" onclick="shareTrip(${i})"><span style="display:inline-flex;width:11px;height:11px;vertical-align:-2px;margin-right:3px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg></span>Share</div>
-          <div class="trip-item-share" onclick="saveTripPng(${i})"><span style="display:inline-flex;width:11px;height:11px;vertical-align:-2px;margin-right:3px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span>Simpan</div>
-          <div class="trip-item-share" style="color:#fc4c02" onclick="shareTripToStrava(${i})"><span style="display:inline-flex;width:11px;height:11px;vertical-align:-2px;margin-right:3px"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M13.5 2 6 15h4l-2 7 8.5-13h-4z"/></svg></span>Strava</div>
+        ${t.ridingScore!=null ? `<span class="trip-score-pill${scoreCls}">★ Score ${t.ridingScore}/100</span>` : ''}
+      </div>
+      <div class="trip-item-hero">
+        <div class="trip-item-hero-l">
+          <div class="trip-item-dist-row"><span class="trip-item-dist">${t.distance.toFixed(1)}</span><span class="trip-item-unit">km</span></div>
+          <div class="trip-item-sub">${durLabel?durLabel+' · ':''}Avg ${t.avgSpeed.toFixed(0)} · Max ${t.maxSpeed.toFixed(0)} km/h</div>
+          <div class="trip-soc-pill"><span style="display:inline-flex;width:12px;height:12px;color:var(--info-ui)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg></span><span>SOC ${socTxt}</span></div>
+        </div>
+        <div class="trip-thumb-box">${tripThumbnailSvg(t.path, 112, 68)}</div>
+      </div>
+      <div class="trip-item-metrics">
+        <div class="trip-metric-cell">
+          <div class="trip-metric-lbl">Energi &amp; Efisiensi</div>
+          <div class="trip-metric-val"><span>${t.energyWh.toFixed(0)} Wh</span><small>${t.efficiency? t.efficiency.toFixed(1)+' Wh/km':'—'}</small></div>
+        </div>
+        <div class="trip-metric-cell">
+          <div class="trip-metric-lbl">Regen &amp; Maks</div>
+          <div class="trip-metric-val"><span>${(t.regenWh&&t.regenWh.toFixed(0))||'0'} Wh</span><small>${(t.maxRegenW&&t.maxRegenW.toFixed(0)+' W')||'—'}</small></div>
+        </div>
+        <div class="trip-metric-cell">
+          <div class="trip-metric-lbl">Daya Maks &amp; Charge</div>
+          <div class="trip-metric-val"><span>${(t.maxPowerW&&t.maxPowerW.toFixed(0))||'—'} W</span><small>${t.chargeWh>0? '+'+t.chargeWh.toFixed(0)+' Wh':'0 Wh'}</small></div>
+        </div>
+        <div class="trip-metric-cell cost">
+          <div class="trip-metric-lbl">Biaya Listrik</div>
+          <div class="trip-metric-val"><span>${costVal}</span></div>
         </div>
       </div>
-      <div class="trip-item-dist-row">
-        <div class="trip-item-dist">${t.distance.toFixed(1)} km</div>
-        ${tripThumbnailSvg(t.path, 56)}
-      </div>
-      <div class="trip-item-grid">
-        <div><span class="trip-item-lbl">Avg</span>${t.avgSpeed.toFixed(0)} km/h</div>
-        <div><span class="trip-item-lbl">Max</span>${t.maxSpeed.toFixed(0)} km/h</div>
-        <div><span class="trip-item-lbl">Energi</span>${t.energyWh.toFixed(0)} Wh</div>
-        <div><span class="trip-item-lbl">Efisiensi</span>${t.efficiency? t.efficiency.toFixed(1)+' Wh/km':'—'}</div>
-        <div><span class="trip-item-lbl">Regen</span>${(t.regenWh&&t.regenWh.toFixed(0))||'—'} Wh</div>
-        <div><span class="trip-item-lbl">Regen Maks</span>${(t.maxRegenW&&t.maxRegenW.toFixed(0))||'—'} W</div>
-        <div><span class="trip-item-lbl">Daya Maks</span>${(t.maxPowerW&&t.maxPowerW.toFixed(0))||'—'} W</div>
-        <div><span class="trip-item-lbl">Charge</span>${(t.chargeWh&&t.chargeWh.toFixed(0))||'—'} Wh</div>
-        <div><span class="trip-item-lbl"><span style="display:inline-flex;width:11px;height:11px;vertical-align:-2px;margin-right:3px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg></span>Delta SOC</span>${formatDeltaSoc(t.socStart, t.socEnd)}</div>
-        <div style="grid-column:span 2;background:rgba(255,167,38,0.08);border:1px solid rgba(255,167,38,0.25);border-radius:8px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;margin-top:2px">
-          <span style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px"><span style="display:inline-flex;width:11px;height:11px;vertical-align:-2px;margin-right:3px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01M18 12h.01"/></svg></span>Biaya Listrik</span>
-          <span style="font-size:16px;font-weight:800;color:var(--warning-ui)">${t.costIDR ? 'Rp '+Math.round(t.costIDR).toLocaleString('id-ID') : (t.energyWh>0 ? 'Rp '+Math.round((t.energyWh/1000)*1447).toLocaleString('id-ID') : '—')}</span>
-        </div>
-        ${t.ridingScore!=null?`<div style="grid-column:span 2;margin-top:4px"><span class="trip-item-lbl"><span style="display:inline-flex;width:11px;height:11px;vertical-align:-2px;margin-right:3px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 5H4a2 2 0 0 0 2 4M17 5h3a2 2 0 0 1-2 4"/></svg></span>Score</span><b style="color:${t.ridingScore>=80?'var(--green)':t.ridingScore>=60?'var(--warning)':'var(--danger)'}">${t.ridingScore}/100</b></div>`:''}
+      <div class="trip-item-actions">
+        <button type="button" class="trip-act-btn info" onclick="openTripReplay(${i})">▶ Replay</button>
+        <button type="button" class="trip-act-btn info" onclick="openTripReport(${i})">📊 Detail</button>
+        <button type="button" class="trip-act-btn pri" onclick="openStory(${i})">▶ Story</button>
+        <button type="button" class="trip-act-btn" onclick="shareTrip(${i})">↗ Share</button>
+        <button type="button" class="trip-act-btn" onclick="saveTripPng(${i})">💾 Simpan</button>
+        <button type="button" class="trip-act-btn strava" onclick="shareTripToStrava(${i})">⚡ Strava</button>
       </div>
     </div>`;
   }).join('');
@@ -33336,6 +33863,52 @@ body.light #hudSearchOverlay input{
   color:#17202b!important;
   border-color:#b9c4d0!important;
 }
+#tripReplayOverlay .replay-map-wrap{
+  position:relative;height:clamp(235px, 34vh, 295px);border-radius:16px;overflow:hidden;margin-bottom:10px;
+  background:rgba(8,16,24,.45);border:1px solid rgba(0,212,255,.18);
+  box-shadow:0 10px 26px rgba(0,0,0,.32);
+}
+#tripReplayOverlay .replay-horizon-fade{
+  position:absolute;top:0;left:0;right:0;height:42px;z-index:3;pointer-events:none;
+  background:linear-gradient(180deg,rgba(8,16,24,.48) 0%,rgba(8,16,24,0) 100%);
+  transition:opacity .25s ease;
+}
+#tripReplayOverlay .replay-map-wrap.is-2d .replay-horizon-fade{opacity:0}
+#tripReplayOverlay .replay-cam-bar{
+  position:absolute;left:8px;top:8px;z-index:6;display:flex;align-items:center;gap:6px;
+}
+#tripReplayOverlay .replay-hud-btn{
+  padding:5px 9px;min-height:28px;border-radius:10px;border:1px solid rgba(255,255,255,.14);
+  background:rgba(8,14,20,.78);color:#e6f4ff;font-size:10px;font-weight:700;cursor:pointer;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  display:inline-flex;align-items:center;gap:4px;box-shadow:0 2px 8px rgba(0,0,0,.28);
+}
+#tripReplayOverlay .replay-hud-btn.active{
+  background:rgba(41,182,246,.92);border-color:rgba(128,222,255,.85);color:#031926;font-weight:800;
+}
+#tripReplayOverlay .replay-hud-badge{
+  position:absolute;right:8px;top:8px;z-index:6;padding:5px 8px;border-radius:10px;
+  background:rgba(8,14,20,.78);border:1px solid rgba(255,255,255,.12);color:#e6f4ff;
+  font-size:9.5px;font-weight:700;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+}
+#tripReplayOverlay .replay-hud-speed{
+  position:absolute;left:10px;bottom:10px;z-index:6;min-width:52px;height:52px;padding:4px 8px;
+  border-radius:14px;background:rgba(8,14,20,.84);border:1.5px solid rgba(41,182,246,.45);
+  box-shadow:0 4px 14px rgba(0,0,0,.38);backdrop-filter:blur(6px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;
+}
+#tripReplayOverlay .replay-hud-speed strong{
+  font-size:17px;line-height:1;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;
+}
+#tripReplayOverlay .replay-hud-speed span{
+  font-size:8.5px;font-weight:700;color:#7fd8ff;letter-spacing:.3px;margin-top:2px;
+}
+#tripReplayOverlay .replay-recenter-btn{
+  position:absolute;right:10px;bottom:10px;z-index:6;padding:7px 12px;min-height:34px;border-radius:18px;
+  border:1px solid rgba(128,222,255,.6);background:rgba(12,28,42,.92);color:#7fd8ff;
+  font-size:10.5px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);
+  backdrop-filter:blur(6px);
+}
 #tripReplayOverlay .replay-moments{
   display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;
 }
@@ -33371,9 +33944,29 @@ body.light #tripReplayOverlay #replayMapWrap{
   background:#e7edf3!important;
   border-color:#cbd4de!important;
 }
+body.light #tripReplayOverlay .replay-horizon-fade{
+  background:linear-gradient(180deg,rgba(231,237,243,.58) 0%,rgba(231,237,243,0) 100%);
+}
+body.light #tripReplayOverlay .replay-hud-btn,
 body.light #tripReplayOverlay #replayMapBadge{
   background:rgba(255,255,255,.92)!important;
   border-color:#b9c4d0!important;
+  color:#17202b!important;
+}
+body.light #tripReplayOverlay .replay-hud-btn.active{
+  background:var(--info-ui)!important;
+  border-color:var(--info-ui)!important;
+  color:var(--on-info)!important;
+}
+body.light #tripReplayOverlay .replay-hud-speed{
+  background:rgba(255,255,255,.94)!important;
+  border-color:rgba(2,119,189,.45)!important;
+}
+body.light #tripReplayOverlay .replay-hud-speed strong{color:#17202b!important}
+body.light #tripReplayOverlay .replay-hud-speed span{color:var(--info-ui)!important}
+body.light #tripReplayOverlay .replay-recenter-btn{
+  background:#ffffff!important;
+  border-color:var(--info-ui)!important;
   color:var(--info-ui)!important;
 }
 body.light #tripReplayOverlay .replay-chart-card{
