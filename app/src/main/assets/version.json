@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.45",
-  "versionCode": 26,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.45/GesitsDashboard-v1.0.1.45-vc26-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.45",
-  "notes": "- feat: add base GESITS dashboard HTML structure"
+  "version": "1.0.1.46",
+  "versionCode": 27,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.46/GesitsDashboard-v1.0.1.46-vc27-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.46",
+  "notes": "- feat: add dashboard UI and mp4-muxer integration"
 }
