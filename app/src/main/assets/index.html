@@ -5260,22 +5260,39 @@ function statsSvgIcon(name){
      jalan, makanya pemilihan mode dipindah ke sini (sebelum openMotovlogScreen),
      bukan tombol toggle di dalam layar kamera kaya sebelumnya. -->
 <div id="motovlogOrientDialog" style="position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:10000;display:none;align-items:center;justify-content:center;padding:24px">
-  <div style="background:#14181c;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:22px 20px;width:100%;max-width:340px;text-align:center">
+  <div style="background:#14181c;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:22px 20px;width:100%;max-width:350px;text-align:center">
     <div style="font-size:16px;font-weight:700;color:#fff;margin-bottom:4px">Pilih Mode Rekam</div>
-    <div style="font-size:12px;color:rgba(255,255,255,.55);margin-bottom:18px">Orientasi video ditentukan sebelum kamera dibuka</div>
+    <div style="font-size:12px;color:rgba(255,255,255,.55);margin-bottom:14px">Orientasi video & gaya HUD sebelum kamera dibuka</div>
     <div style="display:flex;gap:12px">
-      <div onclick="mvChooseOrientation('landscape')" style="flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px 8px;cursor:pointer">
-        <div style="font-size:28px;margin-bottom:8px">▭</div>
+      <div onclick="mvChooseOrientation('landscape')" style="flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:15px 8px;cursor:pointer">
+        <div style="font-size:28px;margin-bottom:6px">▭</div>
         <div style="font-size:13px;font-weight:700;color:#fff">Landscape</div>
-        <div style="font-size:10px;color:rgba(255,255,255,.5);margin-top:2px">16:9 — layar lega / dashboard klasik</div>
+        <div style="font-size:10px;color:rgba(255,255,255,.5);margin-top:2px">16:9 — layar lega</div>
       </div>
-      <div onclick="mvChooseOrientation('portrait')" style="flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px 8px;cursor:pointer">
-        <div style="font-size:28px;margin-bottom:8px">⬜</div>
+      <div onclick="mvChooseOrientation('portrait')" style="flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:15px 8px;cursor:pointer">
+        <div style="font-size:28px;margin-bottom:6px">⬜</div>
         <div style="font-size:13px;font-weight:700;color:#fff">Portrait</div>
-        <div style="font-size:10px;color:rgba(255,255,255,.5);margin-top:2px">9:16 — buat Reels/Story</div>
+        <div style="font-size:10px;color:rgba(255,255,255,.5);margin-top:2px">9:16 — Reels / Story</div>
       </div>
     </div>
-    <div onclick="document.getElementById('motovlogOrientDialog').style.display='none'" style="margin-top:16px;font-size:12px;color:rgba(255,255,255,.5);cursor:pointer">Batal</div>
+    <div style="margin-top:14px;text-align:left">
+      <div style="font-size:10.5px;font-weight:700;color:rgba(255,255,255,.55);letter-spacing:.4px;text-transform:uppercase;margin-bottom:8px">Gaya HUD Overlay</div>
+      <div id="mvDialogPresetRow" style="display:flex;gap:8px">
+        <button type="button" data-mv-preset="clean" onclick="mvSetHudPreset('clean')" style="flex:1;padding:9px 6px;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#fff;cursor:pointer;text-align:center">
+          <div style="font-size:12px;font-weight:700">Clean</div>
+          <div style="font-size:9.5px;opacity:.68;margin-top:2px">Video lega</div>
+        </button>
+        <button type="button" data-mv-preset="touring" onclick="mvSetHudPreset('touring')" style="flex:1;padding:9px 6px;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#fff;cursor:pointer;text-align:center">
+          <div style="font-size:12px;font-weight:700">Touring</div>
+          <div style="font-size:9.5px;opacity:.68;margin-top:2px">+ Mini-map</div>
+        </button>
+        <button type="button" data-mv-preset="full" onclick="mvSetHudPreset('full')" style="flex:1;padding:9px 6px;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#fff;cursor:pointer;text-align:center">
+          <div style="font-size:12px;font-weight:700">Full</div>
+          <div style="font-size:9.5px;opacity:.68;margin-top:2px">Semua data</div>
+        </button>
+      </div>
+    </div>
+    <div onclick="document.getElementById('motovlogOrientDialog').style.display='none'" style="margin-top:16px;font-size:12px;color:rgba(255,255,255,.5);cursor:pointer;padding:6px">Batal</div>
   </div>
 </div>
 
@@ -5293,16 +5310,23 @@ function statsSvgIcon(name){
 
   <!-- Kontrol — TIDAK ikut kerekam (ini DOM di atas canvas, bukan bagian
        dari canvas yg di-capture MediaRecorder). -->
-  <div style="position:absolute;top:0;left:0;right:0;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(to bottom,rgba(0,0,0,.5),transparent)">
-    <div onclick="closeMotovlogScreen()" style="width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;cursor:pointer">✕</div>
-    <div id="motovlogRecTimer" style="color:#fff;font-weight:700;font-size:14px;display:none">00:00</div>
-    <div style="display:flex;gap:10px">
-      <div onclick="mvToggleDetailStats()" style="width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;cursor:pointer" title="Detail AVG/MAX/REGEN/SOH">📊</div>
-      <div onclick="switchMotovlogCamera()" style="width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;cursor:pointer">🔄</div>
+  <div style="position:absolute;top:0;left:0;right:0;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(to bottom,rgba(0,0,0,.48),transparent)">
+    <div onclick="closeMotovlogScreen()" style="width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;color:#fff;font-size:19px;cursor:pointer;flex-shrink:0">✕</div>
+    <div style="display:flex;align-items:center;gap:8px;min-width:0">
+      <div id="motovlogRecTimer" style="color:#fff;font-weight:800;font-size:13px;background:rgba(211,47,47,.88);padding:6px 11px;border-radius:999px;display:none;letter-spacing:.4px">00:00</div>
+      <button type="button" id="mvHudPresetBtn" onclick="mvCycleHudPreset()" style="height:36px;padding:0 13px;border-radius:999px;background:rgba(0,0,0,.56);border:1px solid rgba(0,230,118,.55);color:#fff;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;backdrop-filter:blur(6px)">
+        <span style="width:7px;height:7px;border-radius:50%;background:#00e676"></span>
+        <span id="mvHudPresetLabel">HUD: Clean</span>
+      </button>
+    </div>
+    <div style="display:flex;gap:8px;flex-shrink:0">
+      <div id="mvDetailStatsBtn" onclick="mvToggleDetailStats()" style="width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.16);display:none;align-items:center;justify-content:center;color:#fff;font-size:16px;cursor:pointer" title="Detail AVG/MAX/REGEN/SOH">📊</div>
+      <div onclick="switchMotovlogCamera()" style="width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;cursor:pointer" title="Ganti Kamera">🔄</div>
     </div>
   </div>
 
-  <div style="position:absolute;bottom:0;left:0;right:0;padding:24px 16px 36px;display:flex;justify-content:center;align-items:center;gap:24px;background:linear-gradient(to top,rgba(0,0,0,.6),transparent)">
+  <div style="position:absolute;bottom:0;left:0;right:0;padding:24px 16px 36px;display:flex;justify-content:center;align-items:center;gap:20px;background:linear-gradient(to top,rgba(0,0,0,.56),transparent)">
+    <div id="motovlogMarkBtn" onclick="mvMarkMoment('manual')" style="display:none;width:52px;height:52px;border-radius:50%;background:rgba(255,193,7,.22);border:2px solid #ffca28;align-items:center;justify-content:center;color:#ffca28;font-size:21px;cursor:pointer" title="Tandai Momen Highlight">★</div>
     <div id="motovlogRecBtn" onclick="toggleMotovlogRecording()" style="width:72px;height:72px;border-radius:50%;border:4px solid #fff;display:flex;align-items:center;justify-content:center;cursor:pointer">
       <div id="motovlogRecBtnInner" style="width:56px;height:56px;border-radius:50%;background:#ef5350;transition:all .2s"></div>
     </div>
@@ -9881,10 +9905,44 @@ function mvApplyOrientationMode(){
 }
 mvApplyOrientationMode();
 
+let mvHudPreset = localStorage.getItem('mv_hud_preset') || 'clean';
+if(!['clean','touring','full'].includes(mvHudPreset)) mvHudPreset = 'clean';
+function mvSyncHudPresetUi(){
+  const labels = { clean:'Clean', touring:'Touring', full:'Full' };
+  const lblEl = document.getElementById('mvHudPresetLabel');
+  if(lblEl) lblEl.textContent = 'HUD: ' + (labels[mvHudPreset] || 'Clean');
+  const detBtn = document.getElementById('mvDetailStatsBtn');
+  if(detBtn) detBtn.style.display = (mvHudPreset === 'full') ? 'flex' : 'none';
+  document.querySelectorAll('#mvDialogPresetRow [data-mv-preset]').forEach(btn=>{
+    const active = btn.getAttribute('data-mv-preset') === mvHudPreset;
+    btn.style.borderColor = active ? '#00e676' : 'rgba(255,255,255,.14)';
+    btn.style.background = active ? 'rgba(0,230,118,.18)' : 'rgba(255,255,255,.05)';
+    btn.style.color = active ? '#69f0ae' : '#fff';
+  });
+}
+function mvSetHudPreset(preset){
+  if(!['clean','touring','full'].includes(preset)) return;
+  mvHudPreset = preset;
+  try{ localStorage.setItem('mv_hud_preset', preset); }catch(e){}
+  mvSyncHudPresetUi();
+  if(document.getElementById('motovlogScreen')?.style.display === 'flex'){
+    if(preset !== 'clean') mvInitMiniMap();
+    const names = { clean:'Clean (Video Lega)', touring:'Touring (+ Mini-map)', full:'Full Telemetri' };
+    mvSetStatus('HUD: ' + (names[preset] || preset), true);
+    setTimeout(()=>{ if(!mvRecording) mvSetStatus('', false); }, 1100);
+  }
+}
+function mvCycleHudPreset(){
+  const order = ['clean','touring','full'];
+  const next = order[(order.indexOf(mvHudPreset) + 1) % order.length];
+  mvSetHudPreset(next);
+}
+
 // Dialog pilih orientasi, dipanggil dari menu "Rekam Video" SEBELUM kamera
 // dibuka sama sekali — jadi resolusi kanvas & constraint kamera udah pasti
 // dari awal, gak perlu tombol toggle/restart kamera di tengah sesi lagi.
 function mvShowOrientationDialog(){
+  mvSyncHudPresetUi();
   document.getElementById('motovlogOrientDialog').style.display = 'flex';
 }
 function mvChooseOrientation(mode){
@@ -9906,9 +9964,12 @@ function mvChooseOrientation(mode){
 function openMotovlogScreen(){
   document.getElementById('motovlogScreen').style.display = 'flex';
   document.getElementById('motovlogShareBtn').style.display = 'none';
+  const markBtn = document.getElementById('motovlogMarkBtn');
+  if(markBtn) markBtn.style.display = 'none';
   mvLastBlob = null;
+  mvSyncHudPresetUi();
   mvStartCamera(mvFacingMode);
-  mvInitMiniMap(); // siapin minimap tile asli — gagal pun gapapa, radar sintetis jadi fallback
+  if(mvHudPreset !== 'clean') mvInitMiniMap(); // minimap hanya diinit jika preset memakai peta
 }
 
 function closeMotovlogScreen(){
@@ -10578,12 +10639,134 @@ function mvDrawElevationSparkline(ctx,x,y,width,height,rows,color){
   return {min:minE,max:maxE,current:vals[n-1]};
 }
 
-// Dispatcher — layout HUD landscape (16:9) vs portrait (9:16) beda total
-// (portrait ditumpuk vertikal), jadi dipisah jadi 2 fungsi biar gampang
-// dirawat masing2, bukan satu fungsi raksasa penuh percabangan if/else.
+// ── HIGHLIGHT / PENANDA MOMEN MOTOVLOG ──
+const MV_HIGHLIGHTS_KEY = 'mv_highlights_v1';
+let mvSessionHighlights = [];
+let mvActiveHighlightBanner = null;
+let mvPeakRecSpeed = 0;
+let mvLastAutoSpeedMarkTs = 0;
+let mvLastAutoPowerMarkTs = 0;
+
+function mvFormatMmSs(secs){
+  const s = Math.max(0, Math.floor(Number(secs) || 0));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+
+function mvResetSessionHighlights(){
+  mvSessionHighlights = [];
+  mvActiveHighlightBanner = null;
+  mvPeakRecSpeed = 0;
+  mvLastAutoSpeedMarkTs = 0;
+  mvLastAutoPowerMarkTs = 0;
+}
+
+function mvMarkMoment(kind, customLabel){
+  const spd = Math.max(0, Math.round(Number(motoData.spd || 0)));
+  const vbat = getEffVbat(), ibat = getEffIbat();
+  const powerW = (vbat != null && ibat != null) ? Math.round(Math.abs(vbat * ibat)) : null;
+  const elapsedSec = mvRecording ? Math.max(0, Math.round((Date.now() - mvRecordStart) / 1000)) : 0;
+  const timeLabel = mvFormatMmSs(elapsedSec);
+  const label = customLabel || (kind === 'manual' ? 'MOMEN DITANDAI' : 'HIGHLIGHT');
+  const color = kind === 'top_speed' ? '#00e676' : (kind === 'peak_power' ? '#29b6f6' : '#ffca28');
+
+  if(!mvRecording){
+    mvActiveHighlightBanner = { label: 'PREVIEW · ' + label, sub: spd + ' km/h', ts: Date.now(), color };
+    mvSetStatus('Mulai rekam dulu untuk menyimpan penanda momen', true);
+    setTimeout(()=>{ if(!mvRecording) mvSetStatus('', false); }, 1800);
+    return;
+  }
+
+  const item = {
+    tSec: elapsedSec,
+    timeLabel,
+    kind: kind || 'manual',
+    label,
+    speed: spd,
+    powerW,
+    lat: userLat != null ? Number(userLat) : null,
+    lon: userLng != null ? Number(userLng) : null
+  };
+  mvSessionHighlights.push(item);
+  mvActiveHighlightBanner = {
+    label: timeLabel + ' · ' + label,
+    sub: spd + ' km/h' + (powerW != null ? ' · ' + powerW + ' W' : ''),
+    ts: Date.now(),
+    color
+  };
+}
+
+function mvCheckAutoHighlights(spd, powerW){
+  if(!mvRecording) return;
+  const now = Date.now();
+  if(spd >= 45 && spd >= (mvPeakRecSpeed + 5) && (now - mvLastAutoSpeedMarkTs) > 12000){
+    mvPeakRecSpeed = spd;
+    mvLastAutoSpeedMarkTs = now;
+    mvMarkMoment('top_speed', 'TOP SPEED ' + spd + ' km/h');
+    return;
+  }
+  if(powerW != null && powerW >= 3200 && (now - mvLastAutoPowerMarkTs) > 18000){
+    mvLastAutoPowerMarkTs = now;
+    mvMarkMoment('peak_power', 'AKSELERASI ' + Math.round(powerW) + ' W');
+  }
+}
+
+function mvSaveSessionHighlights(filename){
+  if(!mvSessionHighlights || !mvSessionHighlights.length) return 0;
+  try{
+    const raw = localStorage.getItem(MV_HIGHLIGHTS_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    const next = Array.isArray(list) ? list : [];
+    next.unshift({
+      filename: filename || '',
+      ts: Date.now(),
+      preset: mvHudPreset,
+      orientation: mvOrientationMode,
+      peakSpeed: mvPeakRecSpeed,
+      items: mvSessionHighlights.slice(0, 40)
+    });
+    localStorage.setItem(MV_HIGHLIGHTS_KEY, JSON.stringify(next.slice(0, 30)));
+  }catch(e){}
+  return mvSessionHighlights.length;
+}
+
+function mvDrawHighlightBanner(ctx, w, y){
+  if(!mvActiveHighlightBanner) return;
+  const age = Date.now() - mvActiveHighlightBanner.ts;
+  if(age > 2600){ mvActiveHighlightBanner = null; return; }
+  const alpha = age > 2100 ? Math.max(0, (2600 - age) / 500) : 1;
+  const textMain = '★ ' + mvActiveHighlightBanner.label;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = '800 13px Inter,-apple-system,BlinkMacSystemFont,sans-serif';
+  const tw = ctx.measureText(textMain).width;
+  const bw = Math.min(w - 40, Math.max(190, tw + 42));
+  const bx = (w - bw) / 2;
+  const bh = 34;
+  mvRoundRect(ctx, bx, y, bw, bh, bh / 2);
+  ctx.fillStyle = 'rgba(8,14,20,.78)';
+  ctx.fill();
+  ctx.strokeStyle = mvActiveHighlightBanner.color || '#ffca28';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  mvTxt(ctx, textMain, w / 2, y + 22, 13, mvActiveHighlightBanner.color || '#ffca28', 800, 'center');
+  ctx.restore();
+}
+
+// Dispatcher — pilih preset (Clean / Touring / Full) + orientasi (Landscape / Portrait)
 function mvDrawHUD(ctx){
-  if(mvOrientationMode === 'portrait') mvDrawHUDPortrait(ctx);
-  else mvDrawHUDLandscape(ctx);
+  const preset = mvHudLiveMode ? (mvHudPreset === 'clean' ? 'clean' : (mvHudPreset === 'touring' ? 'touring' : 'full')) : mvHudPreset;
+  let navActiveOnHud = false;
+  if(mvOrientationMode === 'portrait'){
+    if(preset === 'clean') navActiveOnHud = !!mvDrawHUDPortraitClean(ctx);
+    else if(preset === 'touring') navActiveOnHud = !!mvDrawHUDPortraitTouring(ctx);
+    else mvDrawHUDPortraitFull(ctx);
+  } else {
+    if(preset === 'clean') mvDrawHUDLandscapeClean(ctx);
+    else if(preset === 'touring') mvDrawHUDLandscapeTouring(ctx);
+    else mvDrawHUDLandscapeFull(ctx);
+  }
+  const bannerY = mvOrientationMode === 'portrait' ? (navActiveOnHud ? 252 : 148) : 22;
+  mvDrawHighlightBanner(ctx, MV_W, bannerY);
 }
 
 // Palet global defensif untuk helper HUD lama yang mungkin masih memakai
@@ -10591,7 +10774,324 @@ function mvDrawHUD(ctx){
 // fallback ini mencegah satu helper legacy membuat seluruh HUD ter-skip.
 const MV_CYAN_FALLBACK = '#29b6f6';
 
+function mvCollectTelemetrySnapshot(){
+  const socVal = getEffSoc();
+  const soc = socVal != null ? Math.max(0, Math.min(100, Number(socVal))) : null;
+  const spd = Math.max(0, Math.round(Number(motoData.spd || 0)));
+  const rpm = calcMotorRPM(spd);
+  const b1Soc = getBattery1Soc(), b2Soc = getBattery2Soc();
+  const b1V = getBattery1Voltage(), b2V = getBattery2Voltage();
+  const b1P = getBattery1Power(), b2P = getBattery2Power();
+  const vbat = getEffVbat(), ibat = getEffIbat();
+  const powerSigned = (vbat != null && ibat != null) ? (vbat * ibat) : null;
+  const powerW = powerSigned != null ? Math.abs(powerSigned) : null;
+  const trip = getTripKm();
+  const heading = ((userHeading || 0) % 360 + 360) % 360;
+  const gps = userLat != null && userLng != null;
+  const tempMotor = getFreshTmot();
+  const avgSpd = tripSpeedCount > 0 ? (tripSpeedSum / tripSpeedCount) : 0;
+  const maxSpd = (typeof tripMaxSpeed === 'number' && tripMaxSpeed > 0) ? tripMaxSpeed : spd;
+  const effWhKm = getTripEfficiencyData().whKm;
+  const modeInfo = DRIVE_MODE_LABELS[motoData.driveMode];
+  const loc = (_currentLocationName || (gps ? 'Mencari nama lokasi…' : 'GPS mencari sinyal…')).toUpperCase();
+  const navInfo = (typeof dashModeNavInfo === 'function') ? dashModeNavInfo() : null;
+  const navRunning = !!(navInfo && (
+    navActive ||
+    (typeof routeCoords !== 'undefined' && routeCoords.length >= 2 && typeof routeSteps !== 'undefined' && routeSteps.length > 0)
+  ));
+  return {
+    soc, spd, rpm, b1Soc, b2Soc, b1V, b2V, b1P, b2P, vbat, ibat,
+    powerSigned, powerW, trip, heading, gps, tempMotor, avgSpd, maxSpd,
+    effWhKm, modeInfo, loc, navInfo, navRunning
+  };
+}
+
+function mvDrawCleanSpeedCluster(ctx, x, bottomY, t, isPortrait){
+  const cyan = '#29b6f6', green = '#00e676', amber = '#ffb74d', red = '#ff4d5a';
+  const socColor = t.soc == null ? '#9bb1c2' : (t.soc > 50 ? green : t.soc > 20 ? amber : red);
+  const spdSize = isPortrait ? 86 : 82;
+  const numStr = String(t.spd);
+
+  // Floating speedometer angka besar tanpa kotak menutupi video
+  ctx.save();
+  ctx.font = `900 ${spdSize}px Rajdhani,Inter,-apple-system,sans-serif`;
+  const numW = ctx.measureText(numStr).width;
+  mvTxt(ctx, numStr, x, bottomY - 46, spdSize, '#ffffff', 900, 'left');
+  mvTxt(ctx, 'km/h', x + numW + 8, bottomY - 48, 16, 'rgba(255,255,255,.78)', 800, 'left');
+
+  // Mode chip kecil tepat di atas km/h bila tersedia
+  if(t.modeInfo){
+    const label = t.modeInfo.label.toUpperCase();
+    const cw = Math.max(66, label.length * 8 + 18);
+    mvRoundRect(ctx, x + numW + 8, bottomY - 94, cw, 22, 11);
+    ctx.fillStyle = 'rgba(0,0,0,.52)';
+    ctx.fill();
+    ctx.strokeStyle = t.modeInfo.color || cyan;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    mvTxt(ctx, label, x + numW + 8 + cw / 2, bottomY - 79, 10, t.modeInfo.color || cyan, 800, 'center');
+  }
+
+  // Bar kecepatan tipis
+  const barW = isPortrait ? 190 : 210;
+  mvRoundRect(ctx, x, bottomY - 34, barW, 5, 3);
+  ctx.fillStyle = 'rgba(255,255,255,.18)';
+  ctx.fill();
+  const frac = Math.min(1, Math.max(0, t.spd / 110));
+  if(frac > 0.01){
+    mvRoundRect(ctx, x, bottomY - 34, barW * frac, 5, 3);
+    ctx.fillStyle = cyan;
+    ctx.shadowColor = cyan;
+    ctx.shadowBlur = 8;
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Kapsul baterai & range ringkas
+  const hasB2 = t.b2Soc != null;
+  const batText = hasB2
+    ? `B1 ${t.b1Soc != null ? Math.round(t.b1Soc) : '—'}% · B2 ${Math.round(t.b2Soc)}%`
+    : `BAT ${t.soc != null ? Math.round(t.soc) + '%' : '—%'}`;
+  const rangeText = lastRangeKm > 0 ? ` · ${lastRangeKm.toFixed(0)} km` : '';
+  const pillText = batText + rangeText;
+  ctx.save();
+  ctx.font = '800 12px Inter,-apple-system,sans-serif';
+  const pw = Math.min(310, ctx.measureText(pillText).width + 30);
+  mvRoundRect(ctx, x, bottomY - 22, pw, 26, 13);
+  ctx.fillStyle = 'rgba(5,12,18,.58)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.18)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x + 12, bottomY - 9, 4, 0, Math.PI * 2);
+  ctx.fillStyle = socColor;
+  ctx.fill();
+  mvTxt(ctx, pillText, x + 22, bottomY - 5, 11.5, '#f7fafc', 800, 'left');
+  ctx.restore();
+}
+
+function mvDrawCleanTopAndRight(ctx, w, h, t, isPortrait, skipBottomRight){
+  const green = '#00e676', red = '#ff4d5a', cyan = '#29b6f6';
+  const topY = isPortrait ? 92 : 34;
+  const padX = isPortrait ? 24 : 28;
+  const now = new Date();
+  const timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  const days = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+  const dateStr = days[now.getDay()] + ', ' + String(now.getDate()).padStart(2, '0') + ' ' + months[now.getMonth()];
+
+  mvTxt(ctx, timeStr, padX, topY + 2, 22, '#ffffff', 900, 'left');
+  mvTxt(ctx, dateStr + '  ·  GESITS', padX, topY + 20, 10.5, 'rgba(255,255,255,.78)', 700, 'left');
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(padX + 4, topY + 33, 3.5, 0, Math.PI * 2);
+  ctx.fillStyle = t.gps ? green : red;
+  ctx.fill();
+  ctx.restore();
+  mvTxt(ctx, t.gps ? 'GPS' : 'NO GPS', padX + 12, topY + 37, 9.5, t.gps ? green : red, 800, 'left');
+
+  // Kanan atas: badge REC/LIVE + cuaca ringkas
+  let rightCursorY = topY;
+  if(mvRecording || mvHudLiveMode){
+    const blink = Math.floor(Date.now() / 500) % 2 === 0;
+    ctx.save();
+    mvRoundRect(ctx, w - padX - 66, rightCursorY - 16, 66, 24, 12);
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,77,90,.65)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(w - padX - 51, rightCursorY - 4, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = blink ? red : 'rgba(255,77,90,.3)';
+    ctx.fill();
+    ctx.restore();
+    mvTxt(ctx, mvHudLiveMode ? 'LIVE' : 'REC', w - padX - 12, rightCursorY + 1, 10.5, '#ffffff', 900, 'right');
+    rightCursorY += 28;
+  }
+  const wTemp = _homeWeatherLastTemp != null ? Math.round(_homeWeatherLastTemp) + '°C' : '';
+  if(wTemp){
+    const wTxt = (_homeWeatherLastIcon || '☁') + ' ' + wTemp;
+    mvTxt(ctx, wTxt, w - padX, rightCursorY + 6, 13, 'rgba(255,255,255,.88)', 800, 'right');
+  }
+
+  if(skipBottomRight) return;
+
+  // Kanan bawah: lokasi + trip + daya (ringkas, tanpa panel besar)
+  const bottomY = isPortrait ? (h - 178) : (h - 26);
+  const maxLocW = isPortrait ? 310 : 420;
+  ctx.save();
+  ctx.font = '800 13px Inter,-apple-system,sans-serif';
+  const locShown = mvGetTruncatedText(ctx, '📍 ' + t.loc, maxLocW, mvLocTruncCache);
+  ctx.restore();
+  mvTxt(ctx, locShown, w - padX, bottomY - 26, 12.5, '#ffffff', 800, 'right');
+
+  const isRegen = t.powerSigned != null && t.powerSigned < -20;
+  const pwrLabel = t.powerW != null ? (isRegen ? '+' + Math.round(t.powerW) + ' W REGEN' : Math.round(t.powerW) + ' W') : '— W';
+  const metaRight = `TRIP ${t.trip.toFixed(1)} km  ·  ${pwrLabel}`;
+  mvTxt(ctx, metaRight, w - padX, bottomY - 5, 11.5, isRegen ? green : cyan, 800, 'right');
+}
+
+function mvDrawHUDLandscapeClean(ctx){
+  const w = MV_W, h = MV_H;
+  const t = mvCollectTelemetrySnapshot();
+  ctx.save();
+  const top = ctx.createLinearGradient(0, 0, 0, 120);
+  top.addColorStop(0, 'rgba(0,0,0,.46)'); top.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = top; ctx.fillRect(0, 0, w, 120);
+  const bot = ctx.createLinearGradient(0, h - 150, 0, h);
+  bot.addColorStop(0, 'rgba(0,0,0,0)'); bot.addColorStop(1, 'rgba(0,0,0,.56)');
+  ctx.fillStyle = bot; ctx.fillRect(0, h - 150, w, 150);
+
+  mvDrawCleanTopAndRight(ctx, w, h, t, false, false);
+  if(t.navRunning) mvDrawNavInstruction(ctx, (w - 430) / 2, 62, 430, t.navInfo);
+  mvDrawCleanSpeedCluster(ctx, 28, h - 22, t, false);
+  ctx.restore();
+  return t.navRunning;
+}
+
+function mvDrawHUDPortraitClean(ctx){
+  const w = MV_W, h = MV_H;
+  const t = mvCollectTelemetrySnapshot();
+  ctx.save();
+  const top = ctx.createLinearGradient(0, 0, 0, 210);
+  top.addColorStop(0, 'rgba(0,0,0,.50)'); top.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = top; ctx.fillRect(0, 0, w, 210);
+  const bot = ctx.createLinearGradient(0, h - 320, 0, h);
+  bot.addColorStop(0, 'rgba(0,0,0,0)'); bot.addColorStop(1, 'rgba(0,0,0,.62)');
+  ctx.fillStyle = bot; ctx.fillRect(0, h - 320, w, 320);
+
+  mvDrawCleanTopAndRight(ctx, w, h, t, true, false);
+  if(t.navRunning) mvDrawNavInstruction(ctx, 24, 154, w - 48, t.navInfo);
+  mvDrawCleanSpeedCluster(ctx, 24, h - 172, t, true);
+  ctx.restore();
+  return t.navRunning;
+}
+
+function mvDrawHUDLandscapeTouring(ctx){
+  const w = MV_W, h = MV_H;
+  const t = mvCollectTelemetrySnapshot();
+  const cyan = '#29b6f6', green = '#00e676', amber = '#ffb74d', red = '#ff4d5a';
+  ctx.save();
+  const top = ctx.createLinearGradient(0, 0, 0, 120);
+  top.addColorStop(0, 'rgba(0,0,0,.46)'); top.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = top; ctx.fillRect(0, 0, w, 120);
+  const bot = ctx.createLinearGradient(0, h - 185, 0, h);
+  bot.addColorStop(0, 'rgba(0,0,0,0)'); bot.addColorStop(1, 'rgba(0,0,0,.64)');
+  ctx.fillStyle = bot; ctx.fillRect(0, h - 185, w, 185);
+
+  mvDrawCleanTopAndRight(ctx, w, h, t, false, true);
+  // Kompas ringkas di tengah atas
+  const dirs = ['N','NE','E','SE','S','SW','W','NW'];
+  const dirTxt = dirs[Math.round(t.heading / 45) % 8] + ' ' + Math.round(t.heading) + '°';
+  mvRoundRect(ctx, w / 2 - 54, 18, 108, 28, 14);
+  ctx.fillStyle = 'rgba(4,12,18,.58)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(41,182,246,.42)'; ctx.lineWidth = 1; ctx.stroke();
+  mvTxt(ctx, dirTxt, w / 2, 37, 12, '#ffffff', 800, 'center');
+
+  if(t.navRunning) mvDrawNavInstruction(ctx, (w - 430) / 2, 56, 430, t.navInfo);
+
+  // Kiri bawah: Speed cluster + kartu efisiensi ringkas
+  mvDrawCleanSpeedCluster(ctx, 28, h - 22, t, false);
+  const stripX = 348, stripY = h - 98, stripW = w - 348 - 170, stripH = 76;
+  ctx.save();
+  ctx.font = '800 12px Inter,-apple-system,sans-serif';
+  const locShown = mvGetTruncatedText(ctx, '📍 ' + t.loc, stripW, mvLocTruncCache);
+  ctx.restore();
+  mvTxt(ctx, locShown, stripX + 4, stripY - 12, 12, 'rgba(255,255,255,.88)', 800, 'left');
+
+  mvRoundRect(ctx, stripX, stripY, stripW, stripH, 16);
+  ctx.fillStyle = 'rgba(4,12,18,.58)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(41,182,246,.36)'; ctx.lineWidth = 1; ctx.stroke();
+
+  const cols = [
+    ['POWER', t.powerW != null ? Math.round(t.powerW) + ' W' : '—', cyan],
+    ['TRIP / AVG', `${t.trip.toFixed(1)} km · ${t.avgSpd.toFixed(0)}`, '#ffffff'],
+    ['EFFICIENCY', t.effWhKm != null ? t.effWhKm.toFixed(1) + ' Wh/km' : '—', green],
+    ['MOTOR TEMP', t.tempMotor != null ? Math.round(t.tempMotor) + '°C' : '—', (t.tempMotor != null && t.tempMotor >= 75) ? red : amber]
+  ];
+  const cw = stripW / cols.length;
+  cols.forEach((c, idx)=>{
+    const cx = stripX + idx * cw + cw / 2;
+    if(idx > 0){
+      ctx.beginPath(); ctx.moveTo(stripX + idx * cw, stripY + 14); ctx.lineTo(stripX + idx * cw, stripY + stripH - 14);
+      ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    mvTxt(ctx, c[0], cx, stripY + 25, 9, 'rgba(255,255,255,.55)', 800, 'center');
+    mvTxt(ctx, c[1], cx, stripY + 53, 16, c[2], 900, 'center');
+  });
+
+  // Kanan bawah: Mini-map kompak
+  mvDrawMiniRadar(ctx, w - 92, h - 86, 54);
+  ctx.restore();
+  return t.navRunning;
+}
+
+function mvDrawHUDPortraitTouring(ctx){
+  const w = MV_W, h = MV_H;
+  const t = mvCollectTelemetrySnapshot();
+  const cyan = '#29b6f6', green = '#00e676', amber = '#ffb74d', red = '#ff4d5a';
+  ctx.save();
+  const top = ctx.createLinearGradient(0, 0, 0, 210);
+  top.addColorStop(0, 'rgba(0,0,0,.50)'); top.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = top; ctx.fillRect(0, 0, w, 210);
+  const bot = ctx.createLinearGradient(0, h - 380, 0, h);
+  bot.addColorStop(0, 'rgba(0,0,0,0)'); bot.addColorStop(1, 'rgba(0,0,0,.68)');
+  ctx.fillStyle = bot; ctx.fillRect(0, h - 380, w, 380);
+
+  mvDrawCleanTopAndRight(ctx, w, h, t, true, true);
+  const dirs = ['N','NE','E','SE','S','SW','W','NW'];
+  const dirTxt = dirs[Math.round(t.heading / 45) % 8] + ' ' + Math.round(t.heading) + '°';
+  mvRoundRect(ctx, w / 2 - 52, 84, 104, 26, 13);
+  ctx.fillStyle = 'rgba(4,12,18,.58)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(41,182,246,.42)'; ctx.lineWidth = 1; ctx.stroke();
+  mvTxt(ctx, dirTxt, w / 2, 101, 11.5, '#ffffff', 800, 'center');
+
+  if(t.navRunning) mvDrawNavInstruction(ctx, 24, 154, w - 48, t.navInfo);
+
+  // Lokasi ringkas di atas speedo + Speedometer kiri bawah + Mini-map kanan bawah
+  ctx.save();
+  ctx.font = '800 12px Inter,-apple-system,sans-serif';
+  const locShown = mvGetTruncatedText(ctx, '📍 ' + t.loc, w - 210, mvLocTruncCache);
+  ctx.restore();
+  mvTxt(ctx, locShown, 24, h - 344, 12, 'rgba(255,255,255,.88)', 800, 'left');
+
+  mvDrawCleanSpeedCluster(ctx, 24, h - 228, t, true);
+  mvDrawMiniRadar(ctx, w - 86, h - 284, 54);
+
+  const barY = h - 208, barH = 68;
+  mvRoundRect(ctx, 24, barY, w - 48, barH, 16);
+  ctx.fillStyle = 'rgba(4,12,18,.60)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(41,182,246,.40)'; ctx.lineWidth = 1; ctx.stroke();
+  const cols = [
+    ['POWER', t.powerW != null ? Math.round(t.powerW) + ' W' : '—', cyan],
+    ['TRIP', t.trip.toFixed(1) + ' km', '#ffffff'],
+    ['EFF', t.effWhKm != null ? t.effWhKm.toFixed(1) + ' Wh/km' : '—', green],
+    ['MOTOR', t.tempMotor != null ? Math.round(t.tempMotor) + '°C' : '—', (t.tempMotor != null && t.tempMotor >= 75) ? red : amber]
+  ];
+  const cw = (w - 48) / cols.length;
+  cols.forEach((c, idx)=>{
+    const cx = 24 + idx * cw + cw / 2;
+    if(idx > 0){
+      ctx.beginPath(); ctx.moveTo(24 + idx * cw, barY + 12); ctx.lineTo(24 + idx * cw, barY + barH - 12);
+      ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    mvTxt(ctx, c[0], cx, barY + 23, 8.5, 'rgba(255,255,255,.55)', 800, 'center');
+    mvTxt(ctx, c[1], cx, barY + 49, 15, c[2], 900, 'center');
+  });
+  ctx.restore();
+  return t.navRunning;
+}
+
 function mvDrawHUDLandscape(ctx){
+  const preset = mvHudPreset || 'clean';
+  if(preset === 'clean') return mvDrawHUDLandscapeClean(ctx);
+  if(preset === 'touring') return mvDrawHUDLandscapeTouring(ctx);
+  return mvDrawHUDLandscapeFull(ctx);
+}
+
+function mvDrawHUDLandscapeFull(ctx){
   // LANDSCAPE HUD — dibuat setara dengan data Portrait, tetapi dipadatkan
   // agar tetap menyisakan area video yang luas. Tombol 📊 di top menu
   // mengubah tampilan RINGKAS/LENGKAP lewat mvShowDetailStats.
@@ -10873,7 +11373,7 @@ function mvDrawNavInstruction(ctx, x, y, width, navInfo){
   return true;
 }
 
-function mvDrawHUDPortrait(ctx){
+function mvDrawHUDPortraitFull(ctx){
   const w=MV_W, h=MV_H; // 720 x 1280
   const socVal=getEffSoc();
   const soc=Math.max(0,Math.min(100,Number(socVal!=null?socVal:0)));
@@ -11093,6 +11593,12 @@ function mvDrawFrame(ts){
   mvLastDrawTs = ts;
   if(mvVideoEl.readyState >= 2){ // HAVE_CURRENT_DATA — video punya frame siap digambar
     mvDrawCameraFrame(mvCtx, mvVideoEl, MV_W, MV_H);
+    if(mvRecording){
+      const _spdNow = Math.max(0, Math.round(Number(motoData.spd || 0)));
+      const _vNow = getEffVbat(), _iNow = getEffIbat();
+      const _pNow = (_vNow != null && _iNow != null) ? Math.abs(_vNow * _iNow) : null;
+      mvCheckAutoHighlights(_spdNow, _pNow);
+    }
     try {
       mvDrawHUD(mvCtx);
     } catch(hudErr) {
@@ -11276,11 +11782,14 @@ async function mvStartRecordingWebCodecs(){
   mvUseWebCodecs = true;
   mvEncodeFrameCount = 0;
   mvVideoChunksCache = [];
+  mvResetSessionHighlights();
   mvRecordStartPerfMs = performance.now(); // titik nol waktu nyata buat timestamp video (lihat mvEncodeCanvasFrame)
   mvMimeType = 'video/mp4';
   mvRecording = true;
   mvRecordStart = Date.now();
   document.getElementById('motovlogRecTimer').style.display = 'block';
+  const markBtn = document.getElementById('motovlogMarkBtn');
+  if(markBtn) markBtn.style.display = 'flex';
   document.getElementById('motovlogRecBtnInner').style.borderRadius = '8px';
   document.getElementById('motovlogRecBtnInner').style.width = '28px';
   document.getElementById('motovlogRecBtnInner').style.height = '28px';
@@ -11439,9 +11948,12 @@ function mvStartRecordingLegacy(){
     }
 
     mvUseWebCodecs = false;
+    mvResetSessionHighlights();
     mvRecording = true;
     mvRecordStart = Date.now();
     document.getElementById('motovlogRecTimer').style.display = 'block';
+    const markBtn = document.getElementById('motovlogMarkBtn');
+    if(markBtn) markBtn.style.display = 'flex';
     document.getElementById('motovlogRecBtnInner').style.borderRadius = '8px';
     document.getElementById('motovlogRecBtnInner').style.width = '28px';
     document.getElementById('motovlogRecBtnInner').style.height = '28px';
@@ -11462,6 +11974,8 @@ function mvStopRecording(){
   mvRecording = false;
   if(mvTimerInterval){ clearInterval(mvTimerInterval); mvTimerInterval = null; }
   document.getElementById('motovlogRecTimer').style.display = 'none';
+  const markBtn = document.getElementById('motovlogMarkBtn');
+  if(markBtn) markBtn.style.display = 'none';
   document.getElementById('motovlogRecBtnInner').style.borderRadius = '50%';
   document.getElementById('motovlogRecBtnInner').style.width = '56px';
   document.getElementById('motovlogRecBtnInner').style.height = '56px';
@@ -11575,6 +12089,11 @@ function mvSaveOrShareBlob(blob, ext){
   mvLastBlob = blob;
   const filename = 'GESITS_Motovlog_' + Date.now() + '.' + ext;
   mvLastFilename = filename;
+  const hlCount = mvSaveSessionHighlights(filename);
+  if(hlCount > 0){
+    const peakInfo = mvPeakRecSpeed > 0 ? ` · Top ${mvPeakRecSpeed} km/h` : '';
+    showToast(`★ Tersimpan dengan ${hlCount} momen highlight${peakInfo}`);
+  }
 
   const hasChunkedBridge = window.Android
     && window.Android.startVideoWrite
