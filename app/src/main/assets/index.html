@@ -1249,6 +1249,25 @@ body.nav-fullscreen .nav-searchbar{left:56px}
   .seg-mini button.on{background:rgba(var(--green-rgb),0.18);color:var(--green)}
   .rb-hill{display:none;align-self:flex-start;align-items:center;border:1px solid;border-radius:20px;padding:2px 9px;font-size:10.5px;font-weight:700;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
   .dest-go-btn{background:var(--green);color:var(--on-primary);border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;width:100%}
+  .ev-charge-card{
+    background:rgba(255,167,38,.10);border:1px solid rgba(255,167,38,.42);
+    border-radius:12px;padding:9px 11px;display:flex;flex-direction:column;gap:6px;
+  }
+  .ev-charge-card.crit{
+    background:rgba(255,82,82,.11);border-color:rgba(255,82,82,.48);
+  }
+  .ev-charge-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:800;color:#ffd54f}
+  .ev-charge-card.crit .ev-charge-hdr{color:#ff8a80}
+  .ev-charge-sub{font-size:11px;color:var(--text);line-height:1.4}
+  .ev-charge-meta{font-size:10.5px;color:var(--muted);line-height:1.35}
+  .ev-charge-actions{display:flex;gap:6px;margin-top:2px}
+  .ev-charge-btn{
+    flex:1;min-height:36px;padding:7px 10px;border-radius:9px;border:0;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit;
+    background:var(--info-ui);color:var(--on-info);
+  }
+  .ev-charge-btn.sec{
+    background:rgba(255,255,255,.07);border:1px solid var(--border);color:var(--text);font-weight:700;
+  }
   .dest-fav-btn{background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:9px;width:32px;height:32px;cursor:pointer;font-size:14px}
   .dest-close-btn{background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:9px;width:32px;height:32px;cursor:pointer;font-size:14px}
   .fav-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer}
@@ -4025,7 +4044,7 @@ function motoImgFallback(img){
       <div class="preview-actions">
         <button class="dest-fav-btn" id="destFavBtn" onclick="toggleFavorite()" title="Simpan favorit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;display:block"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
         <button class="dest-detail-btn" id="destDetailBtn" onclick="toggleDestDetail()" title="Tampilkan/sembunyikan detail rute">Detail ▾</button>
-        <button class="dest-close-btn" onclick="clearDestination()">✕</button>
+        <button class="dest-close-btn" onclick="clearDestination(true)">✕</button>
       </div>
     </div>
     <div class="dest-panel-scroll">
@@ -4045,6 +4064,7 @@ function motoImgFallback(img){
       </div>
       <div id="previewSteps" class="preview-steps"></div>
     </div>
+    <div id="evChargeSuggestCard" class="ev-charge-card" style="display:none"></div>
     <button class="dest-go-btn" onclick="startNavigation()">▶ Mulai Navigasi</button>
   </div>
 
@@ -22805,15 +22825,22 @@ function setDestination(lng, lat, label){
   if(userLat) fetchRoute(userLng,userLat,lng,lat);
 }
 
-function clearDestination(){
+var _navMultiStops = [];
+var _evRouteSuggestion = null;
+var _evSuggestSeq = 0;
+
+function clearDestination(clearStops){
   if(destMarker){destMarker.remove();destMarker=null;}
   destLng=null;destLat=null;destLabel='';
   allRoutes=[]; selectedRouteIdx=0; lastWeatherCompact=null;
+  _evRouteSuggestion=null;
+  if(clearStops) _navMultiStops=[];
   document.getElementById('destPanel').style.display='none';
   document.getElementById('mapPreviewBtn').style.display='none';
   document.getElementById('routeAltChips').style.display='none';
   document.getElementById('destWeather').style.display='none';
   document.getElementById('elevPanel').style.display='none';
+  const evCard=document.getElementById('evChargeSuggestCard'); if(evCard){ evCard.style.display='none'; evCard.innerHTML=''; }
   if(routeActive) clearRouteLayer();
 }
 
@@ -23614,6 +23641,7 @@ function refreshEnergyInfo(){
     } else { box.style.display='none'; }
   }
   renderRouteAltChips();
+  if(typeof _evCheckRouteChargeSuggestion==='function') _evCheckRouteChargeSuggestion(route, est);
 }
 
 // Pas-kan rute ke bagian peta yang tidak tertutup panel & kolom pencarian
@@ -24294,11 +24322,12 @@ function _startNavigationNow(){
   // AT+MAPS sudah jalan via mapsStreamTimer
 }
 
-function stopNavigation(){
+function stopNavigation(keepMultiStops){
   try{ _predFinish(); }catch(e){}   // bandingkan prediksi energi vs aktual (harus sebelum state navigasi dibersihkan)
   { const _arr = _navArrived; _navArrived = false;                  // ringkasan trip hanya saat TIBA (bukan batal manual)
     if(_arr && getNavSettings().tripSummary!==false){ try{ const sm=_tripSumBuild('nav'); if(sm && sm.km>=0.05) tripSumShow(sm); }catch(e){} } }
   if(_tpRestoreOn!==null){ PHYS.on=_tpRestoreOn; _tpRestoreOn=null; }   // "tanpa model massa" hanya berlaku untuk perjalanan itu
+  if(!keepMultiStops && typeof _navMultiStops!=='undefined') _navMultiStops=[];
   navActive=false;
   userPannedMap=false;
   rerouteInProgress=false;
@@ -24328,33 +24357,40 @@ function stopNavigation(){
 // ── ARRIVAL BANNER ──
 function showArrivalBanner(){
   _navArrived=true;
-  // Suara
-  speakText('Anda telah tiba di tujuan');
-  // Banner overlay
+  const hasNextStop = typeof _navMultiStops!=='undefined' && Array.isArray(_navMultiStops) && _navMultiStops.length>0;
+  const nextStop = hasNextStop ? _navMultiStops[0] : null;
+  speakText(hasNextStop ? 'Anda telah tiba di titik transit. Silakan lanjutkan ke tujuan berikutnya setelah siap.' : 'Anda telah tiba di tujuan');
   let banner = document.getElementById('arrivalBanner');
-  if(!banner){
-    banner = document.createElement('div');
-    banner.id = 'arrivalBanner';
-    banner.style.cssText = `
-      position:absolute;inset:0;z-index:50;
-      background:rgba(0,0,0,0.78);
-      display:flex;flex-direction:column;
-      align-items:center;justify-content:center;gap:14px;
-      animation:fadeIn .4s ease;
-    `;
-    banner.innerHTML = `
-      <div style="font-size:64px">🏁</div>
-      <div style="font-family:'Rajdhani',sans-serif;font-size:28px;font-weight:700;color:var(--green);text-align:center">Tiba di Tujuan!</div>
-      <div id="arrivalDestName" style="font-size:14px;color:var(--muted);text-align:center;max-width:240px;padding:0 20px"></div>
-      <button onclick="stopNavigation();document.getElementById('arrivalBanner').remove()"
-        style="margin-top:8px;background:var(--green);color:var(--on-primary);border:none;border-radius:14px;
-               padding:13px 36px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit">
-        ✓ Selesai
-      </button>
-    `;
-    document.getElementById('screen-navigasi').appendChild(banner);
-  }
-  document.getElementById('arrivalDestName').textContent = destLabel || '';
+  if(banner) banner.remove();
+  banner = document.createElement('div');
+  banner.id = 'arrivalBanner';
+  banner.style.cssText = `
+    position:absolute;inset:0;z-index:50;
+    background:rgba(0,0,0,0.82);
+    display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:12px;
+    animation:fadeIn .4s ease;padding:0 20px;
+  `;
+  const nextHtml = nextStop
+    ? `<div style="font-size:12px;color:#80d8ff;font-weight:700;text-align:center">Berikutnya: ${escapeHtml(nextStop.label)}</div>
+       <button onclick="continueNextNavStop()"
+         style="margin-top:4px;background:var(--info-ui);color:var(--on-info);border:none;border-radius:14px;
+                padding:13px 28px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit">
+         ▶ Lanjut ke Tujuan Berikutnya
+       </button>`
+    : '';
+  banner.innerHTML = `
+    <div style="font-size:58px">${hasNextStop ? '🔌' : '🏁'}</div>
+    <div style="font-family:'Rajdhani',sans-serif;font-size:26px;font-weight:700;color:var(--green);text-align:center">${hasNextStop ? 'Tiba di Titik Transit!' : 'Tiba di Tujuan!'}</div>
+    <div id="arrivalDestName" style="font-size:14px;color:var(--muted);text-align:center;max-width:260px">${escapeHtml(destLabel || '')}</div>
+    ${nextHtml}
+    <button onclick="stopNavigation();const b=document.getElementById('arrivalBanner');if(b)b.remove();"
+      style="margin-top:4px;background:${hasNextStop?'rgba(255,255,255,.14)':'var(--green)'};color:${hasNextStop?'#fff':'var(--on-primary)'};border:none;border-radius:14px;
+             padding:12px 32px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">
+      ✓ Selesai
+    </button>
+  `;
+  document.getElementById('screen-navigasi').appendChild(banner);
 }
 
 // ── REROUTE CHECK (dengan cooldown & UI feedback) ──
@@ -28834,6 +28870,148 @@ function _tpFindCorridorCharger(a, b, coords, whStart, legDistKm, eff, fullCapWh
   return pickBest(5000) || pickBest(12000);
 }
 
+async function _getAvailableSpkluPoolAsync(){
+  if((!Array.isArray(lastChargingResults) || !lastChargingResults.length) && userLat!=null && userLng!=null && typeof fetchChargingStations==='function'){
+    try{
+      await Promise.race([
+        fetchChargingStations({ quiet: true, noFit: true }),
+        new Promise(res=>setTimeout(res, 3500))
+      ]);
+    }catch(e){}
+  }
+  return _molisDedupList([
+    ...(typeof userSpkluElements === 'function' ? userSpkluElements() : []),
+    ...(typeof getAllMolisElements === 'function' ? await getAllMolisElements() : []),
+    ...(Array.isArray(lastChargingResults) ? lastChargingResults : [])
+  ]);
+}
+
+function _evPickFallbackCorridorCharger(a, b, coords, chargers){
+  if(!Array.isArray(chargers) || !chargers.length || !coords || coords.length<2) return null;
+  const samples = _tpSamplePolyline(coords, 80);
+  if(!samples.length) return null;
+  const totalKm = samples[samples.length-1].cumKm || 1;
+  let best = null, bestScore = -1e9;
+  for(const c of chargers){
+    if(!c || c.available===false) continue;
+    const chk = typeof molisGetCheckin==='function' ? molisGetCheckin(c) : null;
+    if(chk && chk.status==='broken') continue;
+    const hit = _tpDistToSampledRoute(c.lon, c.lat, samples);
+    if(hit.distM > 12000) continue;
+    const atKm = hit.cumKm + (hit.distM/1000);
+    let score = 100 - (hit.distM/1000)*7 - Math.abs(atKm - totalKm*0.45)*0.6;
+    if(c.isMolisFriendly !== false && c.isMolis) score += 10;
+    if(chk && chk.status==='ok') score += 14;
+    if(score > bestScore){
+      bestScore = score;
+      best = Object.assign({}, c, { _detourKm: hit.distM/1000, _atKm: atKm });
+    }
+  }
+  return best;
+}
+
+async function _evCheckRouteChargeSuggestion(route, est){
+  const card = document.getElementById('evChargeSuggestCard');
+  if(!card) return;
+  if(!route || !est || (est.enough && est.socArrival > 20) || navActive){
+    _evRouteSuggestion = null;
+    card.style.display = 'none';
+    card.innerHTML = '';
+    return;
+  }
+  const seq = ++_evSuggestSeq;
+  card.className = 'ev-charge-card' + (!est.enough ? ' crit' : '');
+  card.style.display = 'flex';
+  card.innerHTML = `<div class="ev-charge-hdr"><span>${!est.enough?'⚠️ Baterai diperkirakan kurang':'⚡ Cadangan tiba tipis (~'+est.socArrival+'% SOC)'}</span></div>
+    <div class="ev-charge-meta">Mencari SPKLU / titik cas di jalur rute...</div>`;
+
+  const chargers = await _getAvailableSpkluPoolAsync();
+  if(seq !== _evSuggestSeq) return; // rute sudah berubah
+
+  const coords = route.geometry && Array.isArray(route.geometry.coordinates) ? route.geometry.coordinates : null;
+  const distKm = (route.distance || 0) / 1000;
+  const sm = (typeof getSmartEfficiencyWhKm==='function') ? getSmartEfficiencyWhKm() : null;
+  const eff = (est.phys && est.phys.whKm>0) ? est.phys.whKm : (sm ? sm.whKm : (getTripEfficiencyData().whKm || REF_WHKM));
+  const fullCapWh = getFullCapacityWh();
+  const socNow = getEffSoc()!=null ? getEffSoc() : 100;
+  const whStart = (socNow/100) * fullCapWh;
+  const startPt = (userLng!=null && userLat!=null) ? {lng:userLng, lat:userLat} : (coords&&coords[0] ? {lng:coords[0][0], lat:coords[0][1]} : null);
+  const endPt = { lng: destLng, lat: destLat, label: destLabel };
+
+  let charger = (startPt && endPt.lng!=null) ? _tpFindCorridorCharger(startPt, endPt, coords, whStart, distKm, eff, fullCapWh, chargers, new Set()) : null;
+  if(!charger && startPt && coords) charger = _evPickFallbackCorridorCharger(startPt, endPt, coords, chargers);
+
+  if(!charger){
+    _evRouteSuggestion = { charger:null, destLng, destLat, destLabel };
+    card.innerHTML = `
+      <div class="ev-charge-hdr">
+        <span>${!est.enough ? '⚠️ Daya tidak cukup ke tujuan' : '⚡ Cadangan tipis (~'+est.socArrival+'% SOC)'}</span>
+        <span>Butuh ~${est.whNeeded} Wh</span>
+      </div>
+      <div class="ev-charge-meta">Belum ada titik SPKLU terdeteksi di koridor ini. Cek peta SPKLU atau atur titik cas manual di Trip Planner.</div>
+      <div class="ev-charge-actions">
+        <button type="button" class="ev-charge-btn sec" onclick="if(!chargingActive)toggleChargingStations();openSpkluModal();">🔍 Cari SPKLU</button>
+        <button type="button" class="ev-charge-btn" onclick="evOpenInTripPlanner()">🗺️ Trip Planner</button>
+      </div>`;
+    return;
+  }
+
+  const atKm = Number(charger._atKm || 0);
+  const detourKm = Number(charger._detourKm || 0);
+  const socAtSpklu = Math.max(0, Math.round(((whStart - atKm*eff)/fullCapWh)*100));
+  const targetWh = (TP_RECHARGE_TARGET_SOC/100)*fullCapWh;
+  const chargeAddedWh = Math.max(0, targetWh - Math.max(0, whStart - atKm*eff));
+  const chargerKw = (charger.maxKw && charger.maxKw>0) ? Math.min(charger.maxKw, 1.5) : 0.85;
+  const chargeMin = Math.max(15, Math.round((chargeAddedWh/(chargerKw*1000))*60));
+  const chk = typeof molisGetCheckin==='function' ? molisGetCheckin(charger) : null;
+  const statusTag = chk ? (chk.status==='ok' ? '✓ Beroperasi' : (chk.status==='busy' ? '⏳ Antre' : 'Info komunitas')) : (charger.isMolis ? 'Molis' : 'SPKLU');
+
+  _evRouteSuggestion = { charger, destLng, destLat, destLabel };
+  card.innerHTML = `
+    <div class="ev-charge-hdr">
+      <span>${!est.enough ? '⚠️ Baterai kurang sampai tujuan' : '⚡ Cadangan tipis (~'+est.socArrival+'%)'}</span>
+      <span style="font-size:10px;opacity:.9">${statusTag}</span>
+    </div>
+    <div class="ev-charge-sub">Rekomendasi cas: <b>${escapeHtml(charger.name)}</b></div>
+    <div class="ev-charge-meta">Di km ${atKm.toFixed(1)} (deviasi +${detourKm.toFixed(1)} km) · Tiba ~${socAtSpklu}% SOC · Cas ke ${TP_RECHARGE_TARGET_SOC}% (±${chargeMin} mnt)</div>
+    <div class="ev-charge-actions">
+      <button type="button" class="ev-charge-btn" onclick="evRouteViaSuggestedSpklu()">⚡ Rute via SPKLU Ini</button>
+      <button type="button" class="ev-charge-btn sec" onclick="evOpenInTripPlanner()">🗺️ Trip Planner</button>
+    </div>`;
+}
+
+function evRouteViaSuggestedSpklu(){
+  if(!_evRouteSuggestion || !_evRouteSuggestion.charger) return;
+  const { charger, destLng: finalLng, destLat: finalLat, destLabel: finalLabel } = _evRouteSuggestion;
+  _navMultiStops = [{ lng: finalLng, lat: finalLat, label: finalLabel || 'Tujuan Akhir', isSpklu: false }];
+  const spkluLabel = '⚡ ' + charger.name;
+  setDestination(charger.lon, charger.lat, spkluLabel);
+  showToast(`⚡ Rute transit ke ${charger.name} (lanjut ke ${finalLabel})`);
+}
+
+function evOpenInTripPlanner(){
+  if(destLng==null || destLat==null) return;
+  const finalLabel = destLabel || 'Tujuan Akhir';
+  tpWaypoints = [];
+  if(userLat!=null && userLng!=null) tpWaypoints.push({label:'Lokasi Saat Ini', lng:userLng, lat:userLat, isStart:true});
+  if(_evRouteSuggestion && _evRouteSuggestion.charger){
+    const c = _evRouteSuggestion.charger;
+    tpWaypoints.push({label:'⚡ '+c.name, lng:c.lon, lat:c.lat, isSpklu:true, chargerMeta:c});
+  }
+  tpWaypoints.push({label:finalLabel, lng:destLng, lat:destLat});
+  openTripPlanner();
+  calculateTripPlan();
+}
+
+function continueNextNavStop(){
+  if(!_navMultiStops.length){ stopNavigation(); return; }
+  const next = _navMultiStops.shift();
+  stopNavigation(true);
+  setDestination(next.lng, next.lat, next.label);
+  setTimeout(()=>{ if(!navActive && destLng!=null) _startNavigationNow(); }, 250);
+  showToast(`🧭 Lanjut ke: ${next.label}`);
+}
+
 async function calculateTripPlan(){
   const chkEl = document.getElementById('tpAutoInsertChk');
   if(chkEl) chkEl.checked = isTpAutoInsertEnabled();
@@ -28845,23 +29023,18 @@ async function calculateTripPlan(){
 
   const summaryEl=document.getElementById('tpSummary');
   summaryEl.style.display='block';
-  summaryEl.innerHTML='<div style="font-size:12px;color:var(--muted)">⏳ Menghitung rute & mencari titik cas Molis di jalur...</div>';
+  summaryEl.innerHTML='<div style="font-size:12px;color:var(--muted)">⏳ Menghitung rute, elevasi &amp; mencari titik cas Molis di jalur...</div>';
   document.getElementById('tpStartBtn').style.display='none';
 
-  const eff = (tripEnergyWh > 0 && getTripKm() > 0)
-              ? tripEnergyWh / getTripKm()
-              : REF_WHKM;
+  const sm = (typeof getSmartEfficiencyWhKm==='function') ? getSmartEfficiencyWhKm() : null;
+  const eff = sm ? sm.whKm : ((tripEnergyWh > 0 && getTripKm() > 0) ? tripEnergyWh / getTripKm() : REF_WHKM);
   const fullCapWh = getFullCapacityWh();
   const socNow = (getEffSoc()!==null) ? getEffSoc() : 100;
   let whRemain = (socNow/100) * fullCapWh;
   const reserveWh = (TP_RESERVE_SOC / 100) * fullCapWh;
 
   const autoInsert = isTpAutoInsertEnabled();
-  const chargers = _molisDedupList([
-    ...(typeof userSpkluElements === 'function' ? userSpkluElements() : []),
-    ...(typeof getAllMolisElements === 'function' ? await getAllMolisElements() : []),
-    ...(Array.isArray(lastChargingResults) ? lastChargingResults : [])
-  ]);
+  const chargers = await _getAvailableSpkluPoolAsync();
 
   const workingPoints = [basePoints[0]];
   const pendingTargets = basePoints.slice(1);
@@ -28870,6 +29043,22 @@ async function calculateTripPlan(){
   let warnCount = 0;
   let autoStopCount = 0;
   const MAX_AUTO_STOPS = 6;
+
+  const legEnergyCalc = async (distKm, coords) => {
+    let wh = distKm * eff, climb = 0, hasElev = false;
+    if(PHYS.on && Array.isArray(coords) && coords.length>=2){
+      let elev = null;
+      try{
+        elev = await Promise.race([
+          fetchRouteElevation(coords),
+          new Promise(res=>setTimeout(()=>res(null), 2600))
+        ]);
+      }catch(e){}
+      const phys = estimateRouteEnergy({ distance: distKm*1000, geometry:{ coordinates: coords } }, elev);
+      if(phys && phys.wh>0){ wh = phys.wh; climb = Math.round(phys.climb||0); hasElev = !!phys.hasElev; }
+    }
+    return { wh, effPerKm: wh/Math.max(distKm,0.1), climb, hasElev };
+  };
 
   while(pendingTargets.length){
     const a = workingPoints[workingPoints.length - 1];
@@ -28887,13 +29076,14 @@ async function calculateTripPlan(){
       legDistKm = haversine(a.lat, a.lng, b.lat, b.lng) / 1000 * 1.3;
     }
 
-    const whNeeded = legDistKm * eff;
+    const energyRes = await legEnergyCalc(legDistKm, coords);
+    const whNeeded = energyRes.wh;
     const whAfterDirect = whRemain - whNeeded;
     const isLastTarget = pendingTargets.length === 1;
     const needsStop = whAfterDirect < (isLastTarget ? Math.min(reserveWh, 0.12 * fullCapWh) : reserveWh);
 
     if(autoInsert && needsStop && autoStopCount < MAX_AUTO_STOPS){
-      const stopCharger = _tpFindCorridorCharger(a, b, coords, whRemain, legDistKm, eff, fullCapWh, chargers, usedChargerKeys);
+      const stopCharger = _tpFindCorridorCharger(a, b, coords, whRemain, legDistKm, energyRes.effPerKm, fullCapWh, chargers, usedChargerKeys);
       if(stopCharger){
         autoStopCount++;
         usedChargerKeys.add(molisStationKey(stopCharger));
@@ -28905,14 +29095,18 @@ async function calculateTripPlan(){
           autoInserted: true,
           chargerMeta: stopCharger
         };
-        // Hitung rute pasti A -> Titik Cas
-        let sDistKm = null, sDurMin = null;
+        let sDistKm = null, sDurMin = null, sCoords = null;
         try{
           const sr = await tpFetchLegRoute(a.lng, a.lat, stopWp.lng, stopWp.lat);
-          if(sr){ sDistKm = sr.distance / 1000; sDurMin = Math.round(sr.duration / 60); }
+          if(sr){
+            sDistKm = sr.distance / 1000;
+            sDurMin = Math.round(sr.duration / 60);
+            sCoords = sr.geometry && Array.isArray(sr.geometry.coordinates) ? sr.geometry.coordinates : null;
+          }
         }catch(e){}
         if(sDistKm === null) sDistKm = haversine(a.lat, a.lng, stopWp.lat, stopWp.lng) / 1000 * 1.25;
-        const sWh = sDistKm * eff;
+        const sEnergy = await legEnergyCalc(sDistKm, sCoords);
+        const sWh = sEnergy.wh;
         const sEnough = whRemain >= sWh;
         if(!sEnough) warnCount++;
         const sWhAfter = Math.max(0, whRemain - sWh);
@@ -28925,7 +29119,7 @@ async function calculateTripPlan(){
 
         legs.push({
           from: a.label, to: stopWp.label, distKm: sDistKm, durMin: sDurMin,
-          whNeeded: sWh, enough: sEnough,
+          whNeeded: sWh, enough: sEnough, climb: sEnergy.climb, hasElev: sEnergy.hasElev,
           socBefore: Math.round((whRemain / fullCapWh) * 100),
           socAfter: sSocAfter,
           autoChargeStop: true,
@@ -28947,7 +29141,7 @@ async function calculateTripPlan(){
 
     const legObj = {
       from: a.label, to: b.label, distKm: legDistKm, durMin: legDurMin,
-      whNeeded, enough,
+      whNeeded, enough, climb: energyRes.climb, hasElev: energyRes.hasElev,
       socBefore: Math.round((whRemain / fullCapWh) * 100),
       socAfter: Math.round(socAfter)
     };
@@ -29011,6 +29205,7 @@ function renderTripSummary(legs, warnCount, autoStopCount){
   html += legs.map((l,i)=>{
     const statusCls = l.enough ? 'tp-leg-ok' : 'tp-leg-warn';
     const statusTxt = l.enough ? `✓ tiba ~${l.socAfter}% SOC` : `⚠️ butuh ~${l.whNeeded.toFixed(0)}Wh, SOC tak cukup`;
+    const elevTxt = (l.hasElev && l.climb>10) ? ` · ⛰️ +${l.climb} m` : '';
     let spkluHtml='';
     if(l.autoChargeStop){
       spkluHtml = `<div style="font-size:10.5px;color:var(--info-ui);margin-top:3px">🔌 Berhenti cas → target ${l.chargeToSoc}% (±${l.chargeMin} mnt${l.detourKm != null ? ' · deviasi ' + l.detourKm.toFixed(1) + ' km' : ''})</div>`;
@@ -29021,7 +29216,7 @@ function renderTripSummary(legs, warnCount, autoStopCount){
     return `<div class="tp-leg">
       <div style="flex:1">
         <div style="font-weight:600">${i+1}. ${escapeHtml(l.from)} → ${escapeHtml(l.to)}</div>
-        <div style="color:var(--muted);font-size:11px">${l.distKm.toFixed(1)} km${l.durMin?' · '+l.durMin+' mnt':''}</div>
+        <div style="color:var(--muted);font-size:11px">${l.distKm.toFixed(1)} km${l.durMin?' · '+l.durMin+' mnt':''}${elevTxt}</div>
         <div class="${statusCls}" style="font-size:11px;margin-top:2px">${statusTxt}</div>
         ${spkluHtml}
       </div>
@@ -29033,11 +29228,12 @@ function renderTripSummary(legs, warnCount, autoStopCount){
 
 function tpStartFirstLeg(){
   if(!tpLastPlan || tpLastPlan.points.length<2) return;
-  const a=tpLastPlan.points[0], b=tpLastPlan.points[1];
+  const b = tpLastPlan.points[1];
+  _navMultiStops = tpLastPlan.points.slice(2).map(p=>({ lng:p.lng, lat:p.lat, label:p.label, isSpklu:!!p.isSpklu }));
   closeTripPlanner();
   switchTab('navigasi', document.querySelectorAll('.tab')[2]);
   setDestination(b.lng, b.lat, b.label);
-  showToast(`🧭 Trip planner: leg 1 — menuju ${b.label}`);
+  showToast(`🧭 Trip planner: leg 1 — menuju ${b.label}${_navMultiStops.length ? ' (+'+_navMultiStops.length+' stop lagi)' : ''}`);
 }
 
 // ═══════════════════════════════════════════
@@ -32968,6 +33164,21 @@ body.light #screen-navigasi .dest-panel-scroll > *{
 }
 body.light #screen-navigasi .dest-go-btn{
   color:var(--on-primary)!important;
+}
+body.light #screen-navigasi .ev-charge-card{
+  background:#fff8eb!important;
+  border-color:#e6a23c!important;
+}
+body.light #screen-navigasi .ev-charge-card.crit{
+  background:#fff1f0!important;
+  border-color:#e57373!important;
+}
+body.light #screen-navigasi .ev-charge-hdr{color:#9a5b00!important}
+body.light #screen-navigasi .ev-charge-card.crit .ev-charge-hdr{color:#c62828!important}
+body.light #screen-navigasi .ev-charge-sub{color:#17202b!important}
+body.light #screen-navigasi .ev-charge-meta{color:#4d5a68!important}
+body.light #screen-navigasi .ev-charge-btn.sec{
+  background:#ffffff!important;border-color:#cbd4de!important;color:#17202b!important;
 }
 body.light #screen-navigasi .nav-stat-bar{
   background:rgba(255,255,255,.98)!important;
