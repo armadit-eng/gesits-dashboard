@@ -1891,11 +1891,20 @@ body.landscape-mode .ride-lock-fab    { bottom:110px; }
 }
 #dashModeCanvas{width:100%;height:100%;display:block;position:absolute;inset:0;z-index:1}
 #dashModeExitBtn,#dashModeToggleBtn{
-  position:absolute;z-index:5;border:1px solid rgba(255,255,255,.16);color:#fff;cursor:pointer;font-family:inherit;
-  background:rgba(5,10,14,.38);backdrop-filter:blur(12px);box-shadow:0 6px 24px rgba(0,0,0,.28)
+  position:absolute;z-index:5;border:1px solid rgba(255,255,255,.22);color:#fff;cursor:pointer;font-family:inherit;
+  background:rgba(5,12,18,.74);backdrop-filter:blur(12px);box-shadow:0 6px 24px rgba(0,0,0,.38);
+  transition:transform .12s ease, background .15s ease, border-color .15s ease;
 }
-#dashModeExitBtn{left:8px;top:8px;width:36px;height:36px;border-radius:50%;font-size:16px;display:flex;align-items:center;justify-content:center;opacity:.92;background:rgba(8,17,24,.62);border:1px solid rgba(255,255,255,.32)}
-#dashModeToggleBtn{right:10px;top:8px;padding:5px 9px;border-radius:12px;font-size:8px;font-weight:800;letter-spacing:1px;opacity:.32}
+#dashModeExitBtn:active,#dashModeToggleBtn:active{transform:scale(.95)}
+#dashModeExitBtn{
+  left:12px;top:10px;width:48px;height:48px;border-radius:50%;font-size:18px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;opacity:.94;border:1.5px solid rgba(255,255,255,.32);
+}
+#dashModeToggleBtn{
+  right:12px;top:10px;min-width:96px;min-height:44px;padding:8px 14px;border-radius:22px;
+  font-size:11px;font-weight:800;letter-spacing:.9px;opacity:.94;
+  border:1.5px solid rgba(0,230,118,.42);display:inline-flex;align-items:center;justify-content:center;gap:6px;
+}
 /* Portrait + tab Navigasi aktif: header & tab hilang, peta full */
 body.nav-fullscreen .topbar,
 body.nav-fullscreen .tabs { display:none!important; }
@@ -5434,25 +5443,45 @@ function statsSvgIcon(name){
     <div class="replay-scroll" style="padding:4px 14px 18px">
       <div id="replayNoData" style="display:none;text-align:center;padding:28px 10px;color:var(--muted);font-size:12px">Telemetry trip ini belum tersedia untuk Replay.</div>
       <div id="replayStage" style="display:none">
-        <div class="replay-map-wrap" id="replayMapWrap" style="position:relative;height:220px;border-radius:14px;overflow:hidden;margin-bottom:10px;background:rgba(0,0,0,.28);border:1px solid rgba(0,212,255,.14)">
+        <div class="replay-map-wrap" id="replayMapWrap" style="position:relative;height:200px;border-radius:14px;overflow:hidden;margin-bottom:10px;background:rgba(0,0,0,.28);border:1px solid rgba(0,212,255,.14)">
           <div id="replayMap" style="width:100%;height:100%"><div class="report-map-placeholder">Memuat rute Replay…</div></div>
           <div id="replayMapBadge" style="position:absolute;right:8px;top:8px;z-index:5;padding:4px 7px;border-radius:8px;background:rgba(8,14,20,.78);border:1px solid rgba(255,255,255,.10);color:#fff;font-size:9px;font-weight:700;backdrop-filter:blur(5px)">GPS</div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
-          <div class="stat-card"><div class="stat-label">Kecepatan</div><div class="stat-value" id="replaySpeed">—</div><div class="stat-sub">km/h</div></div>
-          <div class="stat-card"><div class="stat-label">Daya</div><div class="stat-value" id="replayPower">—</div><div class="stat-sub">W</div></div>
-          <div class="stat-card"><div class="stat-label">SOC</div><div class="stat-value" id="replaySoc">—</div><div class="stat-sub">%</div></div>
-          <div class="stat-card"><div class="stat-label">Elevasi</div><div class="stat-value" id="replayAlt">—</div><div class="stat-sub">m</div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+          <div class="stat-card"><div class="stat-label">Kecepatan</div><div class="stat-value" id="replaySpeed">—</div><div class="stat-sub" id="replayThrottleSub">km/h · THR —</div></div>
+          <div class="stat-card"><div class="stat-label">Daya</div><div class="stat-value" id="replayPower">—</div><div class="stat-sub" id="replayVoltSub">W · — V · — A</div></div>
+          <div class="stat-card"><div class="stat-label">SOC</div><div class="stat-value" id="replaySoc">—</div><div class="stat-sub" id="replayEffSub">%</div></div>
+          <div class="stat-card"><div class="stat-label">Elevasi &amp; Suhu</div><div class="stat-value" id="replayAlt">—</div><div class="stat-sub" id="replayTempSub">m · MOT — · BAT —</div></div>
         </div>
-        <div style="background:rgba(0,0,0,.22);border:1px solid rgba(0,212,255,.14);border-radius:12px;padding:12px">
-          <canvas id="replayChart" height="150" style="width:100%;display:block"></canvas>
-          <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin-top:6px"><span id="replayElapsed">00:00</span><span id="replayTotal">00:00</span></div>
+        <div id="replayMoments" class="replay-moments" style="display:none"></div>
+        <div id="replayChartCard" class="replay-chart-card">
+          <div class="replay-metric-tabs" id="replayMetricTabs">
+            <button type="button" class="replay-pill active" data-metric="spd" onclick="setReplayMetric('spd')">Kecepatan</button>
+            <button type="button" class="replay-pill" data-metric="power" onclick="setReplayMetric('power')">Daya</button>
+            <button type="button" class="replay-pill" data-metric="soc" onclick="setReplayMetric('soc')">SOC</button>
+            <button type="button" class="replay-pill" data-metric="alt" onclick="setReplayMetric('alt')">Elevasi</button>
+            <button type="button" class="replay-pill" data-metric="temp" onclick="setReplayMetric('temp')">Suhu</button>
+          </div>
+          <canvas id="replayChart" height="156" style="width:100%;display:block;cursor:pointer;touch-action:none"></canvas>
+          <div style="display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:10px;margin-top:6px">
+            <span id="replayElapsed">00:00</span>
+            <span id="replaySampleInfo">—</span>
+            <span id="replayTotal">00:00</span>
+          </div>
         </div>
-        <input id="replaySeek" type="range" min="0" max="0" value="0" step="1" style="width:100%;margin:12px 0 4px;accent-color:#29b6f6">
-        <div style="display:flex;justify-content:center;gap:10px">
-          <button onclick="replayStep(-1)" style="padding:9px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff">−</button>
-          <button id="replayPlayBtn" onclick="toggleTripReplay()" style="padding:9px 24px;border-radius:10px;border:0;background:#29b6f6;color:#001018;font-weight:800">▶ Putar</button>
-          <button onclick="replayStep(1)" style="padding:9px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff">+</button>
+        <input id="replaySeek" type="range" min="0" max="0" value="0" step="1" style="width:100%;margin:10px 0 6px;accent-color:#29b6f6">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <div class="replay-speed-group" id="replaySpeedTabs">
+            <button type="button" class="replay-pill" data-speed="1" onclick="setReplaySpeed(1)">1x</button>
+            <button type="button" class="replay-pill" data-speed="2" onclick="setReplaySpeed(2)">2x</button>
+            <button type="button" class="replay-pill active" data-speed="5" onclick="setReplaySpeed(5)">5x</button>
+            <button type="button" class="replay-pill" data-speed="10" onclick="setReplaySpeed(10)">10x</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
+            <button type="button" class="replay-step-btn" onclick="replayStep(-1)" aria-label="Mundur satu sample">−</button>
+            <button type="button" id="replayPlayBtn" onclick="toggleTripReplay()" style="min-height:42px;padding:9px 20px;border-radius:10px;border:0;background:#29b6f6;color:#001018;font-weight:800;cursor:pointer">▶ Putar</button>
+            <button type="button" class="replay-step-btn" onclick="replayStep(1)" aria-label="Maju satu sample">+</button>
+          </div>
         </div>
       </div>
     </div>
@@ -26418,6 +26447,7 @@ function closeStory(){
 // ══════════════════════════════════════════════════════════
 function openTripReport(idx){
   let t;
+  const replayKey = (idx === 'current' || idx == null) ? 'current' : idx;
   if(idx === 'current' || idx == null){
     const dist = getTripKm();
     const avgSpd = tripSpeedCount > 0 ? (tripSpeedSum/tripSpeedCount) : 0;
@@ -26427,7 +26457,10 @@ function openTripReport(idx){
       efficiency: (dist>0 && tripEnergyWh>0) ? tripEnergyWh/dist : null, // acuan: trip>0 & energi>0
       regenWh: tripRegenWh, maxRegenW: tripMaxRegenW, maxPowerW: tripMaxPowerW, chargeWh: tripChargeWh,
       maxCurrentA: tripMaxCurrentA, maxVbat: tripMaxVbat||null, minVbat: tripMinVbat, maxTbat: tripMaxTbat||null,
-      costIDR: calcTripCost(tripEnergyWh), ridingScore: calcFinalRidingScore(), isLive: true,
+      costIDR: calcTripCost(tripEnergyWh), ridingScore: calcFinalRidingScore(),
+      path: (typeof tripPath!=='undefined' && Array.isArray(tripPath)) ? tripPath : [],
+      telem: (typeof _telemBuffer!=='undefined' && Array.isArray(_telemBuffer)) ? _telemBuffer : [],
+      isLive: true,
     };
   } else {
     t = getTripHistory()[idx];
@@ -26436,7 +26469,7 @@ function openTripReport(idx){
   document.getElementById('reportSubtitle').textContent =
     (t.isLive ? 'Trip Aktif · ' : '') + new Date(t.date).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}) +
     ' · ' + new Date(t.date).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
-  document.getElementById('reportBody').innerHTML = _buildTripReportHtml(t);
+  document.getElementById('reportBody').innerHTML = _buildTripReportHtml(t, replayKey);
   document.getElementById('tripReportOverlay').classList.add('show');
   requestAnimationFrame(()=>initTripReportMap(t));
 }
@@ -26536,7 +26569,7 @@ function getTripDurationMin(t){
 }
 
 
-function _buildTripReportHtml(t){
+function _buildTripReportHtml(t, replayKey){
   const durMinRaw = getTripDurationMin(t);
   const durMin = durMinRaw!=null ? Math.round(durMinRaw) : null;
   const durStr = durMin!=null ? String(Math.floor(durMin/60)).padStart(2,'0')+':'+String(durMin%60).padStart(2,'0') : '—';
@@ -26551,6 +26584,8 @@ function _buildTripReportHtml(t){
   const elecCost = t.costIDR || calcTripCost(t.energyWh) || 0;
   const savings = Math.max(0, petrolCost - elecCost);
   const tarifPerKm = t.distance>0.3 ? elecCost/t.distance : null;
+  const hasReplay = Array.isArray(t.telem) && t.telem.length > 0;
+  const replayArg = replayKey === 'current' ? `'current'` : Number(replayKey);
 
   const card = (label,val,cls='') => `<div class="report-card"><div class="report-card-label">${label}</div><div class="report-card-val ${cls}">${val}</div></div>`;
 
@@ -26561,6 +26596,7 @@ function _buildTripReportHtml(t){
       </div>
       <div class="report-map-badge" id="tripReportMapBadge">GPS</div>
     </div>
+    ${hasReplay ? `<button type="button" class="report-replay-cta" onclick="closeTripReport();openTripReplay(${replayArg})">▶ Putar Replay Trip &amp; Grafik Telemetry</button>` : ''}
 
     <div class="report-section-title">🏍️ Performa Berkendara</div>
     <div class="report-grid">
@@ -27352,7 +27388,7 @@ function drawTripRouteShape(ctx, path, boxX, boxY, boxW, boxH){
 // ── TRIP REPLAY v1 ──
 // Replay hanya membaca snapshot telemetry yg sudah tersimpan di trip history.
 // Tidak mengirim command apa pun ke motor/BMS/ESP32.
-let _replayState={trip:null,rows:[],idx:0,timer:null,playing:false,map:null,mapPath:[],mapMarker:null,mapBounds:null};
+let _replayState={trip:null,rows:[],idx:0,timer:null,playing:false,speed:5,metric:'spd',map:null,mapPath:[],mapMarker:null,mapBounds:null,moments:[]};
 function _destroyReplayMap(){
   try{ if(_replayState.map) _replayState.map.remove(); }catch(e){}
   _replayState.map=null; _replayState.mapMarker=null; _replayState.mapPath=[]; _replayState.mapBounds=null;
@@ -27433,27 +27469,131 @@ function _updateReplayMap(){
   const ts=Number(r[0]); const pos=_replayPositionAt(ts,path); if(!pos) return;
   const bearing=_replayBearingAt(ts,path); _replayState.mapMarker.setLngLat([pos[0],pos[1]]).setRotation(bearing);
   const badge=document.getElementById('replayMapBadge'); if(badge) badge.textContent='GPS · '+(bearing||0).toFixed(0)+'°';
-  const c=map.getCenter(); const p=map.project([pos[0],pos[1]]); const pad=55;
+  const p=map.project([pos[0],pos[1]]); const pad=55;
   if(p.x<pad||p.x>map.getContainer().clientWidth-pad||p.y<pad||p.y>map.getContainer().clientHeight-pad) map.easeTo({center:[pos[0],pos[1]],duration:220});
 }
 
+function _replayComputeMoments(rows){
+  if(!rows || !rows.length) return [];
+  let maxSpd=-1, maxSpdIdx=-1, maxPwr=-1, maxPwrIdx=-1, maxRegen=0, maxRegenIdx=-1;
+  rows.forEach((r,idx)=>{
+    const sp=Number(r[1]);
+    if(Number.isFinite(sp) && sp>maxSpd){ maxSpd=sp; maxSpdIdx=idx; }
+    const pw=_replayPowerW(r);
+    if(pw!=null && pw>maxPwr){ maxPwr=pw; maxPwrIdx=idx; }
+    const rg=Number(r[3]);
+    if(Number.isFinite(rg) && rg>maxRegen){ maxRegen=rg; maxRegenIdx=idx; }
+  });
+  const out=[];
+  if(maxSpdIdx>=0 && maxSpd>0) out.push({idx:maxSpdIdx, label:`⚡ Top ${Math.round(maxSpd)} km/h`});
+  if(maxPwrIdx>=0 && maxPwr>=100) out.push({idx:maxPwrIdx, label:`🔥 Puncak ${Math.round(maxPwr)} W`});
+  if(maxRegenIdx>=0 && maxRegen>=30) out.push({idx:maxRegenIdx, label:`♻️ Regen ${Math.round(maxRegen)} W`});
+  return out;
+}
+function _renderReplayMoments(){
+  const box=document.getElementById('replayMoments');
+  if(!box) return;
+  const ms=_replayState.moments||[];
+  if(!ms.length){ box.style.display='none'; box.innerHTML=''; return; }
+  box.style.display='flex';
+  box.innerHTML=ms.map(m=>`<button type="button" class="replay-moment-btn" onclick="jumpReplayTo(${m.idx})">${m.label}</button>`).join('');
+}
+function _syncReplayTabButtons(){
+  document.querySelectorAll('#replayMetricTabs .replay-pill').forEach(btn=>{
+    btn.classList.toggle('active', btn.dataset.metric===_replayState.metric);
+  });
+  document.querySelectorAll('#replaySpeedTabs .replay-pill').forEach(btn=>{
+    btn.classList.toggle('active', Number(btn.dataset.speed)===_replayState.speed);
+  });
+}
+function setReplayMetric(metric){
+  if(!metric) return;
+  _replayState.metric=metric;
+  _syncReplayTabButtons();
+  drawReplayChart(_replayState.rows, _replayState.idx);
+}
+function _replayTickIntervalMs(){
+  const rows=_replayState.rows;
+  let avgDt=1.5;
+  if(rows.length>=2){
+    const span=Math.max(1, Number(rows[rows.length-1][0])-Number(rows[0][0]));
+    avgDt=Math.max(0.5, Math.min(10, span/(rows.length-1)));
+  }
+  const speed=_replayState.speed||5;
+  return Math.max(45, Math.min(1600, Math.round((avgDt*1000)/speed)));
+}
+function setReplaySpeed(mult){
+  const m=Number(mult)||5;
+  _replayState.speed=m;
+  _syncReplayTabButtons();
+  if(_replayState.playing){
+    if(_replayState.timer){ clearInterval(_replayState.timer); _replayState.timer=null; }
+    _replayState.timer=setInterval(_replayAdvanceTick, _replayTickIntervalMs());
+  }
+}
+function jumpReplayTo(idx){
+  if(!_replayState.rows.length) return;
+  stopTripReplay();
+  _replayState.idx=Math.max(0,Math.min(_replayState.rows.length-1,Number(idx)||0));
+  renderTripReplay();
+}
+function _bindReplayChartSeek(){
+  const c=document.getElementById('replayChart');
+  if(!c || c.dataset.seekBound==='1') return;
+  c.dataset.seekBound='1';
+  let dragging=false;
+  const seekAtClientX=(clientX)=>{
+    const rows=_replayState.rows; if(!rows.length) return;
+    const rect=c.getBoundingClientRect();
+    const pad=10, usable=Math.max(20, rect.width-pad*2);
+    const frac=Math.max(0, Math.min(1, (clientX-rect.left-pad)/usable));
+    stopTripReplay();
+    _replayState.idx=Math.round(frac*(rows.length-1));
+    renderTripReplay();
+  };
+  c.addEventListener('pointerdown', e=>{ dragging=true; try{c.setPointerCapture(e.pointerId);}catch(err){} seekAtClientX(e.clientX); });
+  c.addEventListener('pointermove', e=>{ if(dragging) seekAtClientX(e.clientX); });
+  const stopDrag=()=>{ dragging=false; };
+  c.addEventListener('pointerup', stopDrag);
+  c.addEventListener('pointercancel', stopDrag);
+}
+
 function openTripReplay(idx){
-  const t=getTripHistory()[idx];
+  let t;
+  if(idx === 'current'){
+    t = {
+      date: new Date().toISOString(),
+      distance: getTripKm(),
+      path: (typeof tripPath!=='undefined' && Array.isArray(tripPath)) ? tripPath : [],
+      telem: (typeof _telemBuffer!=='undefined' && Array.isArray(_telemBuffer)) ? _telemBuffer : [],
+      isLive: true
+    };
+  } else {
+    t = getTripHistory()[idx];
+  }
   if(!t) return;
   stopTripReplay();
   _destroyReplayMap();
   const rows=Array.isArray(t.telem)?t.telem.filter(r=>Array.isArray(r)&&r.length>=12&&Number.isFinite(Number(r[0]))):[];
-  _replayState={trip:t,rows:rows,idx:0,timer:null,playing:false,map:null,mapPath:[],mapMarker:null,mapBounds:null};
+  _replayState={
+    trip:t, rows:rows, idx:0, timer:null, playing:false,
+    speed:_replayState.speed||5, metric:_replayState.metric||'spd',
+    map:null, mapPath:[], mapMarker:null, mapBounds:null,
+    moments:_replayComputeMoments(rows)
+  };
   const sub=document.getElementById('replaySubtitle');
   const no=document.getElementById('replayNoData');
   const stage=document.getElementById('replayStage');
   const seek=document.getElementById('replaySeek');
-  if(sub) sub.textContent=new Date(t.date).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' · '+rows.length+' sample';
+  if(sub) sub.textContent=(t.isLive?'Trip Aktif · ':'')+new Date(t.date).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' · '+rows.length+' sample';
   if(!rows.length){ no.style.display='block'; stage.style.display='none'; }
   else {
     no.style.display='none'; stage.style.display='block';
     seek.max=String(Math.max(0,rows.length-1)); seek.value='0';
     seek.oninput=()=>{ stopTripReplay(); _replayState.idx=Math.max(0,Math.min(rows.length-1,Number(seek.value)||0)); renderTripReplay(); };
+    _syncReplayTabButtons();
+    _renderReplayMoments();
+    _bindReplayChartSeek();
     renderTripReplay();
     requestAnimationFrame(()=>_initReplayMap(t));
   }
@@ -27465,17 +27605,18 @@ function stopTripReplay(){
   _replayState.playing=false;
   const b=document.getElementById('replayPlayBtn'); if(b) b.textContent='▶ Putar';
 }
+function _replayAdvanceTick(){
+  _replayState.idx++;
+  if(_replayState.idx>=_replayState.rows.length){ _replayState.idx=_replayState.rows.length-1; stopTripReplay(); }
+  renderTripReplay();
+}
 function toggleTripReplay(){
   if(!_replayState.rows.length) return;
   if(_replayState.playing){stopTripReplay();return;}
   if(_replayState.idx>=_replayState.rows.length-1) _replayState.idx=0;
   _replayState.playing=true;
   const b=document.getElementById('replayPlayBtn'); if(b) b.textContent='⏸ Jeda';
-  _replayState.timer=setInterval(()=>{
-    _replayState.idx++;
-    if(_replayState.idx>=_replayState.rows.length){ _replayState.idx=_replayState.rows.length-1; stopTripReplay(); }
-    renderTripReplay();
-  },200); // UI replay 10x: sample asli 2 detik -> 0,2 detik per sample
+  _replayState.timer=setInterval(_replayAdvanceTick, _replayTickIntervalMs());
 }
 function replayStep(delta){
   if(!_replayState.rows.length) return;
@@ -27500,13 +27641,37 @@ function _replayPowerW(r){
 function renderTripReplay(){
   const rows=_replayState.rows, i=_replayState.idx, r=rows[i]; if(!r) return;
   const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
-  set('replaySpeed',Number(r[1]||0).toFixed(0));
-  const replayPower=_replayPowerW(r);
-  set('replayPower',replayPower==null?'—':replayPower.toFixed(0));
+  const spd=Number(r[1]||0);
+  const thr=Number(r[11]);
+  set('replaySpeed',spd.toFixed(0));
+  set('replayThrottleSub',`km/h · THR ${Number.isFinite(thr)?Math.round(thr)+'%':'—'}`);
+
+  const regenW=Number(r[3]||0);
+  const pwrW=_replayPowerW(r);
+  const pwrEl=document.getElementById('replayPower');
+  if(regenW>0){
+    set('replayPower','+'+Math.round(regenW));
+    if(pwrEl) pwrEl.style.color='var(--green)';
+  } else {
+    set('replayPower',pwrW==null?'—':Math.round(pwrW));
+    if(pwrEl) pwrEl.style.color='';
+  }
+  const vbat=Number(r[8]), ibat=Number(r[9]);
+  const viStr=(Number.isFinite(vbat)&&vbat>1) ? `${vbat.toFixed(1)}V · ${Number.isFinite(ibat)?ibat.toFixed(1)+'A':'—'}` : '— V · — A';
+  set('replayVoltSub',(regenW>0?'REGEN W · ':'W · ')+viStr);
+
   set('replaySoc',Number(r[4]||0).toFixed(0));
+  const instEff=(spd>=5 && pwrW>0 && regenW===0) ? (pwrW/spd) : null;
+  set('replayEffSub',instEff!=null ? `% · ${instEff.toFixed(0)} Wh/km` : '%');
+
   set('replayAlt',Number(r[10]||0).toFixed(1));
+  const tmot=Number(r[6]), tbat=Number(r[7]);
+  set('replayTempSub',`m · MOT ${Number.isFinite(tmot)&&tmot>0?Math.round(tmot)+'°':'—'} · BAT ${Number.isFinite(tbat)&&tbat>0?Math.round(tbat)+'°':'—'}`);
+
   const first=Number(rows[0][0]), cur=Number(r[0]), total=Math.max(0,Number(rows[rows.length-1][0])-first);
-  set('replayElapsed',fmtReplaySec(Math.max(0,cur-first))); set('replayTotal',fmtReplaySec(total));
+  set('replayElapsed',fmtReplaySec(Math.max(0,cur-first)));
+  set('replaySampleInfo',`${i+1}/${rows.length}`);
+  set('replayTotal',fmtReplaySec(total));
   const seek=document.getElementById('replaySeek'); if(seek) seek.value=String(i);
   drawReplayChart(rows,i);
   _updateReplayMap();
@@ -27514,16 +27679,109 @@ function renderTripReplay(){
 function fmtReplaySec(sec){sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;return (h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
 function drawReplayChart(rows,idx){
   const c=document.getElementById('replayChart'); if(!c) return;
-  const dpr=window.devicePixelRatio||1, w=Math.max(280,c.clientWidth||300), h=150;
+  const dpr=window.devicePixelRatio||1, w=Math.max(280,c.clientWidth||300), h=156;
   c.width=Math.round(w*dpr); c.height=Math.round(h*dpr);
   const ctx=c.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
-  const start=Math.max(0,idx-90), pts=rows.slice(start,idx+1); if(pts.length<2) return;
-  const vals=pts.map(r=>Number(r[10])).filter(Number.isFinite); if(!vals.length)return;
-  let mn=Math.min(...vals),mx=Math.max(...vals); if(mx-mn<1){mn-=1;mx+=1;}
+  if(!rows || rows.length<2) return;
+
+  const metric=_replayState.metric||'spd';
   const p=_chartPalette();
-  ctx.strokeStyle=p.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(8,h-18);ctx.lineTo(w-8,h-18);ctx.stroke();
-  ctx.beginPath(); pts.forEach((r,j)=>{const v=Number(r[10]);const x=8+(j/(pts.length-1))*(w-16);const y=h-18-((v-mn)/(mx-mn))*(h-30);j?ctx.lineTo(x,y):ctx.moveTo(x,y);});
-  ctx.strokeStyle=p.info;ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+  const valAt=(r)=>{
+    if(metric==='spd') return Number(r[1]||0);
+    if(metric==='power'){
+      const rg=Number(r[3]||0);
+      if(rg>0) return -rg;
+      return Number(_replayPowerW(r)||0);
+    }
+    if(metric==='soc') return Number(r[4]||0);
+    if(metric==='alt') return Number(r[10]||0);
+    if(metric==='temp') return Number(r[6]||0);
+    return Number(r[1]||0);
+  };
+  const vals=rows.map(valAt).filter(Number.isFinite);
+  const vals2=metric==='temp' ? rows.map(r=>Number(r[7]||0)).filter(Number.isFinite) : [];
+  if(!vals.length) return;
+  let mn=Math.min(...vals, ...(vals2.length?vals2:[Infinity]));
+  let mx=Math.max(...vals, ...(vals2.length?vals2:[-Infinity]));
+  if(metric==='power'){ mn=Math.min(0,mn); mx=Math.max(100,mx); }
+  if(mx-mn<1){ mn-=1; mx+=1; }
+
+  const padL=10, padR=10, padT=20, padB=20;
+  const pw=w-padL-padR, ph=h-padT-padB;
+  const xFor=(i)=>padL+(i/(rows.length-1))*pw;
+  const yFor=(v)=>padT+ph-((v-mn)/(mx-mn))*ph;
+
+  // Grid & zero baseline
+  ctx.strokeStyle=p.grid; ctx.lineWidth=1;
+  [0,0.5,1].forEach(f=>{
+    const gy=padT+ph*f;
+    ctx.beginPath(); ctx.moveTo(padL,gy); ctx.lineTo(w-padR,gy); ctx.stroke();
+  });
+  if(metric==='power' && mn<0 && mx>0){
+    const zy=yFor(0);
+    ctx.save(); ctx.setLineDash([4,3]); ctx.strokeStyle=p.label; ctx.beginPath(); ctx.moveTo(padL,zy); ctx.lineTo(w-padR,zy); ctx.stroke(); ctx.restore();
+  }
+
+  const lineCol = metric==='spd' ? p.info : (metric==='power' ? p.warn : (metric==='soc' ? p.green : (metric==='temp' ? p.danger : p.teal)));
+  // Area fill under played portion (0..idx)
+  if(idx>0){
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(xFor(0), padT+ph);
+    for(let j=0;j<=idx;j++) ctx.lineTo(xFor(j), yFor(valAt(rows[j])));
+    ctx.lineTo(xFor(idx), padT+ph);
+    ctx.closePath();
+    const grad=ctx.createLinearGradient(0,padT,0,padT+ph);
+    grad.addColorStop(0, metric==='soc' ? `rgba(${p.greenRgb},0.26)` : `rgba(${p.tealRgb},0.22)`);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle=grad; ctx.fill();
+    ctx.restore();
+  }
+
+  // Full curve (dim future + bright played)
+  const drawSeries=(fn,col,lw)=>{
+    ctx.save();
+    ctx.beginPath();
+    rows.forEach((r,j)=>{ const x=xFor(j), y=yFor(fn(r)); j?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+    ctx.strokeStyle=col; ctx.globalAlpha=0.32; ctx.lineWidth=lw; ctx.lineJoin='round'; ctx.lineCap='round'; ctx.stroke();
+    if(idx>0){
+      ctx.beginPath();
+      for(let j=0;j<=idx;j++){ const x=xFor(j), y=yFor(fn(rows[j])); j?ctx.lineTo(x,y):ctx.moveTo(x,y); }
+      ctx.globalAlpha=1; ctx.stroke();
+    }
+    ctx.restore();
+  };
+  if(metric==='temp'){
+    drawSeries(r=>Number(r[7]||0), p.info, 1.8);
+  }
+  drawSeries(valAt, lineCol, 2.4);
+
+  // Scrubber line & active dot
+  const cx=xFor(idx), cy=yFor(valAt(rows[idx]));
+  ctx.save();
+  ctx.strokeStyle=p.labelStrong; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+  ctx.beginPath(); ctx.moveTo(cx,padT-4); ctx.lineTo(cx,padT+ph); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(cx,cy,5,0,Math.PI*2); ctx.fillStyle=lineCol; ctx.fill();
+  ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.restore();
+
+  // Labels (min / max / current)
+  const unit = metric==='spd' ? ' km/h' : (metric==='power' ? ' W' : (metric==='soc' ? '%' : (metric==='alt' ? ' m' : '°C')));
+  const curVal = valAt(rows[idx]);
+  ctx.save();
+  ctx.font='700 10px Inter,Arial,sans-serif';
+  ctx.fillStyle=p.label;
+  ctx.textAlign='left'; ctx.fillText(`Min ${Math.round(mn)}${unit}`, padL, h-4);
+  ctx.textAlign='right'; ctx.fillText(`Maks ${Math.round(mx)}${unit}`, w-padR, 12);
+  ctx.fillStyle=p.labelStrong;
+  ctx.textAlign='left';
+  if(metric==='temp'){
+    ctx.fillText(`Motor ${Math.round(curVal)}°C · Bat ${Math.round(Number(rows[idx][7]||0))}°C`, padL, 12);
+  } else {
+    ctx.fillText(`Saat ini: ${Math.round(curVal)}${unit}`, padL, 12);
+  }
+  ctx.restore();
 }
 
 function openTripHistory(){
@@ -30503,8 +30761,15 @@ function updateWakeLock(){
 // (window.innerWidth < innerHeight), kita "paksa landscape" murni pakai
 // CSS transform:rotate(90deg) (class .force-rotate) — trik umum buat
 // nampilin konten landscape penuh layar di container yg dikunci portrait.
+const DASH_MODE_VARIANTS = ['fokus', 'ringkas', 'lengkap'];
 let dashModeActive  = false;
-let dashModeVariant = localStorage.getItem('dashModeVariant') || 'lengkap'; // 'ringkas' | 'lengkap'
+let dashModeVariant = (function(){
+  try{
+    const saved = localStorage.getItem('dashModeVariant');
+    if(saved && DASH_MODE_VARIANTS.indexOf(saved) !== -1) return saved;
+  }catch(e){}
+  return 'fokus';
+})();
 let dashModeCanvas = null, dashModeCtx = null, dashModeAnimId = null, dashModeLastTs = 0;
 const DASH_MODE_FRAME_INTERVAL = 1000/30; // 30fps cukup — cuma gambar data, bukan video
 
@@ -30571,13 +30836,16 @@ function exitDashboardMode(){
 }
 
 function toggleDashModeVariant(){
-  dashModeVariant = (dashModeVariant === 'lengkap') ? 'ringkas' : 'lengkap';
+  const idx = DASH_MODE_VARIANTS.indexOf(dashModeVariant);
+  dashModeVariant = DASH_MODE_VARIANTS[(idx + 1) % DASH_MODE_VARIANTS.length];
   try{ localStorage.setItem('dashModeVariant', dashModeVariant); }catch(e){}
   updateDashModeToggleLabel();
 }
 function updateDashModeToggleLabel(){
   const b = document.getElementById('dashModeToggleBtn');
-  if(b) b.textContent = (dashModeVariant === 'lengkap') ? 'LENGKAP' : 'RINGKAS';
+  if(!b) return;
+  const labels = { fokus:'FOKUS', ringkas:'RINGKAS', lengkap:'LENGKAP' };
+  b.textContent = labels[dashModeVariant] || 'FOKUS';
 }
 
 // Cek viewport SETELAH nyoba orientation.lock() — kalau device/WebView-nya
@@ -30876,37 +31144,47 @@ function dashModeDrawEnergyFlow(ctx, x, y, width, powerW, ibat, spd, C){
 }
 
 function dashModeDrawHUD(ctx){
-  // Design reference: 1536 × 685 — intentionally follows the supplied cockpit mockup.
   const w=ctx.canvas.width, h=ctx.canvas.height;
-  const full=dashModeVariant==='lengkap';
-  const soc=Math.max(0,Math.min(100,Number(getEffSoc()!=null?getEffSoc():0)));
-  const spd=Math.max(0,Math.round(Number(motoData.spd||0)));
-  const rpm=calcMotorRPM(spd);
-  const vbat=getEffVbat(), ibat=getEffIbat();
-  const powerKw=(vbat!=null&&ibat!=null)?Math.abs(vbat*ibat)/1000:null;
-  const trip=getTripKm();
-  const heading=((userHeading||0)%360+360)%360;
-  const gps=userLat!=null&&userLng!=null;
-  // _currentLocationName sendiri isinya "nama jalan, area" dari
-  // updateCurrentLocationName() (Nominatim zoom=14 + fallback cache/koordinat)
-  // — bukan hardcode. Yang tadinya hardcode cuma fallback teks "JAPOH" di
-  // sini pas datanya belum ada sama sekali; sekarang diganti status yg jelas.
-  const loc=(_currentLocationName||(gps?'Mencari nama lokasi…':'GPS mencari sinyal…')).toUpperCase();
-  const avg=tripSpeedCount>0?(tripSpeedSum/tripSpeedCount):0;
-  const max=Number(tripMaxSpeed||0);
-  const regen=(tripRegenWh&&tripEnergyWh)?tripRegenWh/(tripEnergyWh+tripRegenWh)*100:0;
-  const eff=(typeof tripEnergyWh!=='undefined'&&trip>0&&tripEnergyWh>0)?tripEnergyWh/trip:null;
-  const temp=_homeWeatherLastTemp!=null?`${_homeWeatherLastTemp}°C`:'—';
-  const alt=userAltitude!=null?`ALT ${Math.round(userAltitude)} m`:'ALT —';
-  const C={cyan:'#00bfff',blue:'#138cff',green:'#00e890',white:'#f7fafc',muted:'#8da9bd',dim:'#40596b',red:'#ff3548',dark:'rgba(3,10,16,.78)'};
+  const variant = DASH_MODE_VARIANTS.indexOf(dashModeVariant)!==-1 ? dashModeVariant : 'fokus';
+  const isFokus = variant==='fokus';
+  const full = variant==='lengkap';
+
+  const socRaw = getEffSoc();
+  const soc = socRaw!=null ? Math.max(0,Math.min(100,Number(socRaw))) : null;
+  const b1Soc = (typeof getBattery1Soc==='function') ? getBattery1Soc() : null;
+  const b2Soc = (typeof getBattery2Soc==='function') ? getBattery2Soc() : null;
+  const spd = Math.max(0,Math.round(Number(motoData.spd||0)));
+  const rpm = calcMotorRPM(spd);
+  const vbat = getEffVbat(), ibat = getEffIbat();
+  const pSigned = (typeof getEffPowerSigned==='function') ? getEffPowerSigned() : ((vbat!=null&&ibat!=null)?vbat*ibat:null);
+  const powerKw = pSigned!=null ? Math.abs(pSigned)/1000 : ((vbat!=null&&ibat!=null)?Math.abs(vbat*ibat)/1000:null);
+  const isRegen = pSigned!=null && pSigned>8 && spd>1;
+  const isCharging = pSigned!=null && pSigned>8 && spd<=1;
+  const tmot = (typeof getFreshTmot==='function') ? getFreshTmot() : null;
+  const tbat = (typeof getEffTbat==='function') ? getEffTbat() : null;
+  const soh = (typeof getEffSoh==='function') ? getEffSoh() : (motoData.soh!=null?motoData.soh:null);
+  const rangeKm = (typeof lastRangeKm==='number' && lastRangeKm>0) ? lastRangeKm : null;
+  const btOk = typeof isConnected!=='undefined' && isConnected;
+  const thr = (motoData && motoData.throttle!=null && btOk) ? Math.max(0,Math.min(100,Math.round(Number(motoData.throttle)))) : null;
+
+  const trip = getTripKm();
+  const heading = ((userHeading||0)%360+360)%360;
+  const gps = userLat!=null && userLng!=null;
+  const loc = (_currentLocationName||(gps?'Mencari nama lokasi…':'GPS mencari sinyal…')).toUpperCase();
+  const avg = tripSpeedCount>0 ? (tripSpeedSum/tripSpeedCount) : 0;
+  const max = Number(tripMaxSpeed||0);
+  const regen = (tripRegenWh&&tripEnergyWh) ? tripRegenWh/(tripEnergyWh+tripRegenWh)*100 : 0;
+  const eff = (typeof tripEnergyWh!=='undefined'&&trip>0&&tripEnergyWh>0) ? tripEnergyWh/trip : null;
+  const temp = _homeWeatherLastTemp!=null ? `${_homeWeatherLastTemp}°C` : '—';
+  const alt = userAltitude!=null ? `ALT ${Math.round(userAltitude)} m` : 'ALT —';
+  const nowDate = new Date();
+  const clockStr = String(nowDate.getHours()).padStart(2,'0')+':'+String(nowDate.getMinutes()).padStart(2,'0');
+  const C={cyan:'#00bfff',blue:'#138cff',green:'#00e890',amber:'#ffa726',white:'#f7fafc',muted:'#8da9bd',dim:'#40596b',red:'#ff3548',dark:'rgba(3,10,16,.80)'};
 
   ctx.clearRect(0,0,w,h);
   ctx.save();
   ctx.globalCompositeOperation='source-over';
 
-  // Latar belakang ala-peta STATIS — di-generate sekali & di-cache (bukan
-  // live map yg terus di-render/pan tiap frame kayak sebelumnya). Gambar
-  // ulang cuma kalau ukuran canvas berubah (resize/rotate layar).
   if(!dashStaticBg || dashStaticBg.width!==w || dashStaticBg.height!==h){
     dashStaticBg = dashBuildStaticBg(w,h);
   }
@@ -30920,6 +31198,18 @@ function dashModeDrawHUD(ctx){
   function mtext(t,x,y,size,color=C.white,weight=800,align='left'){
     ctx.save();ctx.font=mono(size,weight);ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='alphabetic';ctx.shadowColor='rgba(0,0,0,.82)';ctx.shadowBlur=7;ctx.fillText(String(t),x,y);ctx.restore();
   }
+  function fitText(str,x,y,maxW,startSize,minSize,color=C.white,weight=800,align='center',useMono=false){
+    let sz=startSize;
+    ctx.save();
+    ctx.font=useMono?mono(sz,weight):font(sz,weight);
+    while(ctx.measureText(str).width>maxW && sz>minSize){
+      sz--;
+      ctx.font=useMono?mono(sz,weight):font(sz,weight);
+    }
+    ctx.restore();
+    if(useMono) mtext(str,x,y,sz,color,weight,align);
+    else text(str,x,y,sz,color,weight,align);
+  }
   function line(x1,y1,x2,y2,color='rgba(114,161,188,.35)',lw=1){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();}
   function glowLine(x1,y1,x2,y2,color,lw=2){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.shadowColor=color;ctx.shadowBlur=9;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();}
   function panel(x,y,pw,ph,color){
@@ -30930,148 +31220,290 @@ function dashModeDrawHUD(ctx){
     ctx.beginPath();ctx.moveTo(x,y+c);ctx.lineTo(x+c,y);ctx.moveTo(x+pw-c,y);ctx.lineTo(x+pw,y+c);ctx.strokeStyle=color;ctx.lineWidth=2.1;ctx.stroke();ctx.restore();
   }
   function battery(x,y,scale,color=C.green){
-    ctx.save();ctx.strokeStyle=color;ctx.lineWidth=3*scale;ctx.shadowColor=color;ctx.shadowBlur=5;ctx.strokeRect(x,y+7*scale,35*scale,61*scale);ctx.fillStyle=color;ctx.fillRect(x+11*scale,y,13*scale,7*scale);const fh=61*scale*soc/100;ctx.fillRect(x+5*scale,y+7*scale+61*scale-fh,25*scale,fh);ctx.restore();
+    const pct = soc!=null ? soc : 0;
+    ctx.save();ctx.strokeStyle=color;ctx.lineWidth=3*scale;ctx.shadowColor=color;ctx.shadowBlur=5;ctx.strokeRect(x,y+7*scale,35*scale,61*scale);ctx.fillStyle=color;ctx.fillRect(x+11*scale,y,13*scale,7*scale);const fh=61*scale*pct/100;ctx.fillRect(x+5*scale,y+7*scale+61*scale-fh,25*scale,fh);ctx.restore();
   }
   function pin(x,y,color=C.green){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=2.6;ctx.shadowColor=color;ctx.shadowBlur=6;ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.moveTo(x-7,y+3);ctx.lineTo(x,y+13);ctx.lineTo(x+7,y+3);ctx.stroke();ctx.restore();}
   function gaugeIcon(x,y,color=C.cyan){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.shadowColor=color;ctx.shadowBlur=5;ctx.beginPath();ctx.arc(x,y,13,Math.PI*1.12,Math.PI*1.88);ctx.stroke();ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+9,y-8);ctx.stroke();ctx.restore();}
   function bolt(x,y){ctx.save();ctx.fillStyle=C.white;ctx.shadowColor=C.white;ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(x+7,y);ctx.lineTo(x-6,y+14);ctx.lineTo(x+2,y+14);ctx.lineTo(x-2,y+27);ctx.lineTo(x+12,y+10);ctx.lineTo(x+4,y+10);ctx.closePath();ctx.fill();ctx.restore();}
   function leaf(x,y){ctx.save();ctx.fillStyle=C.green;ctx.shadowColor=C.green;ctx.shadowBlur=7;ctx.beginPath();ctx.ellipse(x+8,y+9,7,13,-.7,0,Math.PI*2);ctx.fill();ctx.restore();}
+  function tempColor(t,warnAt,hotAt){
+    if(t==null) return C.muted;
+    if(t>=hotAt) return C.red;
+    if(t>=warnAt) return C.amber;
+    return C.green;
+  }
+  function drawMiniMapCircle(mcx,mcy,mr){
+    dashUpdateMiniMap(heading);
+    ctx.save();ctx.beginPath();ctx.arc(mcx,mcy,mr,0,Math.PI*2);ctx.clip();
+    if(dashMiniMap && dashMiniMapReady && gps){
+      try{
+        const mc=dashMiniMap.getCanvas();
+        ctx.drawImage(mc,0,0,mc.width,mc.height,mcx-mr,mcy-mr,mr*2,mr*2);
+      }catch(e){ ctx.fillStyle='rgba(4,15,23,.68)'; ctx.fillRect(mcx-mr,mcy-mr,mr*2,mr*2); }
+    } else {
+      ctx.fillStyle='rgba(4,15,23,.68)'; ctx.fillRect(mcx-mr,mcy-mr,mr*2,mr*2);
+    }
+    const mmVign=ctx.createRadialGradient(mcx,mcy,mr*.38,mcx,mcy,mr);
+    mmVign.addColorStop(0,'rgba(4,15,23,0)');mmVign.addColorStop(1,'rgba(4,15,23,.48)');
+    ctx.fillStyle=mmVign;ctx.fillRect(mcx-mr,mcy-mr,mr*2,mr*2);
+    const sweepA=((Date.now()/1000)%4)/4*Math.PI*2;
+    const sweep=ctx.createConicGradient?ctx.createConicGradient(sweepA,mcx,mcy):null;
+    if(sweep){sweep.addColorStop(0,'rgba(0,230,118,.26)');sweep.addColorStop(.06,'rgba(0,230,118,0)');sweep.addColorStop(1,'rgba(0,230,118,0)');ctx.fillStyle=sweep;ctx.fillRect(mcx-mr,mcy-mr,mr*2,mr*2);}
+    ctx.restore();
+    ctx.save();ctx.beginPath();ctx.arc(mcx,mcy,mr,0,Math.PI*2);ctx.strokeStyle=C.green;ctx.lineWidth=3;ctx.shadowColor=C.green;ctx.shadowBlur=7;ctx.stroke();ctx.restore();
+    ctx.save();ctx.translate(mcx,mcy);ctx.rotate(-heading*Math.PI/180);
+    [['N',0],['E',90],['S',180],['W',270]].forEach(([d,ang])=>{
+      const a=(ang-90)*Math.PI/180;
+      text(d,Math.cos(a)*(mr-13),Math.sin(a)*(mr-13)+5,13,d==='N'?C.green:'rgba(220,235,245,.75)',900,'center');
+    });
+    ctx.restore();
+    ctx.save();ctx.translate(mcx,mcy);ctx.fillStyle=C.blue;ctx.shadowColor=C.blue;ctx.shadowBlur=12;ctx.beginPath();ctx.moveTo(0,-22);ctx.lineTo(12,15);ctx.lineTo(0,7);ctx.lineTo(-12,15);ctx.closePath();ctx.fill();ctx.restore();
+  }
 
-  // TOP STATUS BAR — deliberately close to reference.
-  // Digeser +50px ke kanan drpd versi lama — biar gak numpuk sama tombol
-  // exit (✕) bulat yg sekarang lebih gede & lebih ke pojok kiri atas.
-  ctx.save();ctx.translate(103,28);ctx.rotate(-.7);ctx.strokeStyle=C.white;ctx.lineWidth=5;ctx.shadowColor=C.white;ctx.shadowBlur=5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(30,30);ctx.stroke();ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(0,10);ctx.moveTo(20,10);ctx.lineTo(10,20);ctx.stroke();ctx.restore();
-  text('GPS',150,45,19,C.cyan,900);ctx.fillStyle=gps?C.green:C.red;ctx.beginPath();ctx.arc(208,39,5,0,Math.PI*2);ctx.fill();text(gps?'○ 3D Fix':'○ NO FIX',150,65,12,gps?C.cyan:C.red,700);
+  // TOP STATUS BAR (memberi ruang aman untuk tombol Exit kiri-atas & Mode kanan-atas)
+  ctx.save();ctx.translate(92,26);ctx.rotate(-.7);ctx.strokeStyle=C.white;ctx.lineWidth=4.5;ctx.shadowColor=C.white;ctx.shadowBlur=5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(26,26);ctx.stroke();ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(0,9);ctx.moveTo(18,9);ctx.lineTo(9,18);ctx.stroke();ctx.restore();
+  text('GPS',134,43,17,C.cyan,900);ctx.fillStyle=gps?C.green:C.red;ctx.beginPath();ctx.arc(186,37,5,0,Math.PI*2);ctx.fill();text(gps?'3D FIX':'NO FIX',134,61,11,gps?C.cyan:C.red,800);
+  // BT status pill
+  ctx.save();dashRoundRect(ctx,218,22,94,38,12);ctx.fillStyle='rgba(7,19,28,.82)';ctx.fill();ctx.strokeStyle=btOk?'rgba(0,232,144,.45)':'rgba(141,169,189,.25)';ctx.lineWidth=1.2;ctx.stroke();ctx.restore();
+  text(btOk?'BT LIVE':'OFFLINE',265,46,12,btOk?C.green:C.muted,900,'center');
 
   // Heading tape
-  line(510,29,1010,29,'rgba(0,191,255,.45)',1.5); glowLine(558,29,982,29,C.cyan,1);
+  line(510,27,1010,27,'rgba(0,191,255,.45)',1.5); glowLine(558,27,982,27,C.cyan,1);
   const dirs=['N','NE','E','SE','S','SW','W','NW','N']; const centerDir=Math.round(heading/45)%8;
-  for(let i=-4;i<=4;i++){let x=768+i*58;let d=dirs[(centerDir+i+8)%8];line(x,25,x,35,'rgba(170,210,230,.55)',1);text(d,x,53,11,'rgba(170,210,230,.65)',800,'center');}
-  ctx.save();ctx.fillStyle=C.green;ctx.shadowColor=C.green;ctx.shadowBlur=9;ctx.beginPath();ctx.moveTo(768,18);ctx.lineTo(756,38);ctx.lineTo(780,38);ctx.closePath();ctx.fill();ctx.restore();mtext(`${Math.round(heading)}°`,768,83,22,C.white,900,'center');
+  for(let i=-4;i<=4;i++){let x=768+i*58;let d=dirs[(centerDir+i+8)%8];line(x,23,x,33,'rgba(170,210,230,.55)',1);text(d,x,51,11,'rgba(170,210,230,.68)',800,'center');}
+  ctx.save();ctx.fillStyle=C.green;ctx.shadowColor=C.green;ctx.shadowBlur=9;ctx.beginPath();ctx.moveTo(768,16);ctx.lineTo(756,36);ctx.lineTo(780,36);ctx.closePath();ctx.fill();ctx.restore();mtext(`${Math.round(heading)}°`,768,81,22,C.white,900,'center');
 
-  // NAVIGASI HUD — saat rute aktif, tampilkan instruksi turn-by-turn di
-  // area tengah yang mudah dilihat tanpa menutupi speedometer/baterai.
-  // Nama lokasi tetap dipertahankan di panel kiri; banner ini adalah
-  // instruksi aktif menuju maneuver berikutnya.
+  // Top-right info (ditempatkan sebelum tombol MODE di kanan atas)
+  mtext(clockStr,1105,49,26,C.white,900,'right');
+  text('☀',1126,48,22,'#ffd400',700);text(temp,1160,41,17,C.white,800);text(alt,1160,59,10,C.muted,700);
+  // Thermal real pills (TMOT / TBAT)
+  const tmotStr = tmot!=null ? `MOT ${Math.round(tmot)}°` : 'MOT —';
+  const tbatStr = tbat!=null ? `BAT ${Math.round(tbat)}°` : 'BAT —';
+  text(tmotStr,1255,39,12,tempColor(tmot,70,88),900);
+  text(tbatStr,1255,58,12,tempColor(tbat,48,58),900);
+
+  // Info Navigasi aktif
   const dashNav=dashModeNavInfo();
-  // Jangan bergantung hanya pada flag navActive. Pada beberapa transisi HUD,
-  // routeBar/routeCoords sudah aktif lebih dulu sementara flag belum tersinkron
-  // pada frame canvas. Kalau data rute ada, HUD tetap wajib menampilkan instruksi.
   const dashNavRunning = !!(dashNav && (
     navActive ||
     (typeof routeCoords!=='undefined' && routeCoords.length>=2 &&
      typeof routeSteps!=='undefined' && routeSteps.length>0)
   ));
-  if(dashNavRunning){
-    const navX=548, navY=94, navW=440, navH=78;
-    panel(navX,navY,navW,navH,dashNav.type==='arrive'?C.green:C.cyan);
-    dashModeNavArrow(ctx,navX+42,navY+39,dashNav,C);
-    mtext(dashNav.distStr,navX+78,navY+34,28,C.white,900,'left');
-    let navInstr=dashNav.instr.charAt(0).toUpperCase()+dashNav.instr.slice(1);
-    text(navInstr,navX+78,navY+55,15,C.green,900,'left');
-    if(dashNav.streetName) text('di '+dashNav.streetName,navX+78,navY+70,10,C.muted,700,'left');
+
+  if(isFokus){
+    // ══ MODE FOKUS: Kontras tinggi, angka ekstra besar, navigasi/minimap rapi ══
+    const socCol = soc==null ? C.muted : (soc>20 ? C.green : C.red);
+    panel(36,98,448,548,socCol);
+    battery(68,128,1.15,socCol);
+    text('BATTERY / SOC',140,138,15,socCol,900);
+    mtext(soc!=null?`${soc.toFixed(0)}%`:'—%',140,204,64,C.white,900);
+    if(b1Soc!=null && b2Soc!=null){
+      text(`B1 ${Math.round(b1Soc)}% · B2 ${Math.round(b2Soc)}%`,142,229,13,C.cyan,800);
+    } else {
+      text('STATE OF CHARGE',142,229,12,C.muted,800);
+    }
+    ctx.save();ctx.fillStyle='rgba(80,119,143,.52)';ctx.fillRect(68,246,384,16);
+    if(soc!=null){ctx.fillStyle=socCol;ctx.fillRect(68,246,384*soc/100,16);}
+    ctx.restore();
+
+    line(68,282,452,282,'rgba(106,153,178,.40)',1);
+    text('ESTIMASI RANGE',68,308,12,C.muted,800);
+    mtext(rangeKm!=null?`${rangeKm.toFixed(0)} km`:'—',68,350,38,rangeKm!=null?C.cyan:C.muted,900);
+    text('TEGANGAN · ARUS',268,308,12,C.muted,800);
+    mtext(`${vbat!=null?vbat.toFixed(1)+'V':'—'} · ${ibat!=null?ibat.toFixed(0)+'A':'—'}`,268,346,23,C.white,800);
+
+    line(68,374,452,374,'rgba(106,153,178,.40)',1);
+    text('SUHU MOTOR',68,402,12,C.muted,800);
+    mtext(tmot!=null?`${Math.round(tmot)}°C`:'—',68,442,32,tempColor(tmot,70,88),900);
+    text('SUHU BATERAI',268,402,12,C.muted,800);
+    mtext(tbat!=null?`${Math.round(tbat)}°C`:'—',268,442,32,tempColor(tbat,48,58),900);
+
+    line(68,468,452,468,'rgba(106,153,178,.40)',1);
+    text('TRIP SAAT INI',68,496,12,C.cyan,900);
+    mtext(`${trip.toFixed(1)} km`,68,540,38,C.white,900);
+    text('ODOMETER',268,496,12,C.cyan,900);
+    mtext(motoData.odo>0?motoData.odo.toFixed(0)+' km':'—',268,540,34,C.white,900);
+    text(`THROTTLE ${thr!=null?thr+'%':'—'}  ·  SOH ${soh!=null?soh+'%':'—'}`,68,596,14,C.muted,800);
+
+    // CENTER SPEEDOMETER HERO
+    const cx=768,cy=296,r=182;
+    const spdColor = spd>95 ? C.red : (spd>70 ? C.amber : (spd>40 ? C.cyan : C.green));
+    ctx.save();ctx.lineCap='butt';
+    ctx.beginPath();ctx.arc(cx,cy,r,Math.PI*.80,Math.PI*2.20);ctx.strokeStyle='rgba(20,47,69,.88)';ctx.lineWidth=26;ctx.stroke();
+    ctx.beginPath();ctx.arc(cx,cy,r,Math.PI*.80,Math.PI*(.80+1.40*(Math.min(spd,120)/120)));ctx.strokeStyle=spdColor;ctx.lineWidth=14;ctx.shadowColor=spdColor;ctx.shadowBlur=18;ctx.stroke();ctx.shadowBlur=0;
+    for(let i=0;i<=24;i++){const a=Math.PI*.80+(Math.PI*1.40)*(i/24);const major=i%4===0;const r1=r-8,r2=major?r-28:r-19;line(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1,cx+Math.cos(a)*r2,cy+Math.sin(a)*r2,major?'rgba(221,242,252,.85)':'rgba(116,164,191,.42)',major?2.2:1);if(major){const val=i*5;mtext(val,cx+Math.cos(a)*(r-48),cy+Math.sin(a)*(r-48)+5,15,C.white,800,'center');}}
+    const glass=ctx.createRadialGradient(cx,cy-20,20,cx,cy,136);glass.addColorStop(0,'rgba(13,43,62,.26)');glass.addColorStop(1,'rgba(2,8,14,.76)');ctx.fillStyle=glass;ctx.beginPath();ctx.arc(cx,cy,135,0,Math.PI*2);ctx.fill();
+    mtext(spd,cx,cy+34,108,C.white,900,'center');
+    text('km/h',cx,cy+66,22,'#9bb1c2',900,'center');
+    mtext(rpm.toLocaleString('en-US')+' RPM',cx,cy+94,17,C.cyan,900,'center');
+    ctx.restore();
+
+    // Bidirectional Live Power / Regen Bar below speedometer
+    const barW=416, barX=cx-barW/2, barY=506;
+    panel(barX,barY-16,barW,76,isRegen?C.green:C.cyan);
+    const pwrTitle = isRegen ? 'REGEN AKTIF' : (isCharging ? 'CHARGING' : 'LIVE POWER');
+    const pwrCol = (isRegen||isCharging) ? C.green : C.cyan;
+    const pwrValStr = powerKw!=null ? `${isRegen?'+':''}${powerKw.toFixed(1)} kW` : '— kW';
+    text(pwrTitle,barX+20,barY+8,12,pwrCol,900);
+    mtext(pwrValStr,barX+barW-20,barY+11,22,pwrCol,900,'right');
+    const trackX=barX+20, trackW=barW-40, midX=trackX+trackW*0.26, trackY=barY+26, trackH=14;
+    ctx.save();
+    ctx.fillStyle='rgba(80,119,143,.36)'; ctx.fillRect(trackX,trackY,trackW,trackH);
+    ctx.fillStyle='rgba(255,255,255,.45)'; ctx.fillRect(midX-1,trackY-2,2,trackH+4);
+    if(powerKw!=null && powerKw>0.02){
+      if(isRegen||isCharging){
+        const rw = Math.min(1, powerKw/3.0)*(midX-trackX);
+        ctx.fillStyle=C.green; ctx.fillRect(midX-rw,trackY,rw,trackH);
+      } else {
+        const dw = Math.min(1, powerKw/6.5)*(trackX+trackW-midX);
+        ctx.fillStyle=powerKw>4.5?C.amber:C.blue; ctx.fillRect(midX,trackY,dw,trackH);
+      }
+    }
+    ctx.restore();
+    fitText(loc,cx,624,470,22,12,C.white,800,'center',true);
+
+    // RIGHT PANEL: Turn-by-Turn Navigation Hero OR Minimap + Trip Summary
+    panel(1052,98,448,548,dashNavRunning?C.green:C.blue);
+    if(dashNavRunning){
+      text('NAVIGASI AKTIF',1084,132,14,C.green,900);
+      dashModeNavArrow(ctx,1124,205,dashNav,C);
+      mtext(dashNav.distStr,1176,204,48,C.white,900);
+      let instr = dashNav.instr.charAt(0).toUpperCase()+dashNav.instr.slice(1);
+      fitText(instr,1084,256,388,24,14,C.green,900,'left',false);
+      if(dashNav.streetName) fitText('di '+dashNav.streetName,1084,288,388,16,11,C.muted,700,'left',false);
+      line(1084,324,1468,324,'rgba(106,153,178,.40)',1);
+      text('RINGKASAN TRIP',1084,358,13,C.cyan,900);
+    } else {
+      drawMiniMapCircle(1176,226,96);
+      text('POSISI & RUTE',1294,148,13,C.cyan,900);
+      mtext(userAltitude!=null?`${Math.round(userAltitude)} m`:'—',1294,188,28,C.white,900);
+      text(gps?`${Math.abs(userLat).toFixed(4)}° ${userLat>=0?'N':'S'}`:'Menunggu GPS',1294,220,13,gps?C.white:C.muted,700);
+      text(gps?`${Math.abs(userLng).toFixed(4)}° ${userLng>=0?'E':'W'}`:'—',1294,244,13,gps?C.white:C.muted,700);
+      line(1084,352,1468,352,'rgba(106,153,178,.40)',1);
+      text('RINGKASAN TRIP',1084,384,13,C.cyan,900);
+    }
+    const statTop = dashNavRunning ? 394 : 420;
+    text('AVG SPEED',1084,statTop,12,C.muted,800);
+    mtext(`${avg.toFixed(0)} km/h`,1084,statTop+36,30,C.white,900);
+    text('TOP SPEED',1290,statTop,12,C.muted,800);
+    mtext(`${max.toFixed(0)} km/h`,1290,statTop+36,30,C.white,900);
+    line(1084,statTop+62,1468,statTop+62,'rgba(106,153,178,.35)',1);
+    text('EFISIENSI',1084,statTop+94,12,C.muted,800);
+    mtext(eff!=null?`${eff.toFixed(0)} Wh/km`:'—',1084,statTop+130,28,C.green,900);
+    text('REGEN',1290,statTop+94,12,C.muted,800);
+    mtext(`${regen.toFixed(0)}%`,1290,statTop+130,28,C.cyan,900);
+    ctx.restore();
+    return;
   }
 
-  text('☀',1210,51,28,'#ffd400',700);text(temp,1254,43,20,C.white,800);text(alt,1255,62,11,C.muted,700);
-  text('▣',1368,47,20,C.white,700);text('▮▮▮',1412,46,18,C.white,800);text('⌁',1464,49,25,C.red,800);
-
+  // ══ MODE RINGKAS & LENGKAP ══
   // LEFT TOP BATTERY
-  panel(36,94,492,208,C.green);battery(81,126,1.25,C.green);text('BATTERY / SOC',174,136,16,C.green,900);mtext(`${soc.toFixed(0)}%`,174,199,61,C.white,900);text('STATE OF CHARGE',175,224,12,C.white,800);
-  ctx.save();ctx.fillStyle='rgba(80,119,143,.62)';ctx.fillRect(174,241,288,15);ctx.fillStyle=soc>20?C.green:C.red;ctx.fillRect(174,241,288*soc/100,15);ctx.restore();line(174,278,462,278,'rgba(106,153,178,.45)',1);mtext('—',174,284,20,C.white,800);text('RANGE',252,284,11,C.muted,800);
-
-  // LEFT MID MAP / LOCATION — dulu lingkaran radar statis (isi solid + ikon
-  // kompas diem), sekarang jadi MINIMAP beneran: peta kecil live
-  // (dashMiniMap, instance MapLibre tersembunyi — lihat dashUpdateMiniMap)
-  // di-drawImage ke jendela bundar ini. Course-up ngikutin heading motor,
-  // otomatis dinamis ngikut posisi & arah — bukan ikon statis lagi, dan gak
-  // perlu map full-screen yg boros buat dapetin efek ini.
-  dashUpdateMiniMap(heading);
-  ctx.save();ctx.beginPath();ctx.arc(137,421,101,0,Math.PI*2);ctx.clip();
-  if(dashMiniMap && dashMiniMapReady && userLat!=null && userLng!=null){
-    try{
-      const mc=dashMiniMap.getCanvas();
-      ctx.drawImage(mc,0,0,mc.width,mc.height,36,320,202,202);
-    }catch(e){ ctx.fillStyle='rgba(4,15,23,.6)'; ctx.fillRect(36,320,202,202); }
+  const socCol = soc==null ? C.muted : (soc>20 ? C.green : C.red);
+  panel(36,94,492,208,socCol);battery(81,126,1.25,socCol);text('BATTERY / SOC',174,136,16,socCol,900);mtext(soc!=null?`${soc.toFixed(0)}%`:'—%',174,199,61,C.white,900);
+  if(b1Soc!=null && b2Soc!=null){
+    text(`B1 ${Math.round(b1Soc)}% · B2 ${Math.round(b2Soc)}%`,175,224,12,C.cyan,800);
   } else {
-    ctx.fillStyle='rgba(4,15,23,.6)'; ctx.fillRect(36,320,202,202);
+    text('STATE OF CHARGE',175,224,12,C.white,800);
   }
-  const mmVign=ctx.createRadialGradient(137,421,38,137,421,101);
-  mmVign.addColorStop(0,'rgba(4,15,23,0)');mmVign.addColorStop(1,'rgba(4,15,23,.45)');
-  ctx.fillStyle=mmVign;ctx.fillRect(36,320,202,202);
-  // sapuan radar tipis yg muter terus (nandain minimap ini "hidup"/live)
-  const sweepA=((Date.now()/1000)%4)/4*Math.PI*2;
-  const sweep=ctx.createConicGradient?ctx.createConicGradient(sweepA,137,421):null;
-  if(sweep){sweep.addColorStop(0,'rgba(0,230,118,.28)');sweep.addColorStop(.06,'rgba(0,230,118,0)');sweep.addColorStop(1,'rgba(0,230,118,0)');ctx.fillStyle=sweep;ctx.fillRect(36,320,202,202);}
-  ctx.restore();
-  ctx.save();ctx.beginPath();ctx.arc(137,421,101,0,Math.PI*2);ctx.strokeStyle=C.green;ctx.lineWidth=3;ctx.shadowColor=C.green;ctx.shadowBlur=7;ctx.stroke();ctx.restore();
-  // Cincin arah N/E/S/W ikut muter berlawanan dgn heading — krn peta di
-  // baliknya sudah course-up (bearing = heading motor), jadi hurufnya yg
-  // gerak relatif, bukan panah "kamu"-nya.
-  ctx.save();ctx.translate(137,421);ctx.rotate(-heading*Math.PI/180);
-  [['N',0],['E',90],['S',180],['W',270]].forEach(([d,ang])=>{const a=(ang-90)*Math.PI/180;text(d,Math.cos(a)*88,Math.sin(a)*88+5,13,d==='N'?C.green:'rgba(220,235,245,.7)',900,'center');});
-  ctx.restore();
-  // Panah "kamu" selalu nunjuk ke atas (motor = pusat, peta yg muter di
-  // belakangnya, bukan panahnya).
-  ctx.save();ctx.translate(137,421);ctx.fillStyle=C.blue;ctx.shadowColor=C.blue;ctx.shadowBlur=12;ctx.beginPath();ctx.moveTo(0,-24);ctx.lineTo(13,16);ctx.lineTo(0,8);ctx.lineTo(-13,16);ctx.closePath();ctx.fill();ctx.restore();
-  pin(266,354,C.green);text('LOKASI',300,362,12,C.muted,900);text('▲',267,400,18,C.green,900);mtext(userAltitude!=null?`${Math.round(userAltitude)} m`:'220 m',300,405,27,C.white,900);line(257,424,480,424,'rgba(104,156,182,.55)',1);text('✥',267,461,21,C.green,900);text(userLat!=null?`${userLat.toFixed(4)}° S`:'-6.2003° S',306,459,14,C.white,700);text(userLng!=null?`${userLng.toFixed(4)}° E`:'106.8167° E',306,480,14,C.white,700);
+  ctx.save();ctx.fillStyle='rgba(80,119,143,.62)';ctx.fillRect(174,241,288,15);
+  if(soc!=null){ctx.fillStyle=socCol;ctx.fillRect(174,241,288*soc/100,15);}
+  ctx.restore();line(174,274,462,274,'rgba(106,153,178,.45)',1);
+  mtext(rangeKm!=null?`${rangeKm.toFixed(0)} km`:'—',174,294,20,rangeKm!=null?C.cyan:C.white,800);
+  text('RANGE',264,294,11,C.muted,800);
+  text(soh!=null?`SOH ${soh}%`:'',462,294,11,C.muted,800,'right');
+
+  // LEFT MID MINIMAP & LOKASI
+  drawMiniMapCircle(137,421,101);
+  pin(266,354,C.green);text('LOKASI',300,362,12,C.muted,900);text('▲',267,400,18,C.green,900);
+  mtext(userAltitude!=null?`${Math.round(userAltitude)} m`:'—',300,405,27,C.white,900);
+  line(257,424,480,424,'rgba(104,156,182,.55)',1);text('✥',267,461,21,C.green,900);
+  text(gps?`${Math.abs(userLat).toFixed(4)}° ${userLat>=0?'N':'S'}`:'Menunggu GPS',306,459,14,gps?C.white:C.muted,700);
+  text(gps?`${Math.abs(userLng).toFixed(4)}° ${userLng>=0?'E':'W'}`:'—',306,480,14,gps?C.white:C.muted,700);
 
   // LEFT BOTTOM TRIP / ODO
   panel(36,532,610,108,C.blue);text('📍',62,573,22,C.cyan,900);text('TRIP',110,572,13,C.cyan,900);mtext(`${trip.toFixed(1)} km`,110,610,28,C.white,900);line(275,550,275,620,'rgba(95,147,175,.55)',1);text('♾',307,573,23,C.cyan,900);text('ODO',358,572,13,C.cyan,900);mtext(motoData.odo>0?motoData.odo.toFixed(0):'—',358,610,28,C.white,900);
 
   // CENTER SPEEDOMETER
-  const cx=768,cy=332,r=184;
+  const cx=768,cy=326,r=182;
+  const spdCol = spd>95 ? C.red : (spd>70 ? C.amber : C.blue);
   ctx.save();ctx.lineCap='butt';
   ctx.beginPath();ctx.arc(cx,cy,r,Math.PI*.80,Math.PI*2.20);ctx.strokeStyle='rgba(20,47,69,.88)';ctx.lineWidth=24;ctx.stroke();
-  ctx.beginPath();ctx.arc(cx,cy,r,Math.PI*.80,Math.PI*(.80+1.40*(Math.min(spd,120)/120)));ctx.strokeStyle=C.blue;ctx.lineWidth=12;ctx.shadowColor=C.blue;ctx.shadowBlur=16;ctx.stroke();ctx.shadowBlur=0;
+  ctx.beginPath();ctx.arc(cx,cy,r,Math.PI*.80,Math.PI*(.80+1.40*(Math.min(spd,120)/120)));ctx.strokeStyle=spdCol;ctx.lineWidth=12;ctx.shadowColor=spdCol;ctx.shadowBlur=16;ctx.stroke();ctx.shadowBlur=0;
   ctx.beginPath();ctx.arc(cx,cy,r+10,Math.PI*.80,Math.PI*2.20);ctx.strokeStyle='rgba(91,131,157,.48)';ctx.lineWidth=2;ctx.stroke();
   for(let i=0;i<=24;i++){const a=Math.PI*.80+(Math.PI*1.40)*(i/24);const major=i%4===0;const r1=r-8,r2=major?r-28:r-20;line(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1,cx+Math.cos(a)*r2,cy+Math.sin(a)*r2,major?'rgba(221,242,252,.80)':'rgba(116,164,191,.45)',major?2:1);if(major){const val=i*5;mtext(val,cx+Math.cos(a)*(r-48),cy+Math.sin(a)*(r-48)+5,15,C.white,800,'center');}}
   const glass=ctx.createRadialGradient(cx,cy-30,20,cx,cy,140);glass.addColorStop(0,'rgba(13,43,62,.24)');glass.addColorStop(1,'rgba(2,8,14,.72)');ctx.fillStyle=glass;ctx.beginPath();ctx.arc(cx,cy,139,0,Math.PI*2);ctx.fill();
   mtext(spd,cx,cy+34,94,C.white,900,'center');text('km/h',cx,cy+65,22,'#9bb1c2',900,'center');
   mtext(rpm.toLocaleString('en-US')+' RPM',cx,cy+90,18,C.cyan,900,'center');
-  // red center status/control
-  ctx.beginPath();ctx.arc(cx,cy+145,47,0,Math.PI*2);ctx.fillStyle='rgba(4,8,12,.90)';ctx.fill();ctx.strokeStyle=C.red;ctx.lineWidth=6;ctx.shadowColor=C.red;ctx.shadowBlur=13;ctx.stroke();ctx.beginPath();ctx.arc(cx,cy+145,30,0,Math.PI*2);ctx.fillStyle=C.red;ctx.fill();ctx.beginPath();ctx.arc(cx,cy+145,10,0,Math.PI*2);ctx.fillStyle='#bd1d2d';ctx.fill();ctx.shadowBlur=0;
-  line(cx-190,cy+145,cx-73,cy+145,C.red,1.5);line(cx+73,cy+145,cx+190,cy+145,C.red,1.5);
 
-  // Ruang kosong di bawah tombol merah: kalau lagi NAVIGASI aktif, ini
-  // dipakai buat instruksi belok (arah + jarak + nama jalan) — dulu space
-  // ini nganggur/cuma nampung nama lokasi doang meski lagi jalan nuntun
-  // rute. Kalau gak lagi navigasi, tetep nampilin nama lokasi kayak biasa,
-  // tapi lebih GEDE + auto-mengecil sendiri (shrink-to-fit) biar nama jalan
-  // panjang tetep muat dan gak numpuk kemana-mana (masih jauh dari angka
-  // kecepatan yg di atas, jadi aman).
-  const navInfo = (typeof dashNavRunning!=='undefined' && dashNavRunning) ? dashNav : null;
-  if(navInfo){
-    dashModeNavArrow(ctx,cx,cy+222,navInfo,C);
-    mtext(navInfo.distStr,cx,cy+275,36,C.green,900,'center');
-    let instrLine = navInfo.instr.charAt(0).toUpperCase()+navInfo.instr.slice(1);
-    if(navInfo.streetName) instrLine += ' ke '+navInfo.streetName;
-    let iSize=17; ctx.font=font(iSize,700);
-    while(ctx.measureText(instrLine).width>420 && iSize>11){ iSize--; ctx.font=font(iSize,700); }
-    text(instrLine,cx,cy+300,iSize,C.white,700,'center');
+  // Center Status Ring (Throttle / Regen / Ready) — ganti lingkaran merah statis lama dengan indikator hidup
+  const ringY = cy+144;
+  const ringCol = isRegen ? C.green : (thr!=null && thr>5 ? C.cyan : (btOk ? C.blue : C.muted));
+  ctx.beginPath();ctx.arc(cx,ringY,44,0,Math.PI*2);ctx.fillStyle='rgba(4,8,12,.92)';ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=6;ctx.stroke();
+  if(thr!=null && thr>0){
+    ctx.beginPath();ctx.arc(cx,ringY,44,-Math.PI/2,-Math.PI/2+(Math.PI*2)*(thr/100));
+    ctx.strokeStyle=ringCol;ctx.lineWidth=6;ctx.shadowColor=ringCol;ctx.shadowBlur=11;ctx.stroke();ctx.shadowBlur=0;
   } else {
-    let locSize=26; ctx.font=mono(locSize,900);
-    while(ctx.measureText(loc).width>380 && locSize>14){ locSize--; ctx.font=mono(locSize,900); }
-    mtext(loc,cx,cy+215,locSize,C.white,900,'center');
+    ctx.beginPath();ctx.arc(cx,ringY,44,0,Math.PI*2);
+    ctx.strokeStyle=ringCol;ctx.lineWidth=4;ctx.stroke();
+  }
+  const ringLabel = isRegen ? 'REGEN' : (thr!=null ? `${thr}%` : (btOk ? 'READY' : 'STBY'));
+  const ringSub = isRegen ? 'BRAKE' : (thr!=null ? 'THR' : 'MOTOR');
+  mtext(ringLabel,cx,ringY+4,thr!=null&&!isRegen?20:14,ringCol,900,'center');
+  text(ringSub,cx,ringY+18,9,C.muted,800,'center');
+  line(cx-190,ringY,cx-68,ringY,ringCol,1.5);line(cx+68,ringY,cx+190,ringY,ringCol,1.5);
+
+  if(dashNavRunning){
+    dashModeNavArrow(ctx,cx,cy+224,dashNav,C);
+    mtext(dashNav.distStr,cx,cy+276,34,C.green,900,'center');
+    let instrLine = dashNav.instr.charAt(0).toUpperCase()+dashNav.instr.slice(1);
+    if(dashNav.streetName) instrLine += ' ke '+dashNav.streetName;
+    fitText(instrLine,cx,cy+302,420,17,11,C.white,700,'center',false);
+  } else {
+    fitText(loc,cx,cy+224,390,26,13,C.white,900,'center',true);
   }
   ctx.restore();
 
   // RIGHT POWER
-  panel(1038,94,462,190,C.blue);bolt(1072,117);text('LIVE POWER',1110,133,16,C.cyan,900);mtext(powerKw!=null?powerKw.toFixed(1):'0.0',1110,190,61,C.white,900);text('kW',1230,188,24,C.cyan,900);line(1356,119,1356,260,'rgba(99,151,178,.55)',1);text('CURRENT',1381,136,12,C.muted,900);mtext(ibat!=null?ibat.toFixed(0)+' A':'0 A',1381,164,27,C.cyan,900);text('VOLTAGE',1381,201,12,C.muted,900);mtext(vbat!=null?vbat.toFixed(0)+' V':'0 V',1381,229,27,C.cyan,900);
-  for(let i=0;i<16;i++){ctx.fillStyle=i<Math.min(16,Math.round((powerKw||0)/10*16))?C.blue:'rgba(83,126,151,.34)';ctx.fillRect(1110+i*18,239,14,12);}
+  const rpAccent = (isRegen||isCharging) ? C.green : C.blue;
+  panel(1038,94,462,190,rpAccent);bolt(1072,117);
+  text(isRegen?'REGEN POWER':(isCharging?'CHARGING':'LIVE POWER'),1110,133,16,isRegen?C.green:C.cyan,900);
+  mtext(powerKw!=null?powerKw.toFixed(1):'0.0',1110,190,61,C.white,900);text('kW',1230,188,24,isRegen?C.green:C.cyan,900);
+  line(1356,119,1356,260,'rgba(99,151,178,.55)',1);
+  text('CURRENT',1381,136,12,C.muted,900);mtext(ibat!=null?ibat.toFixed(0)+' A':'0 A',1381,164,27,C.cyan,900);
+  text('VOLTAGE',1381,201,12,C.muted,900);mtext(vbat!=null?vbat.toFixed(0)+' V':'0 V',1381,229,27,C.cyan,900);
+  for(let i=0;i<16;i++){ctx.fillStyle=i<Math.min(16,Math.round((powerKw||0)/8*16))?(isRegen?C.green:C.blue):'rgba(83,126,151,.34)';ctx.fillRect(1110+i*18,239,14,12);}
 
-  // RIGHT DETAIL
-  if(full){panel(1038,300,462,222,C.blue);text('⌘',1070,342,25,C.cyan,900);text('DETAIL TRIP',1110,339,16,C.cyan,900);line(1268,361,1268,497,'rgba(75,132,162,.65)',1);gaugeIcon(1095,391,C.cyan);mtext(`${avg.toFixed(0)} km/h`,1140,398,25,C.white,900);text('AVG',1140,418,12,C.muted,800);gaugeIcon(1300,391,C.cyan);mtext(`${max.toFixed(0)} km/h`,1345,398,25,C.white,900);text('MAX',1345,418,12,C.muted,800);line(1068,438,1235,438,'rgba(76,130,157,.55)',1);line(1300,438,1468,438,'rgba(76,130,157,.55)',1);text('↻',1073,481,31,C.green,900);mtext(`${regen.toFixed(0)}%`,1140,480,25,C.white,900);text('REGEN',1140,500,12,C.muted,800);battery(1290,456,.45,C.white);mtext(motoData.soh!=null?`${motoData.soh}%`:'0%',1345,480,25,C.white,900);text('SOH',1345,500,12,C.muted,800);}
+  if(full){
+    // RIGHT DETAIL (LENGKAP)
+    panel(1038,300,462,222,C.blue);text('⌘',1070,342,25,C.cyan,900);text('DETAIL TRIP',1110,339,16,C.cyan,900);
+    line(1268,361,1268,497,'rgba(75,132,162,.65)',1);
+    gaugeIcon(1095,391,C.cyan);mtext(`${avg.toFixed(0)} km/h`,1140,398,25,C.white,900);text('AVG',1140,418,12,C.muted,800);
+    gaugeIcon(1300,391,C.cyan);mtext(`${max.toFixed(0)} km/h`,1345,398,25,C.white,900);text('MAX',1345,418,12,C.muted,800);
+    line(1068,438,1235,438,'rgba(76,130,157,.55)',1);line(1300,438,1468,438,'rgba(76,130,157,.55)',1);
+    text('↻',1073,481,31,C.green,900);mtext(`${regen.toFixed(0)}%`,1140,480,25,C.white,900);text('REGEN',1140,500,12,C.muted,800);
+    battery(1290,456,.45,C.white);mtext(soh!=null?`${soh}%`:'—',1345,480,25,C.white,900);text('SOH',1345,500,12,C.muted,800);
 
-  // RIGHT EFFICIENCY
-  panel(1038,538,462,82,C.green);leaf(1070,552);text('EFFICIENCY',1110,568,15,C.green,900);ctx.fillStyle='rgba(82,119,143,.56)';ctx.fillRect(1070,586,360,14);const fill=eff!=null?Math.max(0,Math.min(1,1-(eff/100))):0;ctx.fillStyle=C.green;ctx.fillRect(1070,586,360*fill,14);text(eff!=null?`${eff.toFixed(0)} Wh/km`:'0%',1468,599,14,C.white,900,'right');
+    // RIGHT EFFICIENCY
+    panel(1038,538,462,82,C.green);leaf(1070,552);text('EFFICIENCY',1110,568,15,C.green,900);
+    ctx.fillStyle='rgba(82,119,143,.56)';ctx.fillRect(1070,586,336,14);
+    const fill=eff!=null?Math.max(0,Math.min(1,1-(eff/100))):0;
+    ctx.fillStyle=C.green;ctx.fillRect(1070,586,336*fill,14);
+    text(eff!=null?`${eff.toFixed(0)} Wh/km`:'—',1476,599,14,C.white,900,'right');
+  } else {
+    // MODE RINGKAS: Energy Flow animasi + Suhu & Efisiensi ringkas (tanpa kotak penutup gelap)
+    dashModeDrawEnergyFlow(ctx, 1038, 304, 462, pSigned, ibat, spd, C);
+    panel(1038,376,462,138,C.green);
+    text('THERMAL & EFISIENSI',1068,408,13,C.green,900);
+    text('MOTOR',1068,440,11,C.muted,800);mtext(tmot!=null?`${Math.round(tmot)}°C`:'—',1068,476,26,tempColor(tmot,70,88),900);
+    text('BATERAI',1212,440,11,C.muted,800);mtext(tbat!=null?`${Math.round(tbat)}°C`:'—',1212,476,26,tempColor(tbat,48,58),900);
+    text('EFISIENSI',1356,440,11,C.muted,800);mtext(eff!=null?`${eff.toFixed(0)} Wh/km`:'—',1356,476,22,C.cyan,900);
+  }
 
   // Footer signature
   text('RIDE',1205,659,11,C.muted,900);text('•',1250,659,11,C.blue,900);text('EXPLORE',1270,659,11,C.muted,900);text('•',1362,659,11,C.blue,900);text('REPEAT',1382,659,11,C.muted,900);
 
-  // Compact mode: keep the same reference visual language, remove secondary panels.
-  if(!full){
-    ctx.save();ctx.fillStyle='rgba(1,7,12,.48)';ctx.fillRect(1028,292,484,235);ctx.fillRect(1028,532,484,95);ctx.restore();
-  }
   ctx.restore();
 }
 
@@ -31437,8 +31869,8 @@ function renderFuelSavings(){
          utama HUD sekarang statis (digambar di canvas), bukan map hidup. -->
     <div id="dashMiniMapContainer" style="position:absolute;left:-9999px;top:0;width:220px;height:220px;pointer-events:none"></div>
     <canvas id="dashModeCanvas" width="1536" height="685"></canvas>
-    <button id="dashModeExitBtn" onclick="exitDashboardMode()">✕</button>
-    <button id="dashModeToggleBtn" onclick="toggleDashModeVariant()">LENGKAP</button>
+    <button id="dashModeExitBtn" onclick="exitDashboardMode()" aria-label="Keluar dari Kokpit Landscape">✕</button>
+    <button id="dashModeToggleBtn" onclick="toggleDashModeVariant()" aria-label="Ganti Tampilan Kokpit">FOKUS</button>
   </div>
 </div>
 
@@ -32684,6 +33116,37 @@ body.light #hudSearchOverlay input{
   color:#17202b!important;
   border-color:#b9c4d0!important;
 }
+#tripReplayOverlay .replay-moments{
+  display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;
+}
+#tripReplayOverlay .replay-moment-btn{
+  padding:6px 10px;border-radius:16px;font-size:10.5px;font-weight:700;cursor:pointer;
+  border:1px solid rgba(41,182,246,.28);background:rgba(41,182,246,.12);color:#cceeff;
+}
+#tripReplayOverlay .replay-chart-card{
+  background:rgba(0,0,0,.22);border:1px solid rgba(0,212,255,.14);border-radius:12px;padding:10px 12px;
+}
+#tripReplayOverlay .replay-metric-tabs,
+#tripReplayOverlay .replay-speed-group{
+  display:flex;gap:5px;flex-wrap:wrap;
+}
+#tripReplayOverlay .replay-metric-tabs{margin-bottom:8px}
+#tripReplayOverlay .replay-pill{
+  padding:6px 10px;min-height:32px;border-radius:16px;font-size:11px;font-weight:700;cursor:pointer;
+  border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:rgba(255,255,255,.82);
+}
+#tripReplayOverlay .replay-pill.active{
+  background:var(--info-ui);border-color:var(--info-ui);color:var(--on-info);font-weight:800;
+}
+#tripReplayOverlay .replay-step-btn{
+  min-width:42px;min-height:42px;padding:8px 14px;border-radius:10px;font-size:15px;font-weight:800;cursor:pointer;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;
+}
+.report-replay-cta{
+  width:100%;margin:0 0 12px;padding:11px 14px;min-height:44px;border-radius:12px;border:0;
+  background:var(--info-ui);color:var(--on-info);font-size:12.5px;font-weight:800;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
 body.light #tripReplayOverlay #replayMapWrap{
   background:#e7edf3!important;
   border-color:#cbd4de!important;
@@ -32693,10 +33156,26 @@ body.light #tripReplayOverlay #replayMapBadge{
   border-color:#b9c4d0!important;
   color:var(--info-ui)!important;
 }
-body.light #tripReplayOverlay #replayStage > div[style*="border-radius:12px"]{
+body.light #tripReplayOverlay .replay-chart-card{
   background:#f7f9fb!important;
   border-color:#cbd4de!important;
 }
+body.light #tripReplayOverlay .replay-pill{
+  background:#eef1f5!important;
+  border-color:#cbd4de!important;
+  color:#17202b!important;
+}
+body.light #tripReplayOverlay .replay-pill.active{
+  background:var(--info-ui)!important;
+  border-color:var(--info-ui)!important;
+  color:var(--on-info)!important;
+}
+body.light #tripReplayOverlay .replay-moment-btn{
+  background:#e8f4fc!important;
+  border-color:#a6d3f0!important;
+  color:#01579b!important;
+}
+body.light #tripReplayOverlay .replay-step-btn,
 body.light #tripReplayOverlay button[onclick*="replayStep"]{
   background:#eef1f5!important;
   border-color:#cbd4de!important;
