@@ -9210,18 +9210,45 @@ function _finishTripSession(){
 function recordTripPoint(lng,lat){
   if(lng==null||lat==null) return;
   const last=tripPath[tripPath.length-1];
-  if(last && haversine(last[1],last[0],lat,lng) < 12) return; // skip kalau belum gerak cukup jauh
+  if(last && haversine(last[1],last[0],lat,lng) < 8) return; // rekam lebih rapat di tikungan (tiap >=8m)
   tripPath.push([lng,lat,Date.now()]);
-  if(tripPath.length>3000) tripPath.splice(0, tripPath.length-3000); // jaga-jaga biar localStorage gak bengkak
+  if(tripPath.length>4500) tripPath.splice(0, tripPath.length-4500);
   clearTimeout(tripPathSaveTimer);
   tripPathSaveTimer=setTimeout(()=>{ try{ localStorage.setItem('trip_path', JSON.stringify(tripPath)); }catch(e){} }, 2000);
 }
-function simplifyPath(path, maxPoints=120){
-  if(path.length<=maxPoints) return path.slice();
-  const step=path.length/maxPoints, out=[];
-  for(let i=0;i<maxPoints;i++) out.push(path[Math.floor(i*step)]);
-  out.push(path[path.length-1]);
-  return out;
+function _rdpSimplify(pts, eps){
+  if(pts.length<=2) return pts;
+  let maxD=0, idx=0;
+  const a=pts[0], b=pts[pts.length-1];
+  const dx=b[0]-a[0], dy=b[1]-a[1], lenSq=dx*dx+dy*dy;
+  for(let i=1;i<pts.length-1;i++){
+    let d;
+    if(lenSq===0){ d=Math.hypot(pts[i][0]-a[0], pts[i][1]-a[1]); }
+    else {
+      const t=Math.max(0,Math.min(1,((pts[i][0]-a[0])*dx+(pts[i][1]-a[1])*dy)/lenSq));
+      d=Math.hypot(pts[i][0]-(a[0]+t*dx), pts[i][1]-(a[1]+t*dy));
+    }
+    if(d>maxD){ maxD=d; idx=i; }
+  }
+  if(maxD>eps){
+    const left=_rdpSimplify(pts.slice(0,idx+1), eps);
+    const right=_rdpSimplify(pts.slice(idx), eps);
+    return left.slice(0,-1).concat(right);
+  }
+  return [a,b];
+}
+function simplifyPath(path, maxPoints=450){
+  if(!Array.isArray(path) || path.length<=maxPoints) return Array.isArray(path)?path.slice():[];
+  let out=path.slice(), eps=0.000035; // ~3.8m toleransi awal
+  for(let k=0;k<6 && out.length>maxPoints;k++){
+    out=_rdpSimplify(out, eps);
+    eps*=1.6;
+  }
+  if(out.length<=maxPoints) return out;
+  const step=out.length/maxPoints, res=[];
+  for(let i=0;i<maxPoints;i++) res.push(out[Math.floor(i*step)]);
+  res.push(out[out.length-1]);
+  return res;
 }
 
 
@@ -27549,15 +27576,18 @@ let _replayState={
   trip:null, rows:[], idx:0, curTs:0, rafId:null, lastFrameMs:0, lastDomMs:0, lastTrailMs:0,
   timer:null, playing:false, speed:5, metric:'spd',
   map:null, mapReady:false, mapPath:[], mapCoords:[], mapMarker:null, mapBounds:null,
+  snapToken:0, snapped:false,
   cameraMode:'3d', mapStyleName:(function(){ try{ return localStorage.getItem('replay_map_style')==='night'?'night':'day'; }catch(e){ return 'day'; } })(),
   userPanned:false, camLng:null, camLat:null, camBearing:0, camZoom:17, markerBearing:0,
   moments:[]
 };
+const _replaySnappedCache = new Map();
 function _destroyReplayMap(){
+  _replayState.snapToken++;
   if(_replayState.rafId){ cancelAnimationFrame(_replayState.rafId); _replayState.rafId=null; }
   try{ if(_replayState.map) _replayState.map.remove(); }catch(e){}
-  _replayState.map=null; _replayState.mapReady=false; _replayState.mapMarker=null;
-  _replayState.mapPath=[]; _replayState.mapCoords=[]; _replayState.mapBounds=null;
+  _replayState.map=null; _replayState.mapReady=false; _replayState.snapped=false;
+  _replayState.mapMarker=null; _replayState.mapPath=[]; _replayState.mapCoords=[]; _replayState.mapBounds=null;
   _replayState.camLng=null; _replayState.camLat=null;
 }
 function _replayPathClean(t){
@@ -27608,7 +27638,6 @@ function _replayBearingAt(ts,path,lookAheadMeters){
     }
     acc+=segD; curLng=path[k][0]; curLat=path[k][1];
   }
-  // Dekat akhir rute: pakai segmen terakhir yg cukup panjang
   for(let k=path.length-1;k>0;k--){
     if(_replayDistMeters(path[k-1][0],path[k-1][1],path[k][0],path[k][1])>=2){
       return _replayCalcBearing(path[k-1][0],path[k-1][1],path[k][0],path[k][1]);
@@ -27641,21 +27670,212 @@ function _replayInterpSpeed(ts,rows){
   const f=t1>t0?(ts-t0)/(t1-t0):0;
   return Number(rows[lo][1]||0)+(Number(rows[hi][1]||0)-Number(rows[lo][1]||0))*f;
 }
+function _replayAlignTimestamps(chunk, snappedCoords){
+  if(!snappedCoords || snappedCoords.length<2) return chunk;
+  const nC=chunk.length, nS=snappedCoords.length;
+  const cumC=[0];
+  for(let i=1;i<nC;i++) cumC.push(cumC[i-1]+_replayDistMeters(chunk[i-1][0],chunk[i-1][1],chunk[i][0],chunk[i][1]));
+  const totC=Math.max(1,cumC[nC-1]);
+  const cumS=[0];
+  for(let j=1;j<nS;j++) cumS.push(cumS[j-1]+_replayDistMeters(snappedCoords[j-1][0],snappedCoords[j-1][1],snappedCoords[j][0],snappedCoords[j][1]));
+  const totS=Math.max(1,cumS[nS-1]);
+
+  const anchors=new Array(nC).fill(0);
+  anchors[0]=0; anchors[nC-1]=nS-1;
+  for(let i=1;i<nC-1;i++){
+    const prev=anchors[i-1];
+    const progC=cumC[i]/totC;
+    let bestJ=prev, bestScore=Infinity;
+    for(let j=prev;j<nS-1;j++){
+      const d=_replayDistMeters(chunk[i][0],chunk[i][1],snappedCoords[j][0],snappedCoords[j][1]);
+      const progS=cumS[j]/totS;
+      const score=d + Math.abs(progS-progC)*totS*0.25;
+      if(score<bestScore){ bestScore=score; bestJ=j; }
+    }
+    anchors[i]=bestJ;
+  }
+
+  const out=[];
+  for(let i=0;i<nC-1;i++){
+    const j0=anchors[i], j1=anchors[i+1];
+    const t0=chunk[i][2], t1=chunk[i+1][2];
+    const spanDist=Math.max(0.01, cumS[j1]-cumS[j0]);
+    for(let j=j0;j<(i===nC-2?nS:j1);j++){
+      const frac=(j1>j0)?Math.max(0,Math.min(1,(cumS[j]-cumS[j0])/spanDist)):0;
+      const ts=t0+(t1-t0)*frac;
+      if(out.length && _replayDistMeters(out[out.length-1][0],out[out.length-1][1],snappedCoords[j][0],snappedCoords[j][1])<0.4 && j>0 && j<nS-1) continue;
+      out.push([snappedCoords[j][0], snappedCoords[j][1], ts]);
+    }
+  }
+  return out.length>=2 ? out : chunk;
+}
+async function _snapReplayChunkOsrm(chunk){
+  if(!chunk || chunk.length<2) return chunk;
+  const coordsStr=chunk.map(p=>p[0].toFixed(6)+','+p[1].toFixed(6)).join(';');
+  const radStr=chunk.map(()=>'45').join(';');
+  const fetchJson=async (url)=>{
+    const ctrl=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(), 7000);
+    try{
+      const res=await fetch(url, {signal:ctrl.signal});
+      if(!res.ok) return null;
+      return await res.json();
+    }catch(e){ return null; }
+    finally{ clearTimeout(timer); }
+  };
+
+  // 1) Coba OSRM Map Matching (HMM mengikuti jalan tanpa putar balik palsu)
+  const matchUrl=`https://router.project-osrm.org/match/v1/driving/${coordsStr}?geometries=geojson&overview=full&steps=false&gaps=ignore&tidy=true&radiuses=${radStr}`;
+  const mData=await fetchJson(matchUrl);
+  if(mData && mData.code==='Ok' && Array.isArray(mData.matchings) && mData.matchings.length===1){
+    const mc=mData.matchings[0].geometry && mData.matchings[0].geometry.coordinates;
+    if(Array.isArray(mc) && mc.length>=2){
+      const dStart=_replayDistMeters(chunk[0][0],chunk[0][1],mc[0][0],mc[0][1]);
+      const dEnd=_replayDistMeters(chunk[chunk.length-1][0],chunk[chunk.length-1][1],mc[mc.length-1][0],mc[mc.length-1][1]);
+      if(dStart<=220 && dEnd<=220) return _replayAlignTimestamps(chunk, mc);
+    }
+  }
+
+  // 2) Fallback OSRM Route (mengikat titik GPS jarang ke lekukan jalan nyata)
+  const routeUrl=`https://router.project-osrm.org/route/v1/driving/${coordsStr}?geometries=geojson&overview=full&steps=false&continue_straight=true`;
+  const rData=await fetchJson(routeUrl);
+  if(rData && rData.code==='Ok' && Array.isArray(rData.routes) && rData.routes[0] && rData.routes[0].geometry){
+    const rc=rData.routes[0].geometry.coordinates;
+    if(Array.isArray(rc) && rc.length>=2) return _replayAlignTimestamps(chunk, rc);
+  }
+  return chunk;
+}
+async function _snapReplayPathToRoad(path, token){
+  if(!Array.isArray(path) || path.length<2) return;
+  const cacheKey=path.length+':'+path[0][0].toFixed(4)+','+path[0][1].toFixed(4)+':'+path[path.length-1][0].toFixed(4)+','+path[path.length-1][1].toFixed(4)+':'+Math.round(path[0][2]);
+  let snapped=_replaySnappedCache.get(cacheKey);
+  const badge=document.getElementById('replayMapBadge');
+
+  if(!snapped){
+    // Saring titik diam berulang (<6m) agar OSRM bersih namun pertahankan titik awal & akhir
+    const clean=[path[0]];
+    for(let i=1;i<path.length-1;i++){
+      if(_replayDistMeters(clean[clean.length-1][0],clean[clean.length-1][1],path[i][0],path[i][1])>=6){
+        clean.push(path[i]);
+      }
+    }
+    clean.push(path[path.length-1]);
+    if(clean.length<2) return;
+
+    if(badge) badge.textContent='Menyelaraskan jalan…';
+    const CHUNK=36;
+    const chunks=[];
+    for(let i=0;i<clean.length-1;i+=CHUNK-1){
+      const sub=clean.slice(i, Math.min(clean.length, i+CHUNK));
+      if(sub.length>=2) chunks.push(sub);
+    }
+    const merged=[];
+    for(let c=0;c<chunks.length;c++){
+      if(_replayState.snapToken!==token) return;
+      const part=await _snapReplayChunkOsrm(chunks[c]);
+      if(c===0) merged.push(...part);
+      else merged.push(...part.slice(1));
+    }
+    if(_replayState.snapToken!==token || merged.length<2) return;
+    snapped=merged;
+    _replaySnappedCache.set(cacheKey, snapped);
+  }
+
+  if(_replayState.snapToken!==token || !_replayState.map) return;
+  _replayState.mapPath=snapped;
+  _replayState.mapCoords=snapped.map(p=>[p[0],p[1]]);
+  _replayState.mapBounds=_replayState.mapCoords.reduce((b,c)=>b.extend(c),new mapboxgl.LngLatBounds(_replayState.mapCoords[0],_replayState.mapCoords[0]));
+  _replayState.snapped=true;
+  _replayState.lastTrailMs=0;
+  try{
+    const src=_replayState.map.getSource('replay-route');
+    if(src) src.setData({type:'Feature',geometry:{type:'LineString',coordinates:_replayState.mapCoords}});
+  }catch(e){}
+  _updateReplayMap(!_replayState.playing, 0.033);
+}
 function _replayMarkerElement(){
   const el=document.createElement('div');
   el.className='replay-rider-marker';
-  el.style.cssText='width:54px;height:64px;pointer-events:none;display:flex;align-items:center;justify-content:center';
-  el.innerHTML=`<svg width="54" height="64" viewBox="0 0 54 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  // Vektor 3D skuter listrik GESITS putih-hitam ala Google Maps (tampak belakang-atas 3/4)
+  el.style.cssText='width:62px;height:74px;pointer-events:none;display:flex;align-items:center;justify-content:center';
+  el.innerHTML=`<svg width="62" height="74" viewBox="0 0 62 74" fill="none" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <linearGradient id="rpBeam" x1="27" y1="36" x2="27" y2="2" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#29b6f6" stop-opacity="0.45"/>
-        <stop offset="100%" stop-color="#29b6f6" stop-opacity="0"/>
+      <linearGradient id="rpBeam" x1="31" y1="38" x2="31" y2="2" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.46"/>
+        <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+      </linearGradient>
+      <radialGradient id="rpShadow" cx="50%" cy="52%" r="50%">
+        <stop offset="0%" stop-color="#020617" stop-opacity="0.65"/>
+        <stop offset="70%" stop-color="#020617" stop-opacity="0.28"/>
+        <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="rpWhiteBody" x1="16" y1="24" x2="46" y2="58" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="55%" stop-color="#e5edf5"/>
+        <stop offset="100%" stop-color="#b8c6d6"/>
+      </linearGradient>
+      <linearGradient id="rpWhiteSideL" x1="15" y1="30" x2="23" y2="56" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#f8fafc"/>
+        <stop offset="100%" stop-color="#c3d0de"/>
+      </linearGradient>
+      <linearGradient id="rpWhiteSideR" x1="47" y1="30" x2="39" y2="56" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="100%" stop-color="#b4c2d1"/>
+      </linearGradient>
+      <linearGradient id="rpSeat" x1="31" y1="33" x2="31" y2="57" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#322926"/>
+        <stop offset="50%" stop-color="#211b19"/>
+        <stop offset="100%" stop-color="#14100f"/>
+      </linearGradient>
+      <linearGradient id="rpDash" x1="25" y1="16" x2="37" y2="23" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.85"/>
+        <stop offset="100%" stop-color="#0284c7" stop-opacity="0.55"/>
       </linearGradient>
     </defs>
-    <path d="M11 6 L43 6 L33 38 L21 38 Z" fill="url(#rpBeam)"/>
-    <circle cx="27" cy="38" r="17" fill="rgba(41,182,246,0.22)" stroke="rgba(41,182,246,0.5)" stroke-width="1.2"/>
-    <circle cx="27" cy="38" r="12" fill="#0d1b28" stroke="#ffffff" stroke-width="2.4"/>
-    <path d="M27 28.5 L34.2 44.5 L27 40.8 L19.8 44.5 Z" fill="#29b6f6" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>
+    <!-- Sorot arah navigasi -->
+    <path d="M13 4 L49 4 L38 40 L24 40 Z" fill="url(#rpBeam)"/>
+    <!-- Cincin akurasi GPS -->
+    <ellipse cx="31" cy="45" rx="22" ry="18" fill="rgba(41,182,246,0.16)" stroke="rgba(41,182,246,0.48)" stroke-width="1.2"/>
+    <!-- Bayangan 3D motor di aspal -->
+    <ellipse cx="31" cy="46" rx="16" ry="21" fill="url(#rpShadow)"/>
+    <!-- Ban belakang & spakbor -->
+    <rect x="27" y="55" width="8" height="12" rx="4" fill="#11151b" stroke="#2c3542" stroke-width="0.8"/>
+    <path d="M26 57 Q31 61 36 57 L34.5 64 Q31 66 27.5 64 Z" fill="#1b212b"/>
+    <!-- Bodi fairing depan putih (mengintip di kiri-kanan dek) -->
+    <path d="M21 21 L17.5 31 L22 36 L25 24 Z" fill="url(#rpWhiteBody)" stroke="#9fb0c4" stroke-width="0.6"/>
+    <path d="M41 21 L44.5 31 L40 36 L37 24 Z" fill="url(#rpWhiteBody)" stroke="#9fb0c4" stroke-width="0.6"/>
+    <!-- Garis aksen sport hitam pada fairing depan -->
+    <path d="M19.2 24 L22.5 23 L21.2 29 L18.5 28 Z" fill="#1e242d"/>
+    <path d="M42.8 24 L39.5 23 L40.8 29 L43.5 28 Z" fill="#1e242d"/>
+    <!-- Dek & tameng dalam hitam doff -->
+    <path d="M22.5 23 Q31 21 39.5 23 L38.5 38 L23.5 38 Z" fill="#1c2129" stroke="#333c4a" stroke-width="0.7"/>
+    <!-- Lubang kunci kecil -->
+    <circle cx="34.5" cy="29.5" r="1.2" fill="#94a3b8"/>
+    <!-- Bodi samping belakang putih mengilap -->
+    <path d="M23.5 35 C18.5 38 17.5 48 21.5 56 L27 60 L26.5 41 Z" fill="url(#rpWhiteSideL)" stroke="#94a3b8" stroke-width="0.6"/>
+    <path d="M38.5 35 C43.5 38 44.5 48 40.5 56 L35 60 L35.5 41 Z" fill="url(#rpWhiteSideR)" stroke="#94a3b8" stroke-width="0.6"/>
+    <!-- Ekor putih lancip + lampu rem LED merah -->
+    <path d="M24 55 L31 61.5 L38 55 L35.5 52.5 L26.5 52.5 Z" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.6"/>
+    <path d="M25.8 57.2 Q31 60.8 36.2 57.2 L35 59.3 Q31 62 27 59.3 Z" fill="#ff2e43"/>
+    <!-- Behel / pegangan belakang hitam doff kiri & kanan -->
+    <path d="M21 48.5 C19.2 51.5 20.5 55.8 24.5 57.5 L26 55.2 C23.2 54 22.3 51.4 23.2 49 Z" fill="#1f252e" stroke="#475569" stroke-width="0.6"/>
+    <path d="M41 48.5 C42.8 51.5 41.5 55.8 37.5 57.5 L36 55.2 C38.8 54 39.7 51.4 38.8 49 Z" fill="#1f252e" stroke="#475569" stroke-width="0.6"/>
+    <!-- Jok lebar hitam-cokelat berkontur + jahitan -->
+    <path d="M23.5 34.5 C23.5 31.5 38.5 31.5 38.5 34.5 C40.5 40.5 40 49.5 36.8 55.2 C34.8 57.2 27.2 57.2 25.2 55.2 C22 49.5 21.5 40.5 23.5 34.5 Z" fill="url(#rpSeat)" stroke="#473b36" stroke-width="0.9"/>
+    <path d="M26 35.8 C27.5 34 34.5 34 36 35.8 C37.2 40.8 36.8 47.8 34.8 52.8 C33 54.4 29 54.4 27.2 52.8 C25.2 47.8 24.8 40.8 26 35.8 Z" fill="none" stroke="#9e5a44" stroke-width="0.7" stroke-dasharray="1.8 1.2" opacity="0.85"/>
+    <!-- Spion angular hitam kiri & kanan -->
+    <path d="M21.5 21 L15 17.5" stroke="#1e242c" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M40.5 21 L47 17.5" stroke="#1e242c" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M8.5 14 L15.5 13.2 L17.2 17.2 L12.2 19.2 L8.2 17 Z" fill="#151920" stroke="#475569" stroke-width="0.8"/>
+    <path d="M53.5 14 L46.5 13.2 L44.8 17.2 L49.8 19.2 L53.8 17 Z" fill="#151920" stroke="#475569" stroke-width="0.8"/>
+    <path d="M10.2 15 L14.8 14.5 L15.8 16.6 L12.2 17.8 Z" fill="#334155" opacity="0.7"/>
+    <path d="M51.8 15 L47.2 14.5 L46.2 16.6 L49.8 17.8 Z" fill="#334155" opacity="0.7"/>
+    <!-- Setang & handgrip hitam -->
+    <rect x="13" y="20.2" width="8.5" height="3.2" rx="1.6" transform="rotate(-10 17 21.8)" fill="#181c24" stroke="#3f4a5a" stroke-width="0.6"/>
+    <rect x="40.5" y="20.2" width="8.5" height="3.2" rx="1.6" transform="rotate(10 45 21.8)" fill="#181c24" stroke="#3f4a5a" stroke-width="0.6"/>
+    <!-- Batok kepala & speedometer digital -->
+    <path d="M21.5 18.2 C25 14.5 37 14.5 40.5 18.2 L39.2 24 L22.8 24 Z" fill="#1b2129" stroke="#475569" stroke-width="0.8"/>
+    <rect x="26.2" y="17.2" width="9.6" height="4.8" rx="1.2" fill="url(#rpDash)" stroke="#7dd3fc" stroke-width="0.5"/>
   </svg>`;
   return el;
 }
@@ -27839,7 +28059,7 @@ function _initReplayMap(t){
     new mapboxgl.Marker({element:end,anchor:'center'}).setLngLat(coords[coords.length-1]).addTo(_replayState.map);
     const marker=_replayMarkerElement();
     _replayState.mapMarker=new mapboxgl.Marker({
-      element:marker, anchor:'center', rotationAlignment:'map', pitchAlignment:'map'
+      element:marker, anchor:'center', rotationAlignment:'map', pitchAlignment:'viewport'
     }).setLngLat(coords[0]).setRotation(initBr).addTo(_replayState.map);
     _replayState.map.resize();
     if(!is3d && _replayState.mapBounds){
@@ -27847,6 +28067,8 @@ function _initReplayMap(t){
     }
     _syncReplayCameraHud();
     _updateReplayMap(true, 1);
+    const snapTok=++_replayState.snapToken;
+    _snapReplayPathToRoad(path, snapTok);
   });
   _replayState.map.on('error',()=>{if(badge)badge.textContent='GPS';});
   _syncReplayCameraHud();
@@ -27940,7 +28162,7 @@ function _updateReplayMap(immediate, dtSec){
   }
   _replayState.mapMarker.setLngLat([pos[0],pos[1]]).setRotation(_replayState.markerBearing);
   const badge=document.getElementById('replayMapBadge');
-  if(badge) badge.textContent=(_replayState.cameraMode==='3d'?'3D · ':'2D · ')+(_replayState.markerBearing||0).toFixed(0)+'°';
+  if(badge) badge.textContent=(_replayState.cameraMode==='3d'?'3D':'2D')+(_replayState.snapped?' · Jalan · ':' · ')+(_replayState.markerBearing||0).toFixed(0)+'°';
 
   // Update jejak rute yg sudah dilalui (di-throttle ringan saat play)
   const now=performance.now();
