@@ -13699,6 +13699,7 @@ function _zeroTripEnergyAccumulators(){
      'trip_wh_b1','trip_wh_b2','trip_ah_b1','trip_ah_b2','trip_km_int'].forEach(k=>localStorage.setItem(k,0));
     localStorage.removeItem('trip_max_current_a');
   }catch(e){}
+  if(typeof _tripSnapReset==='function') _tripSnapReset();
 }
 function _captureTripStartBaseline(){
   _zeroTripEnergyAccumulators();
@@ -14257,7 +14258,7 @@ function confirmResetTrip(){
 }
 
 function resetTrip(){
-  setTimeout(()=>{ try{ _tripSnapTake('ride'); }catch(e){} }, 400);   // titik awal ringkasan free ride setelah reset
+  if(typeof _tripSnapReset==='function') _tripSnapReset();   // titik awal ringkasan free ride setelah reset
   // Simpan trip yang sedang berjalan ke riwayat
   const dist = getTripKm();
   let justSavedTrip = false;
@@ -17978,8 +17979,26 @@ function getLiveAhKm(){
 }
 function getRollingAhKmFromTelem(data,maxKm=1){ return getLiveAhKm(); } // kompatibilitas
 
-function getEfficiencyGraphData(){
-  const data=_telemBuffer&&_telemBuffer.length>1?_telemBuffer:null;
+function _pickStatsTelemSource(){
+  if(Array.isArray(_telemBuffer) && _telemBuffer.length>=5){
+    return { data:_telemBuffer, isLive:true, trip:null };
+  }
+  try{
+    const hist=getTripHistory();
+    if(Array.isArray(hist)){
+      for(let i=0;i<hist.length;i++){
+        const t=hist[i];
+        if(t && Array.isArray(t.telem) && t.telem.length>=5){
+          return { data:t.telem, isLive:false, trip:t };
+        }
+      }
+    }
+  }catch(e){}
+  return { data:null, isLive:false, trip:null };
+}
+
+function getEfficiencyGraphData(srcData){
+  const data=Array.isArray(srcData) ? srcData : _pickStatsTelemSource().data;
   if(!data||data.length<3) return [];
   const segs=[]; let prev=null;
   for(const r of data){
@@ -17987,7 +18006,7 @@ function getEfficiencyGraphData(){
     const ts=Number(r[0]), spd=Number(r[1]), p=Number(r[2]);
     if(!Number.isFinite(ts)||!Number.isFinite(spd)){prev=null;continue;}
     if(prev){
-      const dt=Math.max(0,Math.min(10,ts-prev.ts));
+      const dt=Math.max(0,Math.min(35,ts-prev.ts));
       const dKm=Math.max(0,prev.spd)*dt/3600;
       const dWh=Number.isFinite(prev.p)&&prev.p>0 ? prev.p*dt/3600 : 0;
       if(dKm>0.001) segs.push({dist:dKm,wh:dWh});
@@ -18011,7 +18030,8 @@ function getEfficiencyGraphData(){
 function renderLiveEfficiencyGraph(){
   const canvas=document.getElementById('liveEffCanvas'), empty=document.getElementById('liveEffEmpty'), valEl=document.getElementById('liveEffValue');
   if(!canvas||!empty) return;
-  const data=getEfficiencyGraphData();
+  const src=_pickStatsTelemSource();
+  const data=getEfficiencyGraphData(src.data);
   const usable=data.filter(x=>Number.isFinite(x.eff)&&x.eff>0);
   if(!usable.length){canvas.style.display='none';empty.style.display='flex';if(valEl)valEl.textContent='—';return;}
   canvas.style.display='block';empty.style.display='none';
@@ -18031,22 +18051,111 @@ function renderLiveEfficiencyGraph(){
 }
 
 function analyzeHillSegments(data){
-  if(!Array.isArray(data)||data.length<5) return {segments:[],up:0,down:0};
-  const rows=data.map(r=>({ts:Number(r[0]),spd:Number(r[1]),p:Number(r[2]),v:Number(r[8]),alt:Number(r[10])})).filter(r=>Number.isFinite(r.ts)&&Number.isFinite(r.alt));
-  if(rows.length<5) return {segments:[],up:0,down:0};
-  const segs=[]; let cur=null;
-  const flush=()=>{if(!cur||cur.rows.length<3)return;const a=cur.rows[0],b=cur.rows[cur.rows.length-1];const dt=Math.max(0,b.ts-a.ts), dist=cur.rows.reduce((s,r,i)=>i?s+Math.max(0,cur.rows[i-1].spd)*Math.min(10,Math.max(0,r.ts-cur.rows[i-1].ts))/3600:s,0);const gain=b.alt-a.alt;const absGain=Math.abs(gain);if(dist<0.05||absGain<12)return;let wh=0;cur.rows.forEach((r,i)=>{if(i===0)return;const prev=cur.rows[i-1],dth=Math.min(10,Math.max(0,r.ts-prev.ts))/3600;if(Number.isFinite(prev.p)&&prev.p>0)wh+=prev.p*dth;});const ah=cur.rows.reduce((s,r,i)=>{if(i===0)return s;const prev=cur.rows[i-1],dth=Math.min(10,Math.max(0,r.ts-prev.ts))/3600;return s+(Number.isFinite(prev.p)&&prev.p>0&&Number.isFinite(prev.v)&&prev.v>1?(prev.p/prev.v)*dth:0)},0);segs.push({type:gain>=0?'UP':'DOWN',gain,dist,dt,wh,ah,grade:dist>0?Math.abs(gain)/(dist*1000)*100:0});};
-  for(let i=1;i<rows.length;i++){const d=rows[i].alt-rows[i-1].alt; if(Math.abs(d)<3) continue; const type=d>0?'UP':'DOWN'; if(!cur||cur.type!==type){flush();cur={type,rows:[rows[i-1],rows[i]]};}else cur.rows.push(rows[i]);}
-  flush();
-  const recent=segs.slice(-6);return {segments:recent,up:segs.filter(x=>x.type==='UP').reduce((s,x)=>s+x.gain,0),down:segs.filter(x=>x.type==='DOWN').reduce((s,x)=>s+Math.abs(x.gain),0)};
+  if(!Array.isArray(data)||data.length<5) return {segments:[],up:0,down:0,hasAlt:false};
+  let rawRows=data.map(r=>({
+    ts:Number(r[0]), spd:Number(r[1]||0), p:Number(r[2]), v:Number(r[8]), alt:Number(r[10])
+  })).filter(r=>Number.isFinite(r.ts)&&Number.isFinite(r.alt));
+  // Abaikan sample alt=0 bila mayoritas perjalanan berada di elevasi >20m (GPS belum fix di awal)
+  const nonZero=rawRows.filter(r=>Math.abs(r.alt)>0.5);
+  if(nonZero.length>=5){
+    const sorted=nonZero.map(r=>r.alt).sort((a,b)=>a-b);
+    const med=sorted[Math.floor(sorted.length/2)];
+    if(Math.abs(med)>20) rawRows=rawRows.filter(r=>Math.abs(r.alt)>0.5);
+  }
+  const rows=rawRows;
+  if(rows.length<5) return {segments:[],up:0,down:0,hasAlt:false};
+
+  // Smoothing ringan agar noise GPS ±1-2m tidak memecah tanjakan panjang
+  const sm=new Array(rows.length);
+  sm[0]=rows[0].alt;
+  for(let i=1;i<rows.length;i++) sm[i]=sm[i-1]*0.65+rows[i].alt*0.35;
+
+  const segs=[];
+  const REV_M=6; // ambang pembalikan arah tanjakan/turunan (histeresis)
+  const flush=(type, aIdx, bIdx)=>{
+    if(bIdx<=aIdx+1) return;
+    let dist=0, wh=0, ah=0;
+    for(let i=aIdx+1;i<=bIdx;i++){
+      const prev=rows[i-1], cur=rows[i];
+      const dt=Math.min(35, Math.max(0, cur.ts-prev.ts));
+      const dth=dt/3600;
+      const avgSpd=Math.max(0,(Number.isFinite(prev.spd)?prev.spd:0)+(Number.isFinite(cur.spd)?cur.spd:0))*0.5;
+      dist+=avgSpd*dth;
+      const pVal=Number.isFinite(prev.p)&&prev.p>0 ? prev.p : (Number.isFinite(cur.p)&&cur.p>0?cur.p:0);
+      if(pVal>0){
+        wh+=pVal*dth;
+        const vVal=Number.isFinite(prev.v)&&prev.v>1 ? prev.v : (Number.isFinite(cur.v)&&cur.v>1?cur.v:0);
+        if(vVal>1) ah+=(pVal/vVal)*dth;
+      }
+    }
+    const dtTot=Math.max(0, rows[bIdx].ts-rows[aIdx].ts);
+    const gain=sm[bIdx]-sm[aIdx];
+    const absGain=Math.abs(gain);
+    if(dist<0.06 || absGain<8) return;
+    const grade=Math.min(40, absGain/(dist*1000)*100);
+    segs.push({type:gain>=0?'UP':'DOWN',gain,dist,dt:dtTot,wh,ah,grade});
+  };
+
+  let dir=null; // 'UP' | 'DOWN' | null
+  let segStart=0, extremeIdx=0, minVal=sm[0], minIdx=0, maxVal=sm[0], maxIdx=0;
+  for(let i=1;i<rows.length;i++){
+    const v=sm[i];
+    if(dir===null){
+      if(v<minVal){ minVal=v; minIdx=i; }
+      if(v>maxVal){ maxVal=v; maxIdx=i; }
+      if(v-minVal>=REV_M){
+        dir='UP'; segStart=minIdx; maxVal=v; extremeIdx=i;
+      } else if(maxVal-v>=REV_M){
+        dir='DOWN'; segStart=maxIdx; minVal=v; extremeIdx=i;
+      }
+    } else if(dir==='UP'){
+      if(v>=maxVal){ maxVal=v; extremeIdx=i; }
+      else if(maxVal-v>=REV_M){
+        flush('UP', segStart, extremeIdx);
+        dir='DOWN'; segStart=extremeIdx; minVal=v; extremeIdx=i;
+      }
+    } else {
+      if(v<=minVal){ minVal=v; extremeIdx=i; }
+      else if(v-minVal>=REV_M){
+        flush('DOWN', segStart, extremeIdx);
+        dir='UP'; segStart=extremeIdx; maxVal=v; extremeIdx=i;
+      }
+    }
+  }
+  if(dir!==null) flush(dir, segStart, extremeIdx);
+
+  const recent=segs.slice(-6);
+  return {
+    segments:recent,
+    up:segs.filter(x=>x.type==='UP').reduce((s,x)=>s+x.gain,0),
+    down:segs.filter(x=>x.type==='DOWN').reduce((s,x)=>s+Math.abs(x.gain),0),
+    hasAlt:true
+  };
 }
 function renderHillAnalyzer(){
   const sum=document.getElementById('hillSummary'),list=document.getElementById('hillList'),status=document.getElementById('hillAnalyzerStatus');if(!sum||!list)return;
-  const data=_telemBuffer&&_telemBuffer.length>4?_telemBuffer:null;const a=analyzeHillSegments(data);
+  let data=null, label='Belum ada data';
+  if(Array.isArray(_telemBuffer) && _telemBuffer.length>=5 && _telemBuffer.some(r=>Array.isArray(r)&&Number.isFinite(Number(r[10]))&&Number(r[10])!==0)){
+    data=_telemBuffer; label='Trip berjalan';
+  } else {
+    try{
+      const hist=getTripHistory();
+      const found=Array.isArray(hist) ? hist.find(t=>t && Array.isArray(t.telem) && t.telem.length>=5 && t.telem.some(r=>Array.isArray(r)&&Number.isFinite(Number(r[10]))&&Number(r[10])!==0)) : null;
+      if(found){
+        data=found.telem;
+        const d=new Date(found.date);
+        label='Trip '+(Number.isFinite(d.getTime())?d.toLocaleDateString('id-ID',{day:'numeric',month:'short'}):'terakhir');
+      }
+    }catch(e){}
+  }
+  const a=analyzeHillSegments(data);
   sum.innerHTML=`<div class="hill-stat"><div class="hill-stat-val">${a.up.toFixed(0)} m</div><div class="hill-stat-lbl">Naik</div></div><div class="hill-stat"><div class="hill-stat-val">${a.down.toFixed(0)} m</div><div class="hill-stat-lbl">Turun</div></div><div class="hill-stat"><div class="hill-stat-val">${a.segments.length}</div><div class="hill-stat-lbl">Segmen</div></div>`;
-  if(status) status.textContent=data?'Trip berjalan':'Belum ada data';
-  if(!a.segments.length){list.innerHTML='<div style="padding:12px;text-align:center;color:var(--muted);font-size:10px">Belum ada tanjakan/turunan yang cukup jelas.</div>';return;}
-  list.innerHTML=a.segments.map((x,i)=>`<div class="hill-item"><div class="hill-badge ${x.type==='DOWN'?'down':''}">${x.type==='UP'?'NAIK':'TURUN'}</div><div class="hill-main"><b>${x.gain>=0?'+':''}${x.gain.toFixed(0)} m · ${x.grade.toFixed(1)}%</b><span>${x.dist.toFixed(2)} km · ${Math.round(x.dt/60)} min · ${x.ah>0?x.ah.toFixed(2)+' Ah':'Ah —'}</span></div><div class="hill-metric">${x.wh>0?x.wh.toFixed(0)+' Wh':'—'}<small>${x.dist>0&&x.wh>0?(x.wh/x.dist).toFixed(1)+' Wh/km':'—'}</small></div></div>`).join('');
+  if(status) status.textContent=label;
+  if(!a.segments.length){
+    list.innerHTML='<div style="padding:12px;text-align:center;color:var(--muted);font-size:10px">'+(data?'Elevasi relatif datar pada trip ini (belum ada segmen ≥8 m).':'Belum ada data elevasi GPS pada riwayat trip.')+'</div>';
+    return;
+  }
+  list.innerHTML=a.segments.map((x)=>`<div class="hill-item"><div class="hill-badge ${x.type==='DOWN'?'down':''}">${x.type==='UP'?'NAIK':'TURUN'}</div><div class="hill-main"><b>${x.gain>=0?'+':''}${x.gain.toFixed(0)} m · ${x.grade.toFixed(1)}%</b><span>${x.dist.toFixed(2)} km · ${Math.max(1,Math.round(x.dt/60))} min · ${x.ah>0?x.ah.toFixed(2)+' Ah':'Ah —'}</span></div><div class="hill-metric">${x.wh>0?x.wh.toFixed(0)+' Wh':'—'}<small>${x.dist>0&&x.wh>0?(x.wh/x.dist).toFixed(1)+' Wh/km':'—'}</small></div></div>`).join('');
 }
 
 // ── SIAPKAN PERJALANAN: berat pengendara & bawaan sebelum navigasi dimulai ──
@@ -18237,9 +18346,17 @@ function socArrivalTick(){
 // "Trip" = sejak tombol Mulai Navigasi ditekan (navigasi) atau sejak ringkasan/reset terakhir (free ride). Ditampilkan di HP
 // (lembar), di MID sebagai kartu penuh ±20 dtk (menggantikan peta sementara) dan sebagai slot AT+NAV ±30 dtk, lalu disimpan
 // di riwayat "Riwayat Perjalanan" (Statistik). Kartu hilang bila motor bergerak lagi (>8 km/j) atau navigasi baru dimulai.
-const TRIP_SUM_LOG_KEY = 'nav_trip_log', TRIP_SUM_MS = 20000, TRIP_SUM_ITEMS_MS = 30000;
-let _tripSnap = null, _tripSum = null, _tripSumUntil = 0, _tripSumShownAt = 0, _navArrived = false, _lastPredEntry = null;
+const TRIP_SUM_LOG_KEY = 'nav_trip_log', TRIP_SNAP_KEY = 'nav_trip_snap', TRIP_SUM_MS = 20000, TRIP_SUM_ITEMS_MS = 30000;
+let _tripSum = null, _tripSumUntil = 0, _tripSumShownAt = 0, _navArrived = false, _lastPredEntry = null;
 let _altAcc = { ema:null, ref:null, up:0, dn:0 };
+function _loadTripSnap(){
+  try{
+    const s=JSON.parse(localStorage.getItem(TRIP_SNAP_KEY)||'null');
+    if(s && typeof s==='object' && Number.isFinite(Number(s.km))) return s;
+  }catch(e){}
+  return { kind:'ride', ts:Date.now(), km:0, wh:0, regen:0, move:0, soc:null, up:0, dn:0, dest:'' };
+}
+let _tripSnap = _loadTripSnap();
 
 // Akumulasi naik/turun dari altitude GPS (EMA + deadband 4 m supaya noise GPS tidak dihitung sebagai tanjakan)
 function _altAccFeed(alt){
@@ -18250,25 +18367,42 @@ function _altAccFeed(alt){
   if(Math.abs(d) >= 4){ if(d>0) _altAcc.up += d; else _altAcc.dn -= d; _altAcc.ref = _altAcc.ema; }
 }
 function getTripLogS(){ try{ return JSON.parse(localStorage.getItem(TRIP_SUM_LOG_KEY)||'[]'); }catch(e){ return []; } }
+function _tripSnapReset(){
+  _tripSnap = { kind:'ride', ts:Date.now(), km:0, wh:0, regen:0, move:0, soc:getEffSoc(), up:0, dn:0, dest:'' };
+  try{ localStorage.setItem(TRIP_SNAP_KEY, JSON.stringify(_tripSnap)); }catch(e){}
+}
 function _tripSnapTake(kind){
   _tripSnap = { kind, ts:Date.now(), km:getTripKm(), wh:tripEnergyWh, regen:tripRegenWh, move:tripMovingMs, soc:getEffSoc(),
                 up:_altAcc.up, dn:_altAcc.dn, dest:(kind==='nav' ? (destLabel||'') : '') };
+  try{ localStorage.setItem(TRIP_SNAP_KEY, JSON.stringify(_tripSnap)); }catch(e){}
 }
-setTimeout(()=>_tripSnapTake('ride'), 0);
 
 function _tripSumBuild(kind){
-  const sn = _tripSnap; if(!sn) return null;
-  let km = getTripKm()-sn.km, wh = tripEnergyWh-sn.wh, regen = tripRegenWh-sn.regen, moveMs = tripMovingMs-sn.move;
-  const partial = (km<0 || wh<0);                                   // trip di-reset di tengah jalan → angka tidak utuh
-  km=Math.max(0,km); wh=Math.max(0,wh); regen=Math.max(0,regen); moveMs=Math.max(0,moveMs);
-  let up = Math.round(_altAcc.up-sn.up), dn = Math.round(_altAcc.dn-sn.dn), pred = null;
+  const sn = _tripSnap || { km:0, wh:0, regen:0, move:0, soc:null, up:0, dn:0, dest:'' };
+  let curKm = getTripKm();
+  // Fallback GPS path bila motor tidak tersambung / tripKmInt kosong tapi lintasan GPS tercatat
+  if(curKm < 0.02 && Array.isArray(tripPath) && tripPath.length >= 2){
+    let gpsM = 0;
+    for(let i=1;i<tripPath.length;i++) gpsM += haversine(tripPath[i-1][1],tripPath[i-1][0],tripPath[i][1],tripPath[i][0]);
+    if(gpsM >= 20) curKm = gpsM/1000;
+  }
+  const resetOccurred = (curKm + 0.02 < Number(sn.km||0)) || (tripEnergyWh + 1 < Number(sn.wh||0));
+  const partial = resetOccurred && Number(sn.km||0) > 0.05;
+  let km = Math.max(0, resetOccurred ? curKm : (curKm - Number(sn.km||0)));
+  let wh = Math.max(0, resetOccurred ? tripEnergyWh : (tripEnergyWh - Number(sn.wh||0)));
+  let regen = Math.max(0, resetOccurred ? tripRegenWh : (tripRegenWh - Number(sn.regen||0)));
+  let moveMs = Math.max(0, resetOccurred ? tripMovingMs : (tripMovingMs - Number(sn.move||0)));
+  let up = Math.round(Math.max(0, _altAcc.up >= Number(sn.up||0) ? (_altAcc.up - Number(sn.up||0)) : _altAcc.up));
+  let dn = Math.round(Math.max(0, _altAcc.dn >= Number(sn.dn||0) ? (_altAcc.dn - Number(sn.dn||0)) : _altAcc.dn));
+  let pred = null;
   if(kind==='nav' && _lastPredEntry && Date.now()-_lastPredEntry.ts < 8000){      // navigasi: naik/turun dari DEM + prediksi
     up = _lastPredEntry.climb; dn = _lastPredEntry.descent; pred = _lastPredEntry.predWhKm;
   }
   const mins = moveMs/60000;
   let cost = null; try{ const c = calcTripCost(wh); cost = (typeof c==='number') ? Math.round(c) : (c && c.cost!=null ? Math.round(c.cost) : null); }catch(e){}
+  const soc0 = resetOccurred ? (tripStartSoc!=null ? tripStartSoc : sn.soc) : (sn.soc!=null ? sn.soc : tripStartSoc);
   return { kind, ts:Date.now(), dest:sn.dest||'', km:+km.toFixed(2), min:Math.round(mins), wh:Math.round(wh),
-           whKm:(km>0.1 && wh>0) ? +(wh/km).toFixed(1) : null, regen:Math.round(regen), soc0:sn.soc, soc1:getEffSoc(),
+           whKm:(km>0.1 && wh>0) ? +(wh/km).toFixed(1) : null, regen:Math.round(regen), soc0, soc1:getEffSoc(),
            up, dn, avg:(mins>0.2 ? +(km/(mins/60)).toFixed(1) : null), pred, cost, partial };
 }
 // Baris teks (ASCII) untuk kartu MID
@@ -18332,7 +18466,7 @@ function tripSumShow(sm){
 }
 function tripEndRide(){          // tombol AKHIRI (free ride)
   const sm = _tripSumBuild('ride');
-  if(!sm || sm.km < 0.05){ try{ showToast('Belum ada perjalanan untuk diringkas'); }catch(e){} return; }
+  if(!sm || (sm.km < 0.02 && sm.wh < 5)){ try{ showToast('Belum ada perjalanan untuk diringkas'); }catch(e){} return; }
   tripSumShow(sm);
 }
 function renderTripLogCard(){
