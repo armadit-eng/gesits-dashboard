@@ -9212,7 +9212,7 @@ function recordTripPoint(lng,lat){
   const last=tripPath[tripPath.length-1];
   if(last && haversine(last[1],last[0],lat,lng) < 8) return; // rekam lebih rapat di tikungan (tiap >=8m)
   tripPath.push([lng,lat,Date.now()]);
-  if(tripPath.length>4500) tripPath.splice(0, tripPath.length-4500);
+  if(tripPath.length>4500) tripPath = simplifyPath(tripPath, 2400); // rapatkan tengah, pertahankan titik start & finish
   clearTimeout(tripPathSaveTimer);
   tripPathSaveTimer=setTimeout(()=>{ try{ localStorage.setItem('trip_path', JSON.stringify(tripPath)); }catch(e){} }, 2000);
 }
@@ -13612,7 +13612,15 @@ function saveTripToHistory(trip){
   const hist = getTripHistory();
   hist.unshift(trip);
   while(hist.length > 30) hist.pop();
-  localStorage.setItem(TRIP_HISTORY_KEY, JSON.stringify(hist));
+  while(hist.length > 1){
+    try{
+      localStorage.setItem(TRIP_HISTORY_KEY, JSON.stringify(hist));
+      return;
+    }catch(e){
+      hist.pop();
+    }
+  }
+  try{ localStorage.setItem(TRIP_HISTORY_KEY, JSON.stringify(hist)); }catch(e){}
 }
 
 // Flag: baseline trip (odo/waktu/SOC awal) SENGAJA belum di-capture, nunggu
@@ -13739,6 +13747,19 @@ let _telemTimer  = null;
 let _telemActiveTab = 'spd';
 if(tripStartTime!==null && !tripBaselineArmed) _ensureTripSession();
 
+function _downsampleRowsKeepEnds(arr, maxLen){
+  if(!Array.isArray(arr) || arr.length <= maxLen) return Array.isArray(arr) ? arr.slice() : [];
+  if(maxLen < 2) return [arr[0]];
+  const out = [arr[0]];
+  const innerTarget = maxLen - 2;
+  const span = arr.length - 2;
+  for(let i = 1; i <= innerTarget; i++){
+    const idx = 1 + Math.floor(((i - 0.5) * span) / innerTarget);
+    if(idx > 0 && idx < arr.length - 1 && out[out.length - 1] !== arr[idx]) out.push(arr[idx]);
+  }
+  out.push(arr[arr.length - 1]);
+  return out;
+}
 function startTelemLogger(){
   if(_telemTimer) return;
   log('Telem logger dimulai, buffer awal: '+_telemBuffer.length,'sys');
@@ -13769,7 +13790,11 @@ function startTelemLogger(){
       Math.round(((userAltitude!=null?userAltitude:0))*10)/10,  // [10] elevasi m (dari GPS)
       Math.round((motoData.throttle!=null?motoData.throttle:0))      // [11] throttle % (dari AT+TRT)
     ]);
-    if(_telemBuffer.length > 3600) _telemBuffer.splice(0, _telemBuffer.length - 3600);
+    if(_telemBuffer.length > 3600){
+      // Rapatkan merata sambil menjaga sample awal [0] & akhir, agar trip >60 menit tidak kehilangan titik Start
+      _telemBuffer = _downsampleRowsKeepEnds(_telemBuffer, 1800);
+      try{ localStorage.setItem('trip_telem', JSON.stringify(_telemBuffer)); }catch(e){}
+    }
     if(_telemBuffer.length % 10 === 0){
       try{ localStorage.setItem('trip_telem', JSON.stringify(_telemBuffer)); }catch(e){}
       log('Telem buffer: '+_telemBuffer.length+' sample','sys');
@@ -14310,10 +14335,8 @@ function resetTrip(){
       maxTbat: tripMaxTbat || null,
       ridingScore: finalScore,
       costIDR: calcTripCost(finalEnergy),
-      path: simplifyPath(tripPath),
-      telem: _telemBuffer.length > 360
-        ? _telemBuffer.filter((_,i,a) => i % Math.ceil(a.length/360) === 0) // downsample ke max 360 pts
-        : _telemBuffer.slice(), // snapshot telemetri untuk grafik Coros
+      path: simplifyPath(tripPath, Math.min(950, Math.max(450, Math.round(Math.max(1, dist) * 22)))),
+      telem: _downsampleRowsKeepEnds(_telemBuffer, Math.min(900, Math.max(360, Math.round(Math.max(1, dist) * 18)))), // skala proporsional jarak trip (360–900 pts) & jaga titik awal/akhir
     });
     resetRidingScore();
     justSavedTrip = true;
@@ -27707,7 +27730,7 @@ function drawTripRouteShape(ctx, path, boxX, boxY, boxW, boxH){
 // Replay hanya membaca snapshot telemetry yg sudah tersimpan di trip history.
 // Tidak mengirim command apa pun ke motor/BMS/ESP32.
 let _replayState={
-  trip:null, rows:[], idx:0, curTs:0, rafId:null, lastFrameMs:0, lastDomMs:0, lastTrailMs:0,
+  trip:null, rows:[], idx:0, curTs:0, tStart:0, tEnd:0, rafId:null, lastFrameMs:0, lastDomMs:0, lastTrailMs:0,
   timer:null, playing:false, speed:5, metric:'spd',
   map:null, mapReady:false, mapPath:[], mapCoords:[], mapMarker:null, mapBounds:null,
   snapToken:0, snapped:false,
@@ -27844,12 +27867,16 @@ function _replayAlignTimestamps(chunk, snappedCoords){
   return out.length>=2 ? out : chunk;
 }
 async function _snapReplayChunkOsrm(chunk){
-  if(!chunk || chunk.length<2) return chunk;
+  if(!chunk || chunk.length<2) return {coords:chunk, ok:false};
   const coordsStr=chunk.map(p=>p[0].toFixed(6)+','+p[1].toFixed(6)).join(';');
   const radStr=chunk.map(()=>'45').join(';');
-  const fetchJson=async (url)=>{
+  let chunkDist=0;
+  for(let i=1;i<chunk.length;i++) chunkDist+=_replayDistMeters(chunk[i-1][0],chunk[i-1][1],chunk[i][0],chunk[i][1]);
+  const avgStep=chunkDist/Math.max(1, chunk.length-1);
+
+  const fetchJson=async (url, ms)=>{
     const ctrl=new AbortController();
-    const timer=setTimeout(()=>ctrl.abort(), 7000);
+    const timer=setTimeout(()=>ctrl.abort(), ms||5000);
     try{
       const res=await fetch(url, {signal:ctrl.signal});
       if(!res.ok) return null;
@@ -27858,26 +27885,33 @@ async function _snapReplayChunkOsrm(chunk){
     finally{ clearTimeout(timer); }
   };
 
-  // 1) Coba OSRM Map Matching (HMM mengikuti jalan tanpa putar balik palsu)
-  const matchUrl=`https://router.project-osrm.org/match/v1/driving/${coordsStr}?geometries=geojson&overview=full&steps=false&gaps=ignore&tidy=true&radiuses=${radStr}`;
-  const mData=await fetchJson(matchUrl);
-  if(mData && mData.code==='Ok' && Array.isArray(mData.matchings) && mData.matchings.length===1){
-    const mc=mData.matchings[0].geometry && mData.matchings[0].geometry.coordinates;
-    if(Array.isArray(mc) && mc.length>=2){
-      const dStart=_replayDistMeters(chunk[0][0],chunk[0][1],mc[0][0],mc[0][1]);
-      const dEnd=_replayDistMeters(chunk[chunk.length-1][0],chunk[chunk.length-1][1],mc[mc.length-1][0],mc[mc.length-1][1]);
-      if(dStart<=220 && dEnd<=220) return _replayAlignTimestamps(chunk, mc);
+  // 1) Pakai Map Matching cepat hanya jika titik GPS cukup rapat (<= 65m)
+  if(avgStep <= 65){
+    const matchUrl=`https://router.project-osrm.org/match/v1/driving/${coordsStr}?geometries=geojson&overview=full&steps=false&gaps=ignore&tidy=true&radiuses=${radStr}`;
+    const mData=await fetchJson(matchUrl, 4500);
+    if(mData && mData.code==='Ok' && Array.isArray(mData.matchings) && mData.matchings.length===1){
+      const mc=mData.matchings[0].geometry && mData.matchings[0].geometry.coordinates;
+      if(Array.isArray(mc) && mc.length>=2){
+        const dStart=_replayDistMeters(chunk[0][0],chunk[0][1],mc[0][0],mc[0][1]);
+        const dEnd=_replayDistMeters(chunk[chunk.length-1][0],chunk[chunk.length-1][1],mc[mc.length-1][0],mc[mc.length-1][1]);
+        if(dStart<=220 && dEnd<=220) return {coords:_replayAlignTimestamps(chunk, mc), ok:true};
+      }
     }
   }
 
-  // 2) Fallback OSRM Route (mengikat titik GPS jarang ke lekukan jalan nyata)
-  const routeUrl=`https://router.project-osrm.org/route/v1/driving/${coordsStr}?geometries=geojson&overview=full&steps=false&continue_straight=true`;
-  const rData=await fetchJson(routeUrl);
-  if(rData && rData.code==='Ok' && Array.isArray(rData.routes) && rData.routes[0] && rData.routes[0].geometry){
-    const rc=rData.routes[0].geometry.coordinates;
-    if(Array.isArray(rc) && rc.length>=2) return _replayAlignTimestamps(chunk, rc);
+  // 2) Route OSRM langsung mengikuti geometri jalan (primary + mirror OpenStreetMap.de)
+  const routeServers=[
+    `https://router.project-osrm.org/route/v1/driving/${coordsStr}?geometries=geojson&overview=full&steps=false&continue_straight=true`,
+    `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordsStr}?geometries=geojson&overview=full&steps=false&continue_straight=true`
+  ];
+  for(const routeUrl of routeServers){
+    const rData=await fetchJson(routeUrl, 5000);
+    if(rData && rData.code==='Ok' && Array.isArray(rData.routes) && rData.routes[0] && rData.routes[0].geometry){
+      const rc=rData.routes[0].geometry.coordinates;
+      if(Array.isArray(rc) && rc.length>=2) return {coords:_replayAlignTimestamps(chunk, rc), ok:true};
+    }
   }
-  return chunk;
+  return {coords:chunk, ok:false};
 }
 async function _snapReplayPathToRoad(path, token){
   if(!Array.isArray(path) || path.length<2) return;
@@ -27885,47 +27919,68 @@ async function _snapReplayPathToRoad(path, token){
   let snapped=_replaySnappedCache.get(cacheKey);
   const badge=document.getElementById('replayMapBadge');
 
-  if(!snapped){
-    // Saring titik diam berulang (<6m) agar OSRM bersih namun pertahankan titik awal & akhir
-    const clean=[path[0]];
-    for(let i=1;i<path.length-1;i++){
-      if(_replayDistMeters(clean[clean.length-1][0],clean[clean.length-1][1],path[i][0],path[i][1])>=6){
-        clean.push(path[i]);
-      }
-    }
-    clean.push(path[path.length-1]);
-    if(clean.length<2) return;
-
-    if(badge) badge.textContent='Menyelaraskan jalan…';
-    const CHUNK=36;
-    const chunks=[];
-    for(let i=0;i<clean.length-1;i+=CHUNK-1){
-      const sub=clean.slice(i, Math.min(clean.length, i+CHUNK));
-      if(sub.length>=2) chunks.push(sub);
-    }
-    const merged=[];
-    for(let c=0;c<chunks.length;c++){
-      if(_replayState.snapToken!==token) return;
-      const part=await _snapReplayChunkOsrm(chunks[c]);
-      if(c===0) merged.push(...part);
-      else merged.push(...part.slice(1));
-    }
-    if(_replayState.snapToken!==token || merged.length<2) return;
-    snapped=merged;
-    _replaySnappedCache.set(cacheKey, snapped);
-  }
-
-  if(_replayState.snapToken!==token || !_replayState.map) return;
-  _replayState.mapPath=snapped;
-  _replayState.mapCoords=snapped.map(p=>[p[0],p[1]]);
-  _replayState.mapBounds=_replayState.mapCoords.reduce((b,c)=>b.extend(c),new mapboxgl.LngLatBounds(_replayState.mapCoords[0],_replayState.mapCoords[0]));
-  _replayState.snapped=true;
-  _replayState.lastTrailMs=0;
   try{
-    const src=_replayState.map.getSource('replay-route');
-    if(src) src.setData({type:'Feature',geometry:{type:'LineString',coordinates:_replayState.mapCoords}});
+    if(!snapped){
+      // Saring titik diam berulang (<10m) agar OSRM bersih namun pertahankan titik awal & akhir
+      const clean=[path[0]];
+      for(let i=1;i<path.length-1;i++){
+        if(_replayDistMeters(clean[clean.length-1][0],clean[clean.length-1][1],path[i][0],path[i][1])>=10){
+          clean.push(path[i]);
+        }
+      }
+      clean.push(path[path.length-1]);
+      if(clean.length<2) return;
+
+      if(badge) badge.textContent='Menyelaraskan jalan…';
+      const CHUNK=20;
+      const chunks=[];
+      for(let i=0;i<clean.length-1;i+=CHUNK-1){
+        const sub=clean.slice(i, Math.min(clean.length, i+CHUNK));
+        if(sub.length>=2) chunks.push(sub);
+      }
+      const results=new Array(chunks.length);
+      let cursor=0;
+      const workerCount=Math.min(4, chunks.length);
+      const runWorker=async ()=>{
+        while(cursor<chunks.length){
+          const idx=cursor++;
+          if(_replayState.snapToken!==token) return;
+          results[idx]=await _snapReplayChunkOsrm(chunks[idx]);
+        }
+      };
+      await Promise.all(Array.from({length:workerCount}, runWorker));
+      if(_replayState.snapToken!==token) return;
+
+      const merged=[];
+      let snappedCount=0;
+      for(let c=0;c<results.length;c++){
+        const res=results[c] || {coords:chunks[c], ok:false};
+        if(res.ok) snappedCount++;
+        const part=res.coords;
+        if(c===0) merged.push(...part);
+        else merged.push(...part.slice(1));
+      }
+      if(!snappedCount || merged.length<2) return;
+      snapped=merged;
+      _replaySnappedCache.set(cacheKey, snapped);
+    }
+
+    if(_replayState.snapToken!==token || !_replayState.map) return;
+    _replayState.mapPath=snapped;
+    _replayState.mapCoords=snapped.map(p=>[p[0],p[1]]);
+    _replayState.mapBounds=_replayState.mapCoords.reduce((b,c)=>b.extend(c),new mapboxgl.LngLatBounds(_replayState.mapCoords[0],_replayState.mapCoords[0]));
+    _replayState.snapped=true;
+    _replayState.lastTrailMs=0;
+    try{
+      const src=_replayState.map.getSource('replay-route');
+      if(src) src.setData({type:'Feature',geometry:{type:'LineString',coordinates:_replayState.mapCoords}});
+    }catch(e){}
   }catch(e){}
-  _updateReplayMap(!_replayState.playing, 0.033);
+  finally{
+    if(_replayState.snapToken===token && _replayState.mapReady){
+      _updateReplayMap(!_replayState.playing, 0.033);
+    }
+  }
 }
 function _replayMarkerElement(){
   const el=document.createElement('div');
@@ -28273,9 +28328,10 @@ function _updateReplayMap(immediate, dtSec){
   const map=_replayState.map, path=_replayState.mapPath, rows=_replayState.rows;
   if(!map||!_replayState.mapReady||!path.length||!rows.length||!_replayState.mapMarker) return;
   const r=rows[_replayState.idx]; if(!r) return;
-  const ts=_replayState.playing ? (_replayState.curTs||Number(r[0])) : Number(r[0]);
+  const ts=Number.isFinite(_replayState.curTs) ? _replayState.curTs : Number(r[0]);
   const pos=_replayPositionAt(ts,path); if(!pos) return;
-  const spd=_replayState.playing ? _replayInterpSpeed(ts,rows) : Number(r[1]||0);
+  const row0Ts=Number(rows[0][0]);
+  const spd=(ts < row0Ts - 1) ? Number(rows[0][1]||0) : (_replayState.playing ? _replayInterpSpeed(ts,rows) : Number(r[1]||0));
   const hudSpd=document.getElementById('replayHudSpd'); if(hudSpd) hudSpd.textContent=Math.round(spd);
 
   const rawBearing=_replayBearingAt(ts,path,18);
@@ -28434,9 +28490,20 @@ function openTripReplay(idx){
   stopTripReplay();
   _destroyReplayMap();
   const rows=Array.isArray(t.telem)?t.telem.filter(r=>Array.isArray(r)&&r.length>=12&&Number.isFinite(Number(r[0]))):[];
+  const cleanPath=_replayPathClean(t);
+  const rowStart=rows.length?Number(rows[0][0]):0;
+  const rowEnd=rows.length?Number(rows[rows.length-1][0]):0;
+  let tStart=rowStart, tEnd=rowEnd;
+  if(rows.length && cleanPath.length>=2){
+    const pStart=cleanPath[0][2], pEnd=cleanPath[cleanPath.length-1][2];
+    if(Number.isFinite(pStart) && (rowStart - pStart > 20) && (rowStart - pStart < 21600)) tStart=pStart;
+    if(Number.isFinite(pEnd) && pEnd > tEnd && (pEnd - rowEnd < 3600)) tEnd=pEnd;
+  }
+  const hasTimeLead=(rows.length && (rowStart - tStart > 20));
   const savedStyle=(function(){ try{ return localStorage.getItem('replay_map_style')==='night'?'night':'day'; }catch(e){ return 'day'; } })();
   _replayState={
-    trip:t, rows:rows, idx:0, curTs:rows.length?Number(rows[0][0]):0,
+    trip:t, rows:rows, idx:0, curTs:tStart, tStart:tStart, tEnd:tEnd, hasTimeLead:hasTimeLead,
+    snapToken:0, snapped:false,
     rafId:null, lastFrameMs:0, lastDomMs:0, lastTrailMs:0,
     timer:null, playing:false,
     speed:_replayState.speed||5, metric:_replayState.metric||'spd',
@@ -28453,11 +28520,17 @@ function openTripReplay(idx){
   if(!rows.length){ no.style.display='block'; stage.style.display='none'; }
   else {
     no.style.display='none'; stage.style.display='block';
-    seek.max=String(Math.max(0,rows.length-1)); seek.value='0';
+    seek.max=String(hasTimeLead ? 1000 : Math.max(0,rows.length-1)); seek.value='0';
     seek.oninput=()=>{
       stopTripReplay();
-      _replayState.idx=Math.max(0,Math.min(rows.length-1,Number(seek.value)||0));
-      _replayState.curTs=Number(rows[_replayState.idx][0]);
+      if(_replayState.hasTimeLead){
+        const frac=Math.max(0,Math.min(1,(Number(seek.value)||0)/1000));
+        _replayState.curTs=_replayState.tStart+Math.max(0,_replayState.tEnd-_replayState.tStart)*frac;
+        _replayState.idx=_replayIdxForTs(_replayState.curTs, rows);
+      } else {
+        _replayState.idx=Math.max(0,Math.min(rows.length-1,Number(seek.value)||0));
+        _replayState.curTs=Number(rows[_replayState.idx][0]);
+      }
       renderTripReplay(true);
     };
     _syncReplayTabButtons();
@@ -28484,9 +28557,10 @@ function _replayRafStep(nowMs){
   const dtSec=Math.max(0.001, Math.min(0.1, (nowMs-_replayState.lastFrameMs)/1000));
   _replayState.lastFrameMs=nowMs;
 
-  const tStart=Number(rows[0][0]), tEnd=Number(rows[rows.length-1][0]);
+  const tStart=Number.isFinite(_replayState.tStart)?_replayState.tStart:Number(rows[0][0]);
+  const tEnd=Number.isFinite(_replayState.tEnd)?_replayState.tEnd:Number(rows[rows.length-1][0]);
   const mult=_replayState.speed||5;
-  _replayState.curTs=Math.min(tEnd, (_replayState.curTs||tStart) + dtSec*mult);
+  _replayState.curTs=Math.min(tEnd, (Number.isFinite(_replayState.curTs)?_replayState.curTs:tStart) + dtSec*mult);
   const newIdx=_replayIdxForTs(_replayState.curTs, rows);
   const idxChanged=(newIdx!==_replayState.idx);
   _replayState.idx=newIdx;
@@ -28514,12 +28588,14 @@ function toggleTripReplay(){
   const rows=_replayState.rows;
   if(!rows.length) return;
   if(_replayState.playing){stopTripReplay();return;}
-  if(_replayState.idx>=rows.length-1){
+  const tStart=Number.isFinite(_replayState.tStart)?_replayState.tStart:Number(rows[0][0]);
+  const tEnd=Number.isFinite(_replayState.tEnd)?_replayState.tEnd:Number(rows[rows.length-1][0]);
+  if(_replayState.curTs>=tEnd-0.5 || _replayState.idx>=rows.length-1){
     _replayState.idx=0;
-    _replayState.curTs=Number(rows[0][0]);
+    _replayState.curTs=tStart;
     _updateReplayMap(true, 0.033);
   }
-  if(!_replayState.curTs) _replayState.curTs=Number(rows[_replayState.idx][0]);
+  if(!Number.isFinite(_replayState.curTs)) _replayState.curTs=tStart;
   _replayState.playing=true;
   _replayState.lastFrameMs=0; _replayState.lastDomMs=0;
   const b=document.getElementById('replayPlayBtn'); if(b) b.textContent='⏸ Jeda';
@@ -28577,12 +28653,22 @@ function _renderReplayTelemetryUi(){
   const tmot=Number(r[6]), tbat=Number(r[7]);
   set('replayTempSub',`m · MOT ${Number.isFinite(tmot)&&tmot>0?Math.round(tmot)+'°':'—'} · BAT ${Number.isFinite(tbat)&&tbat>0?Math.round(tbat)+'°':'—'}`);
 
-  const first=Number(rows[0][0]), cur=_replayState.playing?(_replayState.curTs||Number(r[0])):Number(r[0]);
-  const total=Math.max(0,Number(rows[rows.length-1][0])-first);
-  set('replayElapsed',fmtReplaySec(Math.max(0,cur-first)));
-  set('replaySampleInfo',`${i+1}/${rows.length}`);
+  const tStart=Number.isFinite(_replayState.tStart)?_replayState.tStart:Number(rows[0][0]);
+  const tEnd=Number.isFinite(_replayState.tEnd)?_replayState.tEnd:Number(rows[rows.length-1][0]);
+  const cur=Number.isFinite(_replayState.curTs)?_replayState.curTs:Number(r[0]);
+  const total=Math.max(0,tEnd-tStart);
+  set('replayElapsed',fmtReplaySec(Math.max(0,cur-tStart)));
+  set('replaySampleInfo',(cur < Number(rows[0][0]) - 1) ? `GPS awal · ${rows.length} sample` : `${i+1}/${rows.length}`);
   set('replayTotal',fmtReplaySec(total));
-  const seek=document.getElementById('replaySeek'); if(seek) seek.value=String(i);
+  const seek=document.getElementById('replaySeek');
+  if(seek){
+    if(_replayState.hasTimeLead){
+      const frac=total>0?Math.max(0,Math.min(1,(cur-tStart)/total)):0;
+      seek.value=String(Math.round(frac*1000));
+    } else {
+      seek.value=String(i);
+    }
+  }
   drawReplayChart(rows,i);
 }
 function renderTripReplay(immediate){
