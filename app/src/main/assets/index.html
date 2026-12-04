@@ -27139,9 +27139,10 @@ async function _renderTripCanvas(i, callback){
   if(!t) return;
   const d = new Date(t.date);
   const SCALE = 2;
-  const W = 480;
+  const W = 640;
   const PAD = 18;
-  const CW = W - PAD*2; // 444
+  const CW = W - PAD*2; // 604
+  const GAP = 10;
   const hasTelem = Array.isArray(t.telem) && t.telem.length>1;
 
   // --- Metrik turunan ---
@@ -27179,38 +27180,27 @@ async function _renderTripCanvas(i, callback){
     });
   };
 
-  // --- Konstanta tata letak vertikal (portrait 9:16 DKV) ---
-  const HEADER_H = 58;
-  const GAP = 10;
-  const SEC_GAP = 14;
-  const EYEBROW_H = 18;
-
-  const HERO_H = 112;
-  const MAP_H = 166;
-  const ELEV_H = hasTelem ? 124 : 0;
-  const RUTE_CARD_H = MAP_H + ELEV_H;
-  const SPEED_H = 66;
-  const BATT_H = 144;
-  const TILE_H = 68;
-  const PWR_GRID_H = TILE_H*2 + GAP;
-  const REGEN_H = 224;
-  const COST_GRID_H = TILE_H*2 + GAP;
-  const CHART_H = hasTelem ? 196 : 0;
-  const FOOTER_H = 40;
+  // --- Tata letak kompak 1 layar penuh (rasio ~9:14, tanpa perlu scroll/zoom di HP) ---
+  const HEADER_H = 50;
+  const HERO_H = 96;
+  const RUTE_CARD_H = 166;
+  const MID_H = 168;      // Baterai (kiri) + Daya & Energi 2x2 (kanan)
+  const REGEN_ROW_H = 188; // Regenerasi (kiri) + Biaya & Penghematan 2x2 (kanan)
+  const CHART_H = hasTelem ? 168 : 0;
+  const FOOTER_H = 34;
 
   const H = 12
-    + HEADER_H + 10
+    + HEADER_H + 8
     + HERO_H + GAP
     + RUTE_CARD_H + GAP
-    + SPEED_H + SEC_GAP
-    + EYEBROW_H + BATT_H + SEC_GAP
-    + EYEBROW_H + PWR_GRID_H + SEC_GAP
-    + REGEN_H + SEC_GAP
-    + EYEBROW_H + COST_GRID_H + (hasTelem ? SEC_GAP + CHART_H : 0)
-    + 12 + FOOTER_H + 10;
+    + MID_H + GAP
+    + REGEN_ROW_H
+    + (hasTelem ? GAP + CHART_H : 0)
+    + 10 + FOOTER_H + 10;
 
+  const routeMapW = hasTelem ? Math.round(CW * 0.52) : CW;
   const [mapImg, avatarImg] = await Promise.all([
-    (t.path && t.path.length>1) ? _loadTripSummaryMapImage(t.path, Math.round(CW), Math.round(MAP_H)) : Promise.resolve(null),
+    (t.path && t.path.length>1) ? _loadTripSummaryMapImage(t.path, routeMapW, RUTE_CARD_H) : Promise.resolve(null),
     PROFIL_AVATAR_B64 ? _loadImageFromB64(PROFIL_AVATAR_B64) : Promise.resolve(null),
   ]);
 
@@ -27226,7 +27216,7 @@ async function _renderTripCanvas(i, callback){
     while(ctx.measureText(s).width > maxW && s.length > 3) s = s.slice(0, -1);
     return s;
   };
-  const drawTrackedText = (txt, x, y, spacing=1.1) => {
+  const drawTrackedText = (txt, x, y, spacing=0.9) => {
     const s = String(txt||'');
     if(!spacing || ctx.textAlign!=='left'){ ctx.fillText(s, x, y); return; }
     let cx = x;
@@ -27235,7 +27225,7 @@ async function _renderTripCanvas(i, callback){
       cx += ctx.measureText(ch).width + spacing;
     }
   };
-  const drawCard = (x, y, w, h, fill='rgba(255,255,255,0.032)', stroke='rgba(255,255,255,0.08)', r=14) => {
+  const drawCard = (x, y, w, h, fill='rgba(255,255,255,0.032)', stroke='rgba(255,255,255,0.08)', r=13) => {
     _rrectPath(ctx, x, y, w, h, r);
     ctx.fillStyle = fill; ctx.fill();
     if(stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
@@ -27254,25 +27244,25 @@ async function _renderTripCanvas(i, callback){
   // --- Background Obsidian ---
   const bg = ctx.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, '#070c10');
-  bg.addColorStop(0.5, '#0a1116');
+  bg.addColorStop(0.55, '#0b1319');
   bg.addColorStop(1, '#070d10');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-  const topGlow = ctx.createRadialGradient(W*0.24, 96, 12, W*0.24, 96, 260);
+  const topGlow = ctx.createRadialGradient(W*0.2, 90, 14, W*0.2, 90, 280);
   topGlow.addColorStop(0, 'rgba(0,230,118,0.10)');
   topGlow.addColorStop(1, 'rgba(0,230,118,0)');
-  ctx.fillStyle = topGlow; ctx.fillRect(0, 0, W, 320);
+  ctx.fillStyle = topGlow; ctx.fillRect(0, 0, W, 300);
 
   let y = 12;
 
   // ── 1) HEADER ──
-  const avSize = 40, avX = PAD, avY = y + (HEADER_H-avSize)/2;
+  const avSize = 38, avX = PAD, avY = y + (HEADER_H-avSize)/2;
   ctx.save();
   ctx.beginPath(); ctx.arc(avX+avSize/2, avY+avSize/2, avSize/2, 0, Math.PI*2); ctx.clip();
   if(avatarImg){
     ctx.drawImage(avatarImg, avX, avY, avSize, avSize);
   } else {
     ctx.fillStyle='#00e676'; ctx.fillRect(avX, avY, avSize, avSize);
-    _drawTileIcon(ctx, 'bolt', avX+avSize/2, avY+avSize/2, 10, '#061014');
+    _drawTileIcon(ctx, 'bolt', avX+avSize/2, avY+avSize/2, 9.5, '#061014');
   }
   ctx.restore();
   ctx.strokeStyle='rgba(0,230,118,0.45)'; ctx.lineWidth=1.4;
@@ -27281,94 +27271,113 @@ async function _renderTripCanvas(i, callback){
   const nameX = avX + avSize + 12;
   ctx.textAlign='left';
   ctx.fillStyle='#f1f5f9'; ctx.font='800 15.5px Rajdhani, Arial';
-  ctx.fillText(fitText(PROFIL_NAMA || 'Pengendara GESITS', CW-165), nameX, y+25);
+  ctx.fillText(fitText(PROFIL_NAMA || 'Pengendara GESITS', CW-190), nameX, y+22);
   ctx.fillStyle='#8698ad'; ctx.font='700 8.5px Arial';
-  drawTrackedText('ELECTRIC TRIP REPORT', nameX, y+40, 1.0);
+  drawTrackedText('ELECTRIC TRIP REPORT', nameX, y+36, 1.0);
 
   const startJam = fmtJam(t.startTimeMs);
   const endJam = fmtJam(new Date(t.date).getTime());
   const timeRangeStr = (t.startTimeMs!=null && startJam!=='—') ? `${startJam} – ${endJam}` : endJam;
   ctx.textAlign='right';
   ctx.fillStyle='#e2e8f0'; ctx.font='700 11.5px Arial';
-  ctx.fillText(d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}), W-PAD, y+24);
+  ctx.fillText(d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}), W-PAD, y+21);
   ctx.fillStyle='#94a3b8'; ctx.font='600 10px Arial';
-  ctx.fillText(timeRangeStr, W-PAD, y+40);
+  ctx.fillText(timeRangeStr, W-PAD, y+36);
   ctx.textAlign='left';
-  y += HEADER_H + 10;
+  y += HEADER_H + 8;
 
-  // ── 2) HERO ROW: TOTAL TRIP + SKOR ──
-  const heroLW = 272;
-  const heroRW = CW - heroLW - GAP;
+  // ── 2) HERO ROW: TOTAL TRIP + SKOR RING + SPEED/DURASI ──
+  const heroLW = 234, heroMW = 176, heroRW = CW - heroLW - heroMW - GAP*2; // 174
   const heroGrad = ctx.createLinearGradient(PAD, y, PAD+heroLW, y+HERO_H);
   heroGrad.addColorStop(0, 'rgba(0,230,118,0.13)');
   heroGrad.addColorStop(1, 'rgba(0,230,118,0.035)');
-  drawCard(PAD, y, heroLW, HERO_H, heroGrad, 'rgba(0,230,118,0.22)', 14);
+  drawCard(PAD, y, heroLW, HERO_H, heroGrad, 'rgba(0,230,118,0.22)');
 
-  ctx.fillStyle='#8fd6a8'; ctx.font='700 9px Arial';
-  drawTrackedText('TOTAL TRIP', PAD+18, y+24, 1.0);
-  drawValueUnit(t.distance.toFixed(1), 'km', PAD+18, y+69, '800 38px Rajdhani, Arial', '700 15px Rajdhani, Arial', '#00e676', '#a7f3d0');
+  ctx.fillStyle='#8fd6a8'; ctx.font='700 8.5px Arial';
+  drawTrackedText('TOTAL TRIP', PAD+16, y+21, 0.9);
+  drawValueUnit(t.distance.toFixed(1), 'km', PAD+16, y+60, '800 35px Rajdhani, Arial', '700 14px Rajdhani, Arial', '#00e676', '#a7f3d0');
   const heroSub = consumptionAhKm!=null
     ? `Konsumsi ${consumptionAhKm.toFixed(2)} Ah/km`
     : (t.efficiency ? `Efisiensi ${t.efficiency.toFixed(1)} Wh/km` : 'Perjalanan Listrik');
-  ctx.fillStyle='#94a3b8'; ctx.font='600 10.5px Arial';
-  ctx.fillText(fitText(heroSub, heroLW-36), PAD+18, y+94);
+  ctx.fillStyle='#94a3b8'; ctx.font='600 10px Arial';
+  ctx.fillText(fitText(heroSub, heroLW-32), PAD+16, y+81);
 
-  const rxHero = PAD + heroLW + GAP;
-  drawCard(rxHero, y, heroRW, HERO_H, 'rgba(255,255,255,0.032)', 'rgba(255,255,255,0.08)', 14);
-  const ringR = 25, ringCx = rxHero + 40, ringCy = y + HERO_H/2;
-  ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=6;
+  const hxMid = PAD + heroLW + GAP;
+  drawCard(hxMid, y, heroMW, HERO_H);
+  const ringR = 24, ringCx = hxMid + 38, ringCy = y + HERO_H/2;
+  ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=5.5;
   ctx.beginPath(); ctx.arc(ringCx, ringCy, ringR, 0, Math.PI*2); ctx.stroke();
   if(scoreVal!=null && scoreVal>0){
-    ctx.strokeStyle=scoreCol; ctx.lineWidth=6; ctx.lineCap='round';
+    ctx.strokeStyle=scoreCol; ctx.lineWidth=5.5; ctx.lineCap='round';
     ctx.beginPath(); ctx.arc(ringCx, ringCy, ringR, -Math.PI/2, -Math.PI/2 + (scoreVal/100)*Math.PI*2); ctx.stroke();
   }
   ctx.textAlign='center';
-  ctx.fillStyle='#f1f5f9'; ctx.font='800 19px Rajdhani, Arial';
-  ctx.fillText(scoreVal!=null ? String(scoreVal) : '—', ringCx, ringCy+6.5);
+  ctx.fillStyle='#f1f5f9'; ctx.font='800 18.5px Rajdhani, Arial';
+  ctx.fillText(scoreVal!=null ? String(scoreVal) : '—', ringCx, ringCy+6);
   ctx.textAlign='left';
-  const scoreTxtX = ringCx + ringR + 13;
-  ctx.fillStyle='#94a3b8'; ctx.font='700 8.5px Arial';
-  drawTrackedText('SKOR', scoreTxtX, y+40, 0.9);
+  const scTxtX = ringCx + ringR + 12;
+  ctx.fillStyle='#94a3b8'; ctx.font='700 8px Arial';
+  drawTrackedText('SKOR', scTxtX, y+35, 0.8);
   ctx.fillStyle=scoreCol; ctx.font='800 12.5px Arial';
-  ctx.fillText(tripTagL1, scoreTxtX, y+57);
-  ctx.fillText(tripTagL2, scoreTxtX, y+72);
+  ctx.fillText(tripTagL1, scTxtX, y+51);
+  ctx.fillText(tripTagL2, scTxtX, y+66);
+
+  const hxRight = hxMid + heroMW + GAP;
+  drawCard(hxRight, y, heroRW, HERO_H);
+  const quickRows = [
+    ['TOP SPEED', (t.maxSpeed||0).toFixed(0)+' km/h'],
+    ['RATA-RATA', (t.avgSpeed||0).toFixed(1)+' km/h'],
+    ['DURASI',    durStr],
+  ];
+  const qRowH = HERO_H / 3;
+  quickRows.forEach((qr, idx)=>{
+    const ry = y + idx*qRowH;
+    if(idx>0){
+      ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(hxRight+12, ry); ctx.lineTo(hxRight+heroRW-12, ry); ctx.stroke();
+    }
+    ctx.fillStyle='#94a3b8'; ctx.font='700 8px Arial'; ctx.textAlign='left';
+    drawTrackedText(qr[0], hxRight+13, ry+qRowH*0.64, 0.5);
+    ctx.fillStyle='#f1f5f9'; ctx.font='800 14.5px Rajdhani, Arial'; ctx.textAlign='right';
+    ctx.fillText(qr[1], hxRight+heroRW-13, ry+qRowH*0.67);
+  });
+  ctx.textAlign='left';
   y += HERO_H + GAP;
 
-  // ── 3) RUTE + ELEVASI CARD ──
-  drawCard(PAD, y, CW, RUTE_CARD_H, 'rgba(255,255,255,0.03)', 'rgba(255,255,255,0.08)', 14);
+  // ── 3) RUTE (kiri) + ELEVASI (kanan) dalam satu kartu kompak ──
+  drawCard(PAD, y, CW, RUTE_CARD_H, 'rgba(255,255,255,0.03)', 'rgba(255,255,255,0.08)', 13);
 
-  // Rute area
   ctx.save();
-  _rrectPath(ctx, PAD, y, CW, MAP_H, 14);
+  _rrectPath(ctx, PAD, y, routeMapW, RUTE_CARD_H, 13);
   ctx.clip();
   if(mapImg){
-    ctx.globalAlpha=0.38; ctx.drawImage(mapImg, PAD, y, CW, MAP_H); ctx.globalAlpha=1;
-    const scrim=ctx.createLinearGradient(0,y,0,y+MAP_H);
+    ctx.globalAlpha=0.38; ctx.drawImage(mapImg, PAD, y, routeMapW, RUTE_CARD_H); ctx.globalAlpha=1;
+    const scrim=ctx.createLinearGradient(0,y,0,y+RUTE_CARD_H);
     scrim.addColorStop(0,'rgba(7,12,16,0.58)'); scrim.addColorStop(1,'rgba(7,12,16,0.72)');
-    ctx.fillStyle=scrim; ctx.fillRect(PAD, y, CW, MAP_H);
+    ctx.fillStyle=scrim; ctx.fillRect(PAD, y, routeMapW, RUTE_CARD_H);
   } else {
     ctx.fillStyle='rgba(255,255,255,0.035)';
-    for(let gx=PAD+14; gx<PAD+CW-8; gx+=18){
-      for(let gy=y+28; gy<y+MAP_H-10; gy+=18){ ctx.beginPath(); ctx.arc(gx, gy, 0.9, 0, Math.PI*2); ctx.fill(); }
+    for(let gx=PAD+14; gx<PAD+routeMapW-8; gx+=18){
+      for(let gy=y+26; gy<y+RUTE_CARD_H-10; gy+=18){ ctx.beginPath(); ctx.arc(gx, gy, 0.9, 0, Math.PI*2); ctx.fill(); }
     }
   }
-  ctx.fillStyle='#cbd5e1'; ctx.font='700 9.5px Arial'; ctx.textAlign='left';
-  drawTrackedText(`RUTE · ${t.distance.toFixed(1)} KM`, PAD+16, y+22, 0.6);
-  ctx.fillStyle='#94a3b8'; ctx.font='600 9.5px Arial'; ctx.textAlign='right';
-  ctx.fillText((t.startTimeMs!=null && startJam!=='—') ? `Start ${startJam} · Finish ${endJam}` : `Finish ${endJam}`, PAD+CW-16, y+22);
+  ctx.fillStyle='#cbd5e1'; ctx.font='700 9px Arial'; ctx.textAlign='left';
+  drawTrackedText(`RUTE · ${t.distance.toFixed(1)} KM`, PAD+14, y+21, 0.6);
+  ctx.fillStyle='#94a3b8'; ctx.font='600 9px Arial'; ctx.textAlign='right';
+  ctx.fillText((t.startTimeMs!=null && startJam!=='—') ? `Start ${startJam} · Finish ${endJam}` : `Finish ${endJam}`, PAD+routeMapW-14, y+21);
   ctx.textAlign='left';
 
   if(t.path && t.path.length>1){
-    const routeAreaTop = 32;
-    const pts = projectPathToBox(t.path, CW, MAP_H - routeAreaTop, 24);
+    const routeAreaTop = 28;
+    const pts = projectPathToBox(t.path, routeMapW, RUTE_CARD_H - routeAreaTop, 20);
     if(pts){
       const rPts = pts.map(([px, py]) => [PAD + px, y + routeAreaTop + py]);
-      ctx.strokeStyle='rgba(0,230,118,0.28)'; ctx.lineWidth=10; ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.strokeStyle='rgba(0,230,118,0.28)'; ctx.lineWidth=9; ctx.lineCap='round'; ctx.lineJoin='round';
       ctx.beginPath();
       rPts.forEach(([px,py],idx)=> idx===0?ctx.moveTo(px,py):ctx.lineTo(px,py));
       ctx.stroke();
 
-      ctx.strokeStyle='#00e676'; ctx.lineWidth=4; ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.strokeStyle='#00e676'; ctx.lineWidth=3.6; ctx.lineCap='round'; ctx.lineJoin='round';
       ctx.beginPath();
       rPts.forEach(([px,py],idx)=> idx===0?ctx.moveTo(px,py):ctx.lineTo(px,py));
       ctx.stroke();
@@ -27376,25 +27385,25 @@ async function _renderTripCanvas(i, callback){
       const [sx, sy] = rPts[0];
       const [ex, ey] = rPts[rPts.length-1];
       ctx.fillStyle='#38bdf8';
-      ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx, sy, 5.5, 0, Math.PI*2); ctx.fill();
       ctx.strokeStyle='#070c10'; ctx.lineWidth=2; ctx.stroke();
 
       ctx.fillStyle='#00e676';
-      ctx.beginPath(); ctx.arc(ex, ey, 6.5, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ex, ey, 6, 0, Math.PI*2); ctx.fill();
       ctx.strokeStyle='#070c10'; ctx.lineWidth=2; ctx.stroke();
     }
   } else {
-    ctx.textAlign='center'; ctx.fillStyle='#64748b'; ctx.font='600 10.5px Arial';
-    ctx.fillText('Jalur GPS tidak tersedia pada trip ini', PAD+CW/2, y+MAP_H/2+6);
+    ctx.textAlign='center'; ctx.fillStyle='#64748b'; ctx.font='600 10px Arial';
+    ctx.fillText('Jalur GPS tidak tersedia', PAD+routeMapW/2, y+RUTE_CARD_H/2+6);
     ctx.textAlign='left';
   }
   ctx.restore();
 
-  // Elevasi sub-panel
   if(hasTelem){
-    const ey = y + MAP_H;
+    const exX = PAD + routeMapW;
+    const exW = CW - routeMapW;
     ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=1;
-    ctx.beginPath(); ctx.moveTo(PAD+16, ey); ctx.lineTo(PAD+CW-16, ey); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(exX, y+12); ctx.lineTo(exX, y+RUTE_CARD_H-12); ctx.stroke();
 
     const rawElevs = t.telem.map(r=>Number(r[10])||0);
     const elevs = smoothArr(rawElevs, 2);
@@ -27406,82 +27415,61 @@ async function _renderTripCanvas(i, callback){
     const minE=Math.min(...elevs), maxE=Math.max(...elevs), rangeE=Math.max(1, maxE-minE);
 
     ctx.fillStyle='#94a3b8'; ctx.font='700 9px Arial'; ctx.textAlign='left';
-    drawTrackedText('ELEVASI', PAD+16, ey+20, 0.8);
-    ctx.textAlign='right'; ctx.fillStyle='#38bdf8'; ctx.font='700 10.5px Arial';
-    ctx.fillText(`Gain +${Math.round(gain)} m`, PAD+CW-16, ey+20);
+    drawTrackedText('ELEVASI', exX+14, y+21, 0.7);
+    ctx.textAlign='right'; ctx.fillStyle='#38bdf8'; ctx.font='700 10px Arial';
+    ctx.fillText(`Gain +${Math.round(gain)} m`, exX+exW-14, y+21);
     ctx.textAlign='left';
 
-    const eX=PAD+16, eY=ey+30, eW=CW-32, eH=ELEV_H-56;
+    const cEx=exX+14, cEy=y+34, cEw=exW-28, cEh=RUTE_CARD_H-58;
     ctx.strokeStyle='rgba(255,255,255,0.05)'; ctx.lineWidth=1;
     [0.3, 0.65].forEach(f=>{
-      const gy=eY+eH*f;
-      ctx.beginPath(); ctx.moveTo(eX, gy); ctx.lineTo(eX+eW, gy); ctx.stroke();
+      const gy=cEy+cEh*f;
+      ctx.beginPath(); ctx.moveTo(cEx, gy); ctx.lineTo(cEx+cEw, gy); ctx.stroke();
     });
 
-    const elPts = elevs.map((v,idx)=>[eX+(idx/(elevs.length-1))*eW, eY+eH-((v-minE)/rangeE)*eH]);
+    const elPts = elevs.map((v,idx)=>[cEx+(idx/(elevs.length-1))*cEw, cEy+cEh-((v-minE)/rangeE)*cEh]);
     ctx.beginPath();
-    ctx.moveTo(elPts[0][0], eY+eH);
+    ctx.moveTo(elPts[0][0], cEy+cEh);
     elPts.forEach(([px,py])=>ctx.lineTo(px,py));
-    ctx.lineTo(elPts[elPts.length-1][0], eY+eH);
+    ctx.lineTo(elPts[elPts.length-1][0], cEy+cEh);
     ctx.closePath();
-    const eg = ctx.createLinearGradient(0, eY, 0, eY+eH);
+    const eg = ctx.createLinearGradient(0, cEy, 0, cEy+cEh);
     eg.addColorStop(0,'rgba(56,189,248,0.34)');
     eg.addColorStop(1,'rgba(56,189,248,0.02)');
     ctx.fillStyle=eg; ctx.fill();
 
-    ctx.strokeStyle='#38bdf8'; ctx.lineWidth=1.8; ctx.lineJoin='round'; ctx.lineCap='round';
+    ctx.strokeStyle='#38bdf8'; ctx.lineWidth=1.7; ctx.lineJoin='round'; ctx.lineCap='round';
     ctx.beginPath();
     elPts.forEach(([px,py],idx)=> idx===0?ctx.moveTo(px,py):ctx.lineTo(px,py));
     ctx.stroke();
 
-    ctx.fillStyle='#94a3b8'; ctx.font='600 8.5px Arial';
-    [0, 0.25, 0.5, 0.75, 1].forEach(f=>{
+    ctx.fillStyle='#94a3b8'; ctx.font='600 8px Arial';
+    [0, 0.5, 1].forEach(f=>{
       ctx.textAlign = f===0 ? 'left' : (f===1 ? 'right' : 'center');
-      const lbl = (f===0 || f===1) ? (t.distance*f).toFixed(1)+' km' : (t.distance*f).toFixed(f===0.75 ? 1 : 0);
-      ctx.fillText(lbl, eX+f*eW, eY+eH+15);
+      ctx.fillText((t.distance*f).toFixed(1)+' km', cEx+f*cEw, cEy+cEh+15);
     });
     ctx.textAlign='left';
   }
   y += RUTE_CARD_H + GAP;
 
-  // ── 4) STRIP 3 KOLOM: TOP SPEED / RATA-RATA / DURASI ──
-  const spW = (CW - GAP*2) / 3;
-  const speedCards = [
-    ['TOP SPEED', (t.maxSpeed||0).toFixed(0), 'km/h'],
-    ['RATA-RATA', (t.avgSpeed||0).toFixed(1), 'km/h'],
-    ['DURASI', durStr, ''],
-  ];
-  speedCards.forEach((sc, idx)=>{
-    const sx = PAD + idx*(spW + GAP);
-    drawCard(sx, y, spW, SPEED_H);
-    ctx.fillStyle='#94a3b8'; ctx.font='700 8.5px Arial';
-    drawTrackedText(sc[0], sx+14, y+24, 0.7);
-    drawValueUnit(sc[1], sc[2], sx+14, y+50, '800 21px Rajdhani, Arial', '600 11px Arial', '#f1f5f9', '#94a3b8');
-  });
-  y += SPEED_H + SEC_GAP;
+  // ── 4) BARIS TENGAH: BATERAI (kiri) + DAYA & ENERGI 2×2 (kanan) ──
+  const midHalfW = (CW - GAP) / 2; // 297
+  drawCard(PAD, y, midHalfW, MID_H);
+  const bx = PAD + 16, bw = midHalfW - 32;
+  ctx.fillStyle='#94a3b8'; ctx.font='700 9px Arial';
+  drawTrackedText('BATERAI', bx, y+22, 0.9);
+  ctx.textAlign='right'; ctx.fillStyle='#cbd5e1'; ctx.font='600 10px Arial';
+  ctx.fillText(`Suhu ${t.maxTbat!=null ? Math.round(t.maxTbat)+' °C' : '—'}`, bx+bw, y+22);
+  ctx.textAlign='left';
 
-  // ── 5) BATERAI ──
-  ctx.fillStyle='#94a3b8'; ctx.font='700 9.5px Arial';
-  drawTrackedText('BATERAI', PAD+2, y+11, 1.1);
-  y += EYEBROW_H;
-
-  drawCard(PAD, y, CW, BATT_H);
-  const bx = PAD + 16, bw = CW - 32;
   const deltaTitle = !hasSoc ? '—' : (socGained>0 ? `+${socGained}%` : `-${socUsed}%`);
   const deltaCol = socGained>0 ? '#00e676' : '#f1f5f9';
   const socRangeSub = hasSoc ? `SOC (${t.socStart} → ${t.socEnd})` : 'SOC tidak tersedia';
-  drawValueUnit(deltaTitle, socRangeSub, bx, y+34, '800 22px Rajdhani, Arial', '600 10.5px Arial', deltaCol, '#94a3b8');
+  drawValueUnit(deltaTitle, socRangeSub, bx, y+51, '800 23px Rajdhani, Arial', '600 10px Arial', deltaCol, '#94a3b8');
 
-  ctx.textAlign='right';
-  ctx.fillStyle='#cbd5e1'; ctx.font='600 10.5px Arial';
-  ctx.fillText(`Suhu ${t.maxTbat!=null ? Math.round(t.maxTbat)+' °C' : '—'}`, PAD+CW-16, y+32);
-  ctx.textAlign='left';
-
-  // Bar proporsional (menangani baik pengurangan maupun pengisian/charging)
-  const barY = y + 48, barH = 10;
+  const barY = y + 63, barH = 10;
   _rrectPath(ctx, bx, barY, bw, barH, 5);
   ctx.fillStyle='rgba(255,255,255,0.08)'; ctx.fill();
-
   if(hasSoc){
     const endFrac = Math.max(0, Math.min(1, t.socEnd/100));
     const startFrac = Math.max(0, Math.min(1, t.socStart/100));
@@ -27500,34 +27488,31 @@ async function _renderTripCanvas(i, callback){
       }
     }
     ctx.restore();
-    ctx.fillStyle='#94a3b8'; ctx.font='600 9.5px Arial';
-    ctx.fillText(`Sisa ${t.socEnd}%`, bx, barY+25);
+    ctx.fillStyle='#94a3b8'; ctx.font='600 9px Arial';
+    ctx.fillText(`Sisa ${t.socEnd}%`, bx, barY+24);
     ctx.textAlign='right';
-    ctx.fillText(socGained>0 ? `Charging +${socGained}%` : `Terpakai ${socUsed}%`, bx+bw, barY+25);
+    ctx.fillText(socGained>0 ? `Charging +${socGained}%` : `Terpakai ${socUsed}%`, bx+bw, barY+24);
     ctx.textAlign='left';
   } else {
-    ctx.fillStyle='#64748b'; ctx.font='600 9.5px Arial';
-    ctx.fillText('SOC awal/akhir belum terekam', bx, barY+25);
+    ctx.fillStyle='#64748b'; ctx.font='600 9px Arial';
+    ctx.fillText('SOC awal/akhir belum terekam', bx, barY+24);
   }
 
   ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=1;
-  ctx.beginPath(); ctx.moveTo(bx, y+88); ctx.lineTo(bx+bw, y+88); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(bx, y+104); ctx.lineTo(bx+bw, y+104); ctx.stroke();
 
   const halfBW = bw/2;
-  ctx.fillStyle='#94a3b8'; ctx.font='700 8.5px Arial';
-  drawTrackedText('VOLTASE MAKS', bx, y+108, 0.7);
-  drawTrackedText('VOLTASE MIN', bx+halfBW+8, y+108, 0.7);
+  ctx.fillStyle='#94a3b8'; ctx.font='700 8px Arial';
+  drawTrackedText('VOLTASE MAKS', bx, y+124, 0.6);
+  drawTrackedText('VOLTASE MIN', bx+halfBW+6, y+124, 0.6);
   ctx.fillStyle='#f1f5f9'; ctx.font='800 18px Rajdhani, Arial';
-  ctx.fillText(t.maxVbat!=null ? t.maxVbat.toFixed(1)+' V' : '—', bx, y+129);
-  ctx.fillText(t.minVbat!=null ? t.minVbat.toFixed(1)+' V' : '—', bx+halfBW+8, y+129);
-  y += BATT_H + SEC_GAP;
+  ctx.fillText(t.maxVbat!=null ? t.maxVbat.toFixed(1)+' V' : '—', bx, y+147);
+  ctx.fillText(t.minVbat!=null ? t.minVbat.toFixed(1)+' V' : '—', bx+halfBW+6, y+147);
 
-  // ── 6) DAYA & ENERGI (2×2) ──
-  ctx.fillStyle='#94a3b8'; ctx.font='700 9.5px Arial';
-  drawTrackedText('DAYA & ENERGI', PAD+2, y+11, 1.1);
-  y += EYEBROW_H;
-
-  const halfW = (CW - GAP) / 2;
+  // Kanan: Daya & Energi 2×2
+  const pxBase = PAD + midHalfW + GAP;
+  const pTileW = (midHalfW - GAP) / 2;
+  const pTileH = (MID_H - GAP) / 2;
   const pwrTiles = [
     ['DAYA PUNCAK',     (t.maxPowerW||0).toFixed(0),                     'W'],
     ['ARUS PUNCAK',     t.maxCurrentA!=null ? t.maxCurrentA.toFixed(1) : '—', t.maxCurrentA!=null ? 'A' : ''],
@@ -27536,21 +27521,22 @@ async function _renderTripCanvas(i, callback){
   ];
   pwrTiles.forEach((pt, idx)=>{
     const col = idx%2, row = Math.floor(idx/2);
-    const tx = PAD + col*(halfW + GAP), ty = y + row*(TILE_H + GAP);
-    drawCard(tx, ty, halfW, TILE_H);
-    ctx.fillStyle='#94a3b8'; ctx.font='700 8.5px Arial';
-    drawTrackedText(pt[0], tx+16, ty+24, 0.7);
-    drawValueUnit(pt[1], pt[2], tx+16, ty+51, '800 22px Rajdhani, Arial', '600 11px Arial', '#f1f5f9', '#94a3b8');
+    const tx = pxBase + col*(pTileW + GAP), ty = y + row*(pTileH + GAP);
+    drawCard(tx, ty, pTileW, pTileH);
+    ctx.fillStyle='#94a3b8'; ctx.font='700 8px Arial';
+    drawTrackedText(pt[0], tx+14, ty+24, 0.6);
+    drawValueUnit(pt[1], pt[2], tx+14, ty+55, '800 21px Rajdhani, Arial', '600 10.5px Arial', '#f1f5f9', '#94a3b8');
   });
-  y += PWR_GRID_H + SEC_GAP;
+  y += MID_H + GAP;
 
-  // ── 7) REGENERASI (Donut berfokus hijau pada capaian Regen) ──
-  drawCard(PAD, y, CW, REGEN_H);
-  const rgX = PAD + 16, rgW = CW - 32;
-  ctx.fillStyle='#94a3b8'; ctx.font='700 9.5px Arial';
-  drawTrackedText('REGENERASI', rgX, y+25, 1.0);
-  ctx.textAlign='right'; ctx.fillStyle='#00e676'; ctx.font='700 10.5px Arial';
-  ctx.fillText(`${regenRatio.toFixed(1)}% recovery`, rgX+rgW, y+25);
+  // ── 5) BARIS REGENERASI (kiri) + BIAYA & PENGHEMATAN 2×2 (kanan) ──
+  const regW = 334, costAreaW = CW - regW - GAP; // 260
+  drawCard(PAD, y, regW, REGEN_ROW_H);
+  const rgX = PAD + 14, rgInW = regW - 28;
+  ctx.fillStyle='#94a3b8'; ctx.font='700 9px Arial';
+  drawTrackedText('REGENERASI', rgX, y+22, 0.9);
+  ctx.textAlign='right'; ctx.fillStyle='#00e676'; ctx.font='700 10px Arial';
+  ctx.fillText(`${regenRatio.toFixed(1)}% recovery`, rgX+rgInW, y+22);
   ctx.textAlign='left';
 
   const eTerpakai=t.energyWh||0, ePengereman=t.regenWh||0, eCharge=t.chargeWh||0;
@@ -27560,7 +27546,7 @@ async function _renderTripCanvas(i, callback){
     ['Energi Regen',    ePengereman, '#00e676'],
     ['Energi Charge',   eCharge, '#38bdf8'],
   ];
-  const dCx = rgX + 64, dCy = y + 92, dR = 44, dW = 12;
+  const dCx = rgX + 46, dCy = y + 78, dR = 34, dW = 10;
   ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=dW;
   ctx.beginPath(); ctx.arc(dCx, dCy, dR, 0, Math.PI*2); ctx.stroke();
   if(totalE > 0){
@@ -27574,45 +27560,43 @@ async function _renderTripCanvas(i, callback){
     });
   }
   ctx.textAlign='center';
-  ctx.fillStyle='#f1f5f9'; ctx.font='800 19px Rajdhani, Arial';
-  ctx.fillText(regenRatio.toFixed(1)+'%', dCx, dCy+4);
-  ctx.fillStyle='#94a3b8'; ctx.font='600 9px Arial';
-  ctx.fillText('Recovery', dCx, dCy+17);
+  ctx.fillStyle='#f1f5f9'; ctx.font='800 16px Rajdhani, Arial';
+  ctx.fillText(regenRatio.toFixed(1)+'%', dCx, dCy+3);
+  ctx.fillStyle='#94a3b8'; ctx.font='600 8px Arial';
+  ctx.fillText('Recovery', dCx, dCy+14);
   ctx.textAlign='left';
 
-  const legX = dCx + dR + 28;
+  const legX = dCx + dR + 20;
   segs.forEach((s, idx)=>{
-    const ly = y + 54 + idx*32;
-    ctx.fillStyle=s[2]; ctx.beginPath(); ctx.arc(legX+4, ly+4, 4, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle='#94a3b8'; ctx.font='600 9px Arial';
-    ctx.fillText(s[0], legX+15, ly+6);
+    const ly = y + 44 + idx*27;
+    ctx.fillStyle=s[2]; ctx.beginPath(); ctx.arc(legX+4, ly+4, 3.5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle='#94a3b8'; ctx.font='600 8.5px Arial';
+    ctx.fillText(s[0], legX+13, ly+5);
     const pct = totalE>0 ? ((s[1]/totalE)*100).toFixed(1) : '0.0';
-    drawValueUnit(s[1].toFixed(0)+' Wh', `(${pct}%)`, legX+15, ly+20, '700 11px Arial', '600 9.5px Arial', '#f1f5f9', '#94a3b8');
+    drawValueUnit(s[1].toFixed(0)+' Wh', `(${pct}%)`, legX+13, ly+17, '700 10px Arial', '600 8.5px Arial', '#f1f5f9', '#94a3b8');
   });
 
   ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=1;
-  ctx.beginPath(); ctx.moveTo(rgX, y+156); ctx.lineTo(rgX+rgW, y+156); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(rgX, y+130); ctx.lineTo(rgX+rgInW, y+130); ctx.stroke();
 
   const rgFooter = [
     ['REGEN PUNCAK', t.maxRegenW ? Math.round(t.maxRegenW)+' W' : '0 W'],
     ['ENERGI CHARGE', Math.round(eCharge)+' Wh'],
     ['RASIO REGEN', regenRatio.toFixed(1)+' %'],
   ];
-  const rgColW = rgW / 3;
+  const rgColW = rgInW / 3;
   rgFooter.forEach((rf, idx)=>{
     const fx = rgX + idx*rgColW;
-    ctx.fillStyle='#94a3b8'; ctx.font='700 8.5px Arial';
-    drawTrackedText(rf[0], fx, y+178, 0.7);
-    ctx.fillStyle='#f1f5f9'; ctx.font='800 17px Rajdhani, Arial';
-    ctx.fillText(rf[1], fx, y+201);
+    ctx.fillStyle='#94a3b8'; ctx.font='700 8px Arial';
+    drawTrackedText(rf[0], fx, y+150, 0.5);
+    ctx.fillStyle='#f1f5f9'; ctx.font='800 15.5px Rajdhani, Arial';
+    ctx.fillText(rf[1], fx, y+171);
   });
-  y += REGEN_H + SEC_GAP;
 
-  // ── 8) BIAYA & PENGHEMATAN (Grid 2×2 seimbang DKV) ──
-  ctx.fillStyle='#94a3b8'; ctx.font='700 9.5px Arial';
-  drawTrackedText('BIAYA & PENGHEMATAN', PAD+2, y+11, 1.1);
-  y += EYEBROW_H;
-
+  // Kanan: Biaya & Penghematan 2×2 seimbang
+  const cxBase = PAD + regW + GAP;
+  const cTileW = (costAreaW - GAP) / 2; // 125
+  const cTileH = (REGEN_ROW_H - GAP) / 2; // 89
   const costTiles = [
     ['BIAYA LISTRIK',   elecCost>0 ? rp(elecCost) : '—',         '#f1f5f9', 'rgba(255,255,255,0.032)', 'rgba(255,255,255,0.08)'],
     ['TARIF / KM',      tarifPerKm!=null ? rp(tarifPerKm) : '—', '#f1f5f9', 'rgba(255,255,255,0.032)', 'rgba(255,255,255,0.08)'],
@@ -27621,34 +27605,35 @@ async function _renderTripCanvas(i, callback){
   ];
   costTiles.forEach((ct, idx)=>{
     const col = idx%2, row = Math.floor(idx/2);
-    const tx = PAD + col*(halfW + GAP), ty = y + row*(TILE_H + GAP);
-    drawCard(tx, ty, halfW, TILE_H, ct[3], ct[4], 14);
-    ctx.fillStyle='#94a3b8'; ctx.font='700 8.5px Arial';
-    drawTrackedText(ct[0], tx+16, ty+24, 0.7);
-    ctx.fillStyle=ct[2]; ctx.font='800 20px Rajdhani, Arial';
-    ctx.fillText(fitText(ct[1], halfW-32), tx+16, ty+51);
+    const tx = cxBase + col*(cTileW + GAP), ty = y + row*(cTileH + GAP);
+    drawCard(tx, ty, cTileW, cTileH, ct[3], ct[4], 13);
+    ctx.fillStyle='#94a3b8'; ctx.font='700 7.5px Arial';
+    drawTrackedText(ct[0], tx+12, ty+28, 0.4);
+    ctx.fillStyle=ct[2]; ctx.font='800 18.5px Rajdhani, Arial';
+    ctx.fillText(fitText(ct[1], cTileW-24), tx+12, ty+60);
   });
-  y += COST_GRID_H;
+  y += REGEN_ROW_H;
 
-  // ── 9) KECEPATAN & ELEVASI (Full-width smooth chart) ──
+  // ── 6) KECEPATAN & ELEVASI (Full-width smooth chart) ──
   if(hasTelem){
-    y += SEC_GAP;
+    y += GAP;
     drawCard(PAD, y, CW, CHART_H);
-    ctx.fillStyle='#94a3b8'; ctx.font='700 9.5px Arial'; ctx.textAlign='left';
-    drawTrackedText('KECEPATAN & ELEVASI', PAD+16, y+24, 0.9);
+    ctx.fillStyle='#94a3b8'; ctx.font='700 9px Arial'; ctx.textAlign='left';
+    drawTrackedText('KECEPATAN & ELEVASI', PAD+16, y+22, 0.8);
+
+    _rrectPath(ctx, PAD+178, y+13, 8, 8, 2); ctx.fillStyle='#00e676'; ctx.fill();
+    ctx.fillStyle='#cbd5e1'; ctx.font='600 9px Arial';
+    ctx.fillText('Kecepatan', PAD+190, y+20.5);
+    _rrectPath(ctx, PAD+254, y+13, 8, 8, 2); ctx.fillStyle='#38bdf8'; ctx.fill();
+    ctx.fillStyle='#cbd5e1';
+    ctx.fillText('Elevasi', PAD+266, y+20.5);
+
     const maxSpd = Math.max(t.maxSpeed||0, ...t.telem.map(r=>Number(r[1])||0), 1);
     ctx.textAlign='right'; ctx.fillStyle='#cbd5e1'; ctx.font='600 9.5px Arial';
-    ctx.fillText('Max '+Math.round(maxSpd)+' km/h', PAD+CW-16, y+24);
+    ctx.fillText('Max '+Math.round(maxSpd)+' km/h', PAD+CW-16, y+22);
     ctx.textAlign='left';
 
-    _rrectPath(ctx, PAD+16, y+34, 8, 8, 2); ctx.fillStyle='#00e676'; ctx.fill();
-    ctx.fillStyle='#cbd5e1'; ctx.font='600 9px Arial';
-    ctx.fillText('Kecepatan', PAD+28, y+41);
-    _rrectPath(ctx, PAD+92, y+34, 8, 8, 2); ctx.fillStyle='#38bdf8'; ctx.fill();
-    ctx.fillStyle='#cbd5e1';
-    ctx.fillText('Elevasi', PAD+104, y+41);
-
-    const cX=PAD+16, cY=y+54, cW=CW-32, cH=CHART_H-82;
+    const cX=PAD+16, cY=y+36, cW=CW-32, cH=CHART_H-62;
     ctx.strokeStyle='rgba(255,255,255,0.05)'; ctx.lineWidth=1;
     [0.25, 0.5, 0.75].forEach(f=>{
       const gy=cY+cH*f;
@@ -27685,12 +27670,12 @@ async function _renderTripCanvas(i, callback){
     y += CHART_H;
   }
 
-  // ── 10) FOOTER ──
-  y += 12;
+  // ── 7) FOOTER ──
+  y += 10;
   ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=1;
   ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W-PAD, y); ctx.stroke();
-  ctx.textAlign='center'; ctx.fillStyle='#4ade80'; ctx.font='700 9.5px Arial';
-  ctx.fillText('GESITS ELECTRIC  ·  TELEMETRY TRIP REPORT', W/2, y+24);
+  ctx.textAlign='center'; ctx.fillStyle='#4ade80'; ctx.font='700 9px Arial';
+  ctx.fillText('GESITS ELECTRIC  ·  TELEMETRY TRIP REPORT', W/2, y+22);
   ctx.textAlign='left';
 
   canvas.toBlob(callback, 'image/png');
@@ -27924,11 +27909,33 @@ function _replayAlignTimestamps(chunk, snappedCoords){
 }
 async function _snapReplayChunkOsrm(chunk){
   if(!chunk || chunk.length<2) return {coords:chunk, ok:false};
+  const pathLenMeters=(pts)=>{
+    let d=0;
+    for(let i=1;i<pts.length;i++) d+=_replayDistMeters(pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1]);
+    return d;
+  };
+  const rawDist=pathLenMeters(chunk);
+  const avgStep=rawDist/Math.max(1, chunk.length-1);
+  const isReasonable=(coords)=>{
+    if(!Array.isArray(coords) || coords.length<2) return false;
+    const dStart=_replayDistMeters(chunk[0][0],chunk[0][1],coords[0][0],coords[0][1]);
+    const dEnd=_replayDistMeters(chunk[chunk.length-1][0],chunk[chunk.length-1][1],coords[coords.length-1][0],coords[coords.length-1][1]);
+    if(dStart>180 || dEnd>180) return false;
+    // Tolak jika OSRM memutar lewat gang/blok jauh lebih panjang dari jarak GPS asli
+    const snappedDist=pathLenMeters(coords);
+    return snappedDist <= (rawDist*1.25 + 55);
+  };
+
   const coordsStr=chunk.map(p=>p[0].toFixed(6)+','+p[1].toFixed(6)).join(';');
-  const radStr=chunk.map(()=>'45').join(';');
-  let chunkDist=0;
-  for(let i=1;i<chunk.length;i++) chunkDist+=_replayDistMeters(chunk[i-1][0],chunk[i-1][1],chunk[i][0],chunk[i][1]);
-  const avgStep=chunkDist/Math.max(1, chunk.length-1);
+  const radStr=chunk.map(()=>'28').join(';');
+  const tsArr=[];
+  let prevT=Math.round(Number(chunk[0][2])||0);
+  for(let i=0;i<chunk.length;i++){
+    const rawT=Math.round(Number(chunk[i][2])||prevT);
+    const tv=(i===0)?rawT:Math.max(prevT+1, rawT);
+    tsArr.push(tv); prevT=tv;
+  }
+  const tsStr=tsArr.join(';');
 
   const fetchJson=async (url, ms)=>{
     const ctrl=new AbortController();
@@ -27941,54 +27948,85 @@ async function _snapReplayChunkOsrm(chunk){
     finally{ clearTimeout(timer); }
   };
 
-  // 1) Pakai Map Matching cepat hanya jika titik GPS cukup rapat (<= 65m)
-  if(avgStep <= 65){
-    const matchUrl=`https://router.project-osrm.org/match/v1/driving/${coordsStr}?geometries=geojson&overview=full&steps=false&gaps=ignore&tidy=true&radiuses=${radStr}`;
-    const mData=await fetchJson(matchUrl, 4500);
-    if(mData && mData.code==='Ok' && Array.isArray(mData.matchings) && mData.matchings.length===1){
-      const mc=mData.matchings[0].geometry && mData.matchings[0].geometry.coordinates;
-      if(Array.isArray(mc) && mc.length>=2){
-        const dStart=_replayDistMeters(chunk[0][0],chunk[0][1],mc[0][0],mc[0][1]);
-        const dEnd=_replayDistMeters(chunk[chunk.length-1][0],chunk[chunk.length-1][1],mc[mc.length-1][0],mc[mc.length-1][1]);
-        if(dStart<=220 && dEnd<=220) return {coords:_replayAlignTimestamps(chunk, mc), ok:true};
+  // 1) Prioritaskan HMM Map Matching (tidak memaksa belok masuk gang tiap titik GPS)
+  if(avgStep <= 240){
+    const matchUrl=`https://router.project-osrm.org/match/v1/driving/${coordsStr}?geometries=geojson&overview=full&steps=false&gaps=ignore&tidy=true&radiuses=${radStr}&timestamps=${tsStr}`;
+    const mData=await fetchJson(matchUrl, 5000);
+    if(mData && mData.code==='Ok' && Array.isArray(mData.matchings) && mData.matchings.length>=1){
+      let mc=null;
+      if(mData.matchings.length===1){
+        mc=mData.matchings[0].geometry && mData.matchings[0].geometry.coordinates;
+      } else if(mData.matchings.length<=2){
+        const c0=mData.matchings[0].geometry && mData.matchings[0].geometry.coordinates;
+        const c1=mData.matchings[1].geometry && mData.matchings[1].geometry.coordinates;
+        if(Array.isArray(c0) && c0.length && Array.isArray(c1) && c1.length){
+          const gapD=_replayDistMeters(c0[c0.length-1][0],c0[c0.length-1][1],c1[0][0],c1[0][1]);
+          if(gapD<=200) mc=c0.concat(c1);
+        }
       }
+      if(isReasonable(mc)) return {coords:_replayAlignTimestamps(chunk, mc), ok:true};
     }
   }
 
-  // 2) Route OSRM langsung mengikuti geometri jalan (primary + mirror OpenStreetMap.de)
+  // 2) Fallback Route hanya dengan titik jangkar jarang (>=110m) & continue_straight=false agar tidak muter blok di persimpangan
+  const sparse=[chunk[0]];
+  for(let i=1;i<chunk.length-1;i++){
+    if(_replayDistMeters(sparse[sparse.length-1][0],sparse[sparse.length-1][1],chunk[i][0],chunk[i][1])>=110){
+      sparse.push(chunk[i]);
+    }
+  }
+  if(_replayDistMeters(sparse[sparse.length-1][0],sparse[sparse.length-1][1],chunk[chunk.length-1][0],chunk[chunk.length-1][1])<45 && sparse.length>1){
+    sparse[sparse.length-1]=chunk[chunk.length-1];
+  } else {
+    sparse.push(chunk[chunk.length-1]);
+  }
+  const sparseStr=sparse.map(p=>p[0].toFixed(6)+','+p[1].toFixed(6)).join(';');
   const routeServers=[
-    `https://router.project-osrm.org/route/v1/driving/${coordsStr}?geometries=geojson&overview=full&steps=false&continue_straight=true`,
-    `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordsStr}?geometries=geojson&overview=full&steps=false&continue_straight=true`
+    `https://router.project-osrm.org/route/v1/driving/${sparseStr}?geometries=geojson&overview=full&steps=false&continue_straight=false`,
+    `https://routing.openstreetmap.de/routed-car/route/v1/driving/${sparseStr}?geometries=geojson&overview=full&steps=false&continue_straight=false`
   ];
   for(const routeUrl of routeServers){
     const rData=await fetchJson(routeUrl, 5000);
     if(rData && rData.code==='Ok' && Array.isArray(rData.routes) && rData.routes[0] && rData.routes[0].geometry){
       const rc=rData.routes[0].geometry.coordinates;
-      if(Array.isArray(rc) && rc.length>=2) return {coords:_replayAlignTimestamps(chunk, rc), ok:true};
+      if(isReasonable(rc)) return {coords:_replayAlignTimestamps(chunk, rc), ok:true};
     }
   }
   return {coords:chunk, ok:false};
 }
 async function _snapReplayPathToRoad(path, token){
   if(!Array.isArray(path) || path.length<2) return;
-  const cacheKey=path.length+':'+path[0][0].toFixed(4)+','+path[0][1].toFixed(4)+':'+path[path.length-1][0].toFixed(4)+','+path[path.length-1][1].toFixed(4)+':'+Math.round(path[0][2]);
+  const cacheKey='v2:'+path.length+':'+path[0][0].toFixed(4)+','+path[0][1].toFixed(4)+':'+path[path.length-1][0].toFixed(4)+','+path[path.length-1][1].toFixed(4)+':'+Math.round(path[0][2]);
   let snapped=_replaySnappedCache.get(cacheKey);
   const badge=document.getElementById('replayMapBadge');
 
   try{
     if(!snapped){
-      // Saring titik diam berulang (<10m) agar OSRM bersih namun pertahankan titik awal & akhir
-      const clean=[path[0]];
+      // 1) Saring titik rapat (<22m) agar jitter GPS di persimpangan/lampu merah tidak memicu belok ke gang
+      const rough=[path[0]];
       for(let i=1;i<path.length-1;i++){
-        if(_replayDistMeters(clean[clean.length-1][0],clean[clean.length-1][1],path[i][0],path[i][1])>=10){
-          clean.push(path[i]);
+        if(_replayDistMeters(rough[rough.length-1][0],rough[rough.length-1][1],path[i][0],path[i][1])>=22){
+          rough.push(path[i]);
         }
       }
-      clean.push(path[path.length-1]);
+      rough.push(path[path.length-1]);
+      if(rough.length<2) return;
+
+      // 2) Hapus lonjakan GPS sesaat (zig-zag keluar-masuk sisi jalan dalam jarak pendek)
+      const clean=[rough[0]];
+      for(let i=1;i<rough.length-1;i++){
+        const a=clean[clean.length-1], b=rough[i], c=rough[i+1];
+        const dab=_replayDistMeters(a[0],a[1],b[0],b[1]);
+        const dbc=_replayDistMeters(b[0],b[1],c[0],c[1]);
+        const dac=_replayDistMeters(a[0],a[1],c[0],c[1]);
+        if(dab<75 && dbc<75 && dac<(dab+dbc)*0.58) continue;
+        clean.push(b);
+      }
+      clean.push(rough[rough.length-1]);
       if(clean.length<2) return;
 
       if(badge) badge.textContent='Menyelaraskan jalan…';
-      const CHUNK=20;
+      const CHUNK=24;
       const chunks=[];
       for(let i=0;i<clean.length-1;i+=CHUNK-1){
         const sub=clean.slice(i, Math.min(clean.length, i+CHUNK));
