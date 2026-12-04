@@ -27139,18 +27139,26 @@ async function _renderTripCanvas(i, callback){
   if(!t) return;
   const d = new Date(t.date);
   const SCALE = 2;
-  const W = 640;
+  const W = 480;
+  const PAD = 18;
+  const CW = W - PAD*2; // 444
   const hasTelem = Array.isArray(t.telem) && t.telem.length>1;
 
   // --- Metrik turunan ---
   const durMinRaw = getTripDurationMin(t);
   const durMin = durMinRaw!=null ? Math.round(durMinRaw) : null;
   const durStr = durMin!=null ? String(Math.floor(durMin/60)).padStart(2,'0')+':'+String(durMin%60).padStart(2,'0') : '—';
-  const socUsed = (t.socStart!=null && t.socEnd!=null) ? Math.max(0, t.socStart-t.socEnd) : null;
+  const hasSoc = (t.socStart!=null && t.socEnd!=null);
+  const socDelta = hasSoc ? (t.socEnd - t.socStart) : null; // negatif = terpakai, positif = charging
+  const socUsed = (socDelta!=null && socDelta<=0) ? Math.abs(socDelta) : 0;
+  const socGained = (socDelta!=null && socDelta>0) ? socDelta : 0;
   const capacityAh = (t.energyWh && t.maxVbat) ? t.energyWh/((t.maxVbat+((t.minVbat||t.maxVbat)))/2) : null;
   const consumptionAhKm = (capacityAh && t.distance>0.3) ? capacityAh/t.distance : null;
-  const regenRatio = (t.regenWh && t.energyWh) ? (t.regenWh/(t.energyWh+t.regenWh))*100 : 0;
-  const tripTag = t.ridingScore>=90 ? 'Excellent Trip!' : t.ridingScore>=75 ? 'Good Trip!' : t.ridingScore>=50 ? 'Fair Trip' : 'Rough Trip';
+  const regenRatio = (t.regenWh && (t.energyWh||t.regenWh)) ? (t.regenWh/(Math.max(0.0001,(t.energyWh||0)+(t.regenWh||0))))*100 : 0;
+  const scoreVal = t.ridingScore!=null ? Math.max(0, Math.min(100, Math.round(t.ridingScore))) : null;
+  const tripTagL1 = scoreVal==null ? 'Riding' : (scoreVal>=90 ? 'Excellent' : scoreVal>=75 ? 'Good' : scoreVal>=50 ? 'Fair' : 'Rough');
+  const tripTagL2 = scoreVal==null ? 'Data' : 'Trip';
+  const scoreCol = scoreVal==null ? '#94a3b8' : (scoreVal>=75 ? '#00e676' : (scoreVal>=50 ? '#ffa726' : '#ff5252'));
   const co2 = calcCO2Saving(t.distance, t.energyWh);
   const co2Str = co2>=1000 ? (co2/1000).toFixed(2)+' kg' : Math.round(co2)+' g';
   const petrolCost = t.distance>0 ? (t.distance/40)*10000 : 0;
@@ -27159,77 +27167,50 @@ async function _renderTripCanvas(i, callback){
   const tarifPerKm = t.distance>0.3 ? elecCost/t.distance : null;
   const rp = v => 'Rp '+Math.round(v).toLocaleString('id-ID');
   const fmtJam = ms => ms!=null ? new Date(ms).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace(':','.') : '—';
-  const smoothArr = (arr, rad=1) => {
-    if(!Array.isArray(arr) || arr.length<6) return arr;
+  const smoothArr = (arr, rad=2) => {
+    if(!Array.isArray(arr) || arr.length<6) return Array.isArray(arr)?arr:[];
     return arr.map((_, idx)=>{
       let sum=0, cnt=0;
       for(let k=-rad; k<=rad; k++){
         const j=idx+k;
-        if(j>=0 && j<arr.length){ sum+=arr[j]; cnt++; }
+        if(j>=0 && j<arr.length && Number.isFinite(arr[j])){ sum+=arr[j]; cnt++; }
       }
-      return sum/cnt;
+      return cnt ? sum/cnt : (arr[idx]||0);
     });
   };
 
-  // 12 metrik simetris (grid 4x3 penuh tanpa baris yatim)
-  const tiles = [
-    ['battery','Delta SOC',        formatDeltaSoc(t.socStart, t.socEnd), socUsed!=null && socUsed>0 ? '#69f0ae':'#ff6e6e'],
-    ['bolt','Voltase Maks',        t.maxVbat!=null ? t.maxVbat.toFixed(1)+' V' : '—', '#ffa726'],
-    ['bolt','Voltase Min',         t.minVbat!=null ? t.minVbat.toFixed(1)+' V' : '—', '#ff5252'],
-    ['thermometer','Suhu Baterai', t.maxTbat!=null ? t.maxTbat.toFixed(0)+' °C' : '—', '#ff5252'],
-    ['sun','Daya Puncak',          (t.maxPowerW||0).toFixed(0)+' W', '#ffa726'],
-    ['currentA','Arus Puncak',     t.maxCurrentA!=null ? t.maxCurrentA.toFixed(1)+' A' : '—', '#29b6f6'],
-    ['bolt','Energi Terpakai',     (t.energyWh||0).toFixed(0)+' Wh', '#ffa726'],
-    ['barchart','Efisiensi',       t.efficiency ? t.efficiency.toFixed(1)+' Wh/km' : '—', '#e8eaf0'],
-    ['recycle','Energi Regen',     (t.regenWh||0).toFixed(0)+' Wh', '#00e676'],
-    ['wave','Regen Puncak',        t.maxRegenW ? t.maxRegenW.toFixed(0)+' W' : '—', '#29b6f6'],
-    ['batteryBolt','Energi Charge',(t.chargeWh||0).toFixed(0)+' Wh', '#00e676'],
-    ['percent','Rasio Regen',      regenRatio.toFixed(1)+' %', '#ff5252'],
-  ];
-  const costTiles = [
-    ['plug','BIAYA LISTRIK',    elecCost>0 ? rp(elecCost) : '—',        '#e8eaf0'],
-    ['receipt','TARIF/KM',      tarifPerKm!=null ? rp(tarifPerKm) : '—','#e8eaf0'],
-    ['leaf','HEMAT VS BENSIN',  rp(savings),                             '#00e676'],
-    ['cloudCO2','CO₂ DIHEMAT',  co2Str,                                  '#29b6f6'],
-  ];
-
-  // --- Layout constants ---
-  const PAD = 22;
+  // --- Konstanta tata letak vertikal (portrait 9:16 DKV) ---
   const HEADER_H = 58;
-  const SEC_H = 24, GAP_SM = 8, GAP_MD = 14;
-  const TILE_GAP = 8;
+  const GAP = 10;
+  const SEC_GAP = 14;
+  const EYEBROW_H = 18;
 
-  const LEFT_W = 248;
-  const RIGHT_W = W-PAD*2-LEFT_W-14;
-  const MAP_H = 150;
-  const ELEV_H = hasTelem ? 108 : 0;
-  const ELEV_GAP = hasTelem ? 10 : 0;
-  const SUMMARY_CARD_H = MAP_H + ELEV_GAP + ELEV_H;
+  const HERO_H = 112;
+  const MAP_H = 166;
+  const ELEV_H = hasTelem ? 124 : 0;
+  const RUTE_CARD_H = MAP_H + ELEV_H;
+  const SPEED_H = 66;
+  const BATT_H = 144;
+  const TILE_H = 68;
+  const PWR_GRID_H = TILE_H*2 + GAP;
+  const REGEN_H = 224;
+  const COST_GRID_H = TILE_H*2 + GAP;
+  const CHART_H = hasTelem ? 196 : 0;
+  const FOOTER_H = 40;
 
-  const COLS = 4;
-  const TILE_W = (W-PAD*2-TILE_GAP*(COLS-1))/COLS;
-  const TILE_H = 64;
-  const GRID_ROWS = Math.ceil(tiles.length/COLS);
-  const GRID_H = GRID_ROWS*TILE_H + (GRID_ROWS-1)*TILE_GAP;
-
-  const COST_H = 68;
-
-  const CHART_ROW_H = hasTelem ? 210 : 0;
-  const CHART_GAP = hasTelem ? GAP_MD : 0;
-  const CHART_L_W = Math.round((W-PAD*2-14)*0.6);
-  const CHART_R_W = W-PAD*2-14-CHART_L_W;
-
-  const FOOTER_H = 38;
-
-  const H = HEADER_H
-    + (SEC_H+GAP_SM+SUMMARY_CARD_H+GAP_MD)
-    + (SEC_H+GAP_SM+GRID_H+GAP_MD)
-    + (SEC_H+GAP_SM+COST_H+GAP_MD)
-    + (CHART_ROW_H+CHART_GAP)
-    + FOOTER_H + 12;
+  const H = 12
+    + HEADER_H + 10
+    + HERO_H + GAP
+    + RUTE_CARD_H + GAP
+    + SPEED_H + SEC_GAP
+    + EYEBROW_H + BATT_H + SEC_GAP
+    + EYEBROW_H + PWR_GRID_H + SEC_GAP
+    + REGEN_H + SEC_GAP
+    + EYEBROW_H + COST_GRID_H + (hasTelem ? SEC_GAP + CHART_H : 0)
+    + 12 + FOOTER_H + 10;
 
   const [mapImg, avatarImg] = await Promise.all([
-    (t.path && t.path.length>1) ? _loadTripSummaryMapImage(t.path, Math.round(RIGHT_W), Math.round(MAP_H)) : Promise.resolve(null),
+    (t.path && t.path.length>1) ? _loadTripSummaryMapImage(t.path, Math.round(CW), Math.round(MAP_H)) : Promise.resolve(null),
     PROFIL_AVATAR_B64 ? _loadImageFromB64(PROFIL_AVATAR_B64) : Promise.resolve(null),
   ]);
 
@@ -27245,396 +27226,471 @@ async function _renderTripCanvas(i, callback){
     while(ctx.measureText(s).width > maxW && s.length > 3) s = s.slice(0, -1);
     return s;
   };
-
-  // --- BG: gradasi halus ---
-  const grad = ctx.createLinearGradient(0,0,0,H);
-  grad.addColorStop(0,'#070b10'); grad.addColorStop(0.55,'#0e1b22'); grad.addColorStop(1,'#182d27');
-  ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
-
-  function sectionHeader(label, x, y, w, pillText){
-    ctx.fillStyle='#00e676'; ctx.fillRect(x, y+3, 3, 15);
-    ctx.fillStyle='#e8eaf0'; ctx.font='800 12.5px Arial'; ctx.textAlign='left';
-    ctx.fillText(label, x+11, y+15);
-    if(pillText){
-      ctx.font='700 9.5px Arial';
-      const pw = ctx.measureText(pillText).width + 18;
-      _rrectPath(ctx, x+w-pw, y+1, pw, 20, 10);
-      ctx.fillStyle='rgba(0,230,118,0.10)'; ctx.fill();
-      ctx.strokeStyle='rgba(0,230,118,0.28)'; ctx.lineWidth=1; ctx.stroke();
-      ctx.fillStyle='#8fd6a8'; ctx.textAlign='center';
-      ctx.fillText(pillText, x+w-pw/2, y+14);
-      ctx.textAlign='left';
+  const drawTrackedText = (txt, x, y, spacing=1.1) => {
+    const s = String(txt||'');
+    if(!spacing || ctx.textAlign!=='left'){ ctx.fillText(s, x, y); return; }
+    let cx = x;
+    for(const ch of s){
+      ctx.fillText(ch, cx, y);
+      cx += ctx.measureText(ch).width + spacing;
     }
-  }
-  function cardBg(x,y,w,h){
-    _rrectPath(ctx,x,y,w,h,12);
-    ctx.fillStyle='rgba(255,255,255,0.035)'; ctx.fill();
-    ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=1; ctx.stroke();
-  }
-
-  // ── Header: avatar + nama + brand kiri, tanggal/jam kanan ──
-  const avatarSize = 40, avatarX = PAD, avatarY = (HEADER_H-avatarSize)/2;
-  ctx.save();
-  ctx.beginPath(); ctx.arc(avatarX+avatarSize/2, avatarY+avatarSize/2, avatarSize/2, 0, Math.PI*2); ctx.clip();
-  if(avatarImg){ ctx.drawImage(avatarImg, avatarX, avatarY, avatarSize, avatarSize); }
-  else{
-    ctx.fillStyle='#00e676'; ctx.fillRect(avatarX, avatarY, avatarSize, avatarSize);
-    ctx.textAlign='center'; ctx.fillStyle='#0a0f16'; ctx.font='800 18px Rajdhani, Arial';
-    ctx.fillText(PROFIL_NAMA ? PROFIL_NAMA.trim().charAt(0).toUpperCase() : '⚡', avatarX+avatarSize/2, avatarY+avatarSize/2+7);
-  }
-  ctx.restore();
-  ctx.strokeStyle='rgba(0,230,118,.5)'; ctx.lineWidth=1.5;
-  ctx.beginPath(); ctx.arc(avatarX+avatarSize/2, avatarY+avatarSize/2, avatarSize/2, 0, Math.PI*2); ctx.stroke();
-
-  const textX = avatarX+avatarSize+10;
-  ctx.textAlign='left';
-  ctx.fillStyle='#e8eaf0'; ctx.font='800 15px Rajdhani, Arial';
-  ctx.fillText(PROFIL_NAMA || 'Pengendara GESITS', textX, HEADER_H/2-2);
-  ctx.fillStyle='#7a8599'; ctx.font='700 9px Arial';
-  ctx.fillText('⚡ GESITS · ELECTRIC TRIP', textX, HEADER_H/2+12);
-  ctx.textAlign='right';
-  ctx.fillStyle='#c7cce0'; ctx.font='600 12px Arial';
-  ctx.fillText(d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}), W-PAD, HEADER_H/2-4);
-  ctx.fillStyle='#7a8599'; ctx.font='500 10px Arial';
-  ctx.fillText(d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}), W-PAD, HEADER_H/2+11);
-  ctx.textAlign='left';
-
-  // ── TRIP SUMMARY ──
-  let y = HEADER_H;
-  const summaryPill = consumptionAhKm!=null ? ('Konsumsi '+consumptionAhKm.toFixed(2)+' Ah/km') : null;
-  sectionHeader('TRIP SUMMARY', PAD, y, W-PAD*2, summaryPill);
-  y += SEC_H+GAP_SM;
-
-  // Card kiri: stat + info ringkas
-  cardBg(PAD, y, LEFT_W, SUMMARY_CARD_H);
-  const lx = PAD+16;
-  const contentBlockH = 154;
-  const vOff = Math.max(0, (SUMMARY_CARD_H-contentBlockH)/2);
-  ctx.fillStyle='#7a8599'; ctx.font='700 9px Arial';
-  ctx.fillText('TOTAL TRIP', lx, y+vOff+24);
-  ctx.fillStyle='#00e676'; ctx.font='800 34px Rajdhani, Arial';
-  ctx.fillText(t.distance.toFixed(1), lx, y+vOff+58);
-  const distW = ctx.measureText(t.distance.toFixed(1)).width;
-  ctx.font='700 14px Rajdhani, Arial'; ctx.fillStyle='#7fe6a8';
-  ctx.fillText('km', lx+distW+6, y+vOff+58);
-
-  ctx.fillStyle='#7a8599'; ctx.font='700 9px Arial';
-  ctx.fillText('SKOR BERKENDARA', lx, y+vOff+82);
-  ctx.fillStyle='#e8eaf0'; ctx.font='800 26px Rajdhani, Arial';
-  ctx.fillText(String((t.ridingScore!=null?t.ridingScore:'—')), lx, y+vOff+110);
-
-  _rrectPath(ctx, lx-6, y+vOff+122, 128, 26, 13);
-  ctx.fillStyle='rgba(0,230,118,0.12)'; ctx.fill();
-  ctx.strokeStyle='rgba(0,230,118,0.4)'; ctx.lineWidth=1; ctx.stroke();
-  ctx.fillStyle='#00e676'; ctx.font='700 10.5px Arial'; ctx.textAlign='left';
-  ctx.fillText('★  '+tripTag, lx+7, y+vOff+139);
-
-  // 3 baris info kanan card kiri
-  const infoX = PAD+138, infoW = LEFT_W-138-14;
-  const infoRows = [
-    ['gauge','Top Speed', t.maxSpeed.toFixed(0)+' km/h'],
-    ['trend','Rata-rata', t.avgSpeed.toFixed(1)+' km/h'],
-    ['clock','Durasi',    durStr],
-  ];
-  const infoRowH = SUMMARY_CARD_H/3;
-  infoRows.forEach((r,idx)=>{
-    const ry = y + idx*infoRowH;
-    if(idx>0){
-      ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=1;
-      ctx.beginPath(); ctx.moveTo(infoX, ry); ctx.lineTo(infoX+infoW, ry); ctx.stroke();
-    }
-    _drawTileIcon(ctx, r[0], infoX+10, ry+infoRowH/2, 10, '#8a93a8');
-    ctx.fillStyle='#8a93a8'; ctx.font='600 10px Arial'; ctx.textAlign='left';
-    ctx.fillText(r[1], infoX+26, ry+infoRowH*0.42);
-    ctx.fillStyle='#e8eaf0'; ctx.font='700 16px Rajdhani, Arial';
-    ctx.fillText(r[2], infoX+26, ry+infoRowH*0.42+21);
-  });
-
-  // Card kanan: peta + elevasi
-  const rx = PAD+LEFT_W+14;
-  cardBg(rx, y, RIGHT_W, SUMMARY_CARD_H);
-  ctx.save();
-  _rrectPath(ctx, rx, y, RIGHT_W, MAP_H, 12);
-  ctx.clip();
-  if(mapImg){
-    ctx.globalAlpha=0.58; ctx.drawImage(mapImg, rx, y, RIGHT_W, MAP_H); ctx.globalAlpha=1;
-    const scrim = ctx.createLinearGradient(0,y,0,y+MAP_H);
-    scrim.addColorStop(0,'rgba(7,11,15,0.38)'); scrim.addColorStop(1,'rgba(7,11,15,0.58)');
-    ctx.fillStyle=scrim; ctx.fillRect(rx,y,RIGHT_W,MAP_H);
-  }else{
-    ctx.fillStyle='rgba(255,255,255,0.03)'; ctx.fillRect(rx,y,RIGHT_W,MAP_H);
-    ctx.fillStyle='rgba(255,255,255,0.05)';
-    for(let gx=rx+10; gx<rx+RIGHT_W; gx+=16) for(let gy=y+10; gy<y+MAP_H; gy+=16){ ctx.beginPath(); ctx.arc(gx,gy,1,0,Math.PI*2); ctx.fill(); }
-  }
-  let startPt=null, endPt=null;
-  if(t.path && t.path.length>1){
-    const pts = projectPathToBox(t.path, RIGHT_W, MAP_H, 26);
-    if(pts){
-      ctx.strokeStyle='rgba(0,230,118,0.28)'; ctx.lineWidth=7.5; ctx.lineCap='round'; ctx.lineJoin='round';
-      ctx.beginPath();
-      pts.forEach(([px,py],idx)=> idx===0 ? ctx.moveTo(rx+px,y+py) : ctx.lineTo(rx+px,y+py));
-      ctx.stroke();
-
-      ctx.strokeStyle='#00e676'; ctx.lineWidth=3; ctx.lineCap='round'; ctx.lineJoin='round';
-      ctx.beginPath();
-      pts.forEach(([px,py],idx)=> idx===0 ? ctx.moveTo(rx+px,y+py) : ctx.lineTo(rx+px,y+py));
-      ctx.stroke();
-      startPt=[rx+pts[0][0], y+pts[0][1]];
-      endPt=[rx+pts[pts.length-1][0], y+pts[pts.length-1][1]];
-    }
-  }
-  ctx.restore();
-
-  if(startPt){
-    ctx.fillStyle='#29b6f6';
-    ctx.beginPath(); ctx.arc(startPt[0], startPt[1], 5.5, 0, Math.PI*2); ctx.fill();
-    ctx.strokeStyle='#ffffff'; ctx.lineWidth=2;
-    ctx.beginPath(); ctx.arc(startPt[0], startPt[1], 5.5, 0, Math.PI*2); ctx.stroke();
-  }
-  if(endPt){
-    const samePt = startPt && Math.hypot(endPt[0]-startPt[0], endPt[1]-startPt[1]) < 12;
-    const pinX = samePt ? endPt[0]+6 : endPt[0];
-    const pinY = samePt ? endPt[1]-10 : endPt[1]-9;
-    _drawTileIcon(ctx, 'pin', pinX, pinY, 8.5, '#00e676');
-  }
-
-  // Label START/FINISH: cegah tabrakan saat rute pulang-pergi (round-trip)
-  const startJam = fmtJam(t.startTimeMs);
-  const endJam = fmtJam(new Date(t.date).getTime());
-  const markerDistPx = (startPt && endPt) ? Math.hypot(endPt[0]-startPt[0], endPt[1]-startPt[1]) : 999;
-  const drawMapTag = (title, sub, px, py, colorDot, alignLeft) => {
-    ctx.font='700 8.5px Arial';
-    const w1 = ctx.measureText(title).width;
-    ctx.font='600 8px Arial';
-    const w2 = ctx.measureText(sub).width;
-    const boxW = Math.max(w1, w2) + 18;
-    const boxH = 24;
-    let bx = alignLeft ? px + 10 : px - 10 - boxW;
-    bx = Math.max(rx+8, Math.min(rx+RIGHT_W-boxW-8, bx));
-    let by = py - boxH/2;
-    by = Math.max(y+8, Math.min(y+MAP_H-boxH-32, by));
-    _rrectPath(ctx, bx, by, boxW, boxH, 7);
-    ctx.fillStyle='rgba(7,11,15,0.82)'; ctx.fill();
-    ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=1; ctx.stroke();
-    ctx.fillStyle=colorDot;
-    ctx.beginPath(); ctx.arc(bx+7, by+9, 2.5, 0, Math.PI*2); ctx.fill();
+  };
+  const drawCard = (x, y, w, h, fill='rgba(255,255,255,0.032)', stroke='rgba(255,255,255,0.08)', r=14) => {
+    _rrectPath(ctx, x, y, w, h, r);
+    ctx.fillStyle = fill; ctx.fill();
+    if(stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+  };
+  const drawValueUnit = (valStr, unitStr, x, y, valFont, unitFont, valCol='#f1f5f9', unitCol='#94a3b8') => {
     ctx.textAlign='left';
-    ctx.fillStyle='#e8eaf0'; ctx.font='700 8px Arial';
-    ctx.fillText(title, bx+13, by+11);
-    ctx.fillStyle='#9aa4b8'; ctx.font='600 7.5px Arial';
-    ctx.fillText(sub, bx+13, by+20);
+    ctx.fillStyle=valCol; ctx.font=valFont;
+    ctx.fillText(valStr, x, y);
+    if(unitStr){
+      const vw = ctx.measureText(valStr).width;
+      ctx.fillStyle=unitCol; ctx.font=unitFont;
+      ctx.fillText(' '+unitStr, x+vw+1, y);
+    }
   };
 
-  if(startPt && endPt && markerDistPx < 62){
-    const txt = `Start ${startJam}  ·  Finish ${endJam}`;
-    ctx.font='700 8.5px Arial';
-    const pw = Math.min(RIGHT_W-16, ctx.measureText(txt).width + 30);
-    const px = rx+8, py = y+8;
-    _rrectPath(ctx, px, py, pw, 20, 10);
-    ctx.fillStyle='rgba(7,11,15,0.82)'; ctx.fill();
-    ctx.strokeStyle='rgba(255,255,255,0.14)'; ctx.lineWidth=1; ctx.stroke();
-    ctx.fillStyle='#29b6f6'; ctx.beginPath(); ctx.arc(px+10, py+10, 3, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle='#e8eaf0'; ctx.textAlign='left';
-    ctx.fillText(txt, px+17, py+13);
+  // --- Background Obsidian ---
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#070c10');
+  bg.addColorStop(0.5, '#0a1116');
+  bg.addColorStop(1, '#070d10');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  const topGlow = ctx.createRadialGradient(W*0.24, 96, 12, W*0.24, 96, 260);
+  topGlow.addColorStop(0, 'rgba(0,230,118,0.10)');
+  topGlow.addColorStop(1, 'rgba(0,230,118,0)');
+  ctx.fillStyle = topGlow; ctx.fillRect(0, 0, W, 320);
+
+  let y = 12;
+
+  // ── 1) HEADER ──
+  const avSize = 40, avX = PAD, avY = y + (HEADER_H-avSize)/2;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(avX+avSize/2, avY+avSize/2, avSize/2, 0, Math.PI*2); ctx.clip();
+  if(avatarImg){
+    ctx.drawImage(avatarImg, avX, avY, avSize, avSize);
   } else {
-    if(startPt) drawMapTag('START', startJam, startPt[0], startPt[1], '#29b6f6', startPt[0] < rx+RIGHT_W/2);
-    if(endPt)   drawMapTag('FINISH', endJam, endPt[0], endPt[1], '#00e676', endPt[0] < rx+RIGHT_W/2);
+    ctx.fillStyle='#00e676'; ctx.fillRect(avX, avY, avSize, avSize);
+    _drawTileIcon(ctx, 'bolt', avX+avSize/2, avY+avSize/2, 10, '#061014');
   }
+  ctx.restore();
+  ctx.strokeStyle='rgba(0,230,118,0.45)'; ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.arc(avX+avSize/2, avY+avSize/2, avSize/2, 0, Math.PI*2); ctx.stroke();
+
+  const nameX = avX + avSize + 12;
+  ctx.textAlign='left';
+  ctx.fillStyle='#f1f5f9'; ctx.font='800 15.5px Rajdhani, Arial';
+  ctx.fillText(fitText(PROFIL_NAMA || 'Pengendara GESITS', CW-165), nameX, y+25);
+  ctx.fillStyle='#8698ad'; ctx.font='700 8.5px Arial';
+  drawTrackedText('ELECTRIC TRIP REPORT', nameX, y+40, 1.0);
+
+  const startJam = fmtJam(t.startTimeMs);
+  const endJam = fmtJam(new Date(t.date).getTime());
+  const timeRangeStr = (t.startTimeMs!=null && startJam!=='—') ? `${startJam} – ${endJam}` : endJam;
+  ctx.textAlign='right';
+  ctx.fillStyle='#e2e8f0'; ctx.font='700 11.5px Arial';
+  ctx.fillText(d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}), W-PAD, y+24);
+  ctx.fillStyle='#94a3b8'; ctx.font='600 10px Arial';
+  ctx.fillText(timeRangeStr, W-PAD, y+40);
+  ctx.textAlign='left';
+  y += HEADER_H + 10;
+
+  // ── 2) HERO ROW: TOTAL TRIP + SKOR ──
+  const heroLW = 272;
+  const heroRW = CW - heroLW - GAP;
+  const heroGrad = ctx.createLinearGradient(PAD, y, PAD+heroLW, y+HERO_H);
+  heroGrad.addColorStop(0, 'rgba(0,230,118,0.13)');
+  heroGrad.addColorStop(1, 'rgba(0,230,118,0.035)');
+  drawCard(PAD, y, heroLW, HERO_H, heroGrad, 'rgba(0,230,118,0.22)', 14);
+
+  ctx.fillStyle='#8fd6a8'; ctx.font='700 9px Arial';
+  drawTrackedText('TOTAL TRIP', PAD+18, y+24, 1.0);
+  drawValueUnit(t.distance.toFixed(1), 'km', PAD+18, y+69, '800 38px Rajdhani, Arial', '700 15px Rajdhani, Arial', '#00e676', '#a7f3d0');
+  const heroSub = consumptionAhKm!=null
+    ? `Konsumsi ${consumptionAhKm.toFixed(2)} Ah/km`
+    : (t.efficiency ? `Efisiensi ${t.efficiency.toFixed(1)} Wh/km` : 'Perjalanan Listrik');
+  ctx.fillStyle='#94a3b8'; ctx.font='600 10.5px Arial';
+  ctx.fillText(fitText(heroSub, heroLW-36), PAD+18, y+94);
+
+  const rxHero = PAD + heroLW + GAP;
+  drawCard(rxHero, y, heroRW, HERO_H, 'rgba(255,255,255,0.032)', 'rgba(255,255,255,0.08)', 14);
+  const ringR = 25, ringCx = rxHero + 40, ringCy = y + HERO_H/2;
+  ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=6;
+  ctx.beginPath(); ctx.arc(ringCx, ringCy, ringR, 0, Math.PI*2); ctx.stroke();
+  if(scoreVal!=null && scoreVal>0){
+    ctx.strokeStyle=scoreCol; ctx.lineWidth=6; ctx.lineCap='round';
+    ctx.beginPath(); ctx.arc(ringCx, ringCy, ringR, -Math.PI/2, -Math.PI/2 + (scoreVal/100)*Math.PI*2); ctx.stroke();
+  }
+  ctx.textAlign='center';
+  ctx.fillStyle='#f1f5f9'; ctx.font='800 19px Rajdhani, Arial';
+  ctx.fillText(scoreVal!=null ? String(scoreVal) : '—', ringCx, ringCy+6.5);
+  ctx.textAlign='left';
+  const scoreTxtX = ringCx + ringR + 13;
+  ctx.fillStyle='#94a3b8'; ctx.font='700 8.5px Arial';
+  drawTrackedText('SKOR', scoreTxtX, y+40, 0.9);
+  ctx.fillStyle=scoreCol; ctx.font='800 12.5px Arial';
+  ctx.fillText(tripTagL1, scoreTxtX, y+57);
+  ctx.fillText(tripTagL2, scoreTxtX, y+72);
+  y += HERO_H + GAP;
+
+  // ── 3) RUTE + ELEVASI CARD ──
+  drawCard(PAD, y, CW, RUTE_CARD_H, 'rgba(255,255,255,0.03)', 'rgba(255,255,255,0.08)', 14);
+
+  // Rute area
+  ctx.save();
+  _rrectPath(ctx, PAD, y, CW, MAP_H, 14);
+  ctx.clip();
+  if(mapImg){
+    ctx.globalAlpha=0.38; ctx.drawImage(mapImg, PAD, y, CW, MAP_H); ctx.globalAlpha=1;
+    const scrim=ctx.createLinearGradient(0,y,0,y+MAP_H);
+    scrim.addColorStop(0,'rgba(7,12,16,0.58)'); scrim.addColorStop(1,'rgba(7,12,16,0.72)');
+    ctx.fillStyle=scrim; ctx.fillRect(PAD, y, CW, MAP_H);
+  } else {
+    ctx.fillStyle='rgba(255,255,255,0.035)';
+    for(let gx=PAD+14; gx<PAD+CW-8; gx+=18){
+      for(let gy=y+28; gy<y+MAP_H-10; gy+=18){ ctx.beginPath(); ctx.arc(gx, gy, 0.9, 0, Math.PI*2); ctx.fill(); }
+    }
+  }
+  ctx.fillStyle='#cbd5e1'; ctx.font='700 9.5px Arial'; ctx.textAlign='left';
+  drawTrackedText(`RUTE · ${t.distance.toFixed(1)} KM`, PAD+16, y+22, 0.6);
+  ctx.fillStyle='#94a3b8'; ctx.font='600 9.5px Arial'; ctx.textAlign='right';
+  ctx.fillText((t.startTimeMs!=null && startJam!=='—') ? `Start ${startJam} · Finish ${endJam}` : `Finish ${endJam}`, PAD+CW-16, y+22);
   ctx.textAlign='left';
 
-  // Badge jarak pojok kanan-bawah peta
-  const distBadgeW = 74;
-  _rrectPath(ctx, rx+RIGHT_W-distBadgeW-8, y+MAP_H-26, distBadgeW, 19, 9.5);
-  ctx.fillStyle='rgba(7,11,15,0.82)'; ctx.fill();
-  ctx.strokeStyle='rgba(0,230,118,0.4)'; ctx.lineWidth=1; ctx.stroke();
-  ctx.fillStyle='#e8eaf0'; ctx.font='700 9.5px Arial'; ctx.textAlign='center';
-  ctx.fillText(t.distance.toFixed(1)+' km', rx+RIGHT_W-distBadgeW/2-8, y+MAP_H-13);
-  ctx.textAlign='left';
+  if(t.path && t.path.length>1){
+    const routeAreaTop = 32;
+    const pts = projectPathToBox(t.path, CW, MAP_H - routeAreaTop, 24);
+    if(pts){
+      const rPts = pts.map(([px, py]) => [PAD + px, y + routeAreaTop + py]);
+      ctx.strokeStyle='rgba(0,230,118,0.28)'; ctx.lineWidth=10; ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.beginPath();
+      rPts.forEach(([px,py],idx)=> idx===0?ctx.moveTo(px,py):ctx.lineTo(px,py));
+      ctx.stroke();
 
-  // Elevasi area chart (dari telemetri asli, dihaluskan)
+      ctx.strokeStyle='#00e676'; ctx.lineWidth=4; ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.beginPath();
+      rPts.forEach(([px,py],idx)=> idx===0?ctx.moveTo(px,py):ctx.lineTo(px,py));
+      ctx.stroke();
+
+      const [sx, sy] = rPts[0];
+      const [ex, ey] = rPts[rPts.length-1];
+      ctx.fillStyle='#38bdf8';
+      ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#070c10'; ctx.lineWidth=2; ctx.stroke();
+
+      ctx.fillStyle='#00e676';
+      ctx.beginPath(); ctx.arc(ex, ey, 6.5, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#070c10'; ctx.lineWidth=2; ctx.stroke();
+    }
+  } else {
+    ctx.textAlign='center'; ctx.fillStyle='#64748b'; ctx.font='600 10.5px Arial';
+    ctx.fillText('Jalur GPS tidak tersedia pada trip ini', PAD+CW/2, y+MAP_H/2+6);
+    ctx.textAlign='left';
+  }
+  ctx.restore();
+
+  // Elevasi sub-panel
   if(hasTelem){
-    const ey = y+MAP_H+ELEV_GAP;
-    ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=1;
-    ctx.beginPath(); ctx.moveTo(rx, ey); ctx.lineTo(rx+RIGHT_W, ey); ctx.stroke();
-    const rawElevs = t.telem.map(r=>r[10]||0);
+    const ey = y + MAP_H;
+    ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(PAD+16, ey); ctx.lineTo(PAD+CW-16, ey); ctx.stroke();
+
+    const rawElevs = t.telem.map(r=>Number(r[10])||0);
+    const elevs = smoothArr(rawElevs, 2);
     let gain=0;
-    for(let k=1;k<rawElevs.length;k++){ const diff=rawElevs[k]-rawElevs[k-1]; if(diff>0) gain+=diff; }
-    const elevs = smoothArr(rawElevs, 1);
-    const minE=Math.min(...elevs), maxE=Math.max(...elevs);
-    const rangeE = Math.max(1, maxE-minE);
+    for(let k=1; k<elevs.length; k++){
+      const diff = elevs[k] - elevs[k-1];
+      if(diff > 0.45) gain += diff;
+    }
+    const minE=Math.min(...elevs), maxE=Math.max(...elevs), rangeE=Math.max(1, maxE-minE);
 
-    ctx.fillStyle='#8a93a8'; ctx.font='700 9px Arial'; ctx.textAlign='left';
-    ctx.fillText('Elevasi (m)', rx+10, ey+14);
-    ctx.textAlign='right'; ctx.fillStyle='#00e676'; ctx.font='700 9px Arial';
-    ctx.fillText('Gain +'+Math.round(gain)+' m', rx+RIGHT_W-10, ey+14);
+    ctx.fillStyle='#94a3b8'; ctx.font='700 9px Arial'; ctx.textAlign='left';
+    drawTrackedText('ELEVASI', PAD+16, ey+20, 0.8);
+    ctx.textAlign='right'; ctx.fillStyle='#38bdf8'; ctx.font='700 10.5px Arial';
+    ctx.fillText(`Gain +${Math.round(gain)} m`, PAD+CW-16, ey+20);
+    ctx.textAlign='left';
 
-    const chartX=rx+10, chartY=ey+22, chartW=RIGHT_W-20, chartH=ELEV_H-42;
+    const eX=PAD+16, eY=ey+30, eW=CW-32, eH=ELEV_H-56;
     ctx.strokeStyle='rgba(255,255,255,0.05)'; ctx.lineWidth=1;
-    [0.25, 0.6].forEach(f=>{
-      const gy=chartY+chartH*f;
-      ctx.beginPath(); ctx.moveTo(chartX, gy); ctx.lineTo(chartX+chartW, gy); ctx.stroke();
+    [0.3, 0.65].forEach(f=>{
+      const gy=eY+eH*f;
+      ctx.beginPath(); ctx.moveTo(eX, gy); ctx.lineTo(eX+eW, gy); ctx.stroke();
     });
 
-    const pts = elevs.map((v,idx)=>[chartX+(idx/(elevs.length-1))*chartW, chartY+chartH-((v-minE)/rangeE)*chartH]);
+    const elPts = elevs.map((v,idx)=>[eX+(idx/(elevs.length-1))*eW, eY+eH-((v-minE)/rangeE)*eH]);
     ctx.beginPath();
-    ctx.moveTo(pts[0][0], chartY+chartH);
-    pts.forEach(([px,py])=>ctx.lineTo(px,py));
-    ctx.lineTo(pts[pts.length-1][0], chartY+chartH);
+    ctx.moveTo(elPts[0][0], eY+eH);
+    elPts.forEach(([px,py])=>ctx.lineTo(px,py));
+    ctx.lineTo(elPts[elPts.length-1][0], eY+eH);
     ctx.closePath();
-    const eg = ctx.createLinearGradient(0,chartY,0,chartY+chartH);
-    eg.addColorStop(0,'rgba(0,230,118,0.42)'); eg.addColorStop(1,'rgba(0,230,118,0.02)');
+    const eg = ctx.createLinearGradient(0, eY, 0, eY+eH);
+    eg.addColorStop(0,'rgba(56,189,248,0.34)');
+    eg.addColorStop(1,'rgba(56,189,248,0.02)');
     ctx.fillStyle=eg; ctx.fill();
-    ctx.strokeStyle='#00e676'; ctx.lineWidth=1.6;
-    ctx.beginPath(); pts.forEach(([px,py],idx)=> idx===0?ctx.moveTo(px,py):ctx.lineTo(px,py)); ctx.stroke();
 
-    ctx.fillStyle='#6d7688'; ctx.font='600 8px Arial';
-    [0,0.25,0.5,0.75,1].forEach(f=>{
-      const lx2 = chartX+f*chartW;
+    ctx.strokeStyle='#38bdf8'; ctx.lineWidth=1.8; ctx.lineJoin='round'; ctx.lineCap='round';
+    ctx.beginPath();
+    elPts.forEach(([px,py],idx)=> idx===0?ctx.moveTo(px,py):ctx.lineTo(px,py));
+    ctx.stroke();
+
+    ctx.fillStyle='#94a3b8'; ctx.font='600 8.5px Arial';
+    [0, 0.25, 0.5, 0.75, 1].forEach(f=>{
       ctx.textAlign = f===0 ? 'left' : (f===1 ? 'right' : 'center');
-      ctx.fillText((t.distance*f).toFixed(1)+' km', lx2, chartY+chartH+13);
+      const lbl = (f===0 || f===1) ? (t.distance*f).toFixed(1)+' km' : (t.distance*f).toFixed(f===0.75 ? 1 : 0);
+      ctx.fillText(lbl, eX+f*eW, eY+eH+15);
     });
     ctx.textAlign='left';
   }
-  y += SUMMARY_CARD_H + GAP_MD;
+  y += RUTE_CARD_H + GAP;
 
-  // ── PERFORMA (simetris 4x3) ──
-  sectionHeader('PERFORMA', PAD, y, W-PAD*2, null);
-  y += SEC_H+GAP_SM;
-  tiles.forEach((tile,idx)=>{
-    const col=idx%COLS, row=Math.floor(idx/COLS);
-    const tx=PAD+col*(TILE_W+TILE_GAP), ty=y+row*(TILE_H+TILE_GAP);
-    cardBg(tx,ty,TILE_W,TILE_H);
-    _drawTileIcon(ctx, tile[0], tx+20, ty+TILE_H/2, 10.5, tile[3]);
-    ctx.textAlign='left';
-    ctx.fillStyle='#8a93a8'; ctx.font='600 9px Arial';
-    ctx.fillText(fitText(tile[1], TILE_W-46), tx+38, ty+25);
-    ctx.fillStyle='#e8eaf0'; ctx.font='700 13.5px Arial';
-    ctx.fillText(fitText(tile[2], TILE_W-46), tx+38, ty+46);
+  // ── 4) STRIP 3 KOLOM: TOP SPEED / RATA-RATA / DURASI ──
+  const spW = (CW - GAP*2) / 3;
+  const speedCards = [
+    ['TOP SPEED', (t.maxSpeed||0).toFixed(0), 'km/h'],
+    ['RATA-RATA', (t.avgSpeed||0).toFixed(1), 'km/h'],
+    ['DURASI', durStr, ''],
+  ];
+  speedCards.forEach((sc, idx)=>{
+    const sx = PAD + idx*(spW + GAP);
+    drawCard(sx, y, spW, SPEED_H);
+    ctx.fillStyle='#94a3b8'; ctx.font='700 8.5px Arial';
+    drawTrackedText(sc[0], sx+14, y+24, 0.7);
+    drawValueUnit(sc[1], sc[2], sx+14, y+50, '800 21px Rajdhani, Arial', '600 11px Arial', '#f1f5f9', '#94a3b8');
   });
-  y += GRID_H + GAP_MD;
+  y += SPEED_H + SEC_GAP;
 
-  // ── BIAYA & PENGHEMATAN ──
-  sectionHeader('BIAYA & PENGHEMATAN', PAD, y, W-PAD*2, null);
-  y += SEC_H+GAP_SM;
-  costTiles.forEach((c,idx)=>{
-    const cx2=PAD+idx*(TILE_W+TILE_GAP);
-    _rrectPath(ctx,cx2,y,TILE_W,COST_H,12);
-    ctx.fillStyle='rgba(0,230,118,0.08)'; ctx.fill();
-    ctx.strokeStyle='rgba(0,230,118,0.24)'; ctx.lineWidth=1; ctx.stroke();
-    _drawTileIcon(ctx, c[0], cx2+20, y+23, 10.5, c[3]);
+  // ── 5) BATERAI ──
+  ctx.fillStyle='#94a3b8'; ctx.font='700 9.5px Arial';
+  drawTrackedText('BATERAI', PAD+2, y+11, 1.1);
+  y += EYEBROW_H;
+
+  drawCard(PAD, y, CW, BATT_H);
+  const bx = PAD + 16, bw = CW - 32;
+  const deltaTitle = !hasSoc ? '—' : (socGained>0 ? `+${socGained}%` : `-${socUsed}%`);
+  const deltaCol = socGained>0 ? '#00e676' : '#f1f5f9';
+  const socRangeSub = hasSoc ? `SOC (${t.socStart} → ${t.socEnd})` : 'SOC tidak tersedia';
+  drawValueUnit(deltaTitle, socRangeSub, bx, y+34, '800 22px Rajdhani, Arial', '600 10.5px Arial', deltaCol, '#94a3b8');
+
+  ctx.textAlign='right';
+  ctx.fillStyle='#cbd5e1'; ctx.font='600 10.5px Arial';
+  ctx.fillText(`Suhu ${t.maxTbat!=null ? Math.round(t.maxTbat)+' °C' : '—'}`, PAD+CW-16, y+32);
+  ctx.textAlign='left';
+
+  // Bar proporsional (menangani baik pengurangan maupun pengisian/charging)
+  const barY = y + 48, barH = 10;
+  _rrectPath(ctx, bx, barY, bw, barH, 5);
+  ctx.fillStyle='rgba(255,255,255,0.08)'; ctx.fill();
+
+  if(hasSoc){
+    const endFrac = Math.max(0, Math.min(1, t.socEnd/100));
+    const startFrac = Math.max(0, Math.min(1, t.socStart/100));
+    ctx.save();
+    _rrectPath(ctx, bx, barY, bw, barH, 5);
+    ctx.clip();
+    if(socGained>0){
+      if(startFrac>0){ ctx.fillStyle='#10b981'; ctx.fillRect(bx, barY, bw*startFrac, barH); }
+      ctx.fillStyle='#38bdf8';
+      ctx.fillRect(bx+bw*startFrac, barY, bw*Math.max(0.02, endFrac-startFrac), barH);
+    } else {
+      if(endFrac>0){ ctx.fillStyle='#00e676'; ctx.fillRect(bx, barY, bw*endFrac, barH); }
+      if(socUsed>0){
+        ctx.fillStyle='#f59e0b';
+        ctx.fillRect(bx+bw*endFrac, barY, bw*Math.max(0.02, startFrac-endFrac), barH);
+      }
+    }
+    ctx.restore();
+    ctx.fillStyle='#94a3b8'; ctx.font='600 9.5px Arial';
+    ctx.fillText(`Sisa ${t.socEnd}%`, bx, barY+25);
+    ctx.textAlign='right';
+    ctx.fillText(socGained>0 ? `Charging +${socGained}%` : `Terpakai ${socUsed}%`, bx+bw, barY+25);
     ctx.textAlign='left';
-    ctx.fillStyle='#8fd6a8'; ctx.font='700 8px Arial';
-    ctx.fillText(fitText(c[1], TILE_W-46), cx2+38, y+21);
-    ctx.fillStyle=c[3]; ctx.font='800 15px Rajdhani, Arial';
-    ctx.fillText(fitText(c[2], TILE_W-46), cx2+38, y+45);
-  });
-  y += COST_H + GAP_MD;
+  } else {
+    ctx.fillStyle='#64748b'; ctx.font='600 9.5px Arial';
+    ctx.fillText('SOC awal/akhir belum terekam', bx, barY+25);
+  }
 
-  // ── KECEPATAN & ELEVASI + DISTRIBUSI ENERGI ──
+  ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(bx, y+88); ctx.lineTo(bx+bw, y+88); ctx.stroke();
+
+  const halfBW = bw/2;
+  ctx.fillStyle='#94a3b8'; ctx.font='700 8.5px Arial';
+  drawTrackedText('VOLTASE MAKS', bx, y+108, 0.7);
+  drawTrackedText('VOLTASE MIN', bx+halfBW+8, y+108, 0.7);
+  ctx.fillStyle='#f1f5f9'; ctx.font='800 18px Rajdhani, Arial';
+  ctx.fillText(t.maxVbat!=null ? t.maxVbat.toFixed(1)+' V' : '—', bx, y+129);
+  ctx.fillText(t.minVbat!=null ? t.minVbat.toFixed(1)+' V' : '—', bx+halfBW+8, y+129);
+  y += BATT_H + SEC_GAP;
+
+  // ── 6) DAYA & ENERGI (2×2) ──
+  ctx.fillStyle='#94a3b8'; ctx.font='700 9.5px Arial';
+  drawTrackedText('DAYA & ENERGI', PAD+2, y+11, 1.1);
+  y += EYEBROW_H;
+
+  const halfW = (CW - GAP) / 2;
+  const pwrTiles = [
+    ['DAYA PUNCAK',     (t.maxPowerW||0).toFixed(0),                     'W'],
+    ['ARUS PUNCAK',     t.maxCurrentA!=null ? t.maxCurrentA.toFixed(1) : '—', t.maxCurrentA!=null ? 'A' : ''],
+    ['ENERGI TERPAKAI', (t.energyWh||0).toFixed(0),                      'Wh'],
+    ['EFISIENSI',       t.efficiency ? t.efficiency.toFixed(1) : '—',    t.efficiency ? 'Wh/km' : ''],
+  ];
+  pwrTiles.forEach((pt, idx)=>{
+    const col = idx%2, row = Math.floor(idx/2);
+    const tx = PAD + col*(halfW + GAP), ty = y + row*(TILE_H + GAP);
+    drawCard(tx, ty, halfW, TILE_H);
+    ctx.fillStyle='#94a3b8'; ctx.font='700 8.5px Arial';
+    drawTrackedText(pt[0], tx+16, ty+24, 0.7);
+    drawValueUnit(pt[1], pt[2], tx+16, ty+51, '800 22px Rajdhani, Arial', '600 11px Arial', '#f1f5f9', '#94a3b8');
+  });
+  y += PWR_GRID_H + SEC_GAP;
+
+  // ── 7) REGENERASI (Donut berfokus hijau pada capaian Regen) ──
+  drawCard(PAD, y, CW, REGEN_H);
+  const rgX = PAD + 16, rgW = CW - 32;
+  ctx.fillStyle='#94a3b8'; ctx.font='700 9.5px Arial';
+  drawTrackedText('REGENERASI', rgX, y+25, 1.0);
+  ctx.textAlign='right'; ctx.fillStyle='#00e676'; ctx.font='700 10.5px Arial';
+  ctx.fillText(`${regenRatio.toFixed(1)}% recovery`, rgX+rgW, y+25);
+  ctx.textAlign='left';
+
+  const eTerpakai=t.energyWh||0, ePengereman=t.regenWh||0, eCharge=t.chargeWh||0;
+  const totalE = eTerpakai + ePengereman + eCharge;
+  const segs = [
+    ['Energi Terpakai', eTerpakai, '#475569'],
+    ['Energi Regen',    ePengereman, '#00e676'],
+    ['Energi Charge',   eCharge, '#38bdf8'],
+  ];
+  const dCx = rgX + 64, dCy = y + 92, dR = 44, dW = 12;
+  ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=dW;
+  ctx.beginPath(); ctx.arc(dCx, dCy, dR, 0, Math.PI*2); ctx.stroke();
+  if(totalE > 0){
+    let ang = -Math.PI/2;
+    segs.forEach(s=>{
+      const frac = s[1] / totalE;
+      if(frac <= 0) return;
+      ctx.strokeStyle=s[2]; ctx.lineWidth=dW; ctx.lineCap='butt';
+      ctx.beginPath(); ctx.arc(dCx, dCy, dR, ang, ang + frac*Math.PI*2); ctx.stroke();
+      ang += frac*Math.PI*2;
+    });
+  }
+  ctx.textAlign='center';
+  ctx.fillStyle='#f1f5f9'; ctx.font='800 19px Rajdhani, Arial';
+  ctx.fillText(regenRatio.toFixed(1)+'%', dCx, dCy+4);
+  ctx.fillStyle='#94a3b8'; ctx.font='600 9px Arial';
+  ctx.fillText('Recovery', dCx, dCy+17);
+  ctx.textAlign='left';
+
+  const legX = dCx + dR + 28;
+  segs.forEach((s, idx)=>{
+    const ly = y + 54 + idx*32;
+    ctx.fillStyle=s[2]; ctx.beginPath(); ctx.arc(legX+4, ly+4, 4, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle='#94a3b8'; ctx.font='600 9px Arial';
+    ctx.fillText(s[0], legX+15, ly+6);
+    const pct = totalE>0 ? ((s[1]/totalE)*100).toFixed(1) : '0.0';
+    drawValueUnit(s[1].toFixed(0)+' Wh', `(${pct}%)`, legX+15, ly+20, '700 11px Arial', '600 9.5px Arial', '#f1f5f9', '#94a3b8');
+  });
+
+  ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(rgX, y+156); ctx.lineTo(rgX+rgW, y+156); ctx.stroke();
+
+  const rgFooter = [
+    ['REGEN PUNCAK', t.maxRegenW ? Math.round(t.maxRegenW)+' W' : '0 W'],
+    ['ENERGI CHARGE', Math.round(eCharge)+' Wh'],
+    ['RASIO REGEN', regenRatio.toFixed(1)+' %'],
+  ];
+  const rgColW = rgW / 3;
+  rgFooter.forEach((rf, idx)=>{
+    const fx = rgX + idx*rgColW;
+    ctx.fillStyle='#94a3b8'; ctx.font='700 8.5px Arial';
+    drawTrackedText(rf[0], fx, y+178, 0.7);
+    ctx.fillStyle='#f1f5f9'; ctx.font='800 17px Rajdhani, Arial';
+    ctx.fillText(rf[1], fx, y+201);
+  });
+  y += REGEN_H + SEC_GAP;
+
+  // ── 8) BIAYA & PENGHEMATAN (Grid 2×2 seimbang DKV) ──
+  ctx.fillStyle='#94a3b8'; ctx.font='700 9.5px Arial';
+  drawTrackedText('BIAYA & PENGHEMATAN', PAD+2, y+11, 1.1);
+  y += EYEBROW_H;
+
+  const costTiles = [
+    ['BIAYA LISTRIK',   elecCost>0 ? rp(elecCost) : '—',         '#f1f5f9', 'rgba(255,255,255,0.032)', 'rgba(255,255,255,0.08)'],
+    ['TARIF / KM',      tarifPerKm!=null ? rp(tarifPerKm) : '—', '#f1f5f9', 'rgba(255,255,255,0.032)', 'rgba(255,255,255,0.08)'],
+    ['HEMAT VS BENSIN', rp(savings),                             '#00e676', 'rgba(0,230,118,0.075)',   'rgba(0,230,118,0.26)'],
+    ['CO₂ DIHEMAT',     co2Str,                                  '#38bdf8', 'rgba(56,189,248,0.075)',  'rgba(56,189,248,0.26)'],
+  ];
+  costTiles.forEach((ct, idx)=>{
+    const col = idx%2, row = Math.floor(idx/2);
+    const tx = PAD + col*(halfW + GAP), ty = y + row*(TILE_H + GAP);
+    drawCard(tx, ty, halfW, TILE_H, ct[3], ct[4], 14);
+    ctx.fillStyle='#94a3b8'; ctx.font='700 8.5px Arial';
+    drawTrackedText(ct[0], tx+16, ty+24, 0.7);
+    ctx.fillStyle=ct[2]; ctx.font='800 20px Rajdhani, Arial';
+    ctx.fillText(fitText(ct[1], halfW-32), tx+16, ty+51);
+  });
+  y += COST_GRID_H;
+
+  // ── 9) KECEPATAN & ELEVASI (Full-width smooth chart) ──
   if(hasTelem){
-    const chL_x=PAD, chR_x=PAD+CHART_L_W+14;
-    cardBg(chL_x, y, CHART_L_W, CHART_ROW_H);
-    cardBg(chR_x, y, CHART_R_W, CHART_ROW_H);
-
-    // Kecepatan & Elevasi (dual line, smooth)
-    ctx.fillStyle='#e8eaf0'; ctx.font='700 11px Arial'; ctx.textAlign='left';
-    ctx.fillText('KECEPATAN & ELEVASI', chL_x+14, y+22);
-    const maxSpd = Math.max(t.maxSpeed||0, ...t.telem.map(r=>r[1]||0), 1);
-    ctx.textAlign='right'; ctx.fillStyle='#8a93a8'; ctx.font='600 8.5px Arial';
-    ctx.fillText('Max '+Math.round(maxSpd)+' km/h', chL_x+CHART_L_W-14, y+22);
+    y += SEC_GAP;
+    drawCard(PAD, y, CW, CHART_H);
+    ctx.fillStyle='#94a3b8'; ctx.font='700 9.5px Arial'; ctx.textAlign='left';
+    drawTrackedText('KECEPATAN & ELEVASI', PAD+16, y+24, 0.9);
+    const maxSpd = Math.max(t.maxSpeed||0, ...t.telem.map(r=>Number(r[1])||0), 1);
+    ctx.textAlign='right'; ctx.fillStyle='#cbd5e1'; ctx.font='600 9.5px Arial';
+    ctx.fillText('Max '+Math.round(maxSpd)+' km/h', PAD+CW-16, y+24);
     ctx.textAlign='left';
 
-    ctx.fillStyle='#00e676'; ctx.fillRect(chL_x+14, y+32, 8, 8);
-    ctx.fillStyle='#c7cce0'; ctx.font='600 8px Arial';
-    ctx.fillText('Kecepatan', chL_x+26, y+39);
-    ctx.fillStyle='#29b6f6'; ctx.fillRect(chL_x+90, y+32, 8, 8);
-    ctx.fillStyle='#c7cce0';
-    ctx.fillText('Elevasi', chL_x+102, y+39);
+    _rrectPath(ctx, PAD+16, y+34, 8, 8, 2); ctx.fillStyle='#00e676'; ctx.fill();
+    ctx.fillStyle='#cbd5e1'; ctx.font='600 9px Arial';
+    ctx.fillText('Kecepatan', PAD+28, y+41);
+    _rrectPath(ctx, PAD+92, y+34, 8, 8, 2); ctx.fillStyle='#38bdf8'; ctx.fill();
+    ctx.fillStyle='#cbd5e1';
+    ctx.fillText('Elevasi', PAD+104, y+41);
 
-    const cX=chL_x+14, cY=y+50, cW=CHART_L_W-28, cH=CHART_ROW_H-78;
+    const cX=PAD+16, cY=y+54, cW=CW-32, cH=CHART_H-82;
     ctx.strokeStyle='rgba(255,255,255,0.05)'; ctx.lineWidth=1;
     [0.25, 0.5, 0.75].forEach(f=>{
       const gy=cY+cH*f;
       ctx.beginPath(); ctx.moveTo(cX, gy); ctx.lineTo(cX+cW, gy); ctx.stroke();
     });
 
-    const spds = smoothArr(t.telem.map(r=>r[1]||0), 1);
-    const elevs2 = smoothArr(t.telem.map(r=>r[10]||0), 1);
+    const spds = smoothArr(t.telem.map(r=>Number(r[1])||0), 2);
+    const elevs2 = smoothArr(t.telem.map(r=>Number(r[10])||0), 2);
     const minEl=Math.min(...elevs2), maxEl=Math.max(...elevs2), rngEl=Math.max(1,maxEl-minEl);
     const spdPts = spds.map((v,idx)=>[cX+(idx/(spds.length-1))*cW, cY+cH-(Math.min(v,maxSpd)/maxSpd)*cH]);
     const elPts  = elevs2.map((v,idx)=>[cX+(idx/(elevs2.length-1))*cW, cY+cH-((v-minEl)/rngEl)*cH]);
 
     ctx.beginPath(); ctx.moveTo(elPts[0][0], cY+cH); elPts.forEach(([px,py])=>ctx.lineTo(px,py)); ctx.lineTo(elPts[elPts.length-1][0],cY+cH); ctx.closePath();
     const eg2=ctx.createLinearGradient(0,cY,0,cY+cH);
-    eg2.addColorStop(0,'rgba(41,182,246,0.22)'); eg2.addColorStop(1,'rgba(41,182,246,0.01)');
+    eg2.addColorStop(0,'rgba(56,189,248,0.28)'); eg2.addColorStop(1,'rgba(56,189,248,0.01)');
     ctx.fillStyle=eg2; ctx.fill();
-    ctx.strokeStyle='rgba(41,182,246,0.8)'; ctx.lineWidth=1.3;
+    ctx.strokeStyle='#38bdf8'; ctx.lineWidth=1.5; ctx.lineJoin='round'; ctx.lineCap='round';
     ctx.beginPath(); elPts.forEach(([px,py],idx)=>idx===0?ctx.moveTo(px,py):ctx.lineTo(px,py)); ctx.stroke();
 
     ctx.beginPath(); ctx.moveTo(spdPts[0][0], cY+cH); spdPts.forEach(([px,py])=>ctx.lineTo(px,py)); ctx.lineTo(spdPts[spdPts.length-1][0],cY+cH); ctx.closePath();
     const sg2=ctx.createLinearGradient(0,cY,0,cY+cH);
-    sg2.addColorStop(0,'rgba(0,230,118,0.18)'); sg2.addColorStop(1,'rgba(0,230,118,0.01)');
+    sg2.addColorStop(0,'rgba(0,230,118,0.20)'); sg2.addColorStop(1,'rgba(0,230,118,0.01)');
     ctx.fillStyle=sg2; ctx.fill();
-    ctx.strokeStyle='#00e676'; ctx.lineWidth=1.8;
+    ctx.strokeStyle='#00e676'; ctx.lineWidth=1.9; ctx.lineJoin='round'; ctx.lineCap='round';
     ctx.beginPath(); spdPts.forEach(([px,py],idx)=>idx===0?ctx.moveTo(px,py):ctx.lineTo(px,py)); ctx.stroke();
 
-    ctx.fillStyle='#6d7688'; ctx.font='600 7.5px Arial';
-    [0,0.25,0.5,0.75,1].forEach(f=>{
+    ctx.fillStyle='#94a3b8'; ctx.font='600 8.5px Arial';
+    [0, 0.25, 0.5, 0.75, 1].forEach(f=>{
       ctx.textAlign = f===0 ? 'left' : (f===1 ? 'right' : 'center');
-      ctx.fillText((t.distance*f).toFixed(1)+' km', cX+f*cW, cY+cH+13);
+      const lbl = (f===0 || f===1) ? (t.distance*f).toFixed(1)+' km' : (t.distance*f).toFixed(f===0.75 ? 1 : 0);
+      ctx.fillText(lbl, cX+f*cW, cY+cH+15);
     });
     ctx.textAlign='left';
-
-    // Distribusi Energi (donut)
-    ctx.fillStyle='#e8eaf0'; ctx.font='700 11px Arial';
-    ctx.fillText('DISTRIBUSI ENERGI', chR_x+14, y+22);
-    const eTerpakai=t.energyWh||0, ePengereman=t.regenWh||0, eCharge=t.chargeWh||0;
-    const totalE = Math.max(0.0001, eTerpakai+ePengereman+eCharge);
-    const segs=[
-      ['Energi Terpakai', eTerpakai, '#ffa726'],
-      ['Energi Regen', ePengereman, '#00e676'],
-      ['Energi Charge', eCharge, '#8a93a8'],
-    ];
-    const donutCx=chR_x+CHART_R_W*0.32, donutCy=y+CHART_ROW_H*0.54, donutR=38, donutW=11;
-    ctx.strokeStyle='rgba(255,255,255,0.06)'; ctx.lineWidth=donutW;
-    ctx.beginPath(); ctx.arc(donutCx, donutCy, donutR, 0, Math.PI*2); ctx.stroke();
-
-    let ang=-Math.PI/2;
-    segs.forEach(s=>{
-      const frac=s[1]/totalE;
-      if(frac<=0) return;
-      ctx.strokeStyle=s[2]; ctx.lineWidth=donutW; ctx.lineCap='butt';
-      ctx.beginPath(); ctx.arc(donutCx, donutCy, donutR, ang, ang+frac*Math.PI*2); ctx.stroke();
-      ang += frac*Math.PI*2;
-    });
-    ctx.textAlign='center';
-    ctx.fillStyle='#e8eaf0'; ctx.font='800 15px Rajdhani, Arial';
-    ctx.fillText(regenRatio.toFixed(1)+'%', donutCx, donutCy+2);
-    ctx.fillStyle='#8a93a8'; ctx.font='600 7px Arial';
-    ctx.fillText('Recovery', donutCx, donutCy+13);
-    ctx.fillText('Energi', donutCx, donutCy+21);
-    ctx.textAlign='left';
-
-    const legX = chR_x+CHART_R_W*0.32+donutR+18;
-    const legW = chR_x+CHART_R_W-14-legX;
-    segs.forEach((s,idx)=>{
-      const ly=y+46+idx*34;
-      if(legX+legW <= chR_x+CHART_R_W){
-        ctx.fillStyle=s[2]; ctx.beginPath(); ctx.arc(legX+4, ly+4, 4, 0, Math.PI*2); ctx.fill();
-        ctx.fillStyle='#8a93a8'; ctx.font='600 7.5px Arial'; ctx.textAlign='left';
-        ctx.fillText(s[0], legX+13, ly+3);
-        ctx.fillStyle='#e8eaf0'; ctx.font='700 10px Arial';
-        ctx.fillText(s[1].toFixed(0)+' Wh ('+((s[1]/totalE)*100).toFixed(1)+'%)', legX+13, ly+16);
-      }
-    });
-    y += CHART_ROW_H + GAP_MD;
+    y += CHART_H;
   }
 
-  // ── Footer branding halus (bukan tampilan tombol) ──
-  ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=1;
-  ctx.beginPath(); ctx.moveTo(PAD, y+4); ctx.lineTo(W-PAD, y+4); ctx.stroke();
-  ctx.textAlign='center'; ctx.fillStyle='#7fdca6'; ctx.font='700 10px Arial';
-  ctx.fillText('GESITS ELECTRIC  ·  TELEMETRY TRIP REPORT', W/2, y+26);
+  // ── 10) FOOTER ──
+  y += 12;
+  ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W-PAD, y); ctx.stroke();
+  ctx.textAlign='center'; ctx.fillStyle='#4ade80'; ctx.font='700 9.5px Arial';
+  ctx.fillText('GESITS ELECTRIC  ·  TELEMETRY TRIP REPORT', W/2, y+24);
   ctx.textAlign='left';
 
   canvas.toBlob(callback, 'image/png');
