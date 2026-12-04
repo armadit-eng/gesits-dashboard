@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.52",
-  "versionCode": 33,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.52/GesitsDashboard-v1.0.1.52-vc33-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.52",
-  "notes": "- feat: implement web-based Motovlog recording"
+  "version": "1.0.1.53",
+  "versionCode": 34,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.53/GesitsDashboard-v1.0.1.53-vc34-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.53",
+  "notes": "- feat: add mp4-muxer for video recording"
 }
