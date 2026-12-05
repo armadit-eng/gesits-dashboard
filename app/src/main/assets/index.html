@@ -950,6 +950,37 @@ body.light #tripHistScreen .trip-thumb-box{background:#eef2f6;border-color:#d4db
 body.light #tripHistScreen .trip-act-btn.pri{background:rgba(var(--green-rgb),.12);color:var(--green)}
 body.light #tripHistScreen .trip-act-btn.info{background:rgba(2,132,199,.10);color:var(--info-ui)}
 body.light #tripHistScreen .trip-act-btn.strava{background:rgba(252,76,2,.08);color:#d84315}
+.trip-cargo-chip{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid var(--border);background:var(--card2);color:var(--muted);cursor:pointer;font-family:inherit}
+.trip-cargo-chip.cargo{background:rgba(255,167,38,.12);border-color:rgba(255,167,38,.36);color:var(--warning-ui)}
+.trip-cargo-chip.empty{background:rgba(41,182,246,.10);border-color:rgba(41,182,246,.28);color:var(--info-ui)}
+.trip-cmp-toggle{min-height:34px;padding:6px 11px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.trip-cmp-toggle.active{background:var(--info-ui);border-color:var(--info-ui);color:var(--on-info)}
+.trip-cmp-bar{display:none;align-items:center;justify-content:space-between;gap:8px;padding:9px 14px;background:rgba(41,182,246,.12);border-bottom:1px solid rgba(41,182,246,.28);flex-shrink:0}
+.trip-cmp-bar.show{display:flex}
+.trip-item.cmp-mode{cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.trip-item.cmp-sel{border-color:var(--info-ui);box-shadow:0 0 0 2px rgba(41,182,246,.28)}
+.trip-cmp-badge{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:10px;font-weight:800;background:var(--card2);border:1px solid var(--border);color:var(--muted);flex-shrink:0}
+.trip-item.cmp-sel .trip-cmp-badge{background:var(--info-ui);border-color:var(--info-ui);color:var(--on-info)}
+.cmp-hdr-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.cmp-trip-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px}
+.cmp-trip-box.a{border-top:3px solid #29b6f6}
+.cmp-trip-box.b{border-top:3px solid #00e676}
+.cmp-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:9px 10px;background:var(--card);border:1px solid var(--border);border-radius:11px;margin-bottom:6px}
+.cmp-val{font-size:13px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+.cmp-val.right{text-align:right}
+.cmp-val.win{color:var(--green)}
+.cmp-lbl{font-size:10px;font-weight:700;color:var(--muted);text-align:center;text-transform:uppercase;letter-spacing:.3px}
+.cmp-diff{font-size:9.5px;color:var(--muted);text-align:center;margin-top:2px;font-weight:600}
+.cargo-cmp-card{margin:0 14px 10px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 13px}
+.cargo-cmp-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.cargo-cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cargo-cmp-col{background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:9px 10px}
+.cargo-cmp-col.active{border-color:rgba(var(--green-rgb),.45);background:rgba(var(--green-rgb),.07)}
+body.light #tripHistScreen .trip-cargo-chip{background:#f5f7fa}
+body.light .cmp-trip-box,body.light .cmp-row,body.light .cargo-cmp-card{background:#ffffff;border-color:#d4dbe3}
+body.light .cargo-cmp-col{background:#f5f7fa;border-color:#d4dbe3}
+body.light .trip-cmp-bar{background:#e8f4fc;border-color:#b6daf2}
+body.light .trip-cmp-toggle{background:#ffffff;border-color:#cbd4de;color:#17202b}
 
 /* ── FAVORITE STAR BTN ── */
 .dest-fav-btn{background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:9px;width:32px;height:32px;cursor:pointer;flex-shrink:0;font-size:15px;display:flex;align-items:center;justify-content:center}
@@ -4125,6 +4156,7 @@ function motoImgFallback(img){
       </div>
       <div class="rb-hill" id="rbHill"></div>
       <div class="rb-hill" id="rbSoc" onclick="openSpkluModal()" style="cursor:pointer"></div>
+      <div class="rb-hill" id="rbTherm" onclick="onThermChipTap()" style="cursor:pointer"></div>
     </div>
     <!-- Stop -->
     <button class="rb-stop" onclick="stopNavigation()">
@@ -5067,6 +5099,16 @@ function statsSvgIcon(name){
     </div>
   </div>
 
+  <!-- ── KOMPARASI EFISIENSI MUATAN ── -->
+  <div class="cargo-cmp-card" id="cargoCompareCard">
+    <div class="cargo-cmp-hdr">
+      <div style="font-size:12px;font-weight:800;display:flex;align-items:center;gap:6px">📦 Efisiensi: Tanpa vs Ada Muatan</div>
+      <div id="cargoCmpBadge" style="font-size:10px;font-weight:700;color:var(--muted)">—</div>
+    </div>
+    <div class="cargo-cmp-grid" id="cargoCompareGrid"></div>
+    <div id="cargoCompareNote" style="font-size:10px;color:var(--muted);margin-top:8px;line-height:1.4"></div>
+  </div>
+
   <!-- ── WEEKLY GOAL ── -->
   <div class="goal-card" id="weeklyGoalCard">
     <div class="goal-header">
@@ -5420,9 +5462,31 @@ function statsSvgIcon(name){
   <div class="err-topbar">
     <div class="err-back" onclick="closeTripHistory()">←</div>
     <div class="err-title">Riwayat Perjalanan</div>
-    <div style="width:24px"></div>
+    <button type="button" class="trip-cmp-toggle" id="tripCompareToggleBtn" onclick="toggleTripCompareMode()">⚖️ Bandingkan</button>
+  </div>
+  <div class="trip-cmp-bar" id="tripCompareBar">
+    <div style="font-size:11.5px;font-weight:700" id="tripCompareCountTxt">Pilih 2 trip untuk dibandingkan (0/2)</div>
+    <div style="display:flex;gap:6px">
+      <button type="button" class="trip-act-btn" onclick="toggleTripCompareMode(false)">Batal</button>
+      <button type="button" class="trip-act-btn info" id="tripCompareGoBtn" onclick="openTripCompare()" disabled style="opacity:.45">Bandingkan</button>
+    </div>
   </div>
   <div class="err-list" id="tripHistList"></div>
+</div>
+
+<!-- COMPARE 2 TRIPS MODAL -->
+<div class="report-overlay" id="tripCompareOverlay" onclick="if(event.target===this)closeTripCompare()">
+  <div class="report-sheet" style="max-height:90vh">
+    <div class="report-handle"></div>
+    <div class="report-hdr">
+      <div>
+        <div class="report-title" style="display:flex;align-items:center;gap:6px">⚖️ Perbandingan 2 Trip</div>
+        <div class="report-subtitle" id="tripCompareSubtitle">—</div>
+      </div>
+      <div class="report-close" onclick="closeTripCompare()">✕</div>
+    </div>
+    <div class="report-body" id="tripCompareBody"></div>
+  </div>
 </div>
 
 <!-- TRIP STORY MODE -->
@@ -5507,8 +5571,10 @@ function statsSvgIcon(name){
             <button type="button" class="replay-hud-btn" id="replayAngleToggle" onclick="cycleReplay3dAngle()" title="Ubah sudut kamera 3D (Belakang / Samping 3/4 / Horizontal)">📐 Belakang</button>
             <button type="button" class="replay-hud-btn" id="replayMapThemeBtn" onclick="toggleReplayMapTheme()" title="Ganti peta Siang / Malam">☀️ Siang</button>
             <button type="button" class="replay-hud-btn" id="replayCargoToggle" onclick="toggleReplayCargoMode()" title="Pilih tampilan motor 3D Tanpa Muatan / Ada Muatan">🏍️ Tanpa Muatan</button>
+            <button type="button" class="replay-hud-btn" id="replayHeatBtn" onclick="cycleReplayHeatmapMode()" title="Pewarnaan rute: Rute / Daya / Suhu Motor / Kecepatan">🎨 Rute</button>
           </div>
           <div id="replayMapBadge" class="replay-hud-badge">GPS</div>
+          <div id="replayHeatLegend" class="replay-heat-legend" style="display:none"></div>
           <div id="replayMapSpeedHud" class="replay-hud-speed" style="display:none"><strong id="replayHudSpd">0</strong><span>km/h</span></div>
           <button type="button" id="replayRecenterBtn" class="replay-recenter-btn" style="display:none" onclick="recenterReplayCamera()">⌖ Ikuti 3D</button>
         </div>
@@ -5656,6 +5722,15 @@ function statsSvgIcon(name){
         <div style="font-size:12px;font-weight:800">Ada Muatan</div>
         <div style="font-size:10px;color:var(--muted);line-height:1.3">Karung dek &amp; muatan belakang</div>
       </button>
+    </div>
+    <div id="cargoWeightRow" style="display:none;align-items:center;justify-content:space-between;gap:8px;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:12px">
+      <div style="font-size:11px;font-weight:700;color:var(--text)">Estimasi Beban Muatan</div>
+      <div style="display:flex;align-items:center;gap:5px">
+        <button type="button" class="trip-act-btn" style="min-height:28px;padding:3px 7px;font-size:10px" onclick="setCargoPayloadKg(20,true)">20kg</button>
+        <button type="button" class="trip-act-btn" style="min-height:28px;padding:3px 7px;font-size:10px" onclick="setCargoPayloadKg(35,true)">35kg</button>
+        <button type="button" class="trip-act-btn" style="min-height:28px;padding:3px 7px;font-size:10px" onclick="setCargoPayloadKg(50,true)">50kg</button>
+        <input id="cargoKgInput" type="number" min="1" max="150" step="1" style="width:46px;padding:4px 5px;border-radius:7px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:11px;font-weight:700;text-align:center" onchange="setCargoPayloadKg(this.value,true)">
+      </div>
     </div>
 
     <div style="font-size:11px;font-weight:800;letter-spacing:.4px;color:var(--muted);text-transform:uppercase;margin:4px 0 8px">Sudut Pandang 3D (Ala Google Maps)</div>
@@ -13603,6 +13678,60 @@ function pushWidgetUpdate(){
   }catch(e){ /* diam-diam gagal, widget bukan fitur kritikal */ }
 }
 
+function getCargoPayloadKg(){
+  try{
+    const v = parseFloat(localStorage.getItem('gesits_cargo_kg'));
+    return (Number.isFinite(v) && v >= 5 && v <= 150) ? v : 35;
+  }catch(e){ return 35; }
+}
+function setCargoPayloadKg(val, showMsg){
+  const n = Math.max(5, Math.min(150, Math.round(parseFloat(val) || 35)));
+  try{ localStorage.setItem('gesits_cargo_kg', String(n)); }catch(e){}
+  if(typeof isMotoCargoMode==='function' && isMotoCargoMode()){
+    PHYS.load = n;
+    try{ localStorage.setItem('phys_load_kg', String(n)); }catch(e){}
+    const inLoad = document.getElementById('inMassLoad');
+    if(inLoad) inLoad.value = n;
+    try{ updateRangeEstimate(); }catch(e){}
+    try{ updateMapRangeCircle(true); }catch(e){}
+  }
+  if(typeof _syncMarkerModalUi==='function') _syncMarkerModalUi();
+  if(showMsg) showToast('📦 Beban muatan disetel: '+n+' kg');
+}
+function getCargoEfficiencySummary(){
+  const hist = (typeof getTripHistory==='function') ? getTripHistory() : [];
+  const calcGroup = (mode)=>{
+    const list = hist.filter(t=>(t.cargoMode==='cargo'?'cargo':'empty')===mode);
+    const valid = list.filter(t=>t.distance>0.2 && t.efficiency>0 && t.efficiency<150);
+    const km = valid.reduce((s,t)=>s+(t.distance||0), 0);
+    const wh = valid.reduce((s,t)=>s+((t.energyWh>0)?t.energyWh:(t.efficiency*t.distance)), 0);
+    const whKm = km>0 ? (wh/km) : null;
+    const tList = list.map(t=>{
+      if(Number.isFinite(Number(t.maxTmot)) && Number(t.maxTmot)>0) return Number(t.maxTmot);
+      if(Array.isArray(t.telem)){
+        const vs=t.telem.map(r=>Number(r[6])).filter(x=>Number.isFinite(x)&&x>0&&x<180);
+        if(vs.length) return Math.max(...vs);
+      }
+      return null;
+    }).filter(x=>x!=null);
+    const avgMaxTmot = tList.length ? (tList.reduce((a,b)=>a+b,0)/tList.length) : null;
+    return { count:list.length, effCount:valid.length, km:list.reduce((s,t)=>s+(t.distance||0),0), whKm, avgMaxTmot };
+  };
+  return { empty: calcGroup('empty'), cargo: calcGroup('cargo') };
+}
+function getEffectiveBaselineWhKm(){
+  const base = REF_WHKM > 0 ? REF_WHKM : 28;
+  const withCargo = (typeof isMotoCargoMode==='function') && isMotoCargoMode();
+  if(!withCargo) return { whKm: base, label: 'referensi' };
+  const sum = getCargoEfficiencySummary();
+  if(sum.cargo.effCount >= 2 && sum.cargo.whKm > 0){
+    return { whKm: sum.cargo.whKm, label: 'historis Muatan' };
+  }
+  const baseMass = Math.max(100, (PHYS.bike||100) + (PHYS.rider||65));
+  const loadKg = (PHYS.load > 0) ? PHYS.load : getCargoPayloadKg();
+  const ratio = Math.pow((baseMass + loadKg) / baseMass, 0.72);
+  return { whKm: Math.min(85, base * ratio), label: 'referensi · Muatan '+Math.round(loadKg)+'kg' };
+}
 function getSmartEfficiencyWhKm(){
   const _eff = getTripEfficiencyData();
   const k = getParallelCurrentMultiplier();
@@ -13621,7 +13750,8 @@ function getSmartEfficiencyWhKm(){
     }
     return { whKm: _eff.whKm, source: 'trip aktual' + parTag, rollWhKm: null, tripWhKm: _eff.whKm };
   }
-  return { whKm: REF_WHKM, source: 'referensi' + parTag, rollWhKm: null, tripWhKm: null };
+  const baseObj = getEffectiveBaselineWhKm();
+  return { whKm: baseObj.whKm, source: baseObj.label + parTag, rollWhKm: null, tripWhKm: null };
 }
 
 function updateRangeEstimate(){
@@ -14393,6 +14523,16 @@ function resetTrip(){
     log('Riding score samples='+ridingScoreData.samples+' → score='+finalScore, 'sys');
     log('Telem buffer saat save: '+_telemBuffer.length+' sample', 'sys');
     const finishedSession = _finishTripSession();
+    const _tmotVals = Array.isArray(_telemBuffer) ? _telemBuffer.map(r=>Number(r[6])).filter(x=>Number.isFinite(x)&&x>0&&x<180) : [];
+    const _tinvVals = Array.isArray(_telemBuffer) ? _telemBuffer.map(r=>Number(r[5])).filter(x=>Number.isFinite(x)&&x>0&&x<180) : [];
+    const _curTmot = Number(motoData && motoData.tmot);
+    const _curTinv = Number(motoData && motoData.tinv);
+    if(Number.isFinite(_curTmot) && _curTmot>0 && _curTmot<180) _tmotVals.push(_curTmot);
+    if(Number.isFinite(_curTinv) && _curTinv>0 && _curTinv<180) _tinvVals.push(_curTinv);
+    const maxTmot = _tmotVals.length ? Math.max(..._tmotVals) : null;
+    const maxTinv = _tinvVals.length ? Math.max(..._tinvVals) : null;
+    const isCargo = (typeof isMotoCargoMode==='function') && isMotoCargoMode();
+    const cargoKg = isCargo ? (PHYS.load > 0 ? Math.round(PHYS.load) : getCargoPayloadKg()) : 0;
     saveTripToHistory({
       schemaVersion: TRIP_SCHEMA_VERSION,
       id: finishedSession ? finishedSession.id : ('trip_'+Date.now()),
@@ -14401,6 +14541,8 @@ function resetTrip(){
       endedAt: finishedSession ? new Date(finishedSession.endedAt).toISOString() : new Date().toISOString(),
       status: 'completed',
       dataSources: finishedSession ? finishedSession.dataSources : null,
+      cargoMode: isCargo ? 'cargo' : 'empty',
+      cargoKg: cargoKg,
       distance: dist,
       durationSec: durationSec,
       startTimeMs: effectiveStartMs,
@@ -14421,6 +14563,8 @@ function resetTrip(){
       maxVbat: tripMaxVbat || null,
       minVbat: tripMinVbat,
       maxTbat: tripMaxTbat || null,
+      maxTmot: maxTmot,
+      maxTinv: maxTinv,
       ridingScore: finalScore,
       costIDR: calcTripCost(finalEnergy),
       path: simplifyPath(tripPath, Math.min(950, Math.max(450, Math.round(Math.max(1, dist) * 22)))),
@@ -18341,6 +18485,12 @@ function tripPrepStart(){
   localStorage.setItem('phys_rider_kg', PHYS.rider); localStorage.setItem('phys_load_kg', PHYS.load);
   const a = document.getElementById('inMassRider'), b = document.getElementById('inMassLoad');
   if(a) a.value = PHYS.rider; if(b) b.value = PHYS.load;            // samakan dengan halaman Pengaturan
+  if(PHYS.load > 0){
+    try{ localStorage.setItem('gesits_cargo_kg', String(Math.round(PHYS.load))); }catch(e){}
+    if(typeof setMotoCargoMode==='function' && !isMotoCargoMode()) setMotoCargoMode(true, false);
+  } else {
+    if(typeof setMotoCargoMode==='function' && isMotoCargoMode()) setMotoCargoMode(false, false);
+  }
   if(!v.on){ _tpRestoreOn = _tpOrig.on; PHYS.on = false; }          // hanya untuk perjalanan ini
   _tpNoAskApply(); _tpClose();
   try{ refreshEnergyInfo(); }catch(e){}
@@ -22375,7 +22525,7 @@ async function openSpkluModal(){
 // ── Setelan Navigasi ──
 const NAV_SETTINGS_DEFAULT = {
   avoidToll:false, avoidBadRoad:false, avoidFerry:false, preferMain:true,
-  showElevation:true, rangeCircle:true, tripPrepAsk:true, tripSummary:true, hillAlert:true, socArrivalAlert:true, voiceNav:true, ecoMode:false, cargo3d:false
+  showElevation:true, rangeCircle:true, tripPrepAsk:true, tripSummary:true, hillAlert:true, socArrivalAlert:true, thermalAlert:true, voiceNav:true, ecoMode:false, cargo3d:false
 };
 function getNavSettings(){
   try{
@@ -22397,6 +22547,7 @@ const NAV_SETTINGS_ROWS = [
   {key:'tripPrepAsk', label:'Tanya Berat Sebelum Mulai', sub:'Tampilkan lembar berat pengendara & bawaan tiap menekan Mulai Navigasi'},
   {key:'socArrivalAlert', label:'Peringatan SOC Tiba',    sub:'Perkiraan baterai di tujuan; peringatan + SPKLU terdekat di rute bila di bawah 15%'},
   {key:'hillAlert',    label:'Info Tanjakan',          sub:'Tanjakan/turunan di depan: chip di rute, suara (yang curam) & layar MID'},
+  {key:'thermalAlert', label:'Peringatan Termal & Sel', sub:'Chip & suara bila suhu motor/inverter/baterai tinggi atau sel baterai tidak seimbang'},
   {key:'voiceNav',     label:'Voice Navigation',       sub:'Panduan suara saat navigasi aktif'},
   {key:'ecoMode',      label:'Mode Hemat Energi',      sub:'Prioritaskan rute yang lebih efisien bila didukung'},
   {key:'cargo3d',      label:'Motor 3D Ada Muatan',     sub:'Tampilkan karung depan & muatan belakang pada penanda motor 3D'},
@@ -24691,7 +24842,7 @@ function stopNavigation(keepMultiStops){
   // snapInterval sudah digantikan mapsStreamTimer — tidak perlu clear di sini
   nativeMapPushRoute(true);
   stopEtaTicker(); // hentikan ETA ticker
-  { const _rh=document.getElementById('rbHill'); if(_rh) _rh.style.display='none'; const _rs=document.getElementById('rbSoc'); if(_rs) _rs.style.display='none'; _socWarnLevel=0; _spkluAhead=null; }
+  { const _rh=document.getElementById('rbHill'); if(_rh) _rh.style.display='none'; const _rs=document.getElementById('rbSoc'); if(_rs) _rs.style.display='none'; const _rt=document.getElementById('rbTherm'); if(_rt) _rt.style.display='none'; _socWarnLevel=0; _spkluAhead=null; }
   _hillAlerted.clear();
   document.getElementById('routeBar').style.display='none';
   document.getElementById('mapRecenterBtn').classList.remove('nav-active');
@@ -25050,7 +25201,73 @@ function updateStepDisplay(){
   }
   try{ hillAheadTick(); }catch(e){}   // chip "tanjakan di depan" + peringatan suara
   try{ socArrivalTick(); }catch(e){}  // chip "SOC tiba" + peringatan SPKLU
+  try{ thermalGuardTick(); }catch(e){} // chip & suara peringatan termal + delta sel real-time
   return navText;
+}
+
+let _lastNavThermVoiceTs = 0, _lastNavThermKey = '';
+function _evalThermalHealthIssue(){
+  const tmot = Number(motoData && motoData.tmot);
+  const tinv = Number(motoData && motoData.tinv);
+  const tbat = (typeof getEffTbat==='function') ? Number(getEffTbat()) : NaN;
+  const dCell = (typeof bmsData!=='undefined' && bmsData && bmsData.deltaCellV!=null) ? Number(bmsData.deltaCellV) : NaN;
+  const issues = [];
+  if(Number.isFinite(tmot) && tmot >= TEMP_WARN_TMOT){
+    const crit = tmot >= TEMP_CRIT_TMOT;
+    issues.push({ sev:crit?2:1, key:'tmot_'+(crit?2:1), part:'Motor', label:`${crit?'🔴':'🌡️'} Motor ${Math.round(tmot)}°C`, advice:crit?'Istirahatkan motor sejenak':'Kurangi bukaan gas' });
+  }
+  if(Number.isFinite(tinv) && tinv >= TEMP_WARN_TINV){
+    const crit = tinv >= TEMP_CRIT_TINV;
+    issues.push({ sev:crit?2:1, key:'tinv_'+(crit?2:1), part:'Inverter', label:`${crit?'🔴':'🌡️'} Inverter ${Math.round(tinv)}°C`, advice:crit?'Turunkan beban/berhenti':'Kurangi akselerasi keras' });
+  }
+  if(Number.isFinite(tbat) && tbat >= TEMP_WARN_TBAT){
+    const crit = tbat >= TEMP_CRIT_TBAT;
+    issues.push({ sev:crit?2:1, key:'tbat_'+(crit?2:1), part:'Baterai', label:`${crit?'🔴':'🔋'} Baterai ${Math.round(tbat)}°C`, advice:crit?'Dinginkan baterai segera':'Hindari kecepatan tinggi' });
+  }
+  if(Number.isFinite(dCell) && dCell >= DELTA_SEL_WARN){
+    const crit = dCell >= DELTA_SEL_CRIT;
+    issues.push({ sev:crit?2:1, key:'cell_'+(crit?2:1), part:'Sel Baterai', label:`${crit?'🔴':'⚡'} Sel Δ ${dCell.toFixed(3)}V`, advice:crit?'Ketidakseimbangan tinggi — cek BMS':'Beban berat membuat sel agak timpang' });
+  }
+  if(!issues.length) return null;
+  issues.sort((a,b)=>b.sev - a.sev);
+  return issues[0];
+}
+function thermalGuardTick(){
+  const el = document.getElementById('rbTherm');
+  if(!el) return;
+  const st = (typeof getNavSettings==='function') ? getNavSettings() : {};
+  if(!navActive || st.thermalAlert === false){ el.style.display='none'; return; }
+  const top = _evalThermalHealthIssue();
+  if(!top){ el.style.display='none'; _lastNavThermKey=''; return; }
+  let extra = top.advice;
+  if(top.part==='Motor' && typeof hillAheadInfo==='function'){
+    const ha = hillAheadInfo();
+    if(ha && ha.h && ha.h.type==='UP' && ha.h.steep) extra = 'Tanjakan curam di depan';
+  }
+  const col = top.sev >= 2 ? '#ff5252' : '#ffa726';
+  el.style.display = 'inline-flex';
+  el.style.background = col + '26';
+  el.style.borderColor = col;
+  el.style.color = col;
+  el.textContent = `${top.label} · ${extra}`;
+  const now = Date.now();
+  if(st.voiceNav !== false && (top.key !== _lastNavThermKey || now - _lastNavThermVoiceTs >= 90000)){
+    let turnFar = true; try{ turnFar = navStepDist(currentStepIdx) > 180; }catch(e){}
+    if(turnFar){
+      _lastNavThermVoiceTs = now;
+      _lastNavThermKey = top.key;
+      speakText(`Perhatian ${top.part}: ${top.advice}`);
+    }
+  }
+}
+function onThermChipTap(){
+  const top = _evalThermalHealthIssue();
+  if(!top){ showToast('🌡️ Suhu motor, inverter & sel baterai dalam batas aman'); return; }
+  const tmot = motoData.tmot!=null ? Math.round(motoData.tmot)+'°C' : '—';
+  const tinv = motoData.tinv!=null ? Math.round(motoData.tinv)+'°C' : '—';
+  const tbat = getEffTbat()!=null ? Math.round(getEffTbat())+'°C' : '—';
+  const dCell = (typeof bmsData!=='undefined' && bmsData.deltaCellV!=null) ? bmsData.deltaCellV.toFixed(3)+'V' : '—';
+  showToast(`${top.label} (${top.advice}) · MOT ${tmot} · INV ${tinv} · BAT ${tbat} · Sel Δ ${dCell}`);
 }
 
 // ── Aksi belok (Indonesia) dari maneuver type/modifier ──
@@ -27006,7 +27223,11 @@ function _buildTripReportHtml(t, replayKey){
   const savings = Math.max(0, petrolCost - elecCost);
   const tarifPerKm = t.distance>0.3 ? elecCost/t.distance : null;
   const hasReplay = Array.isArray(t.telem) && t.telem.length > 0;
+  const hasPath = Array.isArray(t.path) && t.path.length >= 2;
   const replayArg = replayKey === 'current' ? `'current'` : Number(replayKey);
+  const cargoLabel = (t.cargoMode==='cargo') ? `📦 Ada Muatan${t.cargoKg?(' · '+t.cargoKg+' kg'):''}` : '🏍️ Tanpa Muatan';
+  const maxTmot = Number.isFinite(Number(t.maxTmot)) && Number(t.maxTmot)>0 ? Number(t.maxTmot)
+    : (Array.isArray(t.telem) ? (()=>{ const xs=t.telem.map(r=>Number(r[6])).filter(x=>Number.isFinite(x)&&x>0&&x<180); return xs.length?Math.max(...xs):null; })() : null);
 
   const card = (label,val,cls='') => `<div class="report-card"><div class="report-card-label">${label}</div><div class="report-card-val ${cls}">${val}</div></div>`;
 
@@ -27017,7 +27238,14 @@ function _buildTripReportHtml(t, replayKey){
       </div>
       <div class="report-map-badge" id="tripReportMapBadge">GPS</div>
     </div>
-    ${hasReplay ? `<button type="button" class="report-replay-cta" onclick="closeTripReport();openTripReplay(${replayArg})">▶ Putar Replay Trip &amp; Grafik Telemetry</button>` : ''}
+    <div class="report-meta-chips">
+      <span class="report-meta-chip">${cargoLabel}</span>
+      ${maxTmot!=null ? `<span class="report-meta-chip">🌡️ Motor Maks ${Math.round(maxTmot)}°C</span>` : ''}
+    </div>
+    ${(hasReplay || hasPath) ? `<div class="report-action-row">
+      ${hasReplay ? `<button type="button" class="report-replay-cta" onclick="closeTripReport();openTripReplay(${replayArg})">▶ Putar Replay Trip &amp; Grafik Telemetry</button>` : ''}
+      ${hasPath ? `<button type="button" class="report-gpx-cta" onclick="exportTripGpx(${replayArg})">📥 Ekspor GPX</button>` : ''}
+    </div>` : ''}
 
     <div class="report-section-title">🏍️ Performa Berkendara</div>
     <div class="report-grid">
@@ -27026,6 +27254,7 @@ function _buildTripReportHtml(t, replayKey){
       ${card('Top Speed', t.maxSpeed.toFixed(0)+' km/h')}
       ${card('Kecepatan Rata-rata', t.avgSpeed.toFixed(1)+' km/h')}
       ${card('Daya Puncak', (t.maxPowerW||0).toFixed(0)+' W')}
+      ${card('Suhu Motor Maks', maxTmot!=null ? Math.round(maxTmot)+' °C' : '—', (maxTmot!=null && maxTmot>=TEMP_WARN_TMOT)?'highlight-red':'')}
       ${card('Arus Puncak', t.maxCurrentA!=null ? t.maxCurrentA.toFixed(1)+' A' : '—')}
     </div>
 
@@ -27972,7 +28201,7 @@ function drawTripRouteShape(ctx, path, boxX, boxY, boxW, boxH){
 // Tidak mengirim command apa pun ke motor/BMS/ESP32.
 let _replayState={
   trip:null, rows:[], idx:0, curTs:0, tStart:0, tEnd:0, rafId:null, lastFrameMs:0, lastDomMs:0, lastTrailMs:0,
-  timer:null, playing:false, speed:5, metric:'spd',
+  timer:null, playing:false, speed:5, metric:'spd', heatMode:'route',
   map:null, mapReady:false, mapPath:[], mapCoords:[], mapMarker:null, mapBounds:null,
   snapToken:0, snapped:false,
   cameraMode:'3d', mapStyleName:(function(){ try{ return localStorage.getItem('replay_map_style')==='night'?'night':'day'; }catch(e){ return 'day'; } })(),
@@ -28268,6 +28497,7 @@ async function _snapReplayPathToRoad(path, token){
     try{
       const src=_replayState.map.getSource('replay-route');
       if(src) src.setData({type:'Feature',geometry:{type:'LineString',coordinates:_replayState.mapCoords}});
+      if(typeof _refreshReplayHeatmapLayer==='function') _refreshReplayHeatmapLayer();
     }catch(e){}
   }catch(e){}
   finally{
@@ -28945,10 +29175,102 @@ function _syncReplayCameraHud(){
     cargoBtn.classList.toggle('cargo-on', withCargo);
     cargoBtn.textContent=withCargo ? '📦 Ada Muatan' : '🏍️ Tanpa Muatan';
   }
+  const heatBtn=document.getElementById('replayHeatBtn');
+  const heatLeg=document.getElementById('replayHeatLegend');
+  const hm=_replayState.heatMode||'route';
+  const hmLabels={route:'🎨 Rute', power:'🎨 Daya W', temp:'🎨 Suhu Mot', spd:'🎨 Kecepatan'};
+  if(heatBtn){
+    heatBtn.classList.toggle('active', hm!=='route');
+    heatBtn.textContent=hmLabels[hm]||'🎨 Rute';
+  }
+  if(heatLeg){
+    if(hm==='route'){ heatLeg.style.display='none'; }
+    else {
+      const legTxt = hm==='power' ? ['Regen / 0W','5.5 kW+'] : (hm==='temp' ? ['≤45°C','90°C+'] : ['0 km/h','65+ km/h']);
+      heatLeg.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px"><span>${legTxt[0]}</span><span>${legTxt[1]}</span></div><div class="replay-heat-bar"></div>`;
+      heatLeg.style.display='flex';
+    }
+  }
   const recBtn=document.getElementById('replayRecenterBtn');
   if(recBtn) recBtn.style.display=(_replayState.userPanned && _replayState.mapReady) ? 'inline-flex' : 'none';
   const spdHud=document.getElementById('replayMapSpeedHud');
   if(spdHud) spdHud.style.display=_replayState.mapReady ? 'flex' : 'none';
+}
+function _replayHeatLerpColor(stops, t){
+  const clamped = Math.max(0, Math.min(1, t));
+  const scaled = clamped * (stops.length - 1);
+  const idx = Math.min(stops.length - 2, Math.floor(scaled));
+  const f = scaled - idx;
+  const a = stops[idx], b = stops[idx + 1];
+  const r = Math.round(a[0] + (b[0] - a[0]) * f);
+  const g = Math.round(a[1] + (b[1] - a[1]) * f);
+  const bl = Math.round(a[2] + (b[2] - a[2]) * f);
+  return `rgb(${r},${g},${bl})`;
+}
+function _buildReplayHeatmapGeoJson(mode){
+  const path = _replayState.mapPath || [], rows = _replayState.rows || [];
+  if(mode==='route' || path.length < 2 || !rows.length) return { type:'FeatureCollection', features:[] };
+  const stops = [[0,230,118],[41,182,246],[255,213,79],[255,82,82]]; // green -> cyan -> amber -> red
+  let tempCol = 6; // motor temp
+  if(mode==='temp'){
+    const hasMot = rows.some(r=>Number(r[6])>0);
+    if(!hasMot) tempCol = 7; // fallback battery temp
+  }
+  const step = Math.max(1, Math.ceil((path.length - 1) / 420));
+  const features = [];
+  for(let i=0; i<path.length-1; i+=step){
+    const j = Math.min(path.length - 1, i + step);
+    const a = path[i], b = path[j];
+    const midTs = (Number(a[2]) + Number(b[2])) * 0.5;
+    const row = rows[_replayIdxForTs(midTs, rows)];
+    let norm = 0.25;
+    if(row){
+      if(mode==='power'){
+        const rg = Number(row[3]||0);
+        if(rg > 20) norm = 0.0;
+        else {
+          const pw = _replayPowerW(row);
+          norm = pw!=null ? Math.min(1, Math.max(0.12, pw / 5200)) : 0.22;
+        }
+      } else if(mode==='temp'){
+        const tv = Number(row[tempCol]||0);
+        norm = tv > 0 ? Math.max(0, Math.min(1, (tv - 42) / 48)) : 0.15;
+      } else if(mode==='spd'){
+        const sp = Number(row[1]||0);
+        norm = Math.max(0, Math.min(1, sp / 65));
+      }
+    }
+    features.push({
+      type:'Feature',
+      properties:{ color:_replayHeatLerpColor(stops, norm) },
+      geometry:{ type:'LineString', coordinates:[[a[0],a[1]], [b[0],b[1]]] }
+    });
+  }
+  return { type:'FeatureCollection', features };
+}
+function _refreshReplayHeatmapLayer(){
+  const map = _replayState.map;
+  if(!map) return;
+  const hm = _replayState.heatMode || 'route';
+  const showHeat = (hm !== 'route');
+  try{
+    const hSrc = map.getSource('replay-heat');
+    if(hSrc) hSrc.setData(_buildReplayHeatmapGeoJson(hm));
+    if(map.getLayer('replay-heat-line')) map.setLayoutProperty('replay-heat-line','visibility', showHeat ? 'visible' : 'none');
+    if(map.getLayer('replay-route-line')) map.setPaintProperty('replay-route-line','line-opacity', showHeat ? 0.15 : 0.88);
+    if(map.getLayer('replay-route-done-line')) map.setPaintProperty('replay-route-done-line','line-opacity', showHeat ? 0.18 : 0.98);
+    if(map.getLayer('replay-route-done-glow')) map.setPaintProperty('replay-route-done-glow','line-opacity', showHeat ? 0.0 : 1.0);
+  }catch(e){}
+}
+function cycleReplayHeatmapMode(){
+  const order = ['route','power','temp','spd'];
+  const cur = _replayState.heatMode || 'route';
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  _replayState.heatMode = next;
+  _syncReplayCameraHud();
+  _refreshReplayHeatmapLayer();
+  const names = { route:'Rute standar', power:'Heatmap Daya (W)', temp:'Heatmap Suhu Motor (°C)', spd:'Heatmap Kecepatan (km/h)' };
+  showToast('🎨 Mode peta: ' + (names[next]||next));
 }
 function _applyReplay3dLayers(){
   const map=_replayState.map;
@@ -28981,17 +29303,19 @@ function _applyReplay3dLayers(){
     }
   }catch(e){}
 
-  // Rute lengkap (casing + garis biru navigasi)
+  // Rute lengkap (casing + garis biru navigasi + heatmap layer)
   try{
-    ['replay-route-done-line','replay-route-done-glow','replay-route-line','replay-route-casing','replay-3d-buildings'].forEach(id=>{
+    ['replay-heat-line','replay-route-done-line','replay-route-done-glow','replay-route-line','replay-route-casing','replay-3d-buildings'].forEach(id=>{
       if(map.getLayer(id)) map.removeLayer(id);
     });
+    if(map.getSource('replay-heat')) map.removeSource('replay-heat');
     if(map.getSource('replay-route-done')) map.removeSource('replay-route-done');
     if(map.getSource('replay-route')) map.removeSource('replay-route');
   }catch(e){}
 
   map.addSource('replay-route',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:coords}}});
   map.addSource('replay-route-done',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:[coords[0],coords[0]]}}});
+  map.addSource('replay-heat',{type:'geojson',data:_buildReplayHeatmapGeoJson(_replayState.heatMode||'route')});
 
   const beforeId = firstSymbolId || undefined;
   map.addLayer({
@@ -29013,6 +29337,15 @@ function _applyReplay3dLayers(){
     }
   }, beforeId);
   map.addLayer({
+    id:'replay-heat-line',type:'line',source:'replay-heat',
+    layout:{'line-cap':'round','line-join':'round','visibility':((_replayState.heatMode||'route')!=='route')?'visible':'none'},
+    paint:{
+      'line-color':['get','color'],
+      'line-width':['interpolate',['linear'],['zoom'],12,5,17,9.5],
+      'line-opacity':0.96
+    }
+  }, beforeId);
+  map.addLayer({
     id:'replay-route-done-glow',type:'line',source:'replay-route-done',
     layout:{'line-cap':'round','line-join':'round'},
     paint:{
@@ -29029,6 +29362,7 @@ function _applyReplay3dLayers(){
       'line-opacity':0.98
     }
   }, beforeId);
+  _refreshReplayHeatmapLayer();
 
   // Gedung 3D (fill-extrusion) bila peta vector menyediakan layer building & belum punya 3D
   if(!hasExtrusion && buildingLayerMeta){
@@ -29412,7 +29746,7 @@ function openTripReplay(idx){
     snapToken:0, snapped:false,
     rafId:null, lastFrameMs:0, lastDomMs:0, lastTrailMs:0,
     timer:null, playing:false,
-    speed:_replayState.speed||5, metric:_replayState.metric||'spd',
+    speed:_replayState.speed||5, metric:_replayState.metric||'spd', heatMode:_replayState.heatMode||'route',
     map:null, mapReady:false, mapPath:[], mapCoords:[], mapMarker:null, mapBounds:null,
     cameraMode:_replayState.cameraMode||'3d', anglePreset:_replayState.anglePreset||get3dCamAnglePreset(), mapStyleName:savedStyle,
     userPanned:false, camLng:null, camLat:null, camBearing:0, camZoom:17.1, markerBearing:0,
@@ -29692,11 +30026,142 @@ function drawReplayChart(rows,idx){
   ctx.restore();
 }
 
+let _tripCompareMode = false, _tripCompareSel = [];
+function _syncTripCompareUi(){
+  const btn = document.getElementById('tripCompareToggleBtn');
+  const bar = document.getElementById('tripCompareBar');
+  const txt = document.getElementById('tripCompareCountTxt');
+  const go  = document.getElementById('tripCompareGoBtn');
+  if(btn){
+    btn.classList.toggle('active', _tripCompareMode);
+    btn.textContent = _tripCompareMode ? '✕ Selesai' : '⚖️ Bandingkan';
+  }
+  if(bar) bar.classList.toggle('show', _tripCompareMode);
+  if(txt) txt.textContent = `Pilih 2 trip untuk dibandingkan (${_tripCompareSel.length}/2)`;
+  if(go){
+    const ready = _tripCompareSel.length === 2;
+    go.disabled = !ready;
+    go.style.opacity = ready ? '1' : '.45';
+  }
+}
+function toggleTripCompareMode(force){
+  _tripCompareMode = (typeof force==='boolean') ? force : !_tripCompareMode;
+  _tripCompareSel = [];
+  _syncTripCompareUi();
+  renderTripHistory();
+}
+function toggleTripCompareSelect(idx){
+  if(!_tripCompareMode) return;
+  const pos = _tripCompareSel.indexOf(idx);
+  if(pos >= 0){ _tripCompareSel.splice(pos, 1); }
+  else {
+    if(_tripCompareSel.length >= 2) _tripCompareSel.shift();
+    _tripCompareSel.push(idx);
+  }
+  _syncTripCompareUi();
+  renderTripHistory();
+}
+function toggleTripCargoTag(idx, ev){
+  if(ev && ev.stopPropagation) ev.stopPropagation();
+  const hist = getTripHistory();
+  const t = hist[idx];
+  if(!t) return;
+  const nextCargo = (t.cargoMode !== 'cargo');
+  t.cargoMode = nextCargo ? 'cargo' : 'empty';
+  t.cargoKg = nextCargo ? (t.cargoKg > 0 ? t.cargoKg : getCargoPayloadKg()) : 0;
+  try{ localStorage.setItem(TRIP_HISTORY_KEY, JSON.stringify(hist)); }catch(e){}
+  renderTripHistory();
+  try{ renderCargoEfficiencyCard(); }catch(e){}
+  showToast(nextCargo ? '📦 Ditandai sebagai trip Ada Muatan' : '🏍️ Ditandai sebagai trip Tanpa Muatan');
+}
+function _tripMaxTempFromRows(t, colIdx){
+  if(!t) return null;
+  if(colIdx===6 && Number.isFinite(Number(t.maxTmot)) && Number(t.maxTmot)>0) return Number(t.maxTmot);
+  if(colIdx===7 && Number.isFinite(Number(t.maxTbat)) && Number(t.maxTbat)>0) return Number(t.maxTbat);
+  if(Array.isArray(t.telem)){
+    const vs = t.telem.map(r=>Number(r[colIdx])).filter(x=>Number.isFinite(x)&&x>0&&x<180);
+    if(vs.length) return Math.max(...vs);
+  }
+  return null;
+}
+function openTripCompare(){
+  if(_tripCompareSel.length !== 2) return;
+  const hist = getTripHistory();
+  const a = hist[_tripCompareSel[0]], b = hist[_tripCompareSel[1]];
+  if(!a || !b) return;
+  const fmtD = t => new Date(t.date).toLocaleDateString('id-ID',{day:'numeric',month:'short'}) + ' · ' + new Date(t.date).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+  const fmtDurVal = v => {
+    const m = Math.round(v);
+    return m>=60 ? Math.floor(m/60)+'j '+String(m%60).padStart(2,'0')+'m' : m+' mnt';
+  };
+  const tag = t => (t.cargoMode==='cargo') ? `📦 Ada Muatan${t.cargoKg?' ('+t.cargoKg+'kg)':''}` : '🏍️ Tanpa Muatan';
+  const row = (lbl, av, bv, fmtFn, betterMode, unit='') => {
+    const hasA = av!=null && Number.isFinite(Number(av)), hasB = bv!=null && Number.isFinite(Number(bv));
+    let winA='', winB='', diffTxt='';
+    if(hasA && hasB && betterMode){
+      const na=Number(av), nb=Number(bv);
+      if(na!==nb){
+        if(betterMode==='low'){ winA = na<nb ? 'win':''; winB = nb<na ? 'win':''; }
+        else if(betterMode==='high'){ winA = na>nb ? 'win':''; winB = nb>na ? 'win':''; }
+        if(na>0){
+          const pct = ((nb - na)/na)*100;
+          diffTxt = (pct>0?'+':'') + pct.toFixed(0) + '%';
+        }
+      }
+    }
+    return `<div class="cmp-row">
+      <div class="cmp-val ${winA}">${hasA ? fmtFn(Number(av))+unit : '—'}</div>
+      <div><div class="cmp-lbl">${lbl}</div>${diffTxt?`<div class="cmp-diff">B vs A: ${diffTxt}</div>`:''}</div>
+      <div class="cmp-val right ${winB}">${hasB ? fmtFn(Number(bv))+unit : '—'}</div>
+    </div>`;
+  };
+  const durA = typeof getTripDurationMin==='function' ? getTripDurationMin(a) : null;
+  const durB = typeof getTripDurationMin==='function' ? getTripDurationMin(b) : null;
+  const tmotA = _tripMaxTempFromRows(a, 6), tmotB = _tripMaxTempFromRows(b, 6);
+  const tbatA = _tripMaxTempFromRows(a, 7), tbatB = _tripMaxTempFromRows(b, 7);
+  const costA = a.costIDR || (a.energyWh>0 ? (a.energyWh/1000)*1447 : null);
+  const costB = b.costIDR || (b.energyWh>0 ? (b.energyWh/1000)*1447 : null);
+  document.getElementById('tripCompareSubtitle').textContent = `${fmtD(a)} vs ${fmtD(b)}`;
+  document.getElementById('tripCompareBody').innerHTML = `
+    <div class="cmp-hdr-grid">
+      <div class="cmp-trip-box a">
+        <div style="font-size:10px;font-weight:800;color:#29b6f6;margin-bottom:2px">TRIP A</div>
+        <div style="font-size:12px;font-weight:700">${fmtD(a)}</div>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:3px">${tag(a)}</div>
+      </div>
+      <div class="cmp-trip-box b">
+        <div style="font-size:10px;font-weight:800;color:var(--green);margin-bottom:2px">TRIP B</div>
+        <div style="font-size:12px;font-weight:700">${fmtD(b)}</div>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:3px">${tag(b)}</div>
+      </div>
+    </div>
+    ${row('Efisiensi', a.efficiency, b.efficiency, v=>v.toFixed(1), 'low', ' Wh/km')}
+    ${row('Jarak', a.distance, b.distance, v=>v.toFixed(1), 'high', ' km')}
+    ${row('Durasi', durA, durB, fmtDurVal, null)}
+    ${row('Kecepatan Rata²', a.avgSpeed, b.avgSpeed, v=>v.toFixed(1), 'high', ' km/h')}
+    ${row('Top Speed', a.maxSpeed, b.maxSpeed, v=>v.toFixed(0), 'high', ' km/h')}
+    ${row('Energi Terpakai', a.energyWh, b.energyWh, v=>v.toFixed(0), 'low', ' Wh')}
+    ${row('Regen', a.regenWh||0, b.regenWh||0, v=>v.toFixed(0), 'high', ' Wh')}
+    ${row('Daya Puncak', a.maxPowerW, b.maxPowerW, v=>v.toFixed(0), null, ' W')}
+    ${row('Suhu Motor Maks', tmotA, tmotB, v=>v.toFixed(0), 'low', ' °C')}
+    ${row('Suhu Baterai Maks', tbatA, tbatB, v=>v.toFixed(0), 'low', ' °C')}
+    ${row('Biaya Listrik', costA, costB, v=>'Rp '+Math.round(v).toLocaleString('id-ID'), 'low', '')}
+    <div style="font-size:10px;color:var(--muted);text-align:center;margin-top:6px">Warna hijau menandai nilai yang lebih unggul.</div>
+  `;
+  document.getElementById('tripCompareOverlay').classList.add('show');
+}
+function closeTripCompare(){
+  document.getElementById('tripCompareOverlay').classList.remove('show');
+}
 function openTripHistory(){
+  _tripCompareMode = false; _tripCompareSel = [];
+  _syncTripCompareUi();
   renderTripHistory();
   document.getElementById('tripHistScreen').classList.add('show');
 }
 function closeTripHistory(){
+  _tripCompareMode = false; _tripCompareSel = [];
+  _syncTripCompareUi();
   document.getElementById('tripHistScreen').classList.remove('show');
 }
 function renderTripHistory(){
@@ -29715,10 +30180,18 @@ function renderTripHistory(){
     const scoreCls = t.ridingScore==null ? '' : (t.ridingScore>=80 ? '' : (t.ridingScore>=60 ? ' warn' : ' err'));
     const costVal = t.costIDR ? 'Rp\u00a0'+Math.round(t.costIDR).toLocaleString('id-ID') : (t.energyWh>0 ? 'Rp\u00a0'+Math.round((t.energyWh/1000)*1447).toLocaleString('id-ID') : '—');
     const socTxt = formatDeltaSoc(t.socStart, t.socEnd);
-    return `<div class="trip-item">
+    const isCargo = t.cargoMode==='cargo';
+    const selPos = _tripCompareSel.indexOf(i);
+    const cmpCls = _tripCompareMode ? (' cmp-mode' + (selPos>=0 ? ' cmp-sel' : '')) : '';
+    const cmpBadge = _tripCompareMode ? `<span class="trip-cmp-badge">${selPos===0?'A':(selPos===1?'B':'')}</span>` : '';
+    const cargoChip = `<button type="button" class="trip-cargo-chip ${isCargo?'cargo':'empty'}" onclick="toggleTripCargoTag(${i},event)" title="Ketuk untuk ubah status muatan trip ini">${isCargo?('📦 Ada Muatan'+(t.cargoKg?' '+t.cargoKg+'kg':'')):'🏍️ Tanpa Muatan'}</button>`;
+    return `<div class="trip-item${cmpCls}" ${_tripCompareMode?`onclick="toggleTripCompareSelect(${i})"`:''}>
       <div class="trip-item-hdr">
-        <div class="trip-item-date">${dateStr}</div>
-        ${t.ridingScore!=null ? `<span class="trip-score-pill${scoreCls}">★ Score ${t.ridingScore}/100</span>` : ''}
+        <div style="display:flex;align-items:center;gap:6px;min-width:0">${cmpBadge}<div class="trip-item-date">${dateStr}</div></div>
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+          ${cargoChip}
+          ${t.ridingScore!=null ? `<span class="trip-score-pill${scoreCls}">★ Score ${t.ridingScore}/100</span>` : ''}
+        </div>
       </div>
       <div class="trip-item-hero">
         <div class="trip-item-hero-l">
@@ -29746,14 +30219,14 @@ function renderTripHistory(){
           <div class="trip-metric-val"><span>${costVal}</span></div>
         </div>
       </div>
-      <div class="trip-item-actions">
+      ${_tripCompareMode ? '' : `<div class="trip-item-actions">
         <button type="button" class="trip-act-btn info" onclick="openTripReplay(${i})">▶ Replay</button>
         <button type="button" class="trip-act-btn info" onclick="openTripReport(${i})">📊 Detail</button>
         <button type="button" class="trip-act-btn pri" onclick="openStory(${i})">▶ Story</button>
         <button type="button" class="trip-act-btn" onclick="shareTrip(${i})">↗ Share</button>
         <button type="button" class="trip-act-btn" onclick="saveTripPng(${i})">💾 Simpan</button>
-        <button type="button" class="trip-act-btn strava" onclick="shareTripToStrava(${i})">⚡ Strava</button>
-      </div>
+        <button type="button" class="trip-act-btn strava" onclick="shareTripToStrava(${i})" title="Ekspor GPX universal / import ke Strava">📥 GPX</button>
+      </div>`}
     </div>`;
   }).join('');
 }
@@ -29789,8 +30262,17 @@ function tripToGPX(t){
 </gpx>`;
 }
 
-async function shareTripToStrava(i){
-  const t = getTripHistory()[i];
+async function exportTripGpx(idx){
+  let t;
+  if(idx==='current'){
+    t = {
+      date: new Date().toISOString(),
+      durationSec: (typeof tripMovingMs==='number' && tripMovingMs>0) ? Math.round(tripMovingMs/1000) : null,
+      path: (typeof tripPath!=='undefined' && Array.isArray(tripPath)) ? tripPath : []
+    };
+  } else {
+    t = getTripHistory()[idx];
+  }
   if(!t || !t.path || t.path.length<2){ showToast('Rute trip ini tidak tercatat, tidak bisa dibuat GPX'); return; }
   const gpx  = tripToGPX(t);
   const fname = `gesits-trip-${new Date(t.date).toISOString().slice(0,10)}.gpx`;
@@ -29798,7 +30280,7 @@ async function shareTripToStrava(i){
   if(IS_NATIVE_ANDROID){
     try{
       Android.exportFile(fname, gpx, 'application/gpx+xml');
-      showToast('✅ GPX diekspor — pilih Strava untuk import aktivitas');
+      showToast('✅ File GPX diekspor (siap untuk Strava / Komoot / Maps)');
     }catch(e){ showToast('Export GPX gagal: '+e.message); }
     return;
   }
@@ -29808,16 +30290,18 @@ async function shareTripToStrava(i){
   if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
     try{
       await navigator.share({files:[file], title:'GESITS Ride GPX'});
-      showToast('✅ GPX dikirim — pilih Strava utk import aktivitas');
+      showToast('✅ File GPX dibagikan');
       return;
     }catch(e){ if(e.name==='AbortError') return; }
   }
-  // Fallback browser download
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href=url; a.download=fname; a.click();
   setTimeout(()=>URL.revokeObjectURL(url), 2000);
-  showToast('📥 GPX diunduh — buka app Strava → + → Import file');
+  showToast('📥 File GPX diunduh');
+}
+async function shareTripToStrava(i){
+  return exportTripGpx(i);
 }
 
 
@@ -31679,6 +32163,33 @@ function renderPeriodStats(){
     </div>`;
 }
 
+function renderCargoEfficiencyCard(){
+  const grid = document.getElementById('cargoCompareGrid');
+  const note = document.getElementById('cargoCompareNote');
+  const badge = document.getElementById('cargoCmpBadge');
+  if(!grid || typeof getCargoEfficiencySummary!=='function') return;
+  const s = getCargoEfficiencySummary();
+  const curCargo = (typeof isMotoCargoMode==='function') && isMotoCargoMode();
+  if(badge) badge.textContent = curCargo ? ('Mode aktif: Ada Muatan '+getCargoPayloadKg()+'kg') : 'Mode aktif: Tanpa Muatan';
+  const col = (title, g, active) => `<div class="cargo-cmp-col ${active?'active':''}">
+    <div style="font-size:10.5px;font-weight:800;margin-bottom:4px;display:flex;justify-content:space-between;gap:4px">
+      <span>${title}</span>${active?'<span style="color:var(--green)">●</span>':''}
+    </div>
+    <div style="font-size:18px;font-weight:800;font-variant-numeric:tabular-nums">${g.whKm!=null ? g.whKm.toFixed(1) : '—'} <span style="font-size:10px;font-weight:600;color:var(--muted)">Wh/km</span></div>
+    <div style="font-size:10px;color:var(--muted);margin-top:3px">${g.count} trip · ${g.km.toFixed(1)} km${g.avgMaxTmot!=null?(' · MOT ~'+Math.round(g.avgMaxTmot)+'°C'):''}</div>
+  </div>`;
+  grid.innerHTML = col('🏍️ Tanpa Muatan', s.empty, !curCargo) + col('📦 Ada Muatan', s.cargo, curCargo);
+  if(note){
+    if(s.empty.whKm && s.cargo.whKm){
+      const diffPct = ((s.cargo.whKm - s.empty.whKm) / s.empty.whKm) * 100;
+      const cap = (typeof getFullCapacityWh==='function') ? getFullCapacityWh() : 1440;
+      const rangeDiff = (cap / s.empty.whKm) - (cap / s.cargo.whKm);
+      note.textContent = `Membawa muatan memakai ${diffPct>=0?'+':''}${diffPct.toFixed(1)}% energi (${rangeDiff>=0?'−':'+'}${Math.abs(rangeDiff).toFixed(1)} km perkiraan jarak penuh). Ketuk badge muatan di Riwayat untuk menandai trip lama.`;
+    } else {
+      note.textContent = 'Catat trip dengan mode Tanpa Muatan & Ada Muatan (atau ketuk badge muatan di Riwayat) untuk membandingkan konsumsi aktual dan prediksi jarak.';
+    }
+  }
+}
 function renderStatsPage(){
   const hist = getTripHistory();
   const totalKm = hist.reduce((s,t)=>s+(t.distance||0),0);
@@ -31691,6 +32202,7 @@ function renderStatsPage(){
   document.getElementById('st-co2').textContent = totalCo2 >= 1000 ? (totalCo2/1000).toFixed(2)+' kg' : totalCo2.toFixed(0);
   document.getElementById('st-eff').textContent = avgEff > 0 ? avgEff.toFixed(1) : '—';
 
+  renderCargoEfficiencyCard();
   renderPersonalRecords();
   renderPeriodStats();
 
@@ -32100,6 +32612,12 @@ function _syncMarkerModalUi(){
     cLoaded.style.borderColor = withCargo ? 'var(--green)' : 'var(--border)';
     cLoaded.style.background = withCargo ? 'rgba(var(--green-rgb),0.10)' : 'var(--card)';
   }
+  const wRow = document.getElementById('cargoWeightRow');
+  const wIn = document.getElementById('cargoKgInput');
+  if(wRow) wRow.style.display = withCargo ? 'flex' : 'none';
+  if(wIn && typeof getCargoPayloadKg==='function'){
+    wIn.value = Math.round((PHYS.load > 0) ? PHYS.load : getCargoPayloadKg());
+  }
   const aRear = document.getElementById('camAngleCardRear');
   const aSide34 = document.getElementById('camAngleCardSide34');
   const aSide90 = document.getElementById('camAngleCardSide90');
@@ -32175,10 +32693,25 @@ function set3dCamAnglePreset(preset, showMsg){
 function setMotoCargoMode(withCargo, showMsg){
   const v = !!withCargo;
   try{ localStorage.setItem(CARGO_MODE_KEY, v ? 'cargo' : 'empty'); }catch(e){}
+  if(typeof PHYS!=='undefined'){
+    if(v){
+      if(!(PHYS.load > 0)) PHYS.load = (typeof getCargoPayloadKg==='function') ? getCargoPayloadKg() : 35;
+      else try{ localStorage.setItem('gesits_cargo_kg', String(Math.round(PHYS.load))); }catch(e){}
+    } else {
+      if(PHYS.load > 0) try{ localStorage.setItem('gesits_cargo_kg', String(Math.round(PHYS.load))); }catch(e){}
+      PHYS.load = 0;
+    }
+    try{ localStorage.setItem('phys_load_kg', String(PHYS.load)); }catch(e){}
+    const inLoad = document.getElementById('inMassLoad');
+    if(inLoad) inLoad.value = PHYS.load;
+  }
   try{
     const ns = getNavSettings();
     if(ns.cargo3d !== v){ ns.cargo3d = v; saveNavSettings(ns); }
   }catch(e){}
+  if(typeof updateRangeEstimate==='function') try{ updateRangeEstimate(); }catch(e){}
+  if(typeof updateMapRangeCircle==='function') try{ updateMapRangeCircle(true); }catch(e){}
+  if(typeof renderCargoEfficiencyCard==='function') try{ renderCargoEfficiencyCard(); }catch(e){}
   if(typeof _refreshReplayMarkerVisual==='function') _refreshReplayMarkerVisual();
   if(typeof _syncReplayCameraHud==='function') _syncReplayCameraHud();
   if(typeof rebuildUserMarker==='function') rebuildUserMarker();
@@ -32186,7 +32719,7 @@ function setMotoCargoMode(withCargo, showMsg){
   if(document.getElementById('navSettingsSheet') && document.getElementById('navSettingsSheet').classList.contains('show')){
     renderNavSettingsList();
   }
-  if(showMsg) showToast(v ? '📦 Motor 3D: mode Ada Muatan aktif' : '🏍️ Motor 3D: mode Tanpa Muatan aktif');
+  if(showMsg) showToast(v ? ('📦 Mode Ada Muatan aktif ('+(PHYS.load||getCargoPayloadKg())+' kg)') : '🏍️ Mode Tanpa Muatan aktif');
 }
 
 function setNavCursorStyle(style, showMsg){
@@ -35433,9 +35966,34 @@ body.light #hudSearchOverlay input{
   border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;
 }
 .report-replay-cta{
-  width:100%;margin:0 0 12px;padding:11px 14px;min-height:44px;border-radius:12px;border:0;
+  width:100%;margin:0;padding:11px 14px;min-height:44px;border-radius:12px;border:0;
   background:var(--info-ui);color:var(--on-info);font-size:12.5px;font-weight:800;cursor:pointer;
   display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.report-action-row{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.report-action-row .report-replay-cta{flex:1 1 180px}
+.report-gpx-cta{
+  min-height:44px;padding:11px 14px;border-radius:12px;border:1px solid rgba(var(--green-rgb),.38);
+  background:rgba(var(--green-rgb),.12);color:var(--green);font-size:12px;font-weight:800;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;font-family:inherit;
+}
+.report-meta-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.report-meta-chip{
+  display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;
+  font-size:10.5px;font-weight:700;background:var(--card);border:1px solid var(--border);color:var(--text);
+}
+#tripReplayOverlay .replay-heat-legend{
+  position:absolute;left:70px;bottom:10px;z-index:6;padding:5px 8px;border-radius:10px;
+  background:rgba(8,14,20,.82);border:1px solid rgba(255,255,255,.14);color:#e6f4ff;
+  font-size:9px;font-weight:700;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  display:flex;flex-direction:column;gap:3px;pointer-events:none;
+}
+#tripReplayOverlay .replay-heat-bar{
+  width:96px;height:5px;border-radius:999px;
+  background:linear-gradient(90deg,#00e676 0%,#29b6f6 35%,#ffd54f 68%,#ff5252 100%);
+}
+body.light #tripReplayOverlay .replay-heat-legend{
+  background:rgba(255,255,255,.94)!important;border-color:#b9c4d0!important;color:#17202b!important;
 }
 body.light #tripReplayOverlay #replayMapWrap{
   background:#e7edf3!important;
