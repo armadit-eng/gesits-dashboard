@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.63",
-  "versionCode": 44,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.63/GesitsDashboard-v1.0.1.63-vc44-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.63",
-  "notes": "- feat: add night mode map rendering and web muxer"
+  "version": "1.0.1.64",
+  "versionCode": 45,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.64/GesitsDashboard-v1.0.1.64-vc45-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.64",
+  "notes": "- feat: add overlay tiles and style support"
 }
