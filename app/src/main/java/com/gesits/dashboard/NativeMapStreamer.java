@@ -668,18 +668,79 @@ public final class NativeMapStreamer {
 
     // ═════════════════════════ tile ═════════════════════════
 
-    private static String key(int z, int x, int y) { return styleId + "/" + z + "/" + x + "/" + y; }
+    private static String key(int z, int x, int y) { return (night ? "night2" : "day") + "/" + z + "/" + x + "/" + y; }
+
+    /** Ubah tile OSM terang menjadi peta malam kontras tinggi utk layar TFT MID (jalan & rambu terang, latar gelap). */
+    static Bitmap toHighContrastNightTile(Bitmap src) {
+        if (src == null) return null;
+        final int w = src.getWidth(), h = src.getHeight();
+        if (w <= 0 || h <= 0) return src;
+        final int[] px = new int[w * h];
+        src.getPixels(px, 0, w, 0, 0, w, h);
+        for (int i = 0; i < px.length; i++) {
+            final int c = px[i];
+            final int a = (c >>> 24) & 0xFF;
+            final int r = (c >>> 16) & 0xFF;
+            final int g = (c >>> 8) & 0xFF;
+            final int b = c & 0xFF;
+            final int mx = Math.max(r, Math.max(g, b));
+            final int mn = Math.min(r, Math.min(g, b));
+            final int sat = mx - mn;
+            final int lum = (r + g + b) / 3;
+
+            int nr, ng, nb;
+            if (mx < 155 && sat < 45) {
+                // Teks nama jalan & ikon gelap -> putih bersih agar terbaca sekilas
+                final float t = (155f - lum) / 155f;
+                nr = Math.round(180 + t * 75);
+                ng = Math.round(192 + t * 63);
+                nb = Math.round(212 + t * 43);
+            } else if (b > r + 14 && b >= g - 4) {
+                // Sungai / laut -> biru malam jelas
+                nr = 16; ng = 56; nb = 104;
+            } else if (g > r + 8 && g > b + 6) {
+                // Taman / vegetasi -> hijau gelap
+                nr = 15; ng = 54; nb = 34;
+            } else if (sat >= 24 && r > b + 16 && lum > 150) {
+                // Jalan utama (kuning/oranye/merah) -> tetap cerah & kontras
+                if (g > b + 35 && (r - g) < 30) {
+                    nr = 222; ng = 186; nb = 76;
+                } else {
+                    nr = Math.min(255, Math.round(r * 0.92f));
+                    ng = Math.min(255, Math.round(g * 0.66f));
+                    nb = Math.min(255, Math.round(b * 0.40f));
+                }
+            } else {
+                // Latar tanah (#F2EFE9 -> #0B121D), bangunan (#1C2738), & jalan putih (#FFFFFF -> #6284AC)
+                final int inv = Math.max(0, 240 - lum);
+                nr = 10 + (inv * 45) / 120;
+                ng = 17 + (inv * 52) / 120;
+                nb = 28 + (inv * 64) / 120;
+                if (mn >= 241 && sat <= 14) {
+                    float roadW = Math.min(1f, (mn - 241f) / 11f);
+                    nr = Math.round(nr + (98 - nr) * roadW);
+                    ng = Math.round(ng + (134 - ng) * roadW);
+                    nb = Math.round(nb + (176 - nb) * roadW);
+                }
+            }
+            nr = Math.max(0, Math.min(255, nr));
+            ng = Math.max(0, Math.min(255, ng));
+            nb = Math.max(0, Math.min(255, nb));
+            px[i] = (a << 24) | (nr << 16) | (ng << 8) | nb;
+        }
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
+    }
 
     /** Ambil dari memori; kalau belum ada, minta dimuat di latar belakang. */
     private static Bitmap tile(int z, int x, int y, boolean request) {
         String k = key(z, x, y);
         Bitmap b = mem.get(k);
         if (b != null) return b;
-        if (request) requestTile(z, x, y, k);
+        if (request) requestTile(z, x, y, k, night);
         return null;
     }
 
-    private static void requestTile(final int z, final int x, final int y, final String k) {
+    private static void requestTile(final int z, final int x, final int y, final String k, final boolean wantNight) {
         Long f = failedAt.get(k);
         if (f != null && System.currentTimeMillis() - f < 15000) return;
         if (!loading.add(k)) return;
@@ -688,7 +749,8 @@ public final class NativeMapStreamer {
         try {
             p.execute(() -> {
                 try {
-                    File f2 = new File(diskDir, styleId + "_" + z + "_" + x + "_" + y + ".png");
+                    // Simpan tile OSM mentah di prefix osm_ (bebas cache CARTO lama; 1 cache bisa dipakai siang & malam)
+                    File f2 = new File(diskDir, "osm_" + z + "_" + x + "_" + y + ".png");
                     Bitmap b = null;
                     if (f2.exists()) b = BitmapFactory.decodeFile(f2.getAbsolutePath());
                     if (b == null) {
@@ -709,7 +771,16 @@ public final class NativeMapStreamer {
                         }
                         c.disconnect();
                     }
-                    if (b != null) { mem.put(k, b); tilesLoaded++; failedAt.remove(k); }
+                    if (b != null) {
+                        if (wantNight) {
+                            Bitmap darkBmp = toHighContrastNightTile(b);
+                            if (darkBmp != null && darkBmp != b) {
+                                try { b.recycle(); } catch (Exception ignored) {}
+                                b = darkBmp;
+                            }
+                        }
+                        mem.put(k, b); tilesLoaded++; failedAt.remove(k);
+                    }
                     else failedAt.put(k, System.currentTimeMillis());
                 } catch (Exception e) {
                     failedAt.put(k, System.currentTimeMillis());
@@ -786,23 +857,6 @@ public final class NativeMapStreamer {
         int y0 = (int) Math.floor(minY / TILE), y1 = (int) Math.floor(maxY / TILE);
 
         Paint tp = new Paint(Paint.FILTER_BITMAP_FLAG);
-        if (night) {
-            // Invert luminance + 180° hue-rotate agar tile OSM siang tampil sebagai tema malam tanpa bergantung CARTO
-            final android.graphics.ColorMatrix cmInv = new android.graphics.ColorMatrix(new float[]{
-                -0.90f,  0f,     0f,     0f, 232f,
-                 0f,    -0.90f,  0f,     0f, 236f,
-                 0f,     0f,    -0.90f,  0f, 245f,
-                 0f,     0f,     0f,     1f,   0f
-            });
-            final android.graphics.ColorMatrix cmHue = new android.graphics.ColorMatrix(new float[]{
-                -0.574f,  1.430f,  0.144f, 0f, 0f,
-                 0.426f,  0.430f,  0.144f, 0f, 0f,
-                 0.426f,  1.430f, -0.856f, 0f, 0f,
-                 0f,      0f,      0f,     1f, 0f
-            });
-            cmInv.preConcat(cmHue);
-            tp.setColorFilter(new android.graphics.ColorMatrixColorFilter(cmInv));
-        }
         c.save();
         if (split) c.clipRect(0, 0, mapW, H);        // peta hanya di separuh kiri
         c.save();

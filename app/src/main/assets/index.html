@@ -4220,7 +4220,7 @@ function motoImgFallback(img){
     <div class="np-sheet-body">
       <div class="np-swatch-grid" id="npSwatchGrid">
         <div class="np-swatch active" data-style="day" onclick="pickMapStyleSwatch('day')"><div class="np-swatch-preview" style="background:#dfe6ec"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg></div><div class="np-swatch-lbl">Standar</div></div>
-        <div class="np-swatch" data-style="satellite" onclick="pickMapStyleSwatch('satellite')"><div class="np-swatch-preview" style="background:#2b3a2b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 3-3 4 4"></path><circle cx="18" cy="6" r="2"></circle><path d="M7 20h10"></path></svg></div><div class="np-swatch-lbl">Satelit</div></div>
+        <div class="np-swatch" data-style="satellite" onclick="pickMapStyleSwatch('satellite')"><div class="np-swatch-preview" style="background:#2b3a2b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 3-3 4 4"></path><circle cx="18" cy="6" r="2"></circle><path d="M7 20h10"></path></svg></div><div class="np-swatch-lbl">Satelit Hybrid</div></div>
         <div class="np-swatch" data-style="terrain" onclick="pickMapStyleSwatch('terrain')"><div class="np-swatch-preview" style="background:#4a4436"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19l6-9 3 4 3-5 6 10H3z"></path><path d="M9 10l2-3 2 3"></path></svg></div><div class="np-swatch-lbl">Terrain</div></div>
         <div class="np-swatch" data-style="night" onclick="pickMapStyleSwatch('night')"><div class="np-swatch-preview" style="background:#14181f"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2z"></path></svg></div><div class="np-swatch-lbl">Gelap</div></div>
         <div class="np-swatch" data-style="traffic" onclick="pickMapStyleSwatch('traffic')"><div class="np-swatch-preview" style="background:#20242c"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="3"></rect><circle cx="12" cy="7" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle><circle cx="12" cy="17" r="1.5"></circle></svg></div><div class="np-swatch-lbl">Lalu Lintas</div></div>
@@ -10466,6 +10466,9 @@ let mvRasterLastCenter = null;
 const MV_RASTER_TILE_SIZE = 256;
 const MV_RASTER_ZOOM = 17;
 const MV_RASTER_TILE_URL = (z,x,y,styleName) => {
+  if(styleName==='satellite'){
+    return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+  }
   const sub = ['a','b'][Math.abs(x+y)%2];
   return `https://${sub}.tile.openstreetmap.fr/hot/${z}/${x}/${y}.png`;
 };
@@ -10559,7 +10562,7 @@ function mvRasterLoadTile(z,x,y,styleName){
   const n=Math.pow(2,z);
   x=((x%n)+n)%n;
   if(y<0 || y>=n) return null;
-  const st = styleName==='night' ? 'night' : 'day';
+  const st = (styleName==='night' || styleName==='satellite') ? styleName : 'day';
   const key=`${st}/${z}/${x}/${y}`;
   let item=mvRasterTileCache.get(key);
   if(item) return item;
@@ -10594,7 +10597,7 @@ function mvRasterDrawMap(ctx,mmx,mmy,mmr,heading){
   rc.fillStyle='#0b1217'; rc.fillRect(0,0,512,512);
 
   const z=MV_RASTER_ZOOM;
-  const st=(typeof currentStyle!=='undefined' && currentStyle==='night') ? 'night' : 'day';
+  const st=(typeof currentStyle!=='undefined' && (currentStyle==='night'||currentStyle==='satellite')) ? currentStyle : 'day';
   const c=mvRasterTileXY(userLat,userLng,z);
   const tileX=Math.floor(c.x), tileY=Math.floor(c.y);
   const fracX=c.x-tileX, fracY=c.y-tileY;
@@ -20505,19 +20508,84 @@ function _darkTransformImageToCanvas(img, targetCanvas){
     const r=d[i], g=d[i+1], b=d[i+2];
     const mx = r>g ? (r>b ? r : b) : (g>b ? g : b);
     const mn = r<g ? (r<b ? r : b) : (g<b ? g : b);
-    const base = 255 - mx - mn;
-    let nr = Math.round(11 + (base + r) * 0.88);
-    let ng = Math.round(15 + (base + g) * 0.90);
-    let nb = Math.round(24 + (base + b) * 0.92);
-    d[i]   = nr<0 ? 0 : (nr>255 ? 255 : nr);
-    d[i+1] = ng<0 ? 0 : (ng>255 ? 255 : ng);
-    d[i+2] = nb<0 ? 0 : (nb>255 ? 255 : nb);
+    const sat = mx - mn;
+    const lum = (r + g + b) / 3;
+    let nr, ng, nb;
+    if(mx < 155 && sat < 45){
+      const t = (155 - lum) / 155;
+      nr = Math.round(180 + t * 75);
+      ng = Math.round(192 + t * 63);
+      nb = Math.round(212 + t * 43);
+    } else if(b > r + 14 && b >= g - 4){
+      nr = 15; ng = 52; nb = 96;
+    } else if(g > r + 8 && g > b + 6){
+      nr = 15; ng = 50; nb = 33;
+    } else if(sat >= 24 && r > b + 16 && lum > 150){
+      if(g > b + 35 && (r - g) < 30){
+        nr = 216; ng = 180; nb = 72;
+      } else {
+        nr = Math.min(255, Math.round(r * 0.92));
+        ng = Math.min(255, Math.round(g * 0.65));
+        nb = Math.min(255, Math.round(b * 0.40));
+      }
+    } else {
+      const inv = Math.max(0, 240 - lum);
+      nr = 10 + (inv * 42) / 120;
+      ng = 16 + (inv * 48) / 120;
+      nb = 26 + (inv * 60) / 120;
+      if(mn >= 241 && sat <= 14){
+        const roadW = Math.min(1, (mn - 241) / 11);
+        nr = Math.round(nr + (94 - nr) * roadW);
+        ng = Math.round(ng + (128 - ng) * roadW);
+        nb = Math.round(nb + (168 - nb) * roadW);
+      }
+    }
+    d[i]   = nr<0 ? 0 : (nr>255 ? 255 : Math.round(nr));
+    d[i+1] = ng<0 ? 0 : (ng>255 ? 255 : Math.round(ng));
+    d[i+2] = nb<0 ? 0 : (nb>255 ? 255 : Math.round(nb));
   }
   ctx.putImageData(imgData, 0, 0);
   return canvas;
 }
 
-async function _darkTransformTileBuffer(buf){
+function _labelsTransformImageToCanvas(img, targetCanvas){
+  const w = img.naturalWidth || img.width || 256;
+  const h = img.naturalHeight || img.height || 256;
+  const canvas = targetCanvas || ((typeof document!=='undefined' && document.createElement) ? document.createElement('canvas') : null);
+  if(!canvas) return null;
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true }) || canvas.getContext('2d');
+  if(!ctx) return null;
+  ctx.drawImage(img, 0, 0, w, h);
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+  for(let i=0; i<d.length; i+=4){
+    const r=d[i], g=d[i+1], b=d[i+2];
+    const mx = r>g ? (r>b ? r : b) : (g>b ? g : b);
+    const mn = r<g ? (r<b ? r : b) : (g<b ? g : b);
+    const sat = mx - mn;
+    const lum = (r + g + b) / 3;
+    if(mx < 140 && sat < 45){
+      // Nama jalan & ikon -> putih tajam di atas foto satelit
+      const a = Math.round(Math.min(255, ((140 - lum) / 140) * 255));
+      d[i]=255; d[i+1]=255; d[i+2]=255; d[i+3]=a;
+    } else if(sat >= 24 && r > b + 16 && lum > 145){
+      // Jalan utama (kuning/oranye/merah) -> garis transparan keemasan
+      d[i]=248; d[i+1]=196; d[i+2]=76; d[i+3]=185;
+    } else if(mn >= 245 && sat <= 8){
+      // Jalan lokal/gang putih -> garis putih tipis transparan
+      const a = Math.round(Math.min(125, ((mn - 244) / 11) * 125));
+      d[i]=255; d[i+1]=255; d[i+2]=255; d[i+3]=a;
+    } else {
+      // Latar tanah, bangunan, air, taman -> transparan total agar citra satelit asli terlihat
+      d[i+3]=0;
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+  return canvas;
+}
+
+async function _transformTileBufferWith(buf, fn){
   const blob = new Blob([buf], { type:'image/png' });
   let bmp = null, objUrl = null;
   try{
@@ -20536,7 +20604,7 @@ async function _darkTransformTileBuffer(buf){
     const w = bmp.width || 256, h = bmp.height || 256;
     const useOffscreen = (typeof OffscreenCanvas!=='undefined');
     const cnv = useOffscreen ? new OffscreenCanvas(w, h) : document.createElement('canvas');
-    _darkTransformImageToCanvas(bmp, cnv);
+    fn(bmp, cnv);
     if(typeof bmp.close==='function') try{ bmp.close(); }catch(_){}
     if(useOffscreen && typeof cnv.convertToBlob==='function'){
       const outBlob = await cnv.convertToBlob({ type:'image/png' });
@@ -20548,6 +20616,8 @@ async function _darkTransformTileBuffer(buf){
     if(objUrl && typeof URL!=='undefined') try{ URL.revokeObjectURL(objUrl); }catch(_){}
   }
 }
+function _darkTransformTileBuffer(buf){ return _transformTileBufferWith(buf, _darkTransformImageToCanvas); }
+function _labelsTransformTileBuffer(buf){ return _transformTileBufferWith(buf, _labelsTransformImageToCanvas); }
 
 async function _fetchOsmTileBufferCached(realUrl){
   let cache = null;
@@ -20591,9 +20661,23 @@ if(typeof maplibregl !== 'undefined' && maplibregl.addProtocol){
     })();
     return { cancel: () => {} };
   });
+  maplibregl.addProtocol('glabels', (params, callback) => {
+    const realUrl = params.url.replace(/^glabels:\/\//,'');
+    (async () => {
+      try{
+        const rawBuf = await _fetchOsmTileBufferCached(realUrl);
+        const lblBuf = await _labelsTransformTileBuffer(rawBuf);
+        callback(null, lblBuf, null, null);
+      }catch(e){
+        callback(e instanceof Error ? e : new Error('overlay label satelit gagal dimuat'));
+      }
+    })();
+    return { cancel: () => {} };
+  });
 }
 function toOfflineTileUrl(url){ return 'gcache://'+url; }
 function toDarkOfflineTileUrl(url){ return 'gdark://'+url; }
+function toLabelsOfflineTileUrl(url){ return 'glabels://'+url; }
 
 function osmRasterStyle(tiles, attribution, dark){
   const wrap = dark ? toDarkOfflineTileUrl : toOfflineTileUrl;
@@ -20606,7 +20690,8 @@ function osmRasterStyleMulti(layers, attribution){
   const sources={}, mapLayers=[];
   layers.forEach(l=>{
     const srcId='src_'+l.id;
-    sources[srcId]={ type:'raster', tiles:l.tiles.map(toOfflineTileUrl), tileSize:256 };
+    const wrap = l.wrap==='labels' ? toLabelsOfflineTileUrl : (l.wrap==='dark' ? toDarkOfflineTileUrl : toOfflineTileUrl);
+    sources[srcId]={ type:'raster', tiles:l.tiles.map(wrap), tileSize:256 };
     mapLayers.push({ id:l.id, type:'raster', source:srcId });
   });
   return { version:8, sources, layers:mapLayers, attribution };
@@ -20624,12 +20709,11 @@ const MAP_STYLES_OSM={
      'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'],
     '© OpenStreetMap contributors · Mode Gelap', true),
 
-  // ── Satelit: Esri imagery + label Esri Reference (bebas CARTO API key) ──
+  // ── Satelit Hybrid (raster/offline fallback): Esri imagery + overlay jalan & nama jalan OSM transparan (glabels://) ──
   satellite: osmRasterStyleMulti([
     { id:'imagery', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'] },
-    { id:'roads',   tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'] },
-    { id:'labels',  tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'] },
-  ], 'Esri, Maxar · © Esri Reference'),
+    { id:'osm_hybrid', wrap:'labels', tiles:['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', 'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'] },
+  ], 'Esri, Maxar · © OpenStreetMap contributors (Hybrid)'),
 };
 
 // ── Vector style OSM dengan garis jalan berwarna (OpenFreeMap) ──
@@ -20641,9 +20725,125 @@ const MAP_STYLES_OSM_VECTOR = {
   satellite: null,
 };
 
+let _ofmHybridStyleObj = null;
+let _ofmHybridFetchPromise = null;
+function _buildSatelliteHybridStyleFromVector(baseStyle){
+  try{
+    if(!baseStyle || !Array.isArray(baseStyle.layers) || !baseStyle.sources) return null;
+    const st = JSON.parse(JSON.stringify(baseStyle));
+    st.sources = st.sources || {};
+    st.sources.esri_imagery = {
+      type: 'raster',
+      tiles: ['gcache://https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+      tileSize: 256,
+      maxzoom: 19,
+      attribution: 'Esri, Maxar · © OpenFreeMap · © OpenStreetMap contributors'
+    };
+    const outLayers = [{ id:'esri-satellite-base', type:'raster', source:'esri_imagery' }];
+    st.layers.forEach(l=>{
+      const id = String(l.id||'').toLowerCase();
+      const sl = String(l['source-layer']||'').toLowerCase();
+      if(l.type==='background' || l.type==='fill-extrusion') return;
+      if(l.type==='fill'){
+        if(sl==='transportation' || id.includes('road') || id.includes('bridge')){
+          l.paint = Object.assign({}, l.paint, { 'fill-opacity': 0.45 });
+          outLayers.push(l);
+        }
+        return;
+      }
+      if(l.type==='line'){
+        if(sl==='waterway' || id.includes('waterway')) return;
+        if(sl==='transportation' || id.includes('highway') || id.includes('road') || id.includes('bridge') || id.includes('tunnel')){
+          if(id.includes('casing') || id.includes('outline')){
+            l.paint = Object.assign({}, l.paint, { 'line-color':'rgba(8,12,20,0.65)', 'line-opacity':0.65 });
+          } else if(id.includes('motorway') || id.includes('trunk')){
+            l.paint = Object.assign({}, l.paint, { 'line-color':'#f59e0b', 'line-opacity':0.82 });
+          } else if(id.includes('primary') || id.includes('secondary')){
+            l.paint = Object.assign({}, l.paint, { 'line-color':'#facc15', 'line-opacity':0.76 });
+          } else if(id.includes('path') || id.includes('track') || id.includes('foot') || id.includes('cycle')){
+            l.paint = Object.assign({}, l.paint, { 'line-color':'rgba(255,255,255,0.45)', 'line-opacity':0.45 });
+          } else {
+            l.paint = Object.assign({}, l.paint, { 'line-color':'rgba(255,255,255,0.78)', 'line-opacity':0.75 });
+          }
+          outLayers.push(l);
+        } else if(sl==='boundary' || id.includes('boundary')){
+          l.paint = Object.assign({}, l.paint, { 'line-color':'rgba(255,255,255,0.55)', 'line-opacity':0.6 });
+          outLayers.push(l);
+        }
+        return;
+      }
+      if(l.type==='symbol'){
+        l.paint = Object.assign({}, l.paint, {
+          'text-color': '#ffffff',
+          'text-halo-color': 'rgba(8,12,20,0.92)',
+          'text-halo-width': 1.8,
+          'text-halo-blur': 0.4
+        });
+        outLayers.push(l);
+      }
+    });
+    st.layers = outLayers;
+    st.attribution = 'Esri, Maxar · © OpenFreeMap · © OpenStreetMap contributors (Hybrid)';
+    return st;
+  }catch(e){ return null; }
+}
+
+function _preloadSatelliteHybridStyle(onReady){
+  if(_ofmHybridStyleObj){ if(typeof onReady==='function') onReady(_ofmHybridStyleObj); return Promise.resolve(_ofmHybridStyleObj); }
+  try{
+    const cachedRaw = localStorage.getItem('ofm_hybrid_base_v1');
+    if(cachedRaw){
+      const parsed = JSON.parse(cachedRaw);
+      const built = _buildSatelliteHybridStyleFromVector(parsed);
+      if(built){
+        _ofmHybridStyleObj = built;
+        if(typeof onReady==='function') onReady(built);
+        return Promise.resolve(built);
+      }
+    }
+  }catch(_){}
+  if(_ofmHybridFetchPromise) return _ofmHybridFetchPromise;
+  _ofmHybridFetchPromise = fetch(MAP_STYLES_OSM_VECTOR.day)
+    .then(r=> r.ok ? r.json() : null)
+    .then(json=>{
+      if(json){
+        try{ localStorage.setItem('ofm_hybrid_base_v1', JSON.stringify(json)); }catch(_){}
+        const built = _buildSatelliteHybridStyleFromVector(json);
+        if(built){
+          _ofmHybridStyleObj = built;
+          if(typeof onReady==='function') onReady(built);
+          return built;
+        }
+      }
+      return null;
+    })
+    .catch(()=>null)
+    .finally(()=>{ _ofmHybridFetchPromise = null; });
+  return _ofmHybridFetchPromise;
+}
+
 function getOsmStyle(name){
   const forceRaster = localStorage.getItem('map_force_raster')==='1';
   if(!forceRaster){
+    if(name==='satellite'){
+      if(_ofmHybridStyleObj) return _ofmHybridStyleObj;
+      try{
+        const cachedRaw = localStorage.getItem('ofm_hybrid_base_v1');
+        if(cachedRaw){
+          const built = _buildSatelliteHybridStyleFromVector(JSON.parse(cachedRaw));
+          if(built){ _ofmHybridStyleObj = built; return built; }
+        }
+      }catch(_){}
+      // Mulai muat hybrid vector di latar belakang sambil langsung tampilkan Esri + glabels OSM
+      setTimeout(()=>{
+        _preloadSatelliteHybridStyle((built)=>{
+          if(built && currentStyle==='satellite' && MAP_PROVIDER==='osm' && typeof mapInstance!=='undefined' && mapInstance && localStorage.getItem('map_force_raster')!=='1'){
+            try{ setMapStyle('satellite'); }catch(_){}
+          }
+        });
+      }, 0);
+      return MAP_STYLES_OSM.satellite;
+    }
     const vectorUrl = MAP_STYLES_OSM_VECTOR[name];
     if(vectorUrl) return vectorUrl;
   }
@@ -20668,8 +20868,9 @@ function _attachVectorFallback(map, getStyleNameFn, onLoadedFn, opts){
       const stName = (typeof getStyleNameFn==='function' ? getStyleNameFn() : currentStyle) || 'day';
       const fallbackStyle = MAP_STYLES_OSM[stName] || MAP_STYLES_OSM.day;
       const curTarget = typeof getOsmStyle==='function' ? getOsmStyle(stName) : '';
-      if(typeof curTarget !== 'string') return; // sudah raster, jangan loop
-      const fKey = stName + '|' + curTarget;
+      const isVectorTarget = (typeof curTarget === 'string') || (stName==='satellite' && curTarget && curTarget.sources && curTarget.sources.esri_imagery);
+      if(!isVectorTarget) return; // sudah raster, jangan loop
+      const fKey = stName + '|' + (typeof curTarget==='string' ? curTarget : 'hybrid_vec');
       if(lastFallbackKey === fKey) return;
       lastFallbackKey = fKey;
       try{
@@ -20803,15 +21004,15 @@ function _applyDarkMapContrastAnd3D(map, opts){
               if(id.includes('casing') || id.includes('outline')){
                 setP(l.id,'line-color','#09111d');
               } else if(id.includes('motorway')){
-                setP(l.id,'line-color','#648ec8');
+                setP(l.id,'line-color','#7aa8e8');
               } else if(id.includes('trunk') || id.includes('primary')){
-                setP(l.id,'line-color','#5072a3');
+                setP(l.id,'line-color','#648ec8');
               } else if(id.includes('secondary') || id.includes('tertiary') || id.includes('major')){
-                setP(l.id,'line-color','#415d85');
+                setP(l.id,'line-color','#5074a6');
               } else if(id.includes('path') || id.includes('track') || id.includes('foot') || id.includes('cycle')){
-                setP(l.id,'line-color','#2a3d59');
+                setP(l.id,'line-color','#354d70');
               } else {
-                setP(l.id,'line-color','#374f72');
+                setP(l.id,'line-color','#46658f');
               }
             } else if(sl==='boundary' || id.includes('boundary')){
               setP(l.id,'line-color','#2b3f5e');
@@ -21165,7 +21366,7 @@ function getOfflineTileUrlTemplates(){
   ['day','night'].forEach(k=>{
     const st = MAP_STYLES_OSM[k];
     Object.values(st.sources).forEach(src=>{
-      src.tiles.forEach(t=>seen.add(t.replace(/^(gcache|gdark):\/\//,'')));
+      src.tiles.forEach(t=>seen.add(t.replace(/^(gcache|gdark|glabels):\/\//,'')));
     });
   });
   return Array.from(seen); // masing2 masih pola {z}/{x}/{y}, URL asli (https://...)
@@ -27051,7 +27252,7 @@ function pickProvider(p){
   document.getElementById('mapboxTokenWrap').style.display = p==='mapbox' ? 'block' : 'none';
   document.getElementById('maptilerKeyWrap').style.display = p==='maptiler' ? 'block' : 'none';
   const hints = {
-    osm:      '💡 OSM: 100% gratis tanpa token — mode siang & malam pakai OpenFreeMap/OSM, satelit pakai Esri.',
+    osm:      '💡 OSM: 100% gratis tanpa token — mode siang & malam pakai OpenFreeMap/OSM, Satelit Hybrid pakai Esri + jalan/label OSM.',
     mapbox:   IS_NATIVE_ANDROID
       ? '⚠️ Mapbox mungkin tidak render di Android WebView. Disarankan pakai OSM atau MapTiler.'
       : '💡 Mapbox: peta vektor berkualitas tinggi, butuh token (ada kuota gratis bulanan).',
@@ -28732,7 +28933,7 @@ let _replayState={
   timer:null, playing:false, speed:5, metric:'spd', heatMode:'route',
   map:null, mapReady:false, mapPath:[], mapCoords:[], mapMarker:null, mapBounds:null,
   snapToken:0, snapped:false,
-  cameraMode:'3d', mapStyleName:(function(){ try{ return localStorage.getItem('replay_map_style')==='night'?'night':'day'; }catch(e){ return 'day'; } })(),
+  cameraMode:'3d', mapStyleName:(function(){ try{ const v=localStorage.getItem('replay_map_style'); return (v==='night'||v==='satellite')?v:'day'; }catch(e){ return 'day'; } })(),
   userPanned:false, camLng:null, camLat:null, camBearing:0, camZoom:17, markerBearing:0,
   moments:[]
 };
@@ -29804,8 +30005,8 @@ function _syncReplayCameraHud(){
   }
   const themeBtn=document.getElementById('replayMapThemeBtn');
   if(themeBtn){
-    const isNight=(_replayState.mapStyleName==='night');
-    themeBtn.textContent=isNight ? '🌙 Malam' : '☀️ Siang';
+    const st=_replayState.mapStyleName;
+    themeBtn.textContent = st==='night' ? '🌙 Malam' : (st==='satellite' ? '🛰️ Satelit' : '☀️ Siang');
   }
   const cargoBtn=document.getElementById('replayCargoToggle');
   if(cargoBtn){
@@ -30186,7 +30387,9 @@ function toggleReplayCargoMode(){
   setMotoCargoMode(!isMotoCargoMode(), true);
 }
 function toggleReplayMapTheme(){
-  _replayState.mapStyleName = (_replayState.mapStyleName==='night') ? 'day' : 'night';
+  const order=['day','night','satellite'];
+  const cur=order.includes(_replayState.mapStyleName)?_replayState.mapStyleName:'day';
+  _replayState.mapStyleName = order[(order.indexOf(cur)+1)%order.length];
   try{ localStorage.setItem('replay_map_style', _replayState.mapStyleName); }catch(e){}
   _syncReplayCameraHud();
   const map=_replayState.map;
@@ -30417,7 +30620,7 @@ function openTripReplay(idx){
     if(Number.isFinite(pEnd) && pEnd > tEnd && (pEnd - rowEnd < 3600)) tEnd=pEnd;
   }
   const hasTimeLead=(rows.length && (rowStart - tStart > 20));
-  const savedStyle=(function(){ try{ return localStorage.getItem('replay_map_style')==='night'?'night':'day'; }catch(e){ return 'day'; } })();
+  const savedStyle=(function(){ try{ const v=localStorage.getItem('replay_map_style'); return (v==='night'||v==='satellite')?v:'day'; }catch(e){ return 'day'; } })();
   _replayState={
     trip:t, rows:rows, idx:0, curTs:tStart, tStart:tStart, tEnd:tEnd, hasTimeLead:hasTimeLead,
     snapToken:0, snapped:false,
