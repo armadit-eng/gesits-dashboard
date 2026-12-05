@@ -10,7 +10,7 @@
 // Browser bakal deteksi sw.js berubah → toast "Update tersedia" muncul di app.
 const VERSION     = 'v1.0.1.61';
 const SHELL_CACHE = `gesits-shell-${VERSION}`;
-const TILE_CACHE  = 'gesits-tiles-v2.5.0';
+const TILE_CACHE  = 'gesits-tiles-v2.6.0';
 const TILE_CACHE_MAX = 600; // batas jumlah tile tersimpan, biar storage HP nggak penuh
 
 const SHELL_FILES = [
@@ -23,14 +23,16 @@ const SHELL_FILES = [
   './icon-512.png',
 ];
 
-// Host tile peta — di-cache cache-first (Mapbox + semua basemap gratis OSM/CARTO/Esri)
+// Host tile peta — di-cache cache-first (Mapbox + semua basemap gratis OSM/OpenFreeMap/Esri)
 const TILE_HOSTS = [
   'api.mapbox.com',
   'tile.openstreetmap.org',
   'a.tile.openstreetmap.org',
   'b.tile.openstreetmap.org',
   'c.tile.openstreetmap.org',
-  'basemaps.cartocdn.com',
+  'a.tile.openstreetmap.fr',
+  'b.tile.openstreetmap.fr',
+  'tiles.openfreemap.org',
   'server.arcgisonline.com',
 ];
 

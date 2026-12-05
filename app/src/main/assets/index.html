@@ -10466,11 +10466,8 @@ let mvRasterLastCenter = null;
 const MV_RASTER_TILE_SIZE = 256;
 const MV_RASTER_ZOOM = 17;
 const MV_RASTER_TILE_URL = (z,x,y,styleName) => {
-  if(styleName==='night'){
-    const sub = ['a','b','c','d'][Math.abs(x+y)%4];
-    return `https://${sub}.basemaps.cartocdn.com/dark_all/${z}/${x}/${y}.png`;
-  }
-  return `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+  const sub = ['a','b'][Math.abs(x+y)%2];
+  return `https://${sub}.tile.openstreetmap.fr/hot/${z}/${x}/${y}.png`;
 };
 // Android 16/WebView tertentu bisa gagal membuat WebGL2 context untuk
 // MapLibre (mis. OES_packed_depth_stencil). Kalau sudah terbukti gagal,
@@ -10526,17 +10523,17 @@ function mvInitMiniMap(){
       if(typeof _applyDarkMapContrastAnd3D==='function') _applyDarkMapContrastAnd3D(mvMiniMap, { isNight:(currentStyle||'day')==='night', add3d:false, sky:false });
       mvSyncMiniMapRoute();
     });
-    mvMiniMap.on('error', (e) => {
-      const err = (e&&e.error) || e || {};
-      const msg = String((err&&err.message) || err || '');
-      // Hanya matikan MapLibre permanen untuk error context/WebGL.
-      // Error tile/network biasa tetap diperlakukan sebagai warning.
-      if(/webgl|webgl2|context.?lost|renderingcontext|oes_packed_depth_stencil|depth_stencil/i.test(msg)){
-        mvMarkMiniMapFailed(msg);
-      }else{
-        console.warn('mvMiniMap tile error (fallback ke radar sintetis):', err);
-      }
-    });
+    if(typeof _attachVectorFallback==='function'){
+      _attachVectorFallback(mvMiniMap, ()=>currentStyle||'day', ()=>{ mvMiniMapReady=true; mvSyncMiniMapRoute(); }, { onWebglFail:(msg)=>mvMarkMiniMapFailed(msg) });
+    } else {
+      mvMiniMap.on('error', (e) => {
+        const err = (e&&e.error) || e || {};
+        const msg = String((err&&err.message) || err || '');
+        if(/webgl|webgl2|context.?lost|renderingcontext|oes_packed_depth_stencil|depth_stencil/i.test(msg)){
+          mvMarkMiniMapFailed(msg);
+        }
+      });
+    }
   }catch(e){
     mvMarkMiniMapFailed((e&&e.message)||e);
   }
@@ -10568,10 +10565,23 @@ function mvRasterLoadTile(z,x,y,styleName){
   if(item) return item;
   const img=new Image();
   img.crossOrigin='anonymous';
-  item={img,ready:false,failed:false};
+  item={img,darkCanvas:null,ready:false,failed:false,triedFallback:false};
   mvRasterTileCache.set(key,item);
-  img.onload=()=>{ item.ready=true; if(mvCanvasEl) requestAnimationFrame(()=>{}); };
-  img.onerror=()=>{ item.failed=true; };
+  img.onload=()=>{
+    if(st==='night' && typeof _darkTransformImageToCanvas==='function'){
+      try{ item.darkCanvas = _darkTransformImageToCanvas(img); }catch(e){}
+    }
+    item.ready=true;
+    if(mvCanvasEl) requestAnimationFrame(()=>{});
+  };
+  img.onerror=()=>{
+    if(!item.triedFallback){
+      item.triedFallback=true;
+      img.src=`https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+      return;
+    }
+    item.failed=true;
+  };
   img.src=MV_RASTER_TILE_URL(z,x,y,st);
   return item;
 }
@@ -10597,7 +10607,8 @@ function mvRasterDrawMap(ctx,mmx,mmy,mmr,heading){
       const xx=tileX+tx-1, yy=tileY+ty-1;
       const item=mvRasterLoadTile(z,xx,yy,st);
       if(item && item.ready && !item.failed){
-        rc.drawImage(item.img,startX+tx*MV_RASTER_TILE_SIZE,startY+ty*MV_RASTER_TILE_SIZE,MV_RASTER_TILE_SIZE,MV_RASTER_TILE_SIZE);
+        const srcImg = (st==='night' && item.darkCanvas) ? item.darkCanvas : item.img;
+        rc.drawImage(srcImg,startX+tx*MV_RASTER_TILE_SIZE,startY+ty*MV_RASTER_TILE_SIZE,MV_RASTER_TILE_SIZE,MV_RASTER_TILE_SIZE);
       }
     }
   }
@@ -17713,7 +17724,7 @@ function nativeMapTiles(){
     const st = MAP_STYLES_OSM[currentStyle] || MAP_STYLES_OSM.day;
     const src = st.sources.basemap || st.sources.src_imagery;   // satelit: hanya layer citra (tanpa label)
     if(!src || !src.tiles) return null;
-    return src.tiles.map(u=>String(u).replace(/^gcache:\/\//,''));
+    return src.tiles.map(u=>String(u).replace(/^(gcache|gdark):\/\//,''));
   }catch(e){ return null; }
 }
 function nativeMapZoom(){ try{ return (mapInstance && mapInstance.getZoom) ? mapInstance.getZoom() : 16.5; }catch(e){ return 16.5; } }
@@ -20463,30 +20474,130 @@ const MAP_STYLES_MAPBOX={
 // (yang gak ada di project ini), dan juga yang dipakai fitur "Unduh Peta
 // Offline" buat pre-fetch area tertentu sebelum berangkat jalan.
 const OFFLINE_TILE_CACHE = 'gesits-map-tiles-v1';
+
+// Bersihkan satu kali cache tile CARTO lama yang sudah memblokir/berwatermark "API KEY REQUIRED"
+(function _purgePoisonedCartoTileCache(){
+  try{
+    if(localStorage.getItem('carto_cache_purged_v1')==='1' || typeof caches==='undefined') return;
+    localStorage.setItem('carto_cache_purged_v1','1');
+    Promise.all([
+      caches.open(OFFLINE_TILE_CACHE).then(async c=>{
+        const reqs = await c.keys();
+        await Promise.all(reqs.filter(r=>r.url.includes('basemaps.cartocdn.com')).map(r=>c.delete(r)));
+      }).catch(()=>{}),
+      caches.delete('gesits-tiles-v2.5.0').catch(()=>{})
+    ]);
+  }catch(e){}
+})();
+
+function _darkTransformImageToCanvas(img, targetCanvas){
+  const w = img.naturalWidth || img.width || 256;
+  const h = img.naturalHeight || img.height || 256;
+  const canvas = targetCanvas || ((typeof document!=='undefined' && document.createElement) ? document.createElement('canvas') : null);
+  if(!canvas) return null;
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true }) || canvas.getContext('2d');
+  if(!ctx) return null;
+  ctx.drawImage(img, 0, 0, w, h);
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+  for(let i=0; i<d.length; i+=4){
+    const r=d[i], g=d[i+1], b=d[i+2];
+    const mx = r>g ? (r>b ? r : b) : (g>b ? g : b);
+    const mn = r<g ? (r<b ? r : b) : (g<b ? g : b);
+    const base = 255 - mx - mn;
+    let nr = Math.round(11 + (base + r) * 0.88);
+    let ng = Math.round(15 + (base + g) * 0.90);
+    let nb = Math.round(24 + (base + b) * 0.92);
+    d[i]   = nr<0 ? 0 : (nr>255 ? 255 : nr);
+    d[i+1] = ng<0 ? 0 : (ng>255 ? 255 : ng);
+    d[i+2] = nb<0 ? 0 : (nb>255 ? 255 : nb);
+  }
+  ctx.putImageData(imgData, 0, 0);
+  return canvas;
+}
+
+async function _darkTransformTileBuffer(buf){
+  const blob = new Blob([buf], { type:'image/png' });
+  let bmp = null, objUrl = null;
+  try{
+    if(typeof createImageBitmap==='function'){
+      bmp = await createImageBitmap(blob);
+    } else if(typeof Image!=='undefined' && typeof URL!=='undefined'){
+      objUrl = URL.createObjectURL(blob);
+      bmp = await new Promise((resolve, reject)=>{
+        const im = new Image();
+        im.onload = ()=>resolve(im);
+        im.onerror = ()=>reject(new Error('decode tile gagal'));
+        im.src = objUrl;
+      });
+    }
+    if(!bmp) return buf;
+    const w = bmp.width || 256, h = bmp.height || 256;
+    const useOffscreen = (typeof OffscreenCanvas!=='undefined');
+    const cnv = useOffscreen ? new OffscreenCanvas(w, h) : document.createElement('canvas');
+    _darkTransformImageToCanvas(bmp, cnv);
+    if(typeof bmp.close==='function') try{ bmp.close(); }catch(_){}
+    if(useOffscreen && typeof cnv.convertToBlob==='function'){
+      const outBlob = await cnv.convertToBlob({ type:'image/png' });
+      return await outBlob.arrayBuffer();
+    }
+    const outBlob = await new Promise((resolve)=>cnv.toBlob(resolve, 'image/png'));
+    return outBlob ? await outBlob.arrayBuffer() : buf;
+  }finally{
+    if(objUrl && typeof URL!=='undefined') try{ URL.revokeObjectURL(objUrl); }catch(_){}
+  }
+}
+
+async function _fetchOsmTileBufferCached(realUrl){
+  let cache = null;
+  try{ if(typeof caches!=='undefined') cache = await caches.open(OFFLINE_TILE_CACHE); }catch(_){}
+  let res = cache ? await cache.match(realUrl) : null;
+  if(!res){
+    try{ res = await fetch(realUrl, { mode:'cors' }); }catch(_){ res = null; }
+    if((!res || !res.ok) && /\.tile\.openstreetmap\.fr\/hot\//.test(realUrl)){
+      const fallbackUrl = realUrl.replace(/https?:\/\/[abc]\.tile\.openstreetmap\.fr\/hot\//, 'https://tile.openstreetmap.org/');
+      try{ res = await fetch(fallbackUrl, { mode:'cors' }); }catch(_){}
+    }
+    if(res && res.ok && cache){ try{ cache.put(realUrl, res.clone()); }catch(_){} }
+  }
+  if(!res || !res.ok) throw new Error('tile gagal dimuat & belum ada di cache offline');
+  return await res.arrayBuffer();
+}
+
 if(typeof maplibregl !== 'undefined' && maplibregl.addProtocol){
   maplibregl.addProtocol('gcache', (params, callback) => {
     const realUrl = params.url.replace(/^gcache:\/\//,'');
     (async () => {
       try{
-        const cache = await caches.open(OFFLINE_TILE_CACHE);
-        let res = await cache.match(realUrl);
-        if(!res){
-          res = await fetch(realUrl, {mode:'cors'});
-          if(res && res.ok) cache.put(realUrl, res.clone());
-        }
-        const buf = await res.arrayBuffer();
+        const buf = await _fetchOsmTileBufferCached(realUrl);
         callback(null, buf, null, null);
       }catch(e){
-        callback(new Error('tile gagal dimuat & belum ada di cache offline'));
+        callback(e instanceof Error ? e : new Error('tile gagal dimuat & belum ada di cache offline'));
+      }
+    })();
+    return { cancel: () => {} };
+  });
+  maplibregl.addProtocol('gdark', (params, callback) => {
+    const realUrl = params.url.replace(/^gdark:\/\//,'');
+    (async () => {
+      try{
+        const rawBuf = await _fetchOsmTileBufferCached(realUrl);
+        const darkBuf = await _darkTransformTileBuffer(rawBuf);
+        callback(null, darkBuf, null, null);
+      }catch(e){
+        callback(e instanceof Error ? e : new Error('tile malam gagal dimuat & belum ada di cache offline'));
       }
     })();
     return { cancel: () => {} };
   });
 }
 function toOfflineTileUrl(url){ return 'gcache://'+url; }
+function toDarkOfflineTileUrl(url){ return 'gdark://'+url; }
 
-function osmRasterStyle(tiles, attribution){
-  return { version:8, sources:{ basemap:{ type:'raster', tiles:tiles.map(toOfflineTileUrl), tileSize:256, attribution } },
+function osmRasterStyle(tiles, attribution, dark){
+  const wrap = dark ? toDarkOfflineTileUrl : toOfflineTileUrl;
+  return { version:8, sources:{ basemap:{ type:'raster', tiles:tiles.map(wrap), tileSize:256, attribution } },
     layers:[{ id:'basemap', type:'raster', source:'basemap' }], attribution };
 }
 // ── Style raster multi-layer (stack beberapa tile source) — dipakai utk satelit
@@ -20501,28 +20612,24 @@ function osmRasterStyleMulti(layers, attribution){
   return { version:8, sources, layers:mapLayers, attribution };
 }
 const MAP_STYLES_OSM={
-  // ── Siang: OSM Humanitarian raster fallback ──
+  // ── Siang: OSM Humanitarian raster (100% gratis, tanpa API key) ──
   day: osmRasterStyle(
     ['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
      'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'],
-    '© OpenStreetMap contributors, Humanitarian OpenStreetMap Team'),
+    '© OpenStreetMap contributors, Humanitarian OpenStreetMap Team', false),
 
-  // ── Malam: CARTO Dark Matter tanpa parameter ?key= kadaluarsa ──
+  // ── Malam: Dark-themed OSM raster via gdark:// (100% gratis, bebas CARTO API key, tetap jalan offline!) ──
   night: osmRasterStyle(
-    ['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-     'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-     'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-     'https://d.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'],
-    '© OpenStreetMap contributors © CARTO'),
+    ['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+     'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'],
+    '© OpenStreetMap contributors · Mode Gelap', true),
 
-  // ── Satelit: Esri imagery + label CARTO ──
+  // ── Satelit: Esri imagery + label Esri Reference (bebas CARTO API key) ──
   satellite: osmRasterStyleMulti([
     { id:'imagery', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'] },
-    { id:'labels',  tiles:['https://a.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}.png',
-                            'https://b.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}.png',
-                            'https://c.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}.png',
-                            'https://d.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}.png'] },
-  ], 'Esri, Maxar · © OpenStreetMap contributors © CARTO'),
+    { id:'roads',   tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'] },
+    { id:'labels',  tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'] },
+  ], 'Esri, Maxar · © Esri Reference'),
 };
 
 // ── Vector style OSM dengan garis jalan berwarna (OpenFreeMap) ──
@@ -20541,6 +20648,38 @@ function getOsmStyle(name){
     if(vectorUrl) return vectorUrl;
   }
   return MAP_STYLES_OSM[name] || MAP_STYLES_OSM.day;
+}
+function _attachVectorFallback(map, getStyleNameFn, onLoadedFn, opts){
+  if(!map || typeof map.on!=='function') return;
+  let lastFallbackKey = '';
+  map.on('error', (e)=>{
+    if(MAP_PROVIDER!=='osm') return;
+    const err = (e && e.error) || e || {};
+    const msg = String((err && err.message) || err || '');
+    if(/webgl|webgl2|context.?lost|renderingcontext|oes_packed_depth_stencil|depth_stencil/i.test(msg)){
+      if(opts && typeof opts.onWebglFail==='function') opts.onWebglFail(msg);
+      return;
+    }
+    // Jika style vector OpenFreeMap gagal dimuat (network/style.json), otomatis jatuh ke raster gdark/gcache OSM
+    let layerCount = 0;
+    try{ layerCount = ((map.getStyle && map.getStyle() && map.getStyle().layers) || []).length; }catch(_){}
+    const isStyleErr = /openfreemap|style|failed to fetch|network|cors|status 4\d\d|status 5\d\d/i.test(msg) || layerCount===0;
+    if(isStyleErr){
+      const stName = (typeof getStyleNameFn==='function' ? getStyleNameFn() : currentStyle) || 'day';
+      const fallbackStyle = MAP_STYLES_OSM[stName] || MAP_STYLES_OSM.day;
+      const curTarget = typeof getOsmStyle==='function' ? getOsmStyle(stName) : '';
+      if(typeof curTarget !== 'string') return; // sudah raster, jangan loop
+      const fKey = stName + '|' + curTarget;
+      if(lastFallbackKey === fKey) return;
+      lastFallbackKey = fKey;
+      try{
+        map.setStyle(fallbackStyle);
+        map.once('style.load', ()=>{
+          if(typeof onLoadedFn==='function') onLoadedFn(stName);
+        });
+      }catch(_){}
+    }
+  });
 }
 function getMapStyle(name){
   if(MAP_PROVIDER==='maptiler') return getMapStyleMaptiler(name);
@@ -20768,6 +20907,13 @@ function initMap(){
     if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(true);
     if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
     if(typeof _startChargingLayerRealtimeLoop==='function') _startChargingLayerRealtimeLoop();
+  });
+  _attachVectorFallback(mapInstance, ()=>currentStyle||'day', (stName)=>{
+    _applyDarkMapContrastAnd3D(mapInstance, { isNight: stName==='night', add3d:false });
+    if(routeActive) redrawRoute();
+    if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(true);
+    if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
+    updateMapAttribution();
   });
   mapInstance.on('move', ()=>{
     if(typeof _refreshNav3dMarkerPose==='function') _refreshNav3dMarkerPose();
@@ -21014,18 +21160,15 @@ function pickOfflineRadius(km, el){
 function lon2tileX(lon,z){ return Math.floor((lon+180)/360*Math.pow(2,z)); }
 function lat2tileY(lat,z){ return Math.floor((1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*Math.pow(2,z)); }
 function getOfflineTileUrlTemplates(){
-  // Ambil template URL raster asli (day + night) dari definisi yang udah ada.
-  // Sumbernya osmRasterStyle() udah nge-wrap tiles pake prefix gcache:// (buat
-  // dipakai MapLibre), tapi di sini kita fetch() langsung — jadi prefix itu
-  // harus dilepas dulu, gcache:// bukan protokol yg dikenal fetch().
-  const list=[];
+  // Ambil template URL raster asli (day + night — keduanya memakai tile OSM yang sama dan di-cache sekali).
+  const seen = new Set();
   ['day','night'].forEach(k=>{
     const st = MAP_STYLES_OSM[k];
     Object.values(st.sources).forEach(src=>{
-      src.tiles.forEach(t=>list.push(t.replace(/^gcache:\/\//,'')));
+      src.tiles.forEach(t=>seen.add(t.replace(/^(gcache|gdark):\/\//,'')));
     });
   });
-  return list; // masing2 masih pola {z}/{x}/{y}, URL asli (https://...)
+  return Array.from(seen); // masing2 masih pola {z}/{x}/{y}, URL asli (https://...)
 }
 // ── PENYIMPANAN PETA: HP vs ESP32 SD ──
 // HP memakai Cache Storage yang sudah dipakai project ini. Mode ESP32 SD
@@ -26908,7 +27051,7 @@ function pickProvider(p){
   document.getElementById('mapboxTokenWrap').style.display = p==='mapbox' ? 'block' : 'none';
   document.getElementById('maptilerKeyWrap').style.display = p==='maptiler' ? 'block' : 'none';
   const hints = {
-    osm:      '💡 OSM: 100% gratis tanpa token — mode malam pakai tile CARTO, satelit pakai Esri.',
+    osm:      '💡 OSM: 100% gratis tanpa token — mode siang & malam pakai OpenFreeMap/OSM, satelit pakai Esri.',
     mapbox:   IS_NATIVE_ANDROID
       ? '⚠️ Mapbox mungkin tidak render di Android WebView. Disarankan pakai OSM atau MapTiler.'
       : '💡 Mapbox: peta vektor berkualitas tinggi, butuh token (ada kuota gratis bulanan).',
@@ -27533,6 +27676,10 @@ function initTripReportMap(t){
     new mapboxgl.Marker({element:start,anchor:'center',offset:sameEnd?[-13,0]:[0,0]}).setLngLat(path[0]).addTo(tripReportMapInstance);
     new mapboxgl.Marker({element:end,anchor:'center',offset:sameEnd?[13,0]:[0,0]}).setLngLat(path[path.length-1]).addTo(tripReportMapInstance);
     tripReportMapInstance.resize();
+  });
+  _attachVectorFallback(tripReportMapInstance, ()=>getTripReportMapStyleName(), (stName)=>{
+    _applyDarkMapContrastAnd3D(tripReportMapInstance, { isNight: stName==='night', add3d:false, sky:false });
+    _drawTripReportRouteLayer(path);
   });
   tripReportMapInstance.on('error',()=>{ if(badge) badge.textContent='GPS'; });
   if(window.ResizeObserver){
@@ -29966,6 +30113,11 @@ function _initReplayMap(t){
     _updateReplayMap(true, 1);
     const snapTok=++_replayState.snapToken;
     _snapReplayPathToRoad(path, snapTok);
+  });
+  _attachVectorFallback(_replayState.map, ()=>_replayState.mapStyleName||'day', (stName)=>{
+    _applyDarkMapContrastAnd3D(_replayState.map, { isNight: stName==='night', add3d:false });
+    _applyReplay3dLayers();
+    _updateReplayMap(true, 1);
   });
   _replayState.map.on('error',()=>{if(badge)badge.textContent='GPS';});
   _syncReplayCameraHud();
@@ -33023,6 +33175,10 @@ function renderHeatmap(){
       addHeatmapLayers(geojson);
       fitHeatmapBounds(geojson);
     });
+    _attachVectorFallback(heatmapInstance, ()=>getStatsRouteStyleName(), (stName)=>{
+      _applyDarkMapContrastAnd3D(heatmapInstance, { isNight: stName==='night', add3d:false, sky:false });
+      addHeatmapLayers(_heatmapGeo);
+    });
   } else {
     setTimeout(()=>{
       try{
@@ -34244,7 +34400,11 @@ function dashInitMiniMap(){
       if(typeof _applyDarkMapContrastAnd3D==='function') _applyDarkMapContrastAnd3D(dashMiniMap, { isNight:(currentStyle||'day')==='night', add3d:false, sky:false });
       dashSyncMiniMapRoute();
     });
-    dashMiniMap.on('error', e=>console.warn('dashMiniMap tile error (fallback ke isian polos):', (e&&e.error)||e));
+    if(typeof _attachVectorFallback==='function'){
+      _attachVectorFallback(dashMiniMap, ()=>currentStyle||'day', ()=>{ dashMiniMapReady=true; dashSyncMiniMapRoute(); });
+    } else {
+      dashMiniMap.on('error', e=>console.warn('dashMiniMap tile error (fallback ke isian polos):', (e&&e.error)||e));
+    }
   }catch(e){
     console.warn('dashInitMiniMap gagal:', e);
     dashMiniMap=null; dashMiniMapReady=false;

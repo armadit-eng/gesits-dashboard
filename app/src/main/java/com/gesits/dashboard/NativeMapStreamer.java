@@ -786,6 +786,23 @@ public final class NativeMapStreamer {
         int y0 = (int) Math.floor(minY / TILE), y1 = (int) Math.floor(maxY / TILE);
 
         Paint tp = new Paint(Paint.FILTER_BITMAP_FLAG);
+        if (night) {
+            // Invert luminance + 180° hue-rotate agar tile OSM siang tampil sebagai tema malam tanpa bergantung CARTO
+            final android.graphics.ColorMatrix cmInv = new android.graphics.ColorMatrix(new float[]{
+                -0.90f,  0f,     0f,     0f, 232f,
+                 0f,    -0.90f,  0f,     0f, 236f,
+                 0f,     0f,    -0.90f,  0f, 245f,
+                 0f,     0f,     0f,     1f,   0f
+            });
+            final android.graphics.ColorMatrix cmHue = new android.graphics.ColorMatrix(new float[]{
+                -0.574f,  1.430f,  0.144f, 0f, 0f,
+                 0.426f,  0.430f,  0.144f, 0f, 0f,
+                 0.426f,  1.430f, -0.856f, 0f, 0f,
+                 0f,      0f,      0f,     1f, 0f
+            });
+            cmInv.preConcat(cmHue);
+            tp.setColorFilter(new android.graphics.ColorMatrixColorFilter(cmInv));
+        }
         c.save();
         if (split) c.clipRect(0, 0, mapW, H);        // peta hanya di separuh kiri
         c.save();

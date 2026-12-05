@@ -60,7 +60,7 @@ public class MapActivity extends Activity {
     public static MapActivity instance; // untuk update overlay dari MainActivity
 
     private static final String STYLE_DAY   = "https://tiles.openfreemap.org/styles/liberty";
-    private static final String STYLE_NIGHT = "https://tiles.openfreemap.org/styles/dark";
+    private static final String STYLE_NIGHT = "https://tiles.openfreemap.org/styles/fiord";
 
     private static final String[] OSRM_SERVERS = {
         "https://router.project-osrm.org",
