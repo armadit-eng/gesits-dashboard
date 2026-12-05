@@ -5504,6 +5504,7 @@ function statsSvgIcon(name){
           <div class="replay-horizon-fade" id="replayHorizonFade"></div>
           <div class="replay-cam-bar">
             <button type="button" class="replay-hud-btn active" id="replayCamToggle" onclick="toggleReplayCameraMode()" title="Beralih tampilan 3D Navigasi / 2D Rute">🧭 3D Nav</button>
+            <button type="button" class="replay-hud-btn" id="replayAngleToggle" onclick="cycleReplay3dAngle()" title="Ubah sudut kamera 3D (Belakang / Samping 3/4 / Horizontal)">📐 Belakang</button>
             <button type="button" class="replay-hud-btn" id="replayMapThemeBtn" onclick="toggleReplayMapTheme()" title="Ganti peta Siang / Malam">☀️ Siang</button>
             <button type="button" class="replay-hud-btn" id="replayCargoToggle" onclick="toggleReplayCargoMode()" title="Pilih tampilan motor 3D Tanpa Muatan / Ada Muatan">🏍️ Tanpa Muatan</button>
           </div>
@@ -5644,17 +5645,24 @@ function statsSvgIcon(name){
     <p>Atur tampilan penanda posisi motor 3D beserta opsi muatan saat navigasi dan replay trip.</p>
 
     <div style="font-size:11px;font-weight:800;letter-spacing:.4px;color:var(--muted);text-transform:uppercase;margin:8px 0 8px">Tampilan Muatan Motor 3D</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
       <button type="button" id="cargoCardEmpty" onclick="setMotoCargoMode(false,true)" style="background:var(--card);border:2px solid var(--border);border-radius:12px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--text);font-family:inherit;text-align:center">
-        <div id="cargoPreviewEmpty" style="width:60px;height:68px;display:flex;align-items:center;justify-content:center"></div>
+        <div id="cargoPreviewEmpty" style="width:78px;height:78px;display:flex;align-items:center;justify-content:center"></div>
         <div style="font-size:12px;font-weight:800">Tanpa Muatan</div>
         <div style="font-size:10px;color:var(--muted);line-height:1.3">Pengendara &amp; motor polos</div>
       </button>
       <button type="button" id="cargoCardLoaded" onclick="setMotoCargoMode(true,true)" style="background:var(--card);border:2px solid var(--border);border-radius:12px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--text);font-family:inherit;text-align:center">
-        <div id="cargoPreviewLoaded" style="width:60px;height:68px;display:flex;align-items:center;justify-content:center"></div>
+        <div id="cargoPreviewLoaded" style="width:78px;height:78px;display:flex;align-items:center;justify-content:center"></div>
         <div style="font-size:12px;font-weight:800">Ada Muatan</div>
         <div style="font-size:10px;color:var(--muted);line-height:1.3">Karung dek &amp; muatan belakang</div>
       </button>
+    </div>
+
+    <div style="font-size:11px;font-weight:800;letter-spacing:.4px;color:var(--muted);text-transform:uppercase;margin:4px 0 8px">Sudut Pandang 3D (Ala Google Maps)</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:14px">
+      <button type="button" id="camAngleCardRear" onclick="set3dCamAnglePreset('rear',true)" style="background:var(--card);border:2px solid var(--border);border-radius:10px;padding:8px 6px;font-size:11px;font-weight:700;color:var(--text);cursor:pointer;font-family:inherit">Belakang</button>
+      <button type="button" id="camAngleCardSide34" onclick="set3dCamAnglePreset('side34',true)" style="background:var(--card);border:2px solid var(--border);border-radius:10px;padding:8px 6px;font-size:11px;font-weight:700;color:var(--text);cursor:pointer;font-family:inherit">Samping 3/4</button>
+      <button type="button" id="camAngleCardSide90" onclick="set3dCamAnglePreset('side90',true)" style="background:var(--card);border:2px solid var(--border);border-radius:10px;padding:8px 6px;font-size:11px;font-weight:700;color:var(--text);cursor:pointer;font-family:inherit">Horizontal</button>
     </div>
 
     <div style="font-size:11px;font-weight:800;letter-spacing:.4px;color:var(--muted);text-transform:uppercase;margin:4px 0 8px">Gaya Penanda Saat Navigasi</div>
@@ -20323,6 +20331,7 @@ function initMap(){
     style:getMapStyle('day'),
     center:[106.8456,-6.2088],
     zoom:15,
+    maxPitch:80,
     attributionControl:false,
     preserveDrawingBuffer:true, // wajib untuk toDataURL snapshot
     // transformRequest: izinkan semua domain tile di Android WebView
@@ -20346,6 +20355,9 @@ function initMap(){
     if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
     if(typeof _startChargingLayerRealtimeLoop==='function') _startChargingLayerRealtimeLoop();
   });
+  mapInstance.on('move', ()=>{
+    if(typeof _refreshNav3dMarkerPose==='function') _refreshNav3dMarkerPose();
+  });
   mapInstance.on('styleimagemissing', e=>{
     if(e && e.id && e.id.startsWith('charging-status-') && typeof _registerSingleChargingIcon==='function'){
       _registerSingleChargingIcon(mapInstance, e.id);
@@ -20364,25 +20376,31 @@ function initMap(){
   if(localStorage.getItem(MARKER_KEY)) rebuildUserMarker('freedrive');
 
   // Tap on map → set destination
-  // Deteksi user drag — stop auto-center sementara
-  mapInstance.on('dragstart', ()=>{
+  // Deteksi user drag / orbit / tilt — stop auto-center sementara
+  const _markNavUserControl = ()=>{
     userPannedMap=true;
     clearTimeout(panResetTimer);
-  });
-  mapInstance.on('dragend', ()=>{
-    // Auto-recenter: 8 detik saat navigasi aktif, 20 detik saat idle
+  };
+  const _scheduleNavRecenter = ()=>{
     const delay = navActive ? 8000 : 20000;
     panResetTimer = setTimeout(()=>{
       userPannedMap = false;
       if(userLng != null && mapInstance){
         if(navActive){
-          mapInstance.easeTo({center:[userLng,userLat], bearing:userHeading, duration:700});
+          const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
+          mapInstance.easeTo({center:[userLng,userLat], bearing:cam.bearing, pitch:cam.pitch, duration:700});
         } else {
           mapInstance.easeTo({center:[userLng,userLat], bearing:userHeading, duration:700});
         }
       }
     }, delay);
-  });
+  };
+  mapInstance.on('dragstart', _markNavUserControl);
+  mapInstance.on('rotatestart', _markNavUserControl);
+  mapInstance.on('pitchstart', _markNavUserControl);
+  mapInstance.on('dragend', _scheduleNavRecenter);
+  mapInstance.on('rotateend', _scheduleNavRecenter);
+  mapInstance.on('pitchend', _scheduleNavRecenter);
 
   mapInstance.on('click', e=>{
     if(tpPickModeIdx!==null){ tpHandleMapPick(e.lngLat.lng, e.lngLat.lat); return; }
@@ -20412,8 +20430,12 @@ function initMap(){
         _trackAltitudeTrend(userAltitude);
       }
       userMarker.setLngLat([userLng,userLat]);
-      if(navActive && !localStorage.getItem(MARKER_KEY) && typeof userMarker.setRotation==='function'){
-        userMarker.setRotation(userHeading||0);
+      if(navActive && !localStorage.getItem(MARKER_KEY)){
+        if(typeof getNavCursorStyle==='function' && getNavCursorStyle()==='rider3d'){
+          if(typeof _refreshNav3dMarkerPose==='function') _refreshNav3dMarkerPose();
+        } else if(typeof userMarker.setRotation==='function'){
+          userMarker.setRotation(userHeading||0);
+        }
       }
       recordTripPoint(userLng,userLat);
       if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(false);
@@ -20431,10 +20453,11 @@ function initMap(){
         updateStepDisplay();
         updateOverlayWeatherElev();
         if(!userPannedMap){
-          // Follow user hanya kalau tidak sedang preview rute (drag)
-          mapInstance.easeTo({center:[userLng,userLat],bearing:userHeading,duration:400});
+          // Follow user sesuai sudut kamera 3D (Belakang / Samping 3/4 / Horizontal)
+          const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
+          mapInstance.easeTo({center:[userLng,userLat],bearing:cam.bearing,pitch:cam.pitch,duration:400});
         }
-        // Marker selalu update koordinat — Mapbox otomatis render di posisi benar di peta
+        // Marker selalu update koordinat — dan di-render ulang 3D sesuai bearing/pitch peta
       } else if(!userPannedMap){
         // Free ride/drive sekarang juga ikut heading motor (dulu selalu
         // north-up/statis) — biar AT+MAPS yg dikirim ke MID nunjukin arah
@@ -22486,7 +22509,8 @@ function recenterMap(){
   userPannedMap = false;
   clearTimeout(panResetTimer);
   if(navActive){
-    mapInstance.easeTo({center:[userLng,userLat],zoom:17,bearing:userHeading,pitch:45,duration:600});
+    const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
+    mapInstance.easeTo({center:[userLng,userLat],zoom:17,bearing:cam.bearing,pitch:cam.pitch,duration:600});
   } else {
     mapInstance.easeTo({center:[userLng,userLat],zoom:16,bearing:userHeading,pitch:0,duration:600});
   }
@@ -24645,9 +24669,10 @@ function _startNavigationNow(){
   fetchRoute(userLng,userLat,destLng,destLat,true);
   startEtaTicker();
   updateOverlayWeatherElev();
-  mapInstance.flyTo({center:[userLng,userLat],zoom:17,pitch:45,bearing:userHeading,duration:800});
+  const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
+  mapInstance.flyTo({center:[userLng,userLat],zoom:17,pitch:cam.pitch,bearing:cam.bearing,duration:800});
   log('Navigasi dimulai ke: '+destLabel,'sys');
-  // Ganti marker ke mode arrow saat navigasi aktif
+  // Ganti marker ke mode 3D motor/arrow saat navigasi aktif
   rebuildUserMarker('nav');
   // AT+MAPS sudah jalan via mapsStreamTimer
 }
@@ -28253,183 +28278,645 @@ async function _snapReplayPathToRoad(path, token){
 }
 const CARGO_MODE_KEY = 'gesits_3d_cargo_mode';
 const NAV_CURSOR_STYLE_KEY = 'gesits_nav_cursor_style';
+const CAM_3D_ANGLE_KEY = 'gesits_3d_cam_angle';
 function isMotoCargoMode(){
   try{ return localStorage.getItem(CARGO_MODE_KEY)==='cargo'; }catch(e){ return false; }
 }
 function getNavCursorStyle(){
   try{ return localStorage.getItem(NAV_CURSOR_STYLE_KEY)==='arrow' ? 'arrow' : 'rider3d'; }catch(e){ return 'rider3d'; }
 }
-function _buildGesits3dRiderSvg(withCargo, uidPrefix, w, h){
-  const uid = uidPrefix || 'rp';
-  const sw = w || 66, sh = h || 76;
-  const frontCargoSvg = withCargo ? `
-    <!-- Muatan depan: karung hijau di dek/footboard (sesuai foto referensi) -->
-    <ellipse cx="34" cy="32.5" rx="15" ry="6.2" fill="rgba(2,6,23,0.42)"/>
-    <path d="M18.5 30.2 C18.5 25 23.5 23.2 34 23.2 C44.5 23.2 49.5 25 49.5 30.2 C49.5 35.2 44.5 37.8 34 37.8 C23.5 37.8 18.5 35.2 18.5 30.2 Z" fill="url(#${uid}FrontSack)" stroke="#064e3b" stroke-width="0.8"/>
-    <!-- Bagian ujung anyaman putih/krem pada karung hijau sisi kanan-bawah -->
-    <ellipse cx="44.2" cy="30.8" rx="4.2" ry="3.4" transform="rotate(-14 44.2 30.8)" fill="#eef5f0" stroke="#94a3b8" stroke-width="0.5"/>
-    <path d="M41.5 29.8 L46.8 31.4 M42.2 32 L46.2 29.2" stroke="#475569" stroke-width="0.6" opacity="0.65"/>
-    <!-- Lipatan/ikatan atas karung hijau -->
-    <path d="M21 29 Q27.5 27 34 27.5 Q40.5 27 47 29" stroke="#6ee7b7" stroke-width="0.7" opacity="0.55" fill="none"/>
-    <ellipse cx="34" cy="24.6" rx="3.2" ry="1.6" fill="#047857" stroke="#064e3b" stroke-width="0.5"/>
-  ` : '';
-  const rearCargoSvg = withCargo ? `
-    <!-- Muatan belakang: karung putih/krem melintang + tali hijau + kotak hitam di atas (sesuai foto referensi) -->
-    <ellipse cx="34" cy="51.5" rx="18.5" ry="7.8" fill="rgba(2,6,23,0.46)"/>
-    <!-- Karung putih/krem besar di jok belakang -->
-    <path d="M16 48.2 C16 43.8 22.5 42.6 34 42.6 C45.5 42.6 52 43.8 52 48.2 C52.4 52.8 49 56.6 43.2 57.2 C38 57.7 30 57.7 24.8 57.2 C19 56.6 15.6 52.8 16 48.2 Z" fill="url(#${uid}RearSack)" stroke="#8c7d68" stroke-width="0.85"/>
-    <!-- Lipatan ujung & sablon karung pakan -->
-    <path d="M17.8 46.5 Q20 49.8 18.2 53.5 M50.2 46.5 Q48 49.8 49.8 53.5" stroke="#a89882" stroke-width="0.8" fill="none"/>
-    <path d="M22 54 Q34 55.8 46 54" stroke="#994d3b" stroke-width="0.9" opacity="0.35" fill="none"/>
-    <!-- Dua tali pengikat hijau -->
-    <path d="M23.5 43.1 L25.8 43.1 L24.5 57.6 L22.1 57 Z" fill="#22c55e" stroke="#14532d" stroke-width="0.55"/>
-    <path d="M44.5 43.1 L42.2 43.1 L43.5 57.6 L45.9 57 Z" fill="#22c55e" stroke="#14532d" stroke-width="0.55"/>
-    <!-- Kotak plastik hitam di atas karung belakang -->
-    <rect x="23.8" y="44.8" width="20.4" height="10.2" rx="2" fill="rgba(2,6,23,0.42)"/>
-    <rect x="24.2" y="43.3" width="19.6" height="9.8" rx="1.8" fill="url(#${uid}CrateTop)" stroke="#475569" stroke-width="0.85"/>
-    <rect x="26.2" y="44.9" width="15.6" height="6.4" rx="1" fill="#10151c" stroke="#334155" stroke-width="0.6"/>
-    <path d="M26.5 47 H41.5 M26.5 49.2 H41.5 M31.5 45 V51 M36.5 45 V51" stroke="#283240" stroke-width="0.7"/>
-    <rect x="23.4" y="46.4" width="1.4" height="3.2" rx="0.5" fill="#64748b"/>
-    <rect x="43.2" y="46.4" width="1.4" height="3.2" rx="0.5" fill="#64748b"/>
-  ` : '';
-  return `<svg width="${sw}" height="${sh}" viewBox="0 0 68 78" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="${uid}Beam" x1="34" y1="40" x2="34" y2="2" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.44"/>
-        <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
-      </linearGradient>
-      <radialGradient id="${uid}Shadow" cx="50%" cy="52%" r="50%">
-        <stop offset="0%" stop-color="#020617" stop-opacity="0.62"/>
-        <stop offset="72%" stop-color="#020617" stop-opacity="0.26"/>
-        <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
-      </radialGradient>
-      <linearGradient id="${uid}WhiteBody" x1="18" y1="22" x2="50" y2="60" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#ffffff"/>
-        <stop offset="55%" stop-color="#e5edf5"/>
-        <stop offset="100%" stop-color="#b8c6d6"/>
-      </linearGradient>
-      <linearGradient id="${uid}WhiteSideL" x1="18" y1="32" x2="28" y2="60" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#f8fafc"/>
-        <stop offset="100%" stop-color="#c3d0de"/>
-      </linearGradient>
-      <linearGradient id="${uid}WhiteSideR" x1="50" y1="32" x2="40" y2="60" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#ffffff"/>
-        <stop offset="100%" stop-color="#b4c2d1"/>
-      </linearGradient>
-      <linearGradient id="${uid}Seat" x1="34" y1="33" x2="34" y2="59" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#342a27"/>
-        <stop offset="50%" stop-color="#211b19"/>
-        <stop offset="100%" stop-color="#14100f"/>
-      </linearGradient>
-      <linearGradient id="${uid}Dash" x1="28" y1="16" x2="40" y2="23" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.88"/>
-        <stop offset="100%" stop-color="#0284c7" stop-opacity="0.55"/>
-      </linearGradient>
-      <linearGradient id="${uid}Jacket" x1="25" y1="22" x2="43" y2="42" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#9aa8ba"/>
-        <stop offset="48%" stop-color="#6e7d91"/>
-        <stop offset="100%" stop-color="#3f4b5b"/>
-      </linearGradient>
-      <radialGradient id="${uid}Helmet" cx="38%" cy="34%" r="64%">
-        <stop offset="0%" stop-color="#ffffff"/>
-        <stop offset="42%" stop-color="#e2e8f0"/>
-        <stop offset="78%" stop-color="#94a3b8"/>
-        <stop offset="100%" stop-color="#475569"/>
-      </radialGradient>
-      <linearGradient id="${uid}FrontSack" x1="20" y1="23" x2="48" y2="37" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#34d399"/>
-        <stop offset="52%" stop-color="#059669"/>
-        <stop offset="100%" stop-color="#065f46"/>
-      </linearGradient>
-      <linearGradient id="${uid}RearSack" x1="18" y1="42" x2="50" y2="58" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#fbf7f0"/>
-        <stop offset="52%" stop-color="#e5dccb"/>
-        <stop offset="100%" stop-color="#b5a690"/>
-      </linearGradient>
-      <linearGradient id="${uid}CrateTop" x1="24" y1="43" x2="44" y2="53" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#28303b"/>
-        <stop offset="100%" stop-color="#11161d"/>
-      </linearGradient>
-    </defs>
-    <!-- Sorot arah navigasi -->
-    <path d="M14 4 L54 4 L40 43 L28 43 Z" fill="url(#${uid}Beam)"/>
-    <!-- Cincin/disc dasar ala Google Maps -->
-    <ellipse cx="34" cy="47.5" rx="23" ry="18.5" fill="rgba(41,182,246,0.16)" stroke="rgba(41,182,246,0.52)" stroke-width="1.2"/>
-    <!-- Bayangan 3D motor & pengendara -->
-    <ellipse cx="34" cy="48.5" rx="16.5" ry="21.5" fill="url(#${uid}Shadow)"/>
-    <!-- Ban belakang & spakbor -->
-    <rect x="30" y="58" width="8" height="12.5" rx="4" fill="#11151b" stroke="#2c3542" stroke-width="0.8"/>
-    <path d="M29 60 Q34 64 39 60 L37.5 67 Q34 69 30.5 67 Z" fill="#1b212b"/>
-    <!-- Bodi fairing depan putih -->
-    <path d="M23.5 21.5 L19.5 32 L24.2 37 L27.5 24.5 Z" fill="url(#${uid}WhiteBody)" stroke="#9fb0c4" stroke-width="0.6"/>
-    <path d="M44.5 21.5 L48.5 32 L43.8 37 L40.5 24.5 Z" fill="url(#${uid}WhiteBody)" stroke="#9fb0c4" stroke-width="0.6"/>
-    <!-- Garis aksen sport hitam pada fairing -->
-    <path d="M21.5 24.5 L24.8 23.5 L23.5 29.5 L20.8 28.5 Z" fill="#1e242d"/>
-    <path d="M46.5 24.5 L43.2 23.5 L44.5 29.5 L47.2 28.5 Z" fill="#1e242d"/>
-    <!-- Dek & tameng dalam hitam doff + sayap pijakan kaki -->
-    <path d="M25 23.5 Q34 21.5 43 23.5 L42 39.5 L26 39.5 Z" fill="#1c2129" stroke="#333c4a" stroke-width="0.7"/>
-    <path d="M21.5 32 L26 32.5 L26 42.5 L21 41 Z" fill="#1b2028" stroke="#334155" stroke-width="0.5"/>
-    <path d="M46.5 32 L42 32.5 L42 42.5 L47 41 Z" fill="#1b2028" stroke="#334155" stroke-width="0.5"/>
-    <!-- Bodi samping belakang putih mengilap -->
-    <path d="M26 36 C20.5 39 19.5 49 23.5 58 L29.5 62 L29 42 Z" fill="url(#${uid}WhiteSideL)" stroke="#94a3b8" stroke-width="0.6"/>
-    <path d="M42 36 C47.5 39 48.5 49 44.5 58 L38.5 62 L39 42 Z" fill="url(#${uid}WhiteSideR)" stroke="#94a3b8" stroke-width="0.6"/>
-    <!-- Ekor putih lancip + lampu rem LED merah -->
-    <path d="M26.5 57 L34 64 L41.5 57 L38.5 54.5 L29.5 54.5 Z" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.6"/>
-    <path d="M28.5 59.5 Q34 63.2 39.5 59.5 L38.2 61.7 Q34 64.5 29.8 61.7 Z" fill="#ff2e43"/>
-    <!-- Behel belakang hitam doff -->
-    <path d="M23.5 50 C21.5 53 22.8 57.5 27 59.3 L28.5 57 C25.5 55.8 24.7 53 25.6 50.5 Z" fill="#1f252e" stroke="#475569" stroke-width="0.6"/>
-    <path d="M44.5 50 C46.5 53 45.2 57.5 41 59.3 L39.5 57 C42.5 55.8 43.3 53 42.4 50.5 Z" fill="#1f252e" stroke="#475569" stroke-width="0.6"/>
-    <!-- Jok hitam-cokelat + jahitan -->
-    <path d="M26 35.5 C26 32.5 42 32.5 42 35.5 C44 41.5 43.5 51 40.2 57 C38 59 30 59 27.8 57 C24.5 51 24 41.5 26 35.5 Z" fill="url(#${uid}Seat)" stroke="#473b36" stroke-width="0.9"/>
-    <path d="M28.5 36.8 C30 35 38 35 39.5 36.8 C40.8 41.8 40.3 49 38.2 54.2 C36.2 55.8 31.8 55.8 29.8 54.2 C27.7 49 27.2 41.8 28.5 36.8 Z" fill="none" stroke="#9e5a44" stroke-width="0.7" stroke-dasharray="1.8 1.2" opacity="0.85"/>
-    <!-- Spion, setang, dan batok speedometer -->
-    <path d="M24 21.5 L17.5 18" stroke="#1e242c" stroke-width="1.8" stroke-linecap="round"/>
-    <path d="M44 21.5 L50.5 18" stroke="#1e242c" stroke-width="1.8" stroke-linecap="round"/>
-    <path d="M11 14.5 L18 13.7 L19.7 17.7 L14.7 19.7 L10.7 17.5 Z" fill="#151920" stroke="#475569" stroke-width="0.8"/>
-    <path d="M57 14.5 L50 13.7 L48.3 17.7 L53.3 19.7 L57.3 17.5 Z" fill="#151920" stroke="#475569" stroke-width="0.8"/>
-    <rect x="15.5" y="20.6" width="8.5" height="3.2" rx="1.6" transform="rotate(-10 19.5 22.2)" fill="#181c24" stroke="#3f4a5a" stroke-width="0.6"/>
-    <rect x="44" y="20.6" width="8.5" height="3.2" rx="1.6" transform="rotate(10 48.5 22.2)" fill="#181c24" stroke="#3f4a5a" stroke-width="0.6"/>
-    <path d="M24 18.6 C27.5 14.8 40.5 14.8 44 18.6 L42.7 24.4 L25.3 24.4 Z" fill="#1b2129" stroke="#475569" stroke-width="0.8"/>
-    <rect x="29.2" y="17.6" width="9.6" height="4.8" rx="1.2" fill="url(#${uid}Dash)" stroke="#7dd3fc" stroke-width="0.5"/>
-    ${frontCargoSvg}
-    <!-- PENGENDARA 3D ALA GOOGLE MAPS -->
-    <!-- Sepatu & kaki pengendara di pijakan kiri-kanan -->
-    <ellipse cx="22.8" cy="37.8" rx="2.7" ry="4.2" transform="rotate(-10 22.8 37.8)" fill="#0f172a" stroke="#334155" stroke-width="0.6"/>
-    <ellipse cx="45.2" cy="37.8" rx="2.7" ry="4.2" transform="rotate(10 45.2 37.8)" fill="#0f172a" stroke="#334155" stroke-width="0.6"/>
-    <path d="M26.5 39.5 C23 38.2 21.8 33.8 24 31.2 C25.2 29.8 27.6 31 28.2 34 L30 39.2 Z" fill="#1e293b" stroke="#475569" stroke-width="0.6"/>
-    <path d="M41.5 39.5 C45 38.2 46.2 33.8 44 31.2 C42.8 29.8 40.4 31 39.8 34 L38 39.2 Z" fill="#1e293b" stroke="#475569" stroke-width="0.6"/>
-    <!-- Lengan jaket & sarung tangan menggenggam setang -->
-    <path d="M25.5 29 C23.2 27.2 21.2 24.6 19.6 22.4 L22.2 21.4 C24 23.4 25.8 25.2 27.6 26.8 Z" fill="url(#${uid}Jacket)" stroke="#334155" stroke-width="0.6"/>
-    <path d="M42.5 29 C44.8 27.2 46.8 24.6 48.4 22.4 L45.8 21.4 C44 23.4 42.2 25.2 40.4 26.8 Z" fill="url(#${uid}Jacket)" stroke="#334155" stroke-width="0.6"/>
-    <circle cx="19.6" cy="22" r="2.2" fill="#0f172a" stroke="#475569" stroke-width="0.6"/>
-    <circle cx="48.4" cy="22" r="2.2" fill="#0f172a" stroke="#475569" stroke-width="0.6"/>
-    <!-- Jaket / badan pengendara 3D -->
-    <path d="M24.2 30.8 C23.8 25.2 28.5 22.8 34 22.8 C39.5 22.8 44.2 25.2 43.8 30.8 C43 37.2 40.5 41.8 34 41.8 C27.5 41.8 25 37.2 24.2 30.8 Z" fill="url(#${uid}Jacket)" stroke="#334155" stroke-width="0.75"/>
-    <!-- Aksen jahitan punggung & kerah jaket -->
-    <path d="M34 29 V41.2" stroke="rgba(15,23,42,0.28)" stroke-width="0.9" stroke-linecap="round"/>
-    <path d="M27.5 26.2 Q34 28.5 40.5 26.2" stroke="rgba(255,255,255,0.22)" stroke-width="0.8" fill="none"/>
-    <!-- Bayangan helm ke bahu & visor depan -->
-    <ellipse cx="34" cy="27.5" rx="8.8" ry="5.6" fill="rgba(2,6,23,0.38)"/>
-    <path d="M27.4 18.2 Q34 15.2 40.6 18.2 Q39.6 20.4 34 19.6 Q28.4 20.4 27.4 18.2 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="0.45" stroke-opacity="0.5"/>
-    <!-- Helm 3D perak-putih ala Google Maps -->
-    <ellipse cx="34" cy="24.2" rx="7.6" ry="8.4" fill="url(#${uid}Helmet)" stroke="#334155" stroke-width="0.75"/>
-    <path d="M34 17.2 V28.5" stroke="rgba(255,255,255,0.55)" stroke-width="1" stroke-linecap="round"/>
-    <ellipse cx="31.3" cy="21" rx="2.6" ry="1.8" transform="rotate(-24 31.3 21)" fill="#ffffff" opacity="0.55"/>
-    ${rearCargoSvg}
-  </svg>`;
+function get3dCamAnglePreset(){
+  try{
+    const v = localStorage.getItem(CAM_3D_ANGLE_KEY);
+    return (v==='side34' || v==='side90') ? v : 'rear';
+  }catch(e){ return 'rear'; }
 }
+function get3dCamPoseConfig(preset){
+  const p = preset || get3dCamAnglePreset();
+  if(p==='side34') return { id:'side34', label:'Samping 3/4', offsetDeg:-56, pitch:70, previewYaw:-56, previewPitch:70 };
+  if(p==='side90') return { id:'side90', label:'Horizontal',  offsetDeg:-84, pitch:75, previewYaw:-84, previewPitch:75 };
+  return { id:'rear', label:'Belakang', offsetDeg:0, pitch:62, previewYaw:0, previewPitch:62 };
+}
+function getNav3dCamera(headingDeg){
+  const cfg = get3dCamPoseConfig(get3dCamAnglePreset());
+  const h = Number(headingDeg)||0;
+  return { bearing: ((h + cfg.offsetDeg) % 360 + 360) % 360, pitch: cfg.pitch };
+}
+
+function _shade3dHex(hex, mul){
+  const h = String(hex||'#cccccc').replace('#','');
+  const num = parseInt(h.length===3 ? h.replace(/(.)/g,'$1$1') : h, 16);
+  const r = Math.max(0, Math.min(255, Math.round(((num>>16)&255) * mul)));
+  const g = Math.max(0, Math.min(255, Math.round(((num>>8)&255) * mul)));
+  const b = Math.max(0, Math.min(255, Math.round((num&255) * mul)));
+  return `rgb(${r},${g},${b})`;
+}
+
+// Engine 3D vektor sejati (multi-sudut: Belakang / Samping 3/4 / Horizontal / Atas 2D)
+function _drawGesits3dMarker(canvas, yawDeg, pitchDeg, withCargo){
+  if(!canvas || !canvas.getContext) return;
+  const cssW = Number(canvas.dataset.cssW || canvas.clientWidth || 88) || 88;
+  const cssH = Number(canvas.dataset.cssH || canvas.clientHeight || 88) || 88;
+  const yawNorm = ((Number(yawDeg)||0) % 360 + 360) % 360;
+  const pitchClamped = Math.max(0, Math.min(82, Number(pitchDeg)||0));
+  const cargoFlag = !!withCargo;
+  const prev = canvas._lastPose;
+  if(prev && prev.w===cssW && prev.h===cssH && prev.cargo===cargoFlag
+     && Math.abs(prev.p - pitchClamped) < 0.25
+     && Math.min(Math.abs(prev.y - yawNorm), 360 - Math.abs(prev.y - yawNorm)) < 0.25){
+    return;
+  }
+  canvas._lastPose = { w:cssW, h:cssH, y:yawNorm, p:pitchClamped, cargo:cargoFlag };
+
+  const dpr = Math.min(3, window.devicePixelRatio || 2);
+  const bw = Math.max(1, Math.round(cssW * dpr));
+  const bh = Math.max(1, Math.round(cssH * dpr));
+  if(canvas.width !== bw) canvas.width = bw;
+  if(canvas.height !== bh) canvas.height = bh;
+
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
+
+  const yaw = yawNorm * Math.PI / 180;
+  const pitch = pitchClamped * Math.PI / 180;
+  const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+  const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+  const pNorm = pitchClamped / 82;
+  const scale = (Math.min(cssW, cssH) / 90) * (1.84 + 0.14 * pNorm);
+  const cx = cssW * 0.5;
+  const cy = cssH * (0.52 + 0.17 * pNorm);
+
+  const rotXY = (x, y)=>({ rx: x*cosY + y*sinY, ry: -x*sinY + y*cosY });
+  const xform = (x, y, z)=>{
+    const r = rotXY(x, y);
+    const depth = -r.ry * sinP + z * cosP;
+    const persp = 1 / (1 - Math.max(-24, Math.min(24, depth)) * 0.0052);
+    return {
+      rx:r.rx, ry:r.ry, z:z, depth:depth, persp:persp,
+      sx: cx + r.rx * scale * persp,
+      sy: cy - (r.ry * cosP + z * sinP) * scale * persp
+    };
+  };
+  const projVec = (vx, vy, vz)=>{
+    const r = rotXY(vx, vy);
+    return { x: r.rx * scale, y: -(r.ry * cosP + vz * sinP) * scale };
+  };
+
+  // ── 1. Lapisan tanah (z = 0): sorot arah, cincin halo Google Maps, bayangan ──
+  const conePts = [[-4.2,5,0.04],[-12.5,22.5,0.04],[12.5,22.5,0.04],[4.2,5,0.04]].map(p=>xform(p[0],p[1],p[2]));
+  const c0 = xform(0, 5, 0.04), c1 = xform(0, 22.5, 0.04);
+  const beamGrad = ctx.createLinearGradient(c0.sx, c0.sy, c1.sx, c1.sy);
+  beamGrad.addColorStop(0, 'rgba(56,189,248,0.40)');
+  beamGrad.addColorStop(1, 'rgba(56,189,248,0)');
+  ctx.beginPath();
+  conePts.forEach((p,i)=> i===0 ? ctx.moveTo(p.sx,p.sy) : ctx.lineTo(p.sx,p.sy));
+  ctx.closePath();
+  ctx.fillStyle = beamGrad;
+  ctx.fill();
+
+  ctx.beginPath();
+  for(let i=0;i<28;i++){
+    const a = (i/28)*Math.PI*2;
+    const p = xform(14.5*Math.cos(a), -0.4 + 14.5*Math.sin(a), 0.06);
+    if(i===0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(41,182,246,0.16)';
+  ctx.fill();
+  ctx.lineWidth = 1.3;
+  ctx.strokeStyle = 'rgba(41,182,246,0.58)';
+  ctx.stroke();
+
+  ctx.beginPath();
+  for(let i=0;i<24;i++){
+    const a = (i/24)*Math.PI*2;
+    const p = xform(7.2*Math.cos(a), -0.6 + 15.6*Math.sin(a), 0.08);
+    if(i===0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(2,6,23,0.34)';
+  ctx.fill();
+
+  // Bayangan kontak ban belakang & depan
+  [-11.2, 12.2].forEach(wy=>{
+    ctx.beginPath();
+    for(let i=0;i<16;i++){
+      const a = (i/16)*Math.PI*2;
+      const p = xform(2.4*Math.cos(a), wy + 4.4*Math.sin(a), 0.11);
+      if(i===0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(2,6,23,0.44)';
+    ctx.fill();
+  });
+
+  // ── 2. Koleksi primitif 3D untuk Painter's depth sorting ──
+  const items = [];
+
+  const addPoly = (pts3d, fillHex, strokeHex, lineW, bias, fixedShade)=>{
+    const pts = pts3d.map(p=>xform(p[0],p[1],p[2]));
+    let avgD = 0;
+    for(let i=0;i<pts.length;i++) avgD += pts[i].depth;
+    avgD = avgD / pts.length + (bias||0);
+    items.push({
+      depth: avgD,
+      draw: ()=>{
+        ctx.beginPath();
+        pts.forEach((p,i)=> i===0 ? ctx.moveTo(p.sx,p.sy) : ctx.lineTo(p.sx,p.sy));
+        ctx.closePath();
+        ctx.fillStyle = fixedShade ? fillHex : _shade3dHex(fillHex, 1);
+        ctx.fill();
+        if(strokeHex){
+          ctx.lineWidth = lineW || 0.7;
+          ctx.strokeStyle = strokeHex;
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        }
+      }
+    });
+  };
+
+  // Prisma 8-sudut (4 titik bawah + 4 titik atas berurutan CCW dari atas)
+  const addFrustum = (bot4, top4, colorHex, strokeHex, bias, extras)=>{
+    const all8 = bot4.concat(top4).map(p=>xform(p[0],p[1],p[2]));
+    let avgD = 0;
+    for(let i=0;i<8;i++) avgD += all8[i].depth;
+    avgD = avgD / 8 + (bias||0);
+    const faces = [
+      [3,2,1,0], // bottom
+      [4,5,6,7], // top
+      [0,1,5,4], // side 0
+      [1,2,6,5], // side 1
+      [2,3,7,6], // side 2
+      [3,0,4,7]  // side 3
+    ];
+    items.push({
+      depth: avgD,
+      draw: ()=>{
+        faces.forEach((f, fIdx)=>{
+          const p0=all8[f[0]], p1=all8[f[1]], p2=all8[f[2]], p3=all8[f[3]];
+          const cross2d = (p1.sx - p0.sx)*(p2.sy - p0.sy) - (p1.sy - p0.sy)*(p2.sx - p0.sx);
+          if(cross2d >= -0.25) return; // back-face culled
+          // Normal 3D di ruang pandang terotasi
+          const ax=p1.rx-p0.rx, ay=p1.ry-p0.ry, az=p1.z-p0.z;
+          const bx=p2.rx-p0.rx, by=p2.ry-p0.ry, bz=p2.z-p0.z;
+          let nx=ay*bz-az*by, ny=az*bx-ax*bz, nz=ax*by-ay*bx;
+          const len=Math.hypot(nx,ny,nz)||1;
+          nx/=len; ny/=len; nz/=len;
+          const ndotl = nx*(-0.42) + ny*(0.42) + nz*(0.80);
+          const shade = Math.max(0.54, Math.min(1.12, 0.74 + 0.30 * ndotl));
+          ctx.beginPath();
+          ctx.moveTo(p0.sx,p0.sy); ctx.lineTo(p1.sx,p1.sy); ctx.lineTo(p2.sx,p2.sy); ctx.lineTo(p3.sx,p3.sy);
+          ctx.closePath();
+          ctx.fillStyle = _shade3dHex(colorHex, shade);
+          ctx.fill();
+          if(strokeHex){
+            ctx.lineWidth = 0.65;
+            ctx.strokeStyle = strokeHex;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+          }
+          if(extras && extras[fIdx]) extras[fIdx]([p0,p1,p2,p3], ctx);
+        });
+      }
+    });
+  };
+
+  const addBox = (x0,x1,y0,y1,z0,z1,colorHex,strokeHex,bias,extras)=>{
+    addFrustum(
+      [[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]],
+      [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],
+      colorHex, strokeHex, bias, extras
+    );
+  };
+
+  const addCapsule = (p1, p2, r, baseHex, hiHex, bias)=>{
+    const a = xform(p1[0],p1[1],p1[2]), b = xform(p2[0],p2[1],p2[2]);
+    const avgD = (a.depth + b.depth)*0.5 + (bias||0);
+    const avgPersp = (a.persp + b.persp)*0.5;
+    const w = Math.max(1.2, r * 2 * scale * avgPersp);
+    items.push({
+      depth: avgD,
+      draw: ()=>{
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy);
+        ctx.lineWidth = w + 1.1;
+        ctx.strokeStyle = 'rgba(15,23,42,0.55)';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy);
+        ctx.lineWidth = w;
+        ctx.strokeStyle = baseHex;
+        ctx.stroke();
+
+        if(hiHex && w > 2.4){
+          ctx.beginPath();
+          ctx.moveTo(a.sx - w*0.14, a.sy - w*0.16);
+          ctx.lineTo(b.sx - w*0.14, b.sy - w*0.16);
+          ctx.lineWidth = Math.max(0.8, w * 0.36);
+          ctx.strokeStyle = hiHex;
+          ctx.stroke();
+        }
+      }
+    });
+  };
+
+  const addWheel = (wx, wy, wz, radius, halfW, rimR)=>{
+    const c = xform(wx, wy, wz);
+    const N = 18;
+    const leftPts = [], rightPts = [];
+    for(let i=0;i<N;i++){
+      const ang = (i/N)*Math.PI*2;
+      const dy = radius * Math.cos(ang), dz = radius * Math.sin(ang);
+      leftPts.push(xform(wx - halfW, wy + dy, wz + dz));
+      rightPts.push(xform(wx + halfW, wy + dy, wz + dz));
+    }
+    const leftRim = [], rightRim = [];
+    for(let i=0;i<N;i++){
+      const ang = (i/N)*Math.PI*2;
+      const dy = rimR * Math.cos(ang), dz = rimR * Math.sin(ang);
+      leftRim.push(xform(wx - halfW - 0.05, wy + dy, wz + dz));
+      rightRim.push(xform(wx + halfW + 0.05, wy + dy, wz + dz));
+    }
+    const rightDot = sinY * sinP; // (+1,0,0) rotated dot (0,-sinP,cosP)
+    items.push({
+      depth: c.depth,
+      draw: ()=>{
+        const drawSide = (ring, rimRing)=>{
+          ctx.beginPath();
+          ring.forEach((p,i)=> i===0 ? ctx.moveTo(p.sx,p.sy) : ctx.lineTo(p.sx,p.sy));
+          ctx.closePath();
+          ctx.fillStyle = '#1b222c';
+          ctx.fill();
+          ctx.lineWidth = 0.7;
+          ctx.strokeStyle = '#0f172a';
+          ctx.stroke();
+
+          ctx.beginPath();
+          rimRing.forEach((p,i)=> i===0 ? ctx.moveTo(p.sx,p.sy) : ctx.lineTo(p.sx,p.sy));
+          ctx.closePath();
+          ctx.fillStyle = '#94a3b8';
+          ctx.fill();
+          ctx.lineWidth = 0.8;
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.stroke();
+        };
+        const backRing = rightDot >= 0 ? leftPts : rightPts;
+        const backRim = rightDot >= 0 ? leftRim : rightRim;
+        const frontRing = rightDot >= 0 ? rightPts : leftPts;
+        const frontRim = rightDot >= 0 ? rightRim : leftRim;
+
+        if(Math.abs(rightDot) > 0.06) drawSide(backRing, backRim);
+        // Tapak ban (back-face culled berdasarkan normal radial)
+        for(let i=0;i<N;i++){
+          const j = (i+1)%N;
+          const midA = ((i+0.5)/N)*Math.PI*2;
+          const rny = Math.cos(midA), rnz = Math.sin(midA);
+          const rotRy = rny * cosY;
+          const radDot = -rotRy * sinP + rnz * cosP;
+          if(radDot <= -0.18) continue;
+          const p0=leftPts[i], p1=leftPts[j], p2=rightPts[j], p3=rightPts[i];
+          ctx.beginPath();
+          ctx.moveTo(p0.sx,p0.sy); ctx.lineTo(p1.sx,p1.sy); ctx.lineTo(p2.sx,p2.sy); ctx.lineTo(p3.sx,p3.sy);
+          ctx.closePath();
+          const tShade = Math.max(0.55, Math.min(1.15, 0.78 + 0.35 * rnz));
+          ctx.fillStyle = _shade3dHex('#161b22', tShade);
+          ctx.fill();
+        }
+        if(Math.abs(rightDot) > 0.04){
+          drawSide(frontRing, frontRim);
+          const hub = xform(wx + (rightDot>=0 ? halfW+0.1 : -halfW-0.1), wy, wz);
+          ctx.beginPath();
+          ctx.arc(hub.sx, hub.sy, Math.max(1.2, 1.0*scale*hub.persp), 0, Math.PI*2);
+          ctx.fillStyle = '#1e293b';
+          ctx.fill();
+        }
+      }
+    });
+  };
+
+  const addEllipsoid = (ex, ey, ez, rx, ry, rz, colHi, colMid, colDark, strokeHex, bias, extraFn)=>{
+    const c = xform(ex, ey, ez);
+    const u = projVec(rx, 0, 0), v = projVec(0, ry, 0), w = projVec(0, 0, rz);
+    const cxx = u.x*u.x + v.x*v.x + w.x*w.x;
+    const cyy = u.y*u.y + v.y*v.y + w.y*w.y;
+    const cxy = u.x*u.y + v.x*v.y + w.x*w.y;
+    const tr = cxx + cyy, diff = cxx - cyy, disc = Math.hypot(diff, 2*cxy);
+    const radA = Math.sqrt(Math.max(1, 0.5*(tr + disc))) * c.persp;
+    const radB = Math.sqrt(Math.max(1, 0.5*(tr - disc))) * c.persp;
+    const ang = 0.5 * Math.atan2(2*cxy, diff);
+    items.push({
+      depth: c.depth + (bias||0),
+      draw: ()=>{
+        const maxR = Math.max(radA, radB);
+        const grad = ctx.createRadialGradient(
+          c.sx - maxR*0.28, c.sy - maxR*0.30, maxR*0.08,
+          c.sx, c.sy, maxR*1.05
+        );
+        grad.addColorStop(0, colHi);
+        grad.addColorStop(0.55, colMid);
+        grad.addColorStop(1, colDark);
+        ctx.beginPath();
+        ctx.ellipse(c.sx, c.sy, radA, radB, ang, 0, Math.PI*2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        if(strokeHex){
+          ctx.lineWidth = 0.85;
+          ctx.strokeStyle = strokeHex;
+          ctx.stroke();
+        }
+        if(extraFn) extraFn(ctx, c, radA, radB, ang);
+      }
+    });
+  };
+
+  // ── 3. Roda, garpu depan, swingarm, & bodi motor putih GESITS G1 ──
+  addWheel(0, -11.2, 4.3, 4.3, 1.35, 2.35);
+  addWheel(0,  12.2, 4.3, 4.3, 1.20, 2.45);
+  addBox(-1.7, 1.7, -11.2, -4.4, 3.6, 5.4, '#242c37', 'rgba(71,85,105,0.45)', -0.4);
+  addCapsule([-1.45, 12.2, 4.3], [-1.45, 9.2, 13.8], 0.72, '#334155', '#64748b', -0.2);
+  addCapsule([ 1.45, 12.2, 4.3], [ 1.45, 9.2, 13.8], 0.72, '#334155', '#64748b', -0.2);
+  // Spakbor depan di atas roda depan
+  addFrustum(
+    [[-1.8,9.2,8.4],[1.8,9.2,8.4],[1.5,15.0,7.8],[-1.5,15.0,7.8]],
+    [[-1.6,9.4,9.6],[1.6,9.4,9.6],[1.3,14.6,9.0],[-1.3,14.6,9.0]],
+    '#eef3f8', 'rgba(100,116,139,0.55)', 0.1
+  );
+
+  // Rangka bawah & dek pijakan (dipecah depan/belakang agar tidak overlap muatan depan)
+  addBox(-3.0, 3.0, -5.2, 7.6, 3.2, 4.7, '#11161d', 'rgba(51,65,85,0.4)', -2.2);
+  addBox(-5.1, 5.1, -2.4, 2.8, 4.7, 5.9, '#1b2129', 'rgba(51,65,85,0.45)', -1.8);
+  addBox(-4.9, 4.9,  2.8, 8.2, 4.7, 5.9, '#1b2129', 'rgba(51,65,85,0.45)', -1.8);
+
+  // Tameng depan putih GESITS + lampu utama LED
+  addFrustum(
+    [[-2.5,11.6,6.4],[2.5,11.6,6.4],[1.8,16.1,7.8],[-1.8,16.1,7.8]],
+    [[-3.1,10.2,15.4],[3.1,10.2,15.4],[2.2,15.1,14.8],[-2.2,15.1,14.8]],
+    '#f4f8fc', 'rgba(100,116,139,0.5)', 0.1,
+    {
+      4: (fPts, c2)=>{ // front face (+y): headlamp strip
+        const m0x = fPts[0].sx*0.8 + fPts[3].sx*0.2, m0y = fPts[0].sy*0.58 + fPts[3].sy*0.42;
+        const m1x = fPts[1].sx*0.8 + fPts[2].sx*0.2, m1y = fPts[1].sy*0.58 + fPts[2].sy*0.42;
+        const m2x = fPts[1].sx*0.42 + fPts[2].sx*0.58, m2y = fPts[1].sy*0.42 + fPts[2].sy*0.58;
+        const m3x = fPts[0].sx*0.42 + fPts[3].sx*0.58, m3y = fPts[0].sy*0.42 + fPts[3].sy*0.58;
+        c2.beginPath();
+        c2.moveTo(m0x,m0y); c2.lineTo(m1x,m1y); c2.lineTo(m2x,m2y); c2.lineTo(m3x,m3y);
+        c2.closePath();
+        c2.fillStyle = '#bae6fd';
+        c2.fill();
+        c2.strokeStyle = '#38bdf8';
+        c2.lineWidth = 0.7;
+        c2.stroke();
+      }
+    }
+  );
+  // Sayap fairing depan kiri & kanan
+  addFrustum(
+    [[-5.0,8.2,6.2],[-2.5,8.2,6.2],[-2.4,13.0,6.8],[-4.6,12.2,6.6]],
+    [[-5.2,8.4,15.0],[-2.8,8.4,15.4],[-2.6,12.0,15.0],[-4.8,11.6,14.6]],
+    '#eef3f8', 'rgba(100,116,139,0.48)', 0.05
+  );
+  addFrustum(
+    [[2.5,8.2,6.2],[5.0,8.2,6.2],[4.6,12.2,6.6],[2.4,13.0,6.8]],
+    [[2.8,8.4,15.4],[5.2,8.4,15.0],[4.8,11.6,14.6],[2.6,12.0,15.0]],
+    '#eef3f8', 'rgba(100,116,139,0.48)', 0.05
+  );
+  // Tameng dalam hitam doff
+  addBox(-4.2, 4.2, 7.6, 9.2, 6.0, 15.6, '#1c222a', 'rgba(51,65,85,0.45)', -0.2);
+
+  // Bodi belakang putih kiri & kanan + ekor + lampu rem merah + spakbor belakang
+  addFrustum(
+    [[-5.3,-11.2,7.2],[-2.6,-11.2,7.2],[-2.6,-2.4,6.4],[-5.1,-2.4,6.4]],
+    [[-4.9,-12.8,13.4],[-2.8,-12.8,13.4],[-2.8,-2.4,13.2],[-4.8,-2.4,13.2]],
+    '#f1f5f9', 'rgba(100,116,139,0.48)', 0.0
+  );
+  addFrustum(
+    [[2.6,-11.2,7.2],[5.3,-11.2,7.2],[5.1,-2.4,6.4],[2.6,-2.4,6.4]],
+    [[2.8,-12.8,13.4],[4.9,-12.8,13.4],[4.8,-2.4,13.2],[2.8,-2.4,13.2]],
+    '#f1f5f9', 'rgba(100,116,139,0.48)', 0.0
+  );
+  addFrustum(
+    [[-2.8,-14.4,10.2],[2.8,-14.4,10.2],[3.8,-12.2,9.2],[-3.8,-12.2,9.2]],
+    [[-2.4,-14.2,13.4],[2.4,-14.2,13.4],[3.6,-12.2,13.5],[-3.6,-12.2,13.5]],
+    '#f8fafc', 'rgba(100,116,139,0.5)', 0.1,
+    {
+      2: (fPts, c2)=>{ // rear face (-y) -> lampu rem LED merah
+        const m0x=fPts[0].sx*0.7+fPts[3].sx*0.3, m0y=fPts[0].sy*0.7+fPts[3].sy*0.3;
+        const m1x=fPts[1].sx*0.7+fPts[2].sx*0.3, m1y=fPts[1].sy*0.7+fPts[2].sy*0.3;
+        const m2x=fPts[1].sx*0.32+fPts[2].sx*0.68, m2y=fPts[1].sy*0.32+fPts[2].sy*0.68;
+        const m3x=fPts[0].sx*0.32+fPts[3].sx*0.68, m3y=fPts[0].sy*0.32+fPts[3].sy*0.68;
+        c2.beginPath();
+        c2.moveTo(m0x,m0y); c2.lineTo(m1x,m1y); c2.lineTo(m2x,m2y); c2.lineTo(m3x,m3y);
+        c2.closePath();
+        c2.fillStyle = '#ff2e43';
+        c2.fill();
+      }
+    }
+  );
+  addBox(-1.7, 1.7, -14.7, -12.8, 5.4, 9.8, '#171c24', 'rgba(51,65,85,0.45)', -0.3);
+  addCapsule([-3.5,-8.5,13.5], [-2.2,-13.8,13.7], 0.58, '#1e252e', '#475569', 0.25);
+  addCapsule([ 3.5,-8.5,13.5], [ 2.2,-13.8,13.7], 0.58, '#1e252e', '#475569', 0.25);
+  addCapsule([-2.2,-13.8,13.7],[ 2.2,-13.8,13.7], 0.58, '#1e252e', '#475569', 0.25);
+
+  // Jok motor (split depan/belakang)
+  addBox(-3.9, 3.9, -6.2, -1.6, 13.3, 15.0, '#27201e', 'rgba(92,69,56,0.55)', 0.15);
+  addBox(-3.8, 3.8, -13.0, -6.2, 13.4, 15.3, '#2c2421', 'rgba(92,69,56,0.55)', 0.15);
+
+  // Batok setang, speedometer biru, stang, & spion
+  addFrustum(
+    [[-3.2,8.0,15.5],[3.2,8.0,15.5],[2.9,10.9,15.5],[-2.9,10.9,15.5]],
+    [[-2.8,8.2,18.2],[2.8,8.2,18.2],[2.5,10.4,18.0],[-2.5,10.4,18.0]],
+    '#1c222a', 'rgba(71,85,105,0.55)', 0.3,
+    {
+      1: (fPts, c2)=>{ // top face -> layar spedo cyan
+        const cxS = (fPts[0].sx+fPts[1].sx+fPts[2].sx+fPts[3].sx)*0.25;
+        const cyS = (fPts[0].sy+fPts[1].sy+fPts[2].sy+fPts[3].sy)*0.25;
+        c2.beginPath();
+        c2.arc(cxS, cyS, Math.max(1.5, 1.35*scale), 0, Math.PI*2);
+        c2.fillStyle = '#0ea5e9';
+        c2.fill();
+      }
+    }
+  );
+  addCapsule([-3.0, 8.8, 17.4], [-7.2, 8.0, 17.5], 0.62, '#181d25', '#475569', 0.35);
+  addCapsule([ 3.0, 8.8, 17.4], [ 7.2, 8.0, 17.5], 0.62, '#181d25', '#475569', 0.35);
+  // Spion kiri & kanan
+  addCapsule([-5.2, 8.7, 17.6], [-8.2, 9.4, 20.4], 0.36, '#1e293b', '#64748b', 0.3);
+  addCapsule([ 5.2, 8.7, 17.6], [ 8.2, 9.4, 20.4], 0.36, '#1e293b', '#64748b', 0.3);
+  addBox(-9.5, -7.2, 8.8, 10.0, 19.9, 21.4, '#151920', 'rgba(100,116,139,0.6)', 0.45);
+  addBox( 7.2,  9.5, 8.8, 10.0, 19.9, 21.4, '#151920', 'rgba(100,116,139,0.6)', 0.45);
+
+  // ── 4. Muatan Depan (Karung hijau + ujung anyaman krem di dek) ──
+  if(cargoFlag){
+    addEllipsoid(0, 3.6, 9.6, 4.35, 3.45, 3.65, '#34d399', '#059669', '#064e3b', '#064e3b', 0.25, (c2, cc, rA, rB)=>{
+      // Ujung anyaman putih-krem terlihat di sisi kanan/kiri karung hijau
+      const pR = xform(3.5, 3.8, 9.2);
+      const pL = xform(-3.5, 3.8, 9.2);
+      const patch = pR.depth >= pL.depth ? pR : pL;
+      c2.beginPath();
+      c2.ellipse(patch.sx, patch.sy, Math.max(1.8, 1.45*scale*patch.persp), Math.max(1.4, 1.15*scale*patch.persp), 0.2, 0, Math.PI*2);
+      c2.fillStyle = '#eef5f0';
+      c2.fill();
+      c2.strokeStyle = '#94a3b8';
+      c2.lineWidth = 0.5;
+      c2.stroke();
+      const topK = xform(0, 3.6, 13.3);
+      c2.beginPath();
+      c2.ellipse(topK.sx, topK.sy, Math.max(1.2, 1.1*scale), Math.max(0.7, 0.55*scale), 0, 0, Math.PI*2);
+      c2.fillStyle = '#047857';
+      c2.fill();
+    });
+  }
+
+  // ── 5. Pengendara 3D ala Google Maps ──
+  const footX = cargoFlag ? 5.1 : 4.35;
+  // Sepatu di pijakan dek
+  addCapsule([-footX, 2.0, 6.6], [-footX, 4.4, 6.5], 1.15, '#0f172a', '#334155', 0.2);
+  addCapsule([ footX, 2.0, 6.6], [ footX, 4.4, 6.5], 1.15, '#0f172a', '#334155', 0.2);
+  // Betis & lutut + paha celana gelap
+  addCapsule([-footX, 2.6, 6.8], [-4.3, 4.3, 12.6], 1.45, '#1e293b', '#475569', 0.25);
+  addCapsule([ footX, 2.6, 6.8], [ 4.3, 4.3, 12.6], 1.45, '#1e293b', '#475569', 0.25);
+  addCapsule([-4.3, 4.3, 12.6], [-2.7, -2.8, 15.2], 1.65, '#253246', '#475569', 0.3);
+  addCapsule([ 4.3, 4.3, 12.6], [ 2.7, -2.8, 15.2], 1.65, '#253246', '#475569', 0.3);
+
+  // Badan jaket abu-abu pengendara (duduk tegak sedikit condong ke depan)
+  addCapsule([0, -2.6, 16.0], [0, -0.6, 20.6], 3.75, '#64748b', '#94a3b8', 0.35);
+  addCapsule([-2.3, 0.0, 21.8], [2.3, 0.0, 21.8], 3.0, '#748498', '#cbd5e1', 0.4);
+  // Lengan kiri & kanan + sarung tangan memegang stang
+  addCapsule([-3.8, 0.1, 21.8], [-5.4, 3.6, 18.6], 1.5, '#76869a', '#cbd5e1', 0.38);
+  addCapsule([-5.4, 3.6, 18.6], [-6.6, 8.1, 17.7], 1.25, '#64748b', '#94a3b8', 0.42);
+  addCapsule([ 3.8, 0.1, 21.8], [ 5.4, 3.6, 18.6], 1.5, '#76869a', '#cbd5e1', 0.38);
+  addCapsule([ 5.4, 3.6, 18.6], [ 6.6, 8.1, 17.7], 1.25, '#64748b', '#94a3b8', 0.42);
+  addCapsule([-6.6, 8.1, 17.7], [-6.9, 8.2, 17.7], 1.45, '#0f172a', '#475569', 0.48);
+  addCapsule([ 6.6, 8.1, 17.7], [ 6.9, 8.2, 17.7], 1.45, '#0f172a', '#475569', 0.48);
+
+  // Helm 3D perak-putih ala Google Maps + visor gelap melengkung (terlihat saat samping/depan!)
+  addEllipsoid(0, 0.9, 26.2, 3.35, 3.85, 3.55, '#ffffff', '#e2e8f0', '#64748b', '#334155', 0.6, (c2)=>{
+    // Grid visor depan (azimuth -62..+62 deg, elev -12..+24 deg) dengan back-face culling 3D
+    const azSteps = [-62, -31, 0, 31, 62];
+    const elBot = -12 * Math.PI/180, elTop = 24 * Math.PI/180;
+    const hrX=3.42, hrY=3.95, hrZ=3.62;
+    for(let i=0;i<azSteps.length-1;i++){
+      const a0 = azSteps[i]*Math.PI/180, a1 = azSteps[i+1]*Math.PI/180;
+      const v0 = xform(hrX*Math.sin(a0)*Math.cos(elBot), 0.9 + hrY*Math.cos(a0)*Math.cos(elBot), 26.2 + hrZ*Math.sin(elBot));
+      const v1 = xform(hrX*Math.sin(a1)*Math.cos(elBot), 0.9 + hrY*Math.cos(a1)*Math.cos(elBot), 26.2 + hrZ*Math.sin(elBot));
+      const v2 = xform(hrX*Math.sin(a1)*Math.cos(elTop), 0.9 + hrY*Math.cos(a1)*Math.cos(elTop), 26.2 + hrZ*Math.sin(elTop));
+      const v3 = xform(hrX*Math.sin(a0)*Math.cos(elTop), 0.9 + hrY*Math.cos(a0)*Math.cos(elTop), 26.2 + hrZ*Math.sin(elTop));
+      const cross2 = (v1.sx-v0.sx)*(v2.sy-v0.sy) - (v1.sy-v0.sy)*(v2.sx-v0.sx);
+      if(cross2 <= 0.1) continue;
+      c2.beginPath();
+      c2.moveTo(v0.sx,v0.sy); c2.lineTo(v1.sx,v1.sy); c2.lineTo(v2.sx,v2.sy); c2.lineTo(v3.sx,v3.sy);
+      c2.closePath();
+      c2.fillStyle = '#0f172a';
+      c2.fill();
+      c2.strokeStyle = 'rgba(56,189,248,0.45)';
+      c2.lineWidth = 0.45;
+      c2.stroke();
+    }
+  });
+
+  // ── 6. Muatan Belakang (Karung krem melintang + 2 tali hijau + kotak hitam) ──
+  if(cargoFlag){
+    addEllipsoid(0, -9.6, 17.8, 8.1, 3.5, 2.75, '#fbf7f0', '#e5dccb', '#a89882', '#8c7d68', 0.45, (c2)=>{
+      // Garis sablon merah-cokelat halus di karung pakan belakang
+      const b0 = xform(-4.5, -12.9, 17.5), b1 = xform(4.5, -12.9, 17.5);
+      if(b0.depth > xform(0,-9.6,17.8).depth){
+        c2.beginPath(); c2.moveTo(b0.sx, b0.sy); c2.lineTo(b1.sx, b1.sy);
+        c2.strokeStyle = 'rgba(153,77,59,0.42)'; c2.lineWidth = 1.1; c2.stroke();
+      }
+    });
+    // Dua tali pengikat hijau melingkari karung krem
+    [-3.6, 3.6].forEach(sx=>{
+      addCapsule([sx, -6.2, 15.2], [sx, -6.5, 19.6], 0.56, '#22c55e', '#86efac', 0.95);
+      addCapsule([sx, -6.5, 19.6], [sx, -9.6, 20.6], 0.56, '#22c55e', '#86efac', 0.95);
+      addCapsule([sx, -9.6, 20.6], [sx, -12.7, 19.5], 0.56, '#22c55e', '#86efac', 0.95);
+      addCapsule([sx, -12.7, 19.5], [sx, -13.0, 15.2], 0.56, '#22c55e', '#86efac', 0.95);
+    });
+    // Kotak plastik hitam persegi panjang di atas karung krem
+    addBox(-4.5, 4.5, -12.3, -6.9, 20.3, 24.1, '#242c37', 'rgba(100,116,139,0.65)', 1.5, {
+      1: (fPts, c2)=>{ // grid tutup kotak plastik hitam
+        c2.strokeStyle = 'rgba(148,163,184,0.34)';
+        c2.lineWidth = 0.65;
+        for(let t=0.25;t<=0.76;t+=0.25){
+          c2.beginPath();
+          c2.moveTo(fPts[0].sx*(1-t)+fPts[1].sx*t, fPts[0].sy*(1-t)+fPts[1].sy*t);
+          c2.lineTo(fPts[3].sx*(1-t)+fPts[2].sx*t, fPts[3].sy*(1-t)+fPts[2].sy*t);
+          c2.stroke();
+        }
+        c2.beginPath();
+        c2.moveTo((fPts[0].sx+fPts[3].sx)*0.5, (fPts[0].sy+fPts[3].sy)*0.5);
+        c2.lineTo((fPts[1].sx+fPts[2].sx)*0.5, (fPts[1].sy+fPts[2].sy)*0.5);
+        c2.stroke();
+      },
+      3: (fPts, c2)=>{ // pegangan samping kotak plastik
+        const hx0=fPts[0].sx*0.3+fPts[1].sx*0.3+fPts[2].sx*0.2+fPts[3].sx*0.2;
+        const hy0=fPts[0].sy*0.3+fPts[1].sy*0.3+fPts[2].sy*0.2+fPts[3].sy*0.2;
+        const hx1=fPts[0].sx*0.18+fPts[1].sx*0.18+fPts[2].sx*0.32+fPts[3].sx*0.32;
+        const hy1=fPts[0].sy*0.18+fPts[1].sy*0.18+fPts[2].sy*0.32+fPts[3].sy*0.32;
+        c2.beginPath(); c2.moveTo(hx0,hy0); c2.lineTo(hx1,hy1);
+        c2.strokeStyle='rgba(148,163,184,0.5)'; c2.lineWidth=1.2; c2.stroke();
+      },
+      5: (fPts, c2)=>{
+        const hx0=fPts[0].sx*0.3+fPts[1].sx*0.3+fPts[2].sx*0.2+fPts[3].sx*0.2;
+        const hy0=fPts[0].sy*0.3+fPts[1].sy*0.3+fPts[2].sy*0.2+fPts[3].sy*0.2;
+        const hx1=fPts[0].sx*0.18+fPts[1].sx*0.18+fPts[2].sx*0.32+fPts[3].sx*0.32;
+        const hy1=fPts[0].sy*0.18+fPts[1].sy*0.18+fPts[2].sy*0.32+fPts[3].sy*0.32;
+        c2.beginPath(); c2.moveTo(hx0,hy0); c2.lineTo(hx1,hy1);
+        c2.strokeStyle='rgba(148,163,184,0.5)'; c2.lineWidth=1.2; c2.stroke();
+      }
+    });
+  }
+
+  items.sort((a,b)=>a.depth - b.depth);
+  for(let i=0;i<items.length;i++) items[i].draw();
+}
+
+function _renderGesits3dInto(containerEl, withCargo, w, h, yawDeg, pitchDeg){
+  if(!containerEl) return;
+  const cw = w || 86, ch = h || 86;
+  let canvas = containerEl.querySelector('canvas.gesits-3d-canvas');
+  if(!canvas){
+    containerEl.innerHTML = '';
+    canvas = document.createElement('canvas');
+    canvas.className = 'gesits-3d-canvas';
+    canvas.style.cssText = `width:${cw}px;height:${ch}px;display:block;pointer-events:none`;
+    containerEl.appendChild(canvas);
+  }
+  canvas.dataset.cssW = String(cw);
+  canvas.dataset.cssH = String(ch);
+  _drawGesits3dMarker(canvas, yawDeg, pitchDeg, withCargo);
+}
+
 function _replayMarkerElement(){
   const el=document.createElement('div');
   el.className='replay-rider-marker';
-  el.style.cssText='width:66px;height:76px;pointer-events:none;display:flex;align-items:center;justify-content:center';
-  el.innerHTML=_buildGesits3dRiderSvg(isMotoCargoMode(), 'rp', 66, 76);
+  el.style.cssText='width:88px;height:88px;pointer-events:none;display:flex;align-items:center;justify-content:center';
+  const cfg=get3dCamPoseConfig(_replayState.anglePreset || get3dCamAnglePreset());
+  _renderGesits3dInto(el, isMotoCargoMode(), 88, 88, -cfg.offsetDeg, _replayState.cameraMode==='2d' ? 0 : cfg.pitch);
   return el;
 }
+function _refreshReplayMarkerPose(){
+  const map=_replayState.map;
+  const marker=_replayState.mapMarker;
+  if(!marker || typeof marker.getElement!=='function') return;
+  const el=marker.getElement();
+  if(!el) return;
+  const mapBr = map ? map.getBearing() : 0;
+  const mapPitch = map ? map.getPitch() : (_replayState.cameraMode==='2d' ? 0 : 62);
+  const relYaw = (_replayState.markerBearing || 0) - mapBr;
+  _renderGesits3dInto(el, isMotoCargoMode(), 88, 88, relYaw, mapPitch);
+}
 function _refreshReplayMarkerVisual(){
-  if(_replayState.mapMarker && typeof _replayState.mapMarker.getElement==='function'){
-    const el=_replayState.mapMarker.getElement();
-    if(el) el.innerHTML=_buildGesits3dRiderSvg(isMotoCargoMode(), 'rp', 66, 76);
+  const marker=_replayState.mapMarker;
+  if(marker && typeof marker.getElement==='function'){
+    const el=marker.getElement();
+    const cv=el && el.querySelector('canvas.gesits-3d-canvas');
+    if(cv) cv._lastPose = null;
   }
+  _refreshReplayMarkerPose();
 }
 function _syncReplayCameraHud(){
   const is3d=(_replayState.cameraMode==='3d');
@@ -28439,6 +28926,13 @@ function _syncReplayCameraHud(){
   if(camBtn){
     camBtn.classList.toggle('active', is3d);
     camBtn.textContent=is3d ? '🧭 3D Nav' : '🗺️ 2D Rute';
+  }
+  const angBtn=document.getElementById('replayAngleToggle');
+  if(angBtn){
+    angBtn.style.display = is3d ? 'inline-flex' : 'none';
+    const cfg = get3dCamPoseConfig(_replayState.anglePreset || get3dCamAnglePreset());
+    angBtn.classList.toggle('active', cfg.id!=='rear');
+    angBtn.textContent = '📐 ' + cfg.label;
   }
   const themeBtn=document.getElementById('replayMapThemeBtn');
   if(themeBtn){
@@ -28582,15 +29076,17 @@ function _initReplayMap(t){
   _replayState.camLng=coords[0][0]; _replayState.camLat=coords[0][1];
   _replayState.camZoom=17.1; _replayState.userPanned=false;
   const is3d=(_replayState.cameraMode==='3d');
+  const angCfg=get3dCamPoseConfig(_replayState.anglePreset || get3dCamAnglePreset());
+  const initCamBr=((initBr + angCfg.offsetDeg)%360 + 360)%360;
 
   _replayState.map=new mapboxgl.Map({
     container:el,
     style:getMapStyle(_replayState.mapStyleName||'day'),
     center:coords[0],
     zoom:is3d ? 17.1 : 14,
-    pitch:is3d ? 62 : 0,
-    bearing:is3d ? initBr : 0,
-    maxPitch:72,
+    pitch:is3d ? angCfg.pitch : 0,
+    bearing:is3d ? initCamBr : 0,
+    maxPitch:80,
     attributionControl:false,
     interactive:true,
     preserveDrawingBuffer:true
@@ -28606,6 +29102,7 @@ function _initReplayMap(t){
   _replayState.map.on('rotatestart', onUserControl);
   _replayState.map.on('pitchstart', onUserControl);
   _replayState.map.on('wheel', onUserControl);
+  _replayState.map.on('move', ()=>_refreshReplayMarkerPose());
 
   _replayState.map.once('load',()=>{
     if(!_replayState.map) return;
@@ -28618,8 +29115,8 @@ function _initReplayMap(t){
     new mapboxgl.Marker({element:end,anchor:'center',offset:sameEnd?[13,0]:[0,0]}).setLngLat(coords[coords.length-1]).addTo(_replayState.map);
     const marker=_replayMarkerElement();
     _replayState.mapMarker=new mapboxgl.Marker({
-      element:marker, anchor:'center', rotationAlignment:'map', pitchAlignment:'viewport'
-    }).setLngLat(coords[0]).setRotation(initBr).addTo(_replayState.map);
+      element:marker, anchor:'center', rotationAlignment:'viewport', pitchAlignment:'viewport'
+    }).setLngLat(coords[0]).addTo(_replayState.map);
     _replayState.map.resize();
     if(!is3d && _replayState.mapBounds){
       _replayState.map.fitBounds(_replayState.mapBounds,{padding:{top:36,bottom:36,left:36,right:36},maxZoom:16,duration:0});
@@ -28646,9 +29143,11 @@ function toggleReplayCameraMode(){
     const spd=_replayInterpSpeed(ts,rows);
     const tZoom=Math.max(16.2,Math.min(17.5,17.45-(spd/75)*1.15));
     const br=_replayBearingAt(ts,path,18);
+    const cfg=get3dCamPoseConfig(_replayState.anglePreset || get3dCamAnglePreset());
+    const camBr=((br + cfg.offsetDeg)%360 + 360)%360;
     _replayState.camLng=pos[0]; _replayState.camLat=pos[1]; _replayState.camBearing=br; _replayState.camZoom=tZoom;
     map.easeTo({
-      center:[pos[0],pos[1]], zoom:tZoom, pitch:62, bearing:br,
+      center:[pos[0],pos[1]], zoom:tZoom, pitch:cfg.pitch, bearing:camBr,
       padding:{top:96,bottom:16,left:0,right:0}, duration:650
     });
   } else if(_replayState.mapBounds){
@@ -28658,6 +29157,34 @@ function toggleReplayCameraMode(){
         _replayState.map.fitBounds(_replayState.mapBounds,{padding:{top:36,bottom:36,left:36,right:36},maxZoom:16,duration:550});
       }
     }, 60);
+  }
+}
+function cycleReplay3dAngle(){
+  const order=['rear','side34','side90'];
+  const cur=_replayState.anglePreset || get3dCamAnglePreset();
+  const next=order[(order.indexOf(cur)+1) % order.length];
+  _replayState.anglePreset=next;
+  if(typeof set3dCamAnglePreset==='function') set3dCamAnglePreset(next, false);
+  _replayState.cameraMode='3d';
+  _replayState.userPanned=false;
+  _syncReplayCameraHud();
+  const cfg=get3dCamPoseConfig(next);
+  showToast('📐 Sudut 3D: ' + cfg.label);
+  const map=_replayState.map;
+  if(!map || !_replayState.mapReady) return;
+  const rows=_replayState.rows, path=_replayState.mapPath;
+  const ts=_replayState.curTs || (rows.length?Number(rows[_replayState.idx][0]):0);
+  const pos=_replayPositionAt(ts,path);
+  if(pos){
+    const spd=_replayInterpSpeed(ts,rows);
+    const tZoom=Math.max(16.4,Math.min(17.7,17.55-(spd/75)*1.1));
+    const br=_replayBearingAt(ts,path,18);
+    const camBr=((br + cfg.offsetDeg)%360 + 360)%360;
+    _replayState.camLng=pos[0]; _replayState.camLat=pos[1]; _replayState.camBearing=br; _replayState.camZoom=tZoom;
+    map.easeTo({
+      center:[pos[0],pos[1]], zoom:tZoom, pitch:cfg.pitch, bearing:camBr,
+      padding:{top:88,bottom:18,left:0,right:0}, duration:550
+    });
   }
 }
 function toggleReplayCargoMode(){
@@ -28688,10 +29215,12 @@ function recenterReplayCamera(){
     const spd=_replayInterpSpeed(ts,rows);
     const tZoom=Math.max(16.2,Math.min(17.5,17.45-(spd/75)*1.15));
     const br=_replayBearingAt(ts,path,18);
+    const cfg=get3dCamPoseConfig(_replayState.anglePreset || get3dCamAnglePreset());
+    const camBr=((br + cfg.offsetDeg)%360 + 360)%360;
     _replayState.camLng=pos[0]; _replayState.camLat=pos[1]; _replayState.camBearing=br; _replayState.camZoom=tZoom;
     map.easeTo({
-      center:[pos[0],pos[1]], zoom:tZoom, pitch:62, bearing:br,
-      padding:{top:96,bottom:16,left:0,right:0}, duration:550
+      center:[pos[0],pos[1]], zoom:tZoom, pitch:cfg.pitch, bearing:camBr,
+      padding:{top:88,bottom:18,left:0,right:0}, duration:550
     });
   } else if(_replayState.mapBounds){
     map.fitBounds(_replayState.mapBounds,{padding:{top:36,bottom:36,left:36,right:36},maxZoom:16,duration:500});
@@ -28723,7 +29252,7 @@ function _updateReplayMap(immediate, dtSec){
       _replayState.camLat+= (pos[1]-_replayState.camLat)*aPos;
     }
   }
-  _replayState.mapMarker.setLngLat([pos[0],pos[1]]).setRotation(_replayState.markerBearing);
+  _replayState.mapMarker.setLngLat([pos[0],pos[1]]);
   const badge=document.getElementById('replayMapBadge');
   if(badge) badge.textContent=(_replayState.cameraMode==='3d'?'3D':'2D')+(_replayState.snapped?' · Jalan · ':' · ')+(_replayState.markerBearing||0).toFixed(0)+'°';
 
@@ -28745,32 +29274,36 @@ function _updateReplayMap(immediate, dtSec){
     }catch(e){}
   }
 
-  if(_replayState.userPanned) return;
-  if(_replayState.cameraMode==='3d'){
-    const targetZoom=Math.max(16.2,Math.min(17.5,17.45-(spd/75)*1.15));
-    if(immediate){
-      _replayState.camZoom=targetZoom;
-      if(_replayState.playing){
-        map.jumpTo({center:[pos[0],pos[1]],zoom:targetZoom,pitch:62,bearing:_replayState.camBearing,padding:{top:96,bottom:16,left:0,right:0}});
+  if(!_replayState.userPanned){
+    if(_replayState.cameraMode==='3d'){
+      const cfg=get3dCamPoseConfig(_replayState.anglePreset || get3dCamAnglePreset());
+      const camBr=((_replayState.camBearing + cfg.offsetDeg)%360 + 360)%360;
+      const targetZoom=Math.max(16.2,Math.min(17.6,17.45-(spd/75)*1.1));
+      if(immediate){
+        _replayState.camZoom=targetZoom;
+        if(_replayState.playing){
+          map.jumpTo({center:[pos[0],pos[1]],zoom:targetZoom,pitch:cfg.pitch,bearing:camBr,padding:{top:88,bottom:18,left:0,right:0}});
+        } else {
+          map.easeTo({center:[pos[0],pos[1]],zoom:targetZoom,pitch:cfg.pitch,bearing:camBr,padding:{top:88,bottom:18,left:0,right:0},duration:280});
+        }
       } else {
-        map.easeTo({center:[pos[0],pos[1]],zoom:targetZoom,pitch:62,bearing:_replayState.camBearing,padding:{top:96,bottom:16,left:0,right:0},duration:280});
+        _replayState.camZoom+=(targetZoom-_replayState.camZoom)*(1-Math.exp(-3.5*dt));
+        map.jumpTo({
+          center:[_replayState.camLng,_replayState.camLat],
+          zoom:_replayState.camZoom,
+          pitch:cfg.pitch,
+          bearing:camBr,
+          padding:{top:88,bottom:18,left:0,right:0}
+        });
       }
-    } else {
-      _replayState.camZoom+=(targetZoom-_replayState.camZoom)*(1-Math.exp(-3.5*dt));
-      map.jumpTo({
-        center:[_replayState.camLng,_replayState.camLat],
-        zoom:_replayState.camZoom,
-        pitch:62,
-        bearing:_replayState.camBearing,
-        padding:{top:96,bottom:16,left:0,right:0}
-      });
-    }
-  } else if(!immediate){
-    const p=map.project([pos[0],pos[1]]); const pad=50;
-    if(p.x<pad||p.x>map.getContainer().clientWidth-pad||p.y<pad||p.y>map.getContainer().clientHeight-pad){
-      map.easeTo({center:[pos[0],pos[1]],duration:260});
+    } else if(!immediate){
+      const p=map.project([pos[0],pos[1]]); const pad=50;
+      if(p.x<pad||p.x>map.getContainer().clientWidth-pad||p.y<pad||p.y>map.getContainer().clientHeight-pad){
+        map.easeTo({center:[pos[0],pos[1]],duration:260});
+      }
     }
   }
+  _refreshReplayMarkerPose();
 }
 
 function _replayComputeMoments(rows){
@@ -28881,7 +29414,7 @@ function openTripReplay(idx){
     timer:null, playing:false,
     speed:_replayState.speed||5, metric:_replayState.metric||'spd',
     map:null, mapReady:false, mapPath:[], mapCoords:[], mapMarker:null, mapBounds:null,
-    cameraMode:_replayState.cameraMode||'3d', mapStyleName:savedStyle,
+    cameraMode:_replayState.cameraMode||'3d', anglePreset:_replayState.anglePreset||get3dCamAnglePreset(), mapStyleName:savedStyle,
     userPanned:false, camLng:null, camLat:null, camBearing:0, camZoom:17.1, markerBearing:0,
     moments:_replayComputeMoments(rows)
   };
@@ -28913,7 +29446,10 @@ function openTripReplay(idx){
     renderTripReplay(true);
     requestAnimationFrame(()=>_initReplayMap(t));
   }
-  document.getElementById('tripReplayOverlay').classList.add('show');
+  const ov=document.getElementById('tripReplayOverlay');
+  ov.classList.add('show');
+  const sc=ov.querySelector('.replay-scroll');
+  if(sc) sc.scrollTop=0;
 }
 function closeTripReplay(){ stopTripReplay(); _destroyReplayMap(); document.getElementById('tripReplayOverlay').classList.remove('show'); }
 function stopTripReplay(){
@@ -29310,7 +29846,8 @@ async function reCenterMap(){
   clearTimeout(panResetTimer);
   if(userLng==null||!mapInstance) return;
   if(navActive){
-    mapInstance.flyTo({center:[userLng,userLat],zoom:17,bearing:userHeading,pitch:45,duration:600});
+    const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
+    mapInstance.flyTo({center:[userLng,userLat],zoom:17,bearing:cam.bearing,pitch:cam.pitch,duration:600});
   } else {
     mapInstance.flyTo({center:[userLng,userLat],zoom:15,bearing:userHeading,pitch:0,duration:600});
   }
@@ -31542,12 +32079,19 @@ function _syncAkunMarkerSub(){
 
 function _syncMarkerModalUi(){
   const withCargo = isMotoCargoMode();
+  const angCfg = get3dCamPoseConfig(get3dCamAnglePreset());
   const cEmpty = document.getElementById('cargoCardEmpty');
   const cLoaded = document.getElementById('cargoCardLoaded');
   const pEmpty = document.getElementById('cargoPreviewEmpty');
   const pLoaded = document.getElementById('cargoPreviewLoaded');
-  if(pEmpty && typeof _buildGesits3dRiderSvg==='function') pEmpty.innerHTML = _buildGesits3dRiderSvg(false, 'prvEmpty', 58, 66);
-  if(pLoaded && typeof _buildGesits3dRiderSvg==='function') pLoaded.innerHTML = _buildGesits3dRiderSvg(true, 'prvCargo', 58, 66);
+  const prvYaw = angCfg.id==='rear' ? -56 : angCfg.previewYaw;
+  const prvPitch = angCfg.id==='rear' ? 70 : angCfg.previewPitch;
+  if(pEmpty && typeof _renderGesits3dInto==='function'){
+    _renderGesits3dInto(pEmpty, false, 78, 78, prvYaw, prvPitch);
+  }
+  if(pLoaded && typeof _renderGesits3dInto==='function'){
+    _renderGesits3dInto(pLoaded, true, 78, 78, prvYaw, prvPitch);
+  }
   if(cEmpty){
     cEmpty.style.borderColor = !withCargo ? 'var(--green)' : 'var(--border)';
     cEmpty.style.background = !withCargo ? 'rgba(var(--green-rgb),0.10)' : 'var(--card)';
@@ -31556,6 +32100,15 @@ function _syncMarkerModalUi(){
     cLoaded.style.borderColor = withCargo ? 'var(--green)' : 'var(--border)';
     cLoaded.style.background = withCargo ? 'rgba(var(--green-rgb),0.10)' : 'var(--card)';
   }
+  const aRear = document.getElementById('camAngleCardRear');
+  const aSide34 = document.getElementById('camAngleCardSide34');
+  const aSide90 = document.getElementById('camAngleCardSide90');
+  [[aRear,'rear'],[aSide34,'side34'],[aSide90,'side90']].forEach(([btn,key])=>{
+    if(!btn) return;
+    const on = angCfg.id===key;
+    btn.style.borderColor = on ? 'var(--info)' : 'var(--border)';
+    btn.style.background = on ? 'rgba(41,182,246,0.14)' : 'var(--card)';
+  });
   const style = getNavCursorStyle();
   const hasPhoto = !!localStorage.getItem(MARKER_KEY);
   const n3d = document.getElementById('navCursorCard3d');
@@ -31583,10 +32136,10 @@ function _syncMarkerModalUi(){
     if(img) img.style.display='none';
     if(def){
       def.style.display='';
-      if(style==='rider3d' && typeof _buildGesits3dRiderSvg==='function'){
+      if(style==='rider3d' && typeof _renderGesits3dInto==='function'){
         def.style.background='rgba(0,230,118,0.12)';
         def.style.borderColor='var(--green)';
-        def.innerHTML=_buildGesits3dRiderSvg(withCargo, 'mdlCur', 46, 52);
+        _renderGesits3dInto(def, withCargo, 50, 50, angCfg.previewYaw, angCfg.previewPitch);
       } else {
         def.style.background='rgba(41,121,255,0.16)';
         def.style.borderColor='var(--info)';
@@ -31595,10 +32148,28 @@ function _syncMarkerModalUi(){
     }
     if(rst) rst.style.display='none';
     if(status) status.textContent = style==='rider3d'
-      ? `Motor 3D + Pengendara (${withCargo ? 'Ada Muatan' : 'Tanpa Muatan'})`
+      ? `Motor 3D (${angCfg.label} · ${withCargo ? 'Ada Muatan' : 'Tanpa Muatan'})`
       : 'Penanda Panah Klasik aktif';
   }
   _syncAkunMarkerSub();
+}
+
+function set3dCamAnglePreset(preset, showMsg){
+  const p = (preset==='side34' || preset==='side90') ? preset : 'rear';
+  try{ localStorage.setItem(CAM_3D_ANGLE_KEY, p); }catch(e){}
+  const cfg = get3dCamPoseConfig(p);
+  if(typeof _replayState!=='undefined'){
+    _replayState.anglePreset = p;
+    if(typeof _syncReplayCameraHud==='function') _syncReplayCameraHud();
+    if(typeof _refreshReplayMarkerVisual==='function') _refreshReplayMarkerVisual();
+  }
+  if(navActive && mapInstance && typeof userLng==='number' && typeof userLat==='number'){
+    const cam = getNav3dCamera(userHeading);
+    mapInstance.easeTo({center:[userLng,userLat], bearing:cam.bearing, pitch:cam.pitch, duration:550});
+  }
+  if(typeof _refreshNav3dMarkerPose==='function') _refreshNav3dMarkerPose();
+  _syncMarkerModalUi();
+  if(showMsg) showToast('📐 Sudut kamera 3D: ' + cfg.label);
 }
 
 function setMotoCargoMode(withCargo, showMsg){
@@ -31713,12 +32284,14 @@ function buildUserMarkerEl(mode){
         <polygon points="${PHOTO/2-12},0 ${PHOTO/2+12},0 ${PHOTO/2},${TAIL}" style="fill:var(--green)"/>
       </svg>`;
 
-  } else if(mode === 'nav' && getNavCursorStyle() === 'rider3d' && typeof _buildGesits3dRiderSvg === 'function'){
-    // ── Mode Navigasi: vektor 3D motor GESITS + pengendara ala Google Maps ──
-    el.style.width = '64px';
-    el.style.height = '74px';
+  } else if(mode === 'nav' && getNavCursorStyle() === 'rider3d' && typeof _renderGesits3dInto === 'function'){
+    // ── Mode Navigasi: vektor 3D motor GESITS + pengendara multi-sudut ala Google Maps ──
+    el.style.width = '86px';
+    el.style.height = '86px';
     el.style.pointerEvents = 'none';
-    el.innerHTML = _buildGesits3dRiderSvg(isMotoCargoMode(), 'nav3d', 64, 74);
+    const mapBr = (mapInstance && typeof mapInstance.getBearing==='function') ? mapInstance.getBearing() : 0;
+    const mapPitch = (mapInstance && typeof mapInstance.getPitch==='function') ? mapInstance.getPitch() : 62;
+    _renderGesits3dInto(el, isMotoCargoMode(), 86, 86, (userHeading||0) - mapBr, mapPitch);
 
   } else if(mode === 'nav'){
     // ── Mode Navigasi: arrow segitiga biru (klasik) ──
@@ -31747,6 +32320,18 @@ function buildUserMarkerEl(mode){
   return el;
 }
 
+function _refreshNav3dMarkerPose(){
+  if(!navActive || !mapInstance || !userMarker) return;
+  if(localStorage.getItem(MARKER_KEY)) return;
+  if(typeof getNavCursorStyle==='function' && getNavCursorStyle()!=='rider3d') return;
+  if(typeof _renderGesits3dInto!=='function' || typeof userMarker.getElement!=='function') return;
+  const el = userMarker.getElement();
+  if(!el) return;
+  const mapBr = (typeof mapInstance.getBearing==='function') ? mapInstance.getBearing() : 0;
+  const mapPitch = (typeof mapInstance.getPitch==='function') ? mapInstance.getPitch() : 62;
+  _renderGesits3dInto(el, isMotoCargoMode(), 86, 86, (userHeading||0) - mapBr, mapPitch);
+}
+
 function rebuildUserMarker(mode){
   if(!mapInstance || !userMarker) return;
   const lngLat = userMarker.getLngLat();
@@ -31754,8 +32339,9 @@ function rebuildUserMarker(mode){
   const m   = mode || (navActive ? 'nav' : 'freedrive');
   const el  = buildUserMarkerEl(m);
   const hasPhoto = !!localStorage.getItem(MARKER_KEY);
-  const rotAlign = (m === 'nav' && !hasPhoto) ? 'map' : 'viewport';
-  const pitchAlign = (m === 'nav' && !hasPhoto && getNavCursorStyle() === 'rider3d') ? 'viewport' : 'map';
+  const is3dNav = (m === 'nav' && !hasPhoto && getNavCursorStyle() === 'rider3d');
+  const rotAlign = (m === 'nav' && !hasPhoto && !is3dNav) ? 'map' : 'viewport';
+  const pitchAlign = is3dNav ? 'viewport' : ((m === 'nav' && !hasPhoto) ? 'map' : 'viewport');
   userMarker = new mapboxgl.Marker({
       element: el,
       anchor: userMarkerAnchor(m),
@@ -31764,7 +32350,9 @@ function rebuildUserMarker(mode){
     })
     .setLngLat(lngLat)
     .addTo(mapInstance);
-  if(m === 'nav' && !hasPhoto && typeof userMarker.setRotation === 'function'){
+  if(is3dNav){
+    _refreshNav3dMarkerPose();
+  } else if(m === 'nav' && !hasPhoto && typeof userMarker.setRotation === 'function'){
     userMarker.setRotation(userHeading || 0);
   }
 }
@@ -34781,13 +35369,13 @@ body.light #hudSearchOverlay input{
 }
 #tripReplayOverlay .replay-map-wrap.is-2d .replay-horizon-fade{opacity:0}
 #tripReplayOverlay .replay-cam-bar{
-  position:absolute;left:8px;top:8px;z-index:6;display:flex;align-items:center;gap:5px;flex-wrap:wrap;max-width:calc(100% - 116px);
+  position:absolute;left:8px;top:8px;z-index:6;display:flex;align-items:center;gap:4px;flex-wrap:wrap;max-width:calc(100% - 108px);
 }
 #tripReplayOverlay .replay-hud-btn{
-  padding:5px 9px;min-height:28px;border-radius:10px;border:1px solid rgba(255,255,255,.14);
-  background:rgba(8,14,20,.78);color:#e6f4ff;font-size:10px;font-weight:700;cursor:pointer;
+  padding:4px 8px;min-height:26px;border-radius:9px;border:1px solid rgba(255,255,255,.14);
+  background:rgba(8,14,20,.78);color:#e6f4ff;font-size:9.5px;font-weight:700;cursor:pointer;
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-  display:inline-flex;align-items:center;gap:4px;box-shadow:0 2px 8px rgba(0,0,0,.28);
+  display:inline-flex;align-items:center;gap:3px;box-shadow:0 2px 8px rgba(0,0,0,.28);
 }
 #tripReplayOverlay .replay-hud-btn.active{
   background:rgba(41,182,246,.92);border-color:rgba(128,222,255,.85);color:#031926;font-weight:800;
