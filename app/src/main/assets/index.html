@@ -4220,11 +4220,11 @@ function motoImgFallback(img){
     <div class="np-sheet-body">
       <div class="np-swatch-grid" id="npSwatchGrid">
         <div class="np-swatch active" data-style="day" onclick="pickMapStyleSwatch('day')"><div class="np-swatch-preview" style="background:#dfe6ec"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg></div><div class="np-swatch-lbl">Standar</div></div>
-        <div class="np-swatch" data-style="satellite" onclick="pickMapStyleSwatch('satellite')"><div class="np-swatch-preview" style="background:#2b3a2b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 3-3 4 4"></path><circle cx="18" cy="6" r="2"></circle><path d="M7 20h10"></path></svg></div><div class="np-swatch-lbl">Satelit Hybrid</div></div>
-        <div class="np-swatch" data-style="terrain" onclick="pickMapStyleSwatch('terrain')"><div class="np-swatch-preview" style="background:#4a4436"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19l6-9 3 4 3-5 6 10H3z"></path><path d="M9 10l2-3 2 3"></path></svg></div><div class="np-swatch-lbl">Terrain</div></div>
+        <div class="np-swatch" data-style="satellite" onclick="pickMapStyleSwatch('satellite')"><div class="np-swatch-preview" style="background:#1c3124"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 3-3 4 4"></path><circle cx="18" cy="6" r="2"></circle></svg></div><div class="np-swatch-lbl">Satelit</div></div>
+        <div class="np-swatch" data-style="hybrid" onclick="pickMapStyleSwatch('hybrid')"><div class="np-swatch-preview" style="background:#2b3a2b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 3-3 4 4"></path><circle cx="18" cy="6" r="2"></circle><path d="M5 20h14"></path></svg></div><div class="np-swatch-lbl">Satelit Hybrid</div></div>
         <div class="np-swatch" data-style="night" onclick="pickMapStyleSwatch('night')"><div class="np-swatch-preview" style="background:#14181f"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2z"></path></svg></div><div class="np-swatch-lbl">Gelap</div></div>
+        <div class="np-swatch" data-style="terrain" onclick="pickMapStyleSwatch('terrain')"><div class="np-swatch-preview" style="background:#4a4436"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19l6-9 3 4 3-5 6 10H3z"></path><path d="M9 10l2-3 2 3"></path></svg></div><div class="np-swatch-lbl">Terrain</div></div>
         <div class="np-swatch" data-style="traffic" onclick="pickMapStyleSwatch('traffic')"><div class="np-swatch-preview" style="background:#20242c"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="3"></rect><circle cx="12" cy="7" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle><circle cx="12" cy="17" r="1.5"></circle></svg></div><div class="np-swatch-lbl">Lalu Lintas</div></div>
-        <div class="np-swatch" data-style="cycle" onclick="pickMapStyleSwatch('cycle')"><div class="np-swatch-preview" style="background:#20242c"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="3"></circle><circle cx="18" cy="17" r="3"></circle><path d="M6 17l4-8h4l4 8M10 9l-2-3h3M10 9l3 4h3"></path></svg></div><div class="np-swatch-lbl">Jalur Sepeda</div></div>
       </div>
       <div class="np-toggle-row">
         <span><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 21 4-13 4 13M2 21h20M9 12 5.5 3M15 12l3.5-9"/></svg></span>Tampilkan Elevasi</span>
@@ -5289,6 +5289,7 @@ function statsSvgIcon(name){
         <button type="button" data-hs="day" onclick="setStatsRouteStyle('day')">Terang</button>
         <button type="button" data-hs="night" onclick="setStatsRouteStyle('night')">Gelap</button>
         <button type="button" data-hs="satellite" onclick="setStatsRouteStyle('satellite')">Satelit</button>
+        <button type="button" data-hs="hybrid" onclick="setStatsRouteStyle('hybrid')">Hybrid</button>
       </div>
       <div id="heatmapEmptyState" style="position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:12px;text-align:center;padding:0 24px">
         <div class="stats-ui-icon" style="width:26px;height:26px;flex-basis:26px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15M15 6v15"/></svg></div>
@@ -10466,7 +10467,7 @@ let mvRasterLastCenter = null;
 const MV_RASTER_TILE_SIZE = 256;
 const MV_RASTER_ZOOM = 17;
 const MV_RASTER_TILE_URL = (z,x,y,styleName) => {
-  if(styleName==='satellite'){
+  if(styleName==='satellite' || styleName==='hybrid'){
     return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
   }
   const sub = ['a','b'][Math.abs(x+y)%2];
@@ -10562,13 +10563,13 @@ function mvRasterLoadTile(z,x,y,styleName){
   const n=Math.pow(2,z);
   x=((x%n)+n)%n;
   if(y<0 || y>=n) return null;
-  const st = (styleName==='night' || styleName==='satellite') ? styleName : 'day';
+  const st = (styleName==='night' || styleName==='satellite' || styleName==='hybrid') ? styleName : 'day';
   const key=`${st}/${z}/${x}/${y}`;
   let item=mvRasterTileCache.get(key);
   if(item) return item;
   const img=new Image();
   img.crossOrigin='anonymous';
-  item={img,darkCanvas:null,ready:false,failed:false,triedFallback:false};
+  item={img,darkCanvas:null,ovCanvas:null,ready:false,failed:false,triedFallback:false};
   mvRasterTileCache.set(key,item);
   img.onload=()=>{
     if(st==='night' && typeof _darkTransformImageToCanvas==='function'){
@@ -10578,7 +10579,7 @@ function mvRasterLoadTile(z,x,y,styleName){
     if(mvCanvasEl) requestAnimationFrame(()=>{});
   };
   img.onerror=()=>{
-    if(!item.triedFallback){
+    if(st!=='satellite' && st!=='hybrid' && !item.triedFallback){
       item.triedFallback=true;
       img.src=`https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
       return;
@@ -10586,6 +10587,21 @@ function mvRasterLoadTile(z,x,y,styleName){
     item.failed=true;
   };
   img.src=MV_RASTER_TILE_URL(z,x,y,st);
+  if(st==='hybrid'){
+    const ovImg=new Image();
+    ovImg.crossOrigin='anonymous';
+    let ovFallback=false;
+    ovImg.onload=()=>{
+      if(typeof _labelsTransformImageToCanvas==='function'){
+        try{ item.ovCanvas = _labelsTransformImageToCanvas(ovImg); }catch(e){}
+      }
+      if(mvCanvasEl) requestAnimationFrame(()=>{});
+    };
+    ovImg.onerror=()=>{
+      if(!ovFallback){ ovFallback=true; ovImg.src=`https://tile.openstreetmap.org/${z}/${x}/${y}.png`; }
+    };
+    ovImg.src=MV_RASTER_TILE_URL(z,x,y,'day');
+  }
   return item;
 }
 
@@ -10597,7 +10613,7 @@ function mvRasterDrawMap(ctx,mmx,mmy,mmr,heading){
   rc.fillStyle='#0b1217'; rc.fillRect(0,0,512,512);
 
   const z=MV_RASTER_ZOOM;
-  const st=(typeof currentStyle!=='undefined' && (currentStyle==='night'||currentStyle==='satellite')) ? currentStyle : 'day';
+  const st=(typeof currentStyle!=='undefined' && (currentStyle==='night'||currentStyle==='satellite'||currentStyle==='hybrid')) ? currentStyle : 'day';
   const c=mvRasterTileXY(userLat,userLng,z);
   const tileX=Math.floor(c.x), tileY=Math.floor(c.y);
   const fracX=c.x-tileX, fracY=c.y-tileY;
@@ -10610,8 +10626,12 @@ function mvRasterDrawMap(ctx,mmx,mmy,mmr,heading){
       const xx=tileX+tx-1, yy=tileY+ty-1;
       const item=mvRasterLoadTile(z,xx,yy,st);
       if(item && item.ready && !item.failed){
+        const dx=startX+tx*MV_RASTER_TILE_SIZE, dy=startY+ty*MV_RASTER_TILE_SIZE;
         const srcImg = (st==='night' && item.darkCanvas) ? item.darkCanvas : item.img;
-        rc.drawImage(srcImg,startX+tx*MV_RASTER_TILE_SIZE,startY+ty*MV_RASTER_TILE_SIZE,MV_RASTER_TILE_SIZE,MV_RASTER_TILE_SIZE);
+        rc.drawImage(srcImg,dx,dy,MV_RASTER_TILE_SIZE,MV_RASTER_TILE_SIZE);
+        if(st==='hybrid' && item.ovCanvas){
+          rc.drawImage(item.ovCanvas,dx,dy,MV_RASTER_TILE_SIZE,MV_RASTER_TILE_SIZE);
+        }
       }
     }
   }
@@ -17725,14 +17745,19 @@ function nativeMapBridgeOk(){ return IS_NATIVE_ANDROID && window.Android && type
 function nativeMapTiles(){
   try{
     const st = MAP_STYLES_OSM[currentStyle] || MAP_STYLES_OSM.day;
-    const src = st.sources.basemap || st.sources.src_imagery;   // satelit: hanya layer citra (tanpa label)
+    const src = st.sources.basemap || st.sources.src_imagery;   // satelit / hybrid: layer dasar citra
     if(!src || !src.tiles) return null;
-    return src.tiles.map(u=>String(u).replace(/^(gcache|gdark):\/\//,''));
+    return src.tiles.map(u=>String(u).replace(/^(gcache|gdark|glabels):\/\//,''));
   }catch(e){ return null; }
 }
 function nativeMapZoom(){ try{ return (mapInstance && mapInstance.getZoom) ? mapInstance.getZoom() : 16.5; }catch(e){ return 16.5; } }
 function nativeMapCfg(tiles){
-  return JSON.stringify({ tiles, style:currentStyle, night:currentStyle==='night', zoom:nativeMapZoom(), w:SNAP_W, h:SNAP_H, gps:true, layout:MAP_LAYOUT, rider:RIDER_POS });
+  let overlayTiles;
+  try{
+    const daySrc = MAP_STYLES_OSM.day && MAP_STYLES_OSM.day.sources && MAP_STYLES_OSM.day.sources.basemap;
+    if(daySrc && Array.isArray(daySrc.tiles)) overlayTiles = daySrc.tiles.map(u=>String(u).replace(/^(gcache|gdark|glabels):\/\//,''));
+  }catch(e){}
+  return JSON.stringify({ tiles, overlayTiles, style:currentStyle, night:currentStyle==='night', zoom:nativeMapZoom(), w:SNAP_W, h:SNAP_H, gps:true, layout:MAP_LAYOUT, rider:RIDER_POS });
 }
 function nativeMapStart(){
   const tiles = nativeMapTiles(); if(!tiles) return false;
@@ -17778,7 +17803,7 @@ function nativeMapPush(){
     const sig = currentStyle+'|'+SNAP_W+'x'+SNAP_H;
     if(sig !== _nativeMapCfgSig){ const t = nativeMapTiles(); if(t){ Android.nativeMapStart(nativeMapCfg(t)); _nativeMapCfgSig = sig; } }
     try{ _tripSumActive(); }catch(e){}            // akhiri kartu ringkasan bila motor jalan lagi / waktunya habis
-    const o = { zoom:nativeMapZoom(), night:currentStyle==='night', layout:MAP_LAYOUT, rider:RIDER_POS };
+    const o = { zoom:nativeMapZoom(), style:currentStyle, night:currentStyle==='night', layout:MAP_LAYOUT, rider:RIDER_POS };
     if(MAP_LAYOUT==='split'){                       // data panel kanan (hanya perlu saat split)
       // SOC/range/kecepatan/jam sudah ada di MID (di luar AT+MAPS) → panel hanya berisi info peta/navigasi
       let ha=null; try{ ha = navActive ? hillAheadInfo() : null; }catch(e){}
@@ -20466,7 +20491,8 @@ function fmtRupiah(rp){
 const MAP_STYLES_MAPBOX={
   day:       'mapbox://styles/mapbox/streets-v12',
   night:     'mapbox://styles/mapbox/dark-v11',
-  satellite: 'mapbox://styles/mapbox/satellite-streets-v12',
+  satellite: 'mapbox://styles/mapbox/satellite-v9',
+  hybrid:    'mapbox://styles/mapbox/satellite-streets-v12',
 };
 
 // ── Style raster gratis (tanpa token) — basis data OSM ──
@@ -20520,13 +20546,11 @@ function _darkTransformImageToCanvas(img, targetCanvas){
       nr = 15; ng = 52; nb = 96;
     } else if(g > r + 8 && g > b + 6){
       nr = 15; ng = 50; nb = 33;
-    } else if(sat >= 24 && r > b + 16 && lum > 150){
-      if(g > b + 35 && (r - g) < 30){
-        nr = 216; ng = 180; nb = 72;
+    } else if(sat >= 62 && (r - b) >= 52 && lum > 140){
+      if((r - g) >= 35){
+        nr = 212; ng = 168; nb = 78;
       } else {
-        nr = Math.min(255, Math.round(r * 0.92));
-        ng = Math.min(255, Math.round(g * 0.65));
-        nb = Math.min(255, Math.round(b * 0.40));
+        nr = 186; ng = 178; nb = 112;
       }
     } else {
       const inv = Math.max(0, 240 - lum);
@@ -20569,12 +20593,16 @@ function _labelsTransformImageToCanvas(img, targetCanvas){
       // Nama jalan & ikon -> putih tajam di atas foto satelit
       const a = Math.round(Math.min(255, ((140 - lum) / 140) * 255));
       d[i]=255; d[i+1]=255; d[i+2]=255; d[i+3]=a;
-    } else if(sat >= 24 && r > b + 16 && lum > 145){
-      // Jalan utama (kuning/oranye/merah) -> garis transparan keemasan
-      d[i]=248; d[i+1]=196; d[i+2]=76; d[i+3]=185;
-    } else if(mn >= 245 && sat <= 8){
+    } else if(sat >= 62 && (r - b) >= 52 && lum > 140){
+      // Hanya arteri/tol jenuh; bangunan krem/casing (sat < 62) tidak ikut terwarnai oranye
+      if((r - g) >= 35){
+        d[i]=248; d[i+1]=218; d[i+2]=124; d[i+3]=190;
+      } else {
+        d[i]=255; d[i+1]=255; d[i+2]=255; d[i+3]=170;
+      }
+    } else if(mn >= 244 && sat <= 10){
       // Jalan lokal/gang putih -> garis putih tipis transparan
-      const a = Math.round(Math.min(125, ((mn - 244) / 11) * 125));
+      const a = Math.round(Math.min(140, ((mn - 243) / 12) * 140));
       d[i]=255; d[i+1]=255; d[i+2]=255; d[i+3]=a;
     } else {
       // Latar tanah, bangunan, air, taman -> transparan total agar citra satelit asli terlihat
@@ -20709,8 +20737,13 @@ const MAP_STYLES_OSM={
      'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'],
     '© OpenStreetMap contributors · Mode Gelap', true),
 
+  // ── Satelit polos: citra Esri murni tanpa overlay jalan/label ──
+  satellite: osmRasterStyle(
+    ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+    'Esri, Maxar · Citra Satelit', false),
+
   // ── Satelit Hybrid (raster/offline fallback): Esri imagery + overlay jalan & nama jalan OSM transparan (glabels://) ──
-  satellite: osmRasterStyleMulti([
+  hybrid: osmRasterStyleMulti([
     { id:'imagery', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'] },
     { id:'osm_hybrid', wrap:'labels', tiles:['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', 'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'] },
   ], 'Esri, Maxar · © OpenStreetMap contributors (Hybrid)'),
@@ -20723,6 +20756,7 @@ const MAP_STYLES_OSM_VECTOR = {
   day:   'https://tiles.openfreemap.org/styles/liberty',
   night: 'https://tiles.openfreemap.org/styles/fiord',
   satellite: null,
+  hybrid: null,
 };
 
 let _ofmHybridStyleObj = null;
@@ -20746,7 +20780,7 @@ function _buildSatelliteHybridStyleFromVector(baseStyle){
       if(l.type==='background' || l.type==='fill-extrusion') return;
       if(l.type==='fill'){
         if(sl==='transportation' || id.includes('road') || id.includes('bridge')){
-          l.paint = Object.assign({}, l.paint, { 'fill-opacity': 0.45 });
+          l.paint = Object.assign({}, l.paint, { 'fill-color':'rgba(255,255,255,0.28)', 'fill-opacity': 0.28 });
           outLayers.push(l);
         }
         return;
@@ -20755,19 +20789,19 @@ function _buildSatelliteHybridStyleFromVector(baseStyle){
         if(sl==='waterway' || id.includes('waterway')) return;
         if(sl==='transportation' || id.includes('highway') || id.includes('road') || id.includes('bridge') || id.includes('tunnel')){
           if(id.includes('casing') || id.includes('outline')){
-            l.paint = Object.assign({}, l.paint, { 'line-color':'rgba(8,12,20,0.65)', 'line-opacity':0.65 });
+            l.paint = Object.assign({}, l.paint, { 'line-color':'rgba(6,10,18,0.58)', 'line-opacity':0.58 });
           } else if(id.includes('motorway') || id.includes('trunk')){
-            l.paint = Object.assign({}, l.paint, { 'line-color':'#f59e0b', 'line-opacity':0.82 });
-          } else if(id.includes('primary') || id.includes('secondary')){
-            l.paint = Object.assign({}, l.paint, { 'line-color':'#facc15', 'line-opacity':0.76 });
+            l.paint = Object.assign({}, l.paint, { 'line-color':'#eab308', 'line-opacity':0.78 });
+          } else if(id.includes('primary')){
+            l.paint = Object.assign({}, l.paint, { 'line-color':'#fef3c7', 'line-opacity':0.74 });
           } else if(id.includes('path') || id.includes('track') || id.includes('foot') || id.includes('cycle')){
-            l.paint = Object.assign({}, l.paint, { 'line-color':'rgba(255,255,255,0.45)', 'line-opacity':0.45 });
+            l.paint = Object.assign({}, l.paint, { 'line-color':'rgba(255,255,255,0.38)', 'line-opacity':0.38 });
           } else {
-            l.paint = Object.assign({}, l.paint, { 'line-color':'rgba(255,255,255,0.78)', 'line-opacity':0.75 });
+            l.paint = Object.assign({}, l.paint, { 'line-color':'rgba(255,255,255,0.68)', 'line-opacity':0.68 });
           }
           outLayers.push(l);
         } else if(sl==='boundary' || id.includes('boundary')){
-          l.paint = Object.assign({}, l.paint, { 'line-color':'rgba(255,255,255,0.55)', 'line-opacity':0.6 });
+          l.paint = Object.assign({}, l.paint, { 'line-color':'rgba(255,255,255,0.52)', 'line-opacity':0.55 });
           outLayers.push(l);
         }
         return;
@@ -20825,7 +20859,7 @@ function _preloadSatelliteHybridStyle(onReady){
 function getOsmStyle(name){
   const forceRaster = localStorage.getItem('map_force_raster')==='1';
   if(!forceRaster){
-    if(name==='satellite'){
+    if(name==='hybrid'){
       if(_ofmHybridStyleObj) return _ofmHybridStyleObj;
       try{
         const cachedRaw = localStorage.getItem('ofm_hybrid_base_v1');
@@ -20837,12 +20871,12 @@ function getOsmStyle(name){
       // Mulai muat hybrid vector di latar belakang sambil langsung tampilkan Esri + glabels OSM
       setTimeout(()=>{
         _preloadSatelliteHybridStyle((built)=>{
-          if(built && currentStyle==='satellite' && MAP_PROVIDER==='osm' && typeof mapInstance!=='undefined' && mapInstance && localStorage.getItem('map_force_raster')!=='1'){
-            try{ setMapStyle('satellite'); }catch(_){}
+          if(built && currentStyle==='hybrid' && MAP_PROVIDER==='osm' && typeof mapInstance!=='undefined' && mapInstance && localStorage.getItem('map_force_raster')!=='1'){
+            try{ setMapStyle('hybrid'); }catch(_){}
           }
         });
       }, 0);
-      return MAP_STYLES_OSM.satellite;
+      return MAP_STYLES_OSM.hybrid;
     }
     const vectorUrl = MAP_STYLES_OSM_VECTOR[name];
     if(vectorUrl) return vectorUrl;
@@ -20868,7 +20902,7 @@ function _attachVectorFallback(map, getStyleNameFn, onLoadedFn, opts){
       const stName = (typeof getStyleNameFn==='function' ? getStyleNameFn() : currentStyle) || 'day';
       const fallbackStyle = MAP_STYLES_OSM[stName] || MAP_STYLES_OSM.day;
       const curTarget = typeof getOsmStyle==='function' ? getOsmStyle(stName) : '';
-      const isVectorTarget = (typeof curTarget === 'string') || (stName==='satellite' && curTarget && curTarget.sources && curTarget.sources.esri_imagery);
+      const isVectorTarget = (typeof curTarget === 'string') || (stName==='hybrid' && curTarget && curTarget.sources && curTarget.sources.esri_imagery);
       if(!isVectorTarget) return; // sudah raster, jangan loop
       const fKey = stName + '|' + (typeof curTarget==='string' ? curTarget : 'hybrid_vec');
       if(lastFallbackKey === fKey) return;
@@ -20892,7 +20926,8 @@ function getMapStyleMaptiler(name){
   const styles = {
     day:       `https://api.maptiler.com/maps/streets-v2/style.json?key=${k}`,
     night:     `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${k}`,
-    satellite: `https://api.maptiler.com/maps/hybrid/style.json?key=${k}`,
+    satellite: `https://api.maptiler.com/maps/satellite/style.json?key=${k}`,
+    hybrid:    `https://api.maptiler.com/maps/hybrid/style.json?key=${k}`,
   };
   return styles[name] || styles.night;
 }
@@ -21070,7 +21105,7 @@ function initMap(){
 
   try{
     const savedSt = localStorage.getItem('nav_map_style');
-    if(savedSt==='day' || savedSt==='night' || savedSt==='satellite') currentStyle=savedSt;
+    if(savedSt==='day' || savedSt==='night' || savedSt==='satellite' || savedSt==='hybrid') currentStyle=savedSt;
   }catch(e){}
 
   // MapLibre tidak butuh accessToken untuk OSM/raster tiles
@@ -21267,7 +21302,7 @@ function initMap(){
 // ── MAP STYLE ──
 function setMapStyle(style){
   if(!mapInstance) return;
-  const targetStyle = (style==='night' || style==='satellite') ? style : 'day';
+  const targetStyle = (style==='night' || style==='satellite' || style==='hybrid') ? style : 'day';
   currentStyle=targetStyle;
   try{ localStorage.setItem('nav_map_style', targetStyle); }catch(e){}
   mapInstance.setStyle(getMapStyle(targetStyle));
@@ -21291,8 +21326,8 @@ function setMapStyle(style){
   if(typeof _syncNavActiveQuickBar==='function') _syncNavActiveQuickBar();
 }
 function updateStyleBtns(){
-  ['day','night','satellite'].forEach(s=>{
-    const id={day:'modeDay',night:'modeNight',satellite:'modeSatellite'};
+  ['day','night','satellite','hybrid'].forEach(s=>{
+    const id={day:'modeDay',night:'modeNight',satellite:'modeSatellite',hybrid:'modeHybrid'};
     (document.getElementById(id[s])&&document.getElementById(id[s]).classList.toggle('active',s===currentStyle));
   });
 }
@@ -21304,10 +21339,10 @@ function closeNpSheet(id){
 }
 function openNpSheet(id){ (document.getElementById(id)&&document.getElementById(id).classList.add('show')); }
 
-// Style yang beneran didukung engine peta kita cuma 3 (day/night/satellite).
+// Style yang beneran didukung engine peta (day/night/satellite/hybrid).
 // Terrain/Lalu Lintas/Jalur Sepeda dipetakan ke style terdekat + kasih tau user.
 const MAP_STYLE_ALIAS = {
-  day:'day', satellite:'satellite', night:'night',
+  day:'day', satellite:'satellite', hybrid:'hybrid', night:'night',
   terrain:'day', traffic:'night', cycle:'day'
 };
 const MAP_STYLE_NOTE = {
@@ -25472,9 +25507,9 @@ function _syncNavActiveQuickBar(){
   }
   const thBtn=document.getElementById('navQaThemeBtn');
   if(thBtn){
-    const isNight=currentStyle==='night', isSat=currentStyle==='satellite';
-    thBtn.textContent=isNight ? '🌙 Gelap' : (isSat ? '🛰️ Satelit' : '☀️ Siang');
-    thBtn.classList.toggle('active', isNight);
+    const isNight=currentStyle==='night', isSat=currentStyle==='satellite', isHyb=currentStyle==='hybrid';
+    thBtn.textContent=isNight ? '🌙 Gelap' : (isSat ? '🛰️ Satelit' : (isHyb ? '🛰️ Hybrid' : '☀️ Siang'));
+    thBtn.classList.toggle('active', currentStyle!=='day');
   }
 }
 function cycleNav3dAngle(){
@@ -25484,9 +25519,12 @@ function cycleNav3dAngle(){
   if(typeof set3dCamAnglePreset==='function') set3dCamAnglePreset(next, true);
 }
 function toggleNavMapTheme(){
-  const next=(currentStyle==='night') ? 'day' : 'night';
+  const order=['day','night','satellite','hybrid'];
+  const cur=order.includes(currentStyle)?currentStyle:'day';
+  const next=order[(order.indexOf(cur)+1)%order.length];
   setMapStyle(next);
-  showToast(next==='night' ? '🌙 Peta mode gelap aktif' : '☀️ Peta mode terang aktif');
+  const msg = next==='night' ? '🌙 Peta mode gelap aktif' : (next==='satellite' ? '🛰️ Peta satelit aktif' : (next==='hybrid' ? '🛰️ Peta satelit hybrid aktif' : '☀️ Peta mode terang aktif'));
+  showToast(msg);
 }
 
 function stopNavigation(keepMultiStops){
@@ -27252,7 +27290,7 @@ function pickProvider(p){
   document.getElementById('mapboxTokenWrap').style.display = p==='mapbox' ? 'block' : 'none';
   document.getElementById('maptilerKeyWrap').style.display = p==='maptiler' ? 'block' : 'none';
   const hints = {
-    osm:      '💡 OSM: 100% gratis tanpa token — mode siang & malam pakai OpenFreeMap/OSM, Satelit Hybrid pakai Esri + jalan/label OSM.',
+    osm:      '💡 OSM: 100% gratis tanpa token — siang & malam pakai OpenFreeMap/OSM, Satelit pakai Esri, Satelit Hybrid pakai Esri + jalan/label OSM.',
     mapbox:   IS_NATIVE_ANDROID
       ? '⚠️ Mapbox mungkin tidak render di Android WebView. Disarankan pakai OSM atau MapTiler.'
       : '💡 Mapbox: peta vektor berkualitas tinggi, butuh token (ada kuota gratis bulanan).',
@@ -27800,14 +27838,14 @@ function closeTripReport(){
 // bila path tidak ada/terlalu pendek, laporan tidak membuat rute palsu.
 let tripReportMapInstance=null, tripReportMapResizeObs=null, _tripReportLastTrip=null;
 function getTripReportMapStyleName(){
-  try{ const v=localStorage.getItem('report_map_style'); if(v==='day'||v==='night'||v==='satellite') return v; }catch(e){}
-  return (typeof currentStyle==='string' && (currentStyle==='night'||currentStyle==='satellite')) ? currentStyle : 'day';
+  try{ const v=localStorage.getItem('report_map_style'); if(v==='day'||v==='night'||v==='satellite'||v==='hybrid') return v; }catch(e){}
+  return (typeof currentStyle==='string' && (currentStyle==='night'||currentStyle==='satellite'||currentStyle==='hybrid')) ? currentStyle : 'day';
 }
 function _syncTripReportMapThemeBtn(){
   const btn=document.getElementById('tripReportMapThemeBtn');
   if(!btn) return;
   const st=getTripReportMapStyleName();
-  btn.textContent = st==='night' ? '🌙 Gelap' : (st==='satellite' ? '🛰️ Satelit' : '☀️ Siang');
+  btn.textContent = st==='night' ? '🌙 Gelap' : (st==='satellite' ? '🛰️ Satelit' : (st==='hybrid' ? '🛰️ Hybrid' : '☀️ Siang'));
 }
 function _drawTripReportRouteLayer(path){
   if(!tripReportMapInstance || !path || path.length<2) return;
@@ -27823,7 +27861,7 @@ function _drawTripReportRouteLayer(path){
   tripReportMapInstance.addLayer({id:'trip-report-route-line',type:'line',source:'trip-report-route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color': isNight ? '#38bdf8' : '#29b6f6','line-width':4,'line-opacity':.96}}, beforeId);
 }
 function toggleTripReportMapStyle(){
-  const order=['day','night','satellite'];
+  const order=['day','night','satellite','hybrid'];
   const cur=getTripReportMapStyleName();
   const next=order[(order.indexOf(cur)+1)%order.length];
   try{ localStorage.setItem('report_map_style', next); }catch(e){}
@@ -28933,7 +28971,7 @@ let _replayState={
   timer:null, playing:false, speed:5, metric:'spd', heatMode:'route',
   map:null, mapReady:false, mapPath:[], mapCoords:[], mapMarker:null, mapBounds:null,
   snapToken:0, snapped:false,
-  cameraMode:'3d', mapStyleName:(function(){ try{ const v=localStorage.getItem('replay_map_style'); return (v==='night'||v==='satellite')?v:'day'; }catch(e){ return 'day'; } })(),
+  cameraMode:'3d', mapStyleName:(function(){ try{ const v=localStorage.getItem('replay_map_style'); return (v==='night'||v==='satellite'||v==='hybrid')?v:'day'; }catch(e){ return 'day'; } })(),
   userPanned:false, camLng:null, camLat:null, camBearing:0, camZoom:17, markerBearing:0,
   moments:[]
 };
@@ -30006,7 +30044,7 @@ function _syncReplayCameraHud(){
   const themeBtn=document.getElementById('replayMapThemeBtn');
   if(themeBtn){
     const st=_replayState.mapStyleName;
-    themeBtn.textContent = st==='night' ? '🌙 Malam' : (st==='satellite' ? '🛰️ Satelit' : '☀️ Siang');
+    themeBtn.textContent = st==='night' ? '🌙 Malam' : (st==='satellite' ? '🛰️ Satelit' : (st==='hybrid' ? '🛰️ Hybrid' : '☀️ Siang'));
   }
   const cargoBtn=document.getElementById('replayCargoToggle');
   if(cargoBtn){
@@ -30387,7 +30425,7 @@ function toggleReplayCargoMode(){
   setMotoCargoMode(!isMotoCargoMode(), true);
 }
 function toggleReplayMapTheme(){
-  const order=['day','night','satellite'];
+  const order=['day','night','satellite','hybrid'];
   const cur=order.includes(_replayState.mapStyleName)?_replayState.mapStyleName:'day';
   _replayState.mapStyleName = order[(order.indexOf(cur)+1)%order.length];
   try{ localStorage.setItem('replay_map_style', _replayState.mapStyleName); }catch(e){}
@@ -30620,7 +30658,7 @@ function openTripReplay(idx){
     if(Number.isFinite(pEnd) && pEnd > tEnd && (pEnd - rowEnd < 3600)) tEnd=pEnd;
   }
   const hasTimeLead=(rows.length && (rowStart - tStart > 20));
-  const savedStyle=(function(){ try{ const v=localStorage.getItem('replay_map_style'); return (v==='night'||v==='satellite')?v:'day'; }catch(e){ return 'day'; } })();
+  const savedStyle=(function(){ try{ const v=localStorage.getItem('replay_map_style'); return (v==='night'||v==='satellite'||v==='hybrid')?v:'day'; }catch(e){ return 'day'; } })();
   _replayState={
     trip:t, rows:rows, idx:0, curTs:tStart, tStart:tStart, tEnd:tEnd, hasTimeLead:hasTimeLead,
     snapToken:0, snapped:false,
@@ -33271,11 +33309,11 @@ function buildHeatmapGeoJSON(){
   };
 }
 
-// Peta dasar untuk rute di tab Stats: Terang (jalan & nama jalan paling jelas), Gelap, atau Satelit.
+// Peta dasar untuk rute di tab Stats: Terang, Gelap, Satelit, atau Hybrid.
 // Default Terang supaya konteks rute (jalan, nama tempat) langsung terbaca; pilihan disimpan.
 let _heatmapGeo = null;
 function getStatsRouteStyleName(){
-  try{ const v=localStorage.getItem('stats_route_style'); if(v==='day'||v==='night'||v==='satellite') return v; }catch(e){}
+  try{ const v=localStorage.getItem('stats_route_style'); if(v==='day'||v==='night'||v==='satellite'||v==='hybrid') return v; }catch(e){}
   return 'day';
 }
 function getStatsRouteMapStyle(){ return getMapStyle(getStatsRouteStyleName()); }

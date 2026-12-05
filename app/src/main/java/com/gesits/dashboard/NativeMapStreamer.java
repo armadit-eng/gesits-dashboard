@@ -74,8 +74,13 @@ public final class NativeMapStreamer {
     private static PowerManager.WakeLock wakeLock;   // CPU tetap hidup saat layar mati / terkunci
 
     // ── konfigurasi (dari JS) ──
-    private static volatile String[] tileUrls = { "https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png" };
-    private static volatile String styleId = "day";   // dipakai untuk nama cache disk
+    private static final String[] DEFAULT_OSM_TILES = {
+            "https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",
+            "https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png"
+    };
+    private static volatile String[] tileUrls = DEFAULT_OSM_TILES;
+    private static volatile String[] overlayUrls = DEFAULT_OSM_TILES;
+    private static volatile String styleId = "day";   // day | night | satellite | hybrid
     private static volatile double zoom = 16.5;
     private static volatile int outW = 350, outH = 225;
     private static volatile boolean night = false;
@@ -178,8 +183,16 @@ public final class NativeMapStreamer {
                 for (int i = 0; i < u.length; i++) u[i] = t.getString(i);
                 tileUrls = u;
             }
-            styleId = c.optString("style", "day").replaceAll("[^A-Za-z0-9_]", "");
-            night = c.optBoolean("night", false);
+            JSONArray ov = c.optJSONArray("overlayTiles");
+            if (ov != null && ov.length() > 0) {
+                String[] ou = new String[ov.length()];
+                for (int i = 0; i < ou.length; i++) ou[i] = ov.getString(i);
+                overlayUrls = ou;
+            }
+            String nextStyle = c.optString("style", "day").replaceAll("[^A-Za-z0-9_]", "");
+            if (nextStyle.isEmpty()) nextStyle = "day";
+            styleId = nextStyle;
+            night = c.optBoolean("night", "night".equals(nextStyle));
             zoom = Math.max(3, Math.min(19.5, c.optDouble("zoom", 16.5)));
             outW = Math.max(64, Math.min(1024, c.optInt("w", 350)));
             outH = Math.max(64, Math.min(1024, c.optInt("h", 225)));
@@ -187,7 +200,11 @@ public final class NativeMapStreamer {
             riderLow = !"center".equals(c.optString("rider", "low"));
             final boolean useGps = c.optBoolean("gps", true);
 
-            if (running) return;                      // sudah jalan: konfigurasi cukup diperbarui
+            if (running) {
+                lastSig = "";
+                tilesLoaded++;                        // paksa render ulang segera saat style/zoom/ukuran diperbarui
+                return;
+            }
             app = ctx.getApplicationContext();
             diskDir = new File(app.getCacheDir(), "ntiles");
             //noinspection ResultOfMethodCallIgnored
@@ -307,6 +324,10 @@ public final class NativeMapStreamer {
         try {
             JSONObject o = new JSONObject(json);
             if (o.has("zoom")) zoom = Math.max(3, Math.min(19.5, o.optDouble("zoom", zoom)));
+            if (o.has("style")) {
+                String ns = o.optString("style", styleId).replaceAll("[^A-Za-z0-9_]", "");
+                if (!ns.isEmpty() && !ns.equals(styleId)) { styleId = ns; lastSig = ""; tilesLoaded++; }
+            }
             if (o.has("night")) night = o.optBoolean("night", night);
             if (o.has("mspd")) motorKmh = o.optDouble("mspd", -1);
             if (o.has("layout")) layout = "split".equals(o.optString("layout", "full")) ? "split" : "full";
@@ -504,7 +525,8 @@ public final class NativeMapStreamer {
         // tanda tangan keadaan: kalau tidak berubah, kirim ulang paling cepat tiap 4 dtk
         Step st = currentStep();
         String sig = Math.round(lat * 1e5) + "," + Math.round(lng * 1e5) + "," + Math.round(hdg / 4f) + ","
-                + stepIdx + "," + (st == null ? 0 : Math.round(distToStep(st) / 5.0)) + "," + tilesLoaded + "," + night + "," + zoom + panelSig();
+                + stepIdx + "," + (st == null ? 0 : Math.round(distToStep(st) / 5.0)) + "," + tilesLoaded + ","
+                + effectiveStyle() + "," + night + "," + zoom + panelSig();
         if (sig.equals(lastSig) && now - lastSendMs < 4000) { why = "sig sama (tidak ada perubahan)"; return 500; }
 
         int[] stt = queueStatus(bt);
@@ -668,9 +690,17 @@ public final class NativeMapStreamer {
 
     // ═════════════════════════ tile ═════════════════════════
 
-    private static String key(int z, int x, int y) { return (night ? "night2" : "day") + "/" + z + "/" + x + "/" + y; }
+    private static String effectiveStyle() {
+        String s = styleId;
+        if ("hybrid".equals(s)) return "hyb";
+        if ("satellite".equals(s)) return "sat";
+        if (night || "night".equals(s)) return "night3";
+        return "day";
+    }
 
-    /** Ubah tile OSM terang menjadi peta malam kontras tinggi utk layar TFT MID (jalan & rambu terang, latar gelap). */
+    private static String key(int z, int x, int y) { return effectiveStyle() + "/" + z + "/" + x + "/" + y; }
+
+    /** Ubah tile OSM terang menjadi peta malam kontras tinggi utk layar TFT MID (bebas semburat oranye kari). */
     static Bitmap toHighContrastNightTile(Bitmap src) {
         if (src == null) return null;
         final int w = src.getWidth(), h = src.getHeight();
@@ -692,35 +722,33 @@ public final class NativeMapStreamer {
             if (mx < 155 && sat < 45) {
                 // Teks nama jalan & ikon gelap -> putih bersih agar terbaca sekilas
                 final float t = (155f - lum) / 155f;
-                nr = Math.round(180 + t * 75);
-                ng = Math.round(192 + t * 63);
-                nb = Math.round(212 + t * 43);
+                nr = Math.round(184 + t * 71);
+                ng = Math.round(196 + t * 59);
+                nb = Math.round(216 + t * 39);
             } else if (b > r + 14 && b >= g - 4) {
                 // Sungai / laut -> biru malam jelas
                 nr = 16; ng = 56; nb = 104;
             } else if (g > r + 8 && g > b + 6) {
                 // Taman / vegetasi -> hijau gelap
                 nr = 15; ng = 54; nb = 34;
-            } else if (sat >= 24 && r > b + 16 && lum > 150) {
-                // Jalan utama (kuning/oranye/merah) -> tetap cerah & kontras
-                if (g > b + 35 && (r - g) < 30) {
-                    nr = 222; ng = 186; nb = 76;
+            } else if (sat >= 62 && (r - b) >= 52 && lum > 140) {
+                // Hanya arteri/tol jenuh yg ditandai emas lembut; bangunan/casing hangat (sat < 62) tetap gelap netral
+                if ((r - g) >= 35) {
+                    nr = 212; ng = 168; nb = 78;
                 } else {
-                    nr = Math.min(255, Math.round(r * 0.92f));
-                    ng = Math.min(255, Math.round(g * 0.66f));
-                    nb = Math.min(255, Math.round(b * 0.40f));
+                    nr = 186; ng = 178; nb = 112;
                 }
             } else {
-                // Latar tanah (#F2EFE9 -> #0B121D), bangunan (#1C2738), & jalan putih (#FFFFFF -> #6284AC)
+                // Latar tanah (#F2EFE9 -> #0B121D), bangunan (#1C2738), & jalan putih (#FFFFFF -> #5E84B2)
                 final int inv = Math.max(0, 240 - lum);
-                nr = 10 + (inv * 45) / 120;
-                ng = 17 + (inv * 52) / 120;
+                nr = 10 + (inv * 42) / 120;
+                ng = 17 + (inv * 50) / 120;
                 nb = 28 + (inv * 64) / 120;
                 if (mn >= 241 && sat <= 14) {
                     float roadW = Math.min(1f, (mn - 241f) / 11f);
-                    nr = Math.round(nr + (98 - nr) * roadW);
-                    ng = Math.round(ng + (134 - ng) * roadW);
-                    nb = Math.round(nb + (176 - nb) * roadW);
+                    nr = Math.round(nr + (94 - nr) * roadW);
+                    ng = Math.round(ng + (132 - ng) * roadW);
+                    nb = Math.round(nb + (178 - nb) * roadW);
                 }
             }
             nr = Math.max(0, Math.min(255, nr));
@@ -731,16 +759,90 @@ public final class NativeMapStreamer {
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
     }
 
-    /** Ambil dari memori; kalau belum ada, minta dimuat di latar belakang. */
-    private static Bitmap tile(int z, int x, int y, boolean request) {
-        String k = key(z, x, y);
-        Bitmap b = mem.get(k);
+    /** Ekstrak hanya label teks & ruas jalan dari tile OSM menjadi overlay transparan utk Satelit Hybrid MID. */
+    static Bitmap toSatelliteOverlayTile(Bitmap src) {
+        if (src == null) return null;
+        final int w = src.getWidth(), h = src.getHeight();
+        if (w <= 0 || h <= 0) return null;
+        final int[] px = new int[w * h];
+        src.getPixels(px, 0, w, 0, 0, w, h);
+        for (int i = 0; i < px.length; i++) {
+            final int c = px[i];
+            final int r = (c >>> 16) & 0xFF;
+            final int g = (c >>> 8) & 0xFF;
+            final int b = c & 0xFF;
+            final int mx = Math.max(r, Math.max(g, b));
+            final int mn = Math.min(r, Math.min(g, b));
+            final int sat = mx - mn;
+            final int lum = (r + g + b) / 3;
+            if (mx < 140 && sat < 45) {
+                int a = Math.round(Math.min(255f, ((140f - lum) / 140f) * 255f));
+                px[i] = (a << 24) | 0x00FFFFFF;
+            } else if (sat >= 62 && (r - b) >= 52 && lum > 140) {
+                if ((r - g) >= 35) {
+                    px[i] = (190 << 24) | (248 << 16) | (218 << 8) | 124;
+                } else {
+                    px[i] = (170 << 24) | 0x00FFFFFF;
+                }
+            } else if (mn >= 244 && sat <= 10) {
+                int a = Math.round(Math.min(140f, ((mn - 243f) / 12f) * 140f));
+                px[i] = (a << 24) | 0x00FFFFFF;
+            } else {
+                px[i] = 0;
+            }
+        }
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
+    }
+
+    private static Bitmap downloadAndCacheTile(File cacheFile, String[] urls, int z, int x, int y, boolean osmFallback) {
+        Bitmap b = null;
+        if (cacheFile.exists()) b = BitmapFactory.decodeFile(cacheFile.getAbsolutePath());
         if (b != null) return b;
-        if (request) requestTile(z, x, y, k, night);
+        if (urls == null || urls.length == 0) return null;
+        String u = urls[(x + y) % urls.length].replace("{z}", "" + z).replace("{x}", "" + x).replace("{y}", "" + y);
+        b = fetchBitmapFromUrl(u, cacheFile);
+        if (b == null && osmFallback && u.contains(".tile.openstreetmap.fr/hot/")) {
+            String fb = u.replaceFirst("https?://[abc]\\.tile\\.openstreetmap\\.fr/hot/", "https://tile.openstreetmap.org/");
+            b = fetchBitmapFromUrl(fb, cacheFile);
+        }
+        return b;
+    }
+
+    private static Bitmap fetchBitmapFromUrl(String u, File cacheFile) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(u).openConnection();
+            c.setConnectTimeout(6000); c.setReadTimeout(8000);
+            c.setRequestProperty("User-Agent", "GesitsMID/1.0 (Android)");
+            if (c.getResponseCode() == 200) {
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                try (InputStream in = c.getInputStream()) {
+                    byte[] buf = new byte[8192]; int n;
+                    while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+                }
+                byte[] data = bos.toByteArray();
+                Bitmap b = BitmapFactory.decodeByteArray(data, 0, data.length);
+                if (b != null) try (FileOutputStream fo = new FileOutputStream(cacheFile)) { fo.write(data); } catch (Exception ignored) {}
+                return b;
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) try { c.disconnect(); } catch (Exception ignored) {}
+        }
         return null;
     }
 
-    private static void requestTile(final int z, final int x, final int y, final String k, final boolean wantNight) {
+    /** Ambil dari memori; kalau belum ada, minta dimuat di latar belakang. */
+    private static Bitmap tile(int z, int x, int y, boolean request) {
+        String st = effectiveStyle();
+        String k = st + "/" + z + "/" + x + "/" + y;
+        Bitmap b = mem.get(k);
+        if (b != null) return b;
+        if (request) requestTile(z, x, y, k, st);
+        return null;
+    }
+
+    private static void requestTile(final int z, final int x, final int y, final String k, final String st) {
         Long f = failedAt.get(k);
         if (f != null && System.currentTimeMillis() - f < 15000) return;
         if (!loading.add(k)) return;
@@ -749,30 +851,32 @@ public final class NativeMapStreamer {
         try {
             p.execute(() -> {
                 try {
-                    // Simpan tile OSM mentah di prefix osm_ (bebas cache CARTO lama; 1 cache bisa dipakai siang & malam)
-                    File f2 = new File(diskDir, "osm_" + z + "_" + x + "_" + y + ".png");
-                    Bitmap b = null;
-                    if (f2.exists()) b = BitmapFactory.decodeFile(f2.getAbsolutePath());
-                    if (b == null) {
-                        String[] urls = tileUrls;
-                        String u = urls[(x + y) % urls.length].replace("{z}", "" + z).replace("{x}", "" + x).replace("{y}", "" + y);
-                        HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
-                        c.setConnectTimeout(6000); c.setReadTimeout(8000);
-                        c.setRequestProperty("User-Agent", "GesitsMID/1.0 (Android)");
-                        if (c.getResponseCode() == 200) {
-                            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-                            try (InputStream in = c.getInputStream()) {
-                                byte[] buf = new byte[8192]; int n;
-                                while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
-                            }
-                            byte[] data = bos.toByteArray();
-                            b = BitmapFactory.decodeByteArray(data, 0, data.length);
-                            if (b != null) try (FileOutputStream fo = new FileOutputStream(f2)) { fo.write(data); } catch (Exception ignored) {}
-                        }
-                        c.disconnect();
-                    }
+                    final boolean isSat = "sat".equals(st) || "hyb".equals(st);
+                    final boolean isHyb = "hyb".equals(st);
+                    final boolean isNight = "night3".equals(st);
+                    final File primaryFile = new File(diskDir, (isSat ? "sat_" : "osm_") + z + "_" + x + "_" + y + ".png");
+                    String[] pUrls = tileUrls;
+                    if (!isSat && (pUrls == null || pUrls.length == 0 || pUrls[0].contains("arcgisonline"))) pUrls = DEFAULT_OSM_TILES;
+                    Bitmap b = downloadAndCacheTile(primaryFile, pUrls, z, x, y, !isSat);
                     if (b != null) {
-                        if (wantNight) {
+                        if (isHyb) {
+                            File ovFile = new File(diskDir, "osm_" + z + "_" + x + "_" + y + ".png");
+                            String[] ovUrls = (overlayUrls != null && overlayUrls.length > 0) ? overlayUrls : DEFAULT_OSM_TILES;
+                            Bitmap osmRaw = downloadAndCacheTile(ovFile, ovUrls, z, x, y, true);
+                            if (osmRaw != null) {
+                                Bitmap ov = toSatelliteOverlayTile(osmRaw);
+                                if (ov != null) {
+                                    Bitmap comp = b.copy(Bitmap.Config.ARGB_8888, true);
+                                    if (comp != null) {
+                                        new Canvas(comp).drawBitmap(ov, 0, 0, null);
+                                        try { b.recycle(); } catch (Exception ignored) {}
+                                        b = comp;
+                                    }
+                                    try { ov.recycle(); } catch (Exception ignored) {}
+                                }
+                                if (osmRaw != b) try { osmRaw.recycle(); } catch (Exception ignored) {}
+                            }
+                        } else if (isNight) {
                             Bitmap darkBmp = toHighContrastNightTile(b);
                             if (darkBmp != null && darkBmp != b) {
                                 try { b.recycle(); } catch (Exception ignored) {}
@@ -780,8 +884,9 @@ public final class NativeMapStreamer {
                             }
                         }
                         mem.put(k, b); tilesLoaded++; failedAt.remove(k);
+                    } else {
+                        failedAt.put(k, System.currentTimeMillis());
                     }
-                    else failedAt.put(k, System.currentTimeMillis());
                 } catch (Exception e) {
                     failedAt.put(k, System.currentTimeMillis());
                 } finally {
@@ -827,7 +932,7 @@ public final class NativeMapStreamer {
         Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
         if (sumActive()) { drawSummaryCard(c, W, H, SC); return bmp; }   // kartu ringkasan trip menggantikan peta sementara
-        c.drawColor(night ? 0xFF111111 : 0xFFE9E5DC);
+        c.drawColor(("day".equals(effectiveStyle())) ? 0xFFE9E5DC : 0xFF0B1420);
 
         final Step st = currentStep();
         final boolean navOn = st != null;
