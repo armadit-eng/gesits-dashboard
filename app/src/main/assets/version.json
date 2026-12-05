@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.61",
-  "versionCode": 42,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.61/GesitsDashboard-v1.0.1.61-vc42-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.61",
-  "notes": "- feat: add mp4-muxer for motovlog recording"
+  "version": "1.0.1.62",
+  "versionCode": 43,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.62/GesitsDashboard-v1.0.1.62-vc43-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.62",
+  "notes": "- feat: implement dark mode map tiles"
 }
