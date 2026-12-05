@@ -4912,8 +4912,8 @@ function motoImgFallback(img){
         <div><div class="akun-card-title">Tema</div><div class="akun-card-sub" id="themeToggleLabel">Tema Terang</div></div>
       </div>
       <div class="akun-card" onclick="openMarkerPicker()">
-      <div class="akun-card-ico" id="markerMenuIcon" style="background:rgba(255,82,82,.14);color:var(--danger)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
-        <div><div class="akun-card-title">Marker Kustom</div><div class="akun-card-sub" id="markerMenuSub">Gunakan foto sendiri sebagai penanda</div></div>
+      <div class="akun-card-ico" id="markerMenuIcon" style="background:rgba(0,230,118,.14);color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+        <div><div class="akun-card-title">Motor 3D &amp; Marker Peta</div><div class="akun-card-sub" id="markerMenuSub">Motor 3D + Pengendara · Tanpa Muatan</div></div>
       </div>
     </div>
   </div>
@@ -5505,6 +5505,7 @@ function statsSvgIcon(name){
           <div class="replay-cam-bar">
             <button type="button" class="replay-hud-btn active" id="replayCamToggle" onclick="toggleReplayCameraMode()" title="Beralih tampilan 3D Navigasi / 2D Rute">🧭 3D Nav</button>
             <button type="button" class="replay-hud-btn" id="replayMapThemeBtn" onclick="toggleReplayMapTheme()" title="Ganti peta Siang / Malam">☀️ Siang</button>
+            <button type="button" class="replay-hud-btn" id="replayCargoToggle" onclick="toggleReplayCargoMode()" title="Pilih tampilan motor 3D Tanpa Muatan / Ada Muatan">🏍️ Tanpa Muatan</button>
           </div>
           <div id="replayMapBadge" class="replay-hud-badge">GPS</div>
           <div id="replayMapSpeedHud" class="replay-hud-speed" style="display:none"><strong id="replayHudSpd">0</strong><span>km/h</span></div>
@@ -5636,33 +5637,48 @@ function statsSvgIcon(name){
   </div>
 </div>
 
-<!-- MODAL: CUSTOM MARKER -->
+<!-- MODAL: MOTOR 3D & MARKER -->
 <div class="modal-overlay" id="markerModal">
-  <div class="modal">
-    <h3><span class="ui-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>Marker Navigasi Kustom</h3>
-    <p>Upload foto dari galeri untuk jadi penanda posisimu di peta saat navigasi.</p>
+  <div class="modal" style="max-height:88vh;overflow-y:auto">
+    <h3><span class="ui-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>Motor 3D &amp; Marker Peta</h3>
+    <p>Atur tampilan penanda posisi motor 3D beserta opsi muatan saat navigasi dan replay trip.</p>
 
-    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;padding:14px;background:var(--card);border:1px solid var(--border);border-radius:12px">
+    <div style="font-size:11px;font-weight:800;letter-spacing:.4px;color:var(--muted);text-transform:uppercase;margin:8px 0 8px">Tampilan Muatan Motor 3D</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+      <button type="button" id="cargoCardEmpty" onclick="setMotoCargoMode(false,true)" style="background:var(--card);border:2px solid var(--border);border-radius:12px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--text);font-family:inherit;text-align:center">
+        <div id="cargoPreviewEmpty" style="width:60px;height:68px;display:flex;align-items:center;justify-content:center"></div>
+        <div style="font-size:12px;font-weight:800">Tanpa Muatan</div>
+        <div style="font-size:10px;color:var(--muted);line-height:1.3">Pengendara &amp; motor polos</div>
+      </button>
+      <button type="button" id="cargoCardLoaded" onclick="setMotoCargoMode(true,true)" style="background:var(--card);border:2px solid var(--border);border-radius:12px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--text);font-family:inherit;text-align:center">
+        <div id="cargoPreviewLoaded" style="width:60px;height:68px;display:flex;align-items:center;justify-content:center"></div>
+        <div style="font-size:12px;font-weight:800">Ada Muatan</div>
+        <div style="font-size:10px;color:var(--muted);line-height:1.3">Karung dek &amp; muatan belakang</div>
+      </button>
+    </div>
+
+    <div style="font-size:11px;font-weight:800;letter-spacing:.4px;color:var(--muted);text-transform:uppercase;margin:4px 0 8px">Gaya Penanda Saat Navigasi</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+      <button type="button" id="navCursorCard3d" onclick="setNavCursorStyle('rider3d',true)" style="background:var(--card);border:2px solid var(--border);border-radius:10px;padding:9px 8px;font-size:11.5px;font-weight:700;color:var(--text);cursor:pointer;font-family:inherit">🏍️ Motor 3D + Pengendara</button>
+      <button type="button" id="navCursorCardArrow" onclick="setNavCursorStyle('arrow',true)" style="background:var(--card);border:2px solid var(--border);border-radius:10px;padding:9px 8px;font-size:11.5px;font-weight:700;color:var(--text);cursor:pointer;font-family:inherit">▲ Panah Klasik</button>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:12px">
       <div id="markerPreviewWrap" style="position:relative;flex-shrink:0">
-        <div id="markerDefaultIcon" style="width:56px;height:56px;border-radius:50%;background:rgba(41,121,255,0.18);border:3px solid var(--info);display:flex;align-items:center;justify-content:center;color:var(--info)"><span class="ui-ico" style="width:24px;height:24px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span></div>
-        <img id="markerPreviewImg" style="display:none;width:56px;height:56px;border-radius:50%;object-fit:cover;border:3px solid var(--green);box-shadow:0 0 12px rgba(var(--green-rgb),0.4)">
-        <div style="position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted)">▲</div>
+        <div id="markerDefaultIcon" style="width:54px;height:54px;border-radius:50%;background:rgba(41,121,255,0.16);border:2.5px solid var(--info);display:flex;align-items:center;justify-content:center;color:var(--info)"><span class="ui-ico" style="width:22px;height:22px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span></div>
+        <img id="markerPreviewImg" style="display:none;width:54px;height:54px;border-radius:50%;object-fit:cover;border:2.5px solid var(--green);box-shadow:0 0 12px rgba(var(--green-rgb),0.4)">
       </div>
       <div style="flex:1">
-        <div style="font-size:13px;font-weight:600;margin-bottom:3px" id="markerStatusTxt">Menggunakan marker default</div>
-        <div style="font-size:11px;color:var(--muted)">Foto akan otomatis dipotong jadi lingkaran. Gunakan foto wajah atau logo motor!</div>
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:2px" id="markerStatusTxt">Menggunakan penanda Motor 3D</div>
+        <div style="font-size:10.5px;color:var(--muted)">Opsional: unggah foto pribadi untuk mengganti penanda di peta.</div>
       </div>
     </div>
 
     <input type="file" id="markerFileInput" accept="image/*" style="display:none" onchange="onMarkerFileSelected(this)">
 
-    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
-      <button onclick="document.getElementById('markerFileInput').click()" style="width:100%;padding:12px;background:var(--green);color:#000;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px"><span class="ui-ico" style="width:15px;height:15px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>Pilih dari Galeri</button>
-      <button id="markerResetBtn" onclick="resetMarker()" style="display:none;width:100%;padding:11px;background:var(--card);border:1px solid var(--border);border-radius:10px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;font-family:inherit;align-items:center;justify-content:center;gap:6px"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span>Kembali ke Default</button>
-    </div>
-
-    <div style="background:rgba(var(--green-rgb),0.06);border:1px solid rgba(var(--green-rgb),0.2);border-radius:8px;padding:10px 12px;font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:14px">
-      Foto disimpan lokal di perangkat — tidak dikirim ke server manapun. Foto terpotong otomatis jadi <b style="color:var(--green)">lingkaran 60×60px</b> agar ringan dan rapi di peta.
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
+      <button onclick="document.getElementById('markerFileInput').click()" style="width:100%;padding:11px;background:var(--green);color:#000;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px"><span class="ui-ico" style="width:15px;height:15px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>Pilih Foto Kustom dari Galeri</button>
+      <button id="markerResetBtn" onclick="resetMarker()" style="display:none;width:100%;padding:10px;background:var(--card);border:1px solid var(--border);border-radius:10px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;font-family:inherit;align-items:center;justify-content:center;gap:6px"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span>Hapus Foto Kustom (Pakai 3D)</button>
     </div>
 
     <div class="modal-actions">
@@ -20396,6 +20412,9 @@ function initMap(){
         _trackAltitudeTrend(userAltitude);
       }
       userMarker.setLngLat([userLng,userLat]);
+      if(navActive && !localStorage.getItem(MARKER_KEY) && typeof userMarker.setRotation==='function'){
+        userMarker.setRotation(userHeading||0);
+      }
       recordTripPoint(userLng,userLat);
       if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(false);
       fetchHomeWeather(); // update cuaca Home kalau TTL sudah lewat
@@ -22333,10 +22352,14 @@ async function openSpkluModal(){
 // ── Setelan Navigasi ──
 const NAV_SETTINGS_DEFAULT = {
   avoidToll:false, avoidBadRoad:false, avoidFerry:false, preferMain:true,
-  showElevation:true, rangeCircle:true, tripPrepAsk:true, tripSummary:true, hillAlert:true, socArrivalAlert:true, voiceNav:true, ecoMode:false
+  showElevation:true, rangeCircle:true, tripPrepAsk:true, tripSummary:true, hillAlert:true, socArrivalAlert:true, voiceNav:true, ecoMode:false, cargo3d:false
 };
 function getNavSettings(){
-  try{ return {...NAV_SETTINGS_DEFAULT, ...JSON.parse(localStorage.getItem('nav_settings')||'{}')}; }
+  try{
+    const base = {...NAV_SETTINGS_DEFAULT, ...JSON.parse(localStorage.getItem('nav_settings')||'{}')};
+    if(localStorage.getItem('gesits_3d_cargo_mode')!==null) base.cargo3d = (localStorage.getItem('gesits_3d_cargo_mode')==='cargo');
+    return base;
+  }
   catch(e){ return {...NAV_SETTINGS_DEFAULT}; }
 }
 function saveNavSettings(s){ localStorage.setItem('nav_settings', JSON.stringify(s)); }
@@ -22353,6 +22376,7 @@ const NAV_SETTINGS_ROWS = [
   {key:'hillAlert',    label:'Info Tanjakan',          sub:'Tanjakan/turunan di depan: chip di rute, suara (yang curam) & layar MID'},
   {key:'voiceNav',     label:'Voice Navigation',       sub:'Panduan suara saat navigasi aktif'},
   {key:'ecoMode',      label:'Mode Hemat Energi',      sub:'Prioritaskan rute yang lebih efisien bila didukung'},
+  {key:'cargo3d',      label:'Motor 3D Ada Muatan',     sub:'Tampilkan karung depan & muatan belakang pada penanda motor 3D'},
 ];
 function _navSettingIcon(name){
   const icons={
@@ -22385,6 +22409,10 @@ function onNavSettingToggle(key,val){
   const s = getNavSettings();
   s[key]=val;
   saveNavSettings(s);
+  if(key==='cargo3d'){
+    if(typeof setMotoCargoMode==='function') setMotoCargoMode(!!val, true);
+    return;
+  }
   if(key==='showElevation'){
     localStorage.setItem('nav_show_elevation', val?'1':'0');
     const ep=document.getElementById('elevPanel');
@@ -22403,6 +22431,7 @@ function openNavSettingsModal(){ renderNavSettingsList(); openNpSheet('navSettin
 function resetNavSettings(){
   localStorage.removeItem('nav_settings');
   localStorage.setItem('nav_show_elevation','1');
+  if(typeof setMotoCargoMode==='function') setMotoCargoMode(false, false);
   renderNavSettingsList();
   if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(true);
   showToast('↺ Setelan navigasi dikembalikan ke default');
@@ -28222,91 +28251,185 @@ async function _snapReplayPathToRoad(path, token){
     }
   }
 }
-function _replayMarkerElement(){
-  const el=document.createElement('div');
-  el.className='replay-rider-marker';
-  // Vektor 3D skuter listrik GESITS putih-hitam ala Google Maps (tampak belakang-atas 3/4)
-  el.style.cssText='width:62px;height:74px;pointer-events:none;display:flex;align-items:center;justify-content:center';
-  el.innerHTML=`<svg width="62" height="74" viewBox="0 0 62 74" fill="none" xmlns="http://www.w3.org/2000/svg">
+const CARGO_MODE_KEY = 'gesits_3d_cargo_mode';
+const NAV_CURSOR_STYLE_KEY = 'gesits_nav_cursor_style';
+function isMotoCargoMode(){
+  try{ return localStorage.getItem(CARGO_MODE_KEY)==='cargo'; }catch(e){ return false; }
+}
+function getNavCursorStyle(){
+  try{ return localStorage.getItem(NAV_CURSOR_STYLE_KEY)==='arrow' ? 'arrow' : 'rider3d'; }catch(e){ return 'rider3d'; }
+}
+function _buildGesits3dRiderSvg(withCargo, uidPrefix, w, h){
+  const uid = uidPrefix || 'rp';
+  const sw = w || 66, sh = h || 76;
+  const frontCargoSvg = withCargo ? `
+    <!-- Muatan depan: karung hijau di dek/footboard (sesuai foto referensi) -->
+    <ellipse cx="34" cy="32.5" rx="15" ry="6.2" fill="rgba(2,6,23,0.42)"/>
+    <path d="M18.5 30.2 C18.5 25 23.5 23.2 34 23.2 C44.5 23.2 49.5 25 49.5 30.2 C49.5 35.2 44.5 37.8 34 37.8 C23.5 37.8 18.5 35.2 18.5 30.2 Z" fill="url(#${uid}FrontSack)" stroke="#064e3b" stroke-width="0.8"/>
+    <!-- Bagian ujung anyaman putih/krem pada karung hijau sisi kanan-bawah -->
+    <ellipse cx="44.2" cy="30.8" rx="4.2" ry="3.4" transform="rotate(-14 44.2 30.8)" fill="#eef5f0" stroke="#94a3b8" stroke-width="0.5"/>
+    <path d="M41.5 29.8 L46.8 31.4 M42.2 32 L46.2 29.2" stroke="#475569" stroke-width="0.6" opacity="0.65"/>
+    <!-- Lipatan/ikatan atas karung hijau -->
+    <path d="M21 29 Q27.5 27 34 27.5 Q40.5 27 47 29" stroke="#6ee7b7" stroke-width="0.7" opacity="0.55" fill="none"/>
+    <ellipse cx="34" cy="24.6" rx="3.2" ry="1.6" fill="#047857" stroke="#064e3b" stroke-width="0.5"/>
+  ` : '';
+  const rearCargoSvg = withCargo ? `
+    <!-- Muatan belakang: karung putih/krem melintang + tali hijau + kotak hitam di atas (sesuai foto referensi) -->
+    <ellipse cx="34" cy="51.5" rx="18.5" ry="7.8" fill="rgba(2,6,23,0.46)"/>
+    <!-- Karung putih/krem besar di jok belakang -->
+    <path d="M16 48.2 C16 43.8 22.5 42.6 34 42.6 C45.5 42.6 52 43.8 52 48.2 C52.4 52.8 49 56.6 43.2 57.2 C38 57.7 30 57.7 24.8 57.2 C19 56.6 15.6 52.8 16 48.2 Z" fill="url(#${uid}RearSack)" stroke="#8c7d68" stroke-width="0.85"/>
+    <!-- Lipatan ujung & sablon karung pakan -->
+    <path d="M17.8 46.5 Q20 49.8 18.2 53.5 M50.2 46.5 Q48 49.8 49.8 53.5" stroke="#a89882" stroke-width="0.8" fill="none"/>
+    <path d="M22 54 Q34 55.8 46 54" stroke="#994d3b" stroke-width="0.9" opacity="0.35" fill="none"/>
+    <!-- Dua tali pengikat hijau -->
+    <path d="M23.5 43.1 L25.8 43.1 L24.5 57.6 L22.1 57 Z" fill="#22c55e" stroke="#14532d" stroke-width="0.55"/>
+    <path d="M44.5 43.1 L42.2 43.1 L43.5 57.6 L45.9 57 Z" fill="#22c55e" stroke="#14532d" stroke-width="0.55"/>
+    <!-- Kotak plastik hitam di atas karung belakang -->
+    <rect x="23.8" y="44.8" width="20.4" height="10.2" rx="2" fill="rgba(2,6,23,0.42)"/>
+    <rect x="24.2" y="43.3" width="19.6" height="9.8" rx="1.8" fill="url(#${uid}CrateTop)" stroke="#475569" stroke-width="0.85"/>
+    <rect x="26.2" y="44.9" width="15.6" height="6.4" rx="1" fill="#10151c" stroke="#334155" stroke-width="0.6"/>
+    <path d="M26.5 47 H41.5 M26.5 49.2 H41.5 M31.5 45 V51 M36.5 45 V51" stroke="#283240" stroke-width="0.7"/>
+    <rect x="23.4" y="46.4" width="1.4" height="3.2" rx="0.5" fill="#64748b"/>
+    <rect x="43.2" y="46.4" width="1.4" height="3.2" rx="0.5" fill="#64748b"/>
+  ` : '';
+  return `<svg width="${sw}" height="${sh}" viewBox="0 0 68 78" fill="none" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <linearGradient id="rpBeam" x1="31" y1="38" x2="31" y2="2" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.46"/>
+      <linearGradient id="${uid}Beam" x1="34" y1="40" x2="34" y2="2" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.44"/>
         <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
       </linearGradient>
-      <radialGradient id="rpShadow" cx="50%" cy="52%" r="50%">
-        <stop offset="0%" stop-color="#020617" stop-opacity="0.65"/>
-        <stop offset="70%" stop-color="#020617" stop-opacity="0.28"/>
+      <radialGradient id="${uid}Shadow" cx="50%" cy="52%" r="50%">
+        <stop offset="0%" stop-color="#020617" stop-opacity="0.62"/>
+        <stop offset="72%" stop-color="#020617" stop-opacity="0.26"/>
         <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
       </radialGradient>
-      <linearGradient id="rpWhiteBody" x1="16" y1="24" x2="46" y2="58" gradientUnits="userSpaceOnUse">
+      <linearGradient id="${uid}WhiteBody" x1="18" y1="22" x2="50" y2="60" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stop-color="#ffffff"/>
         <stop offset="55%" stop-color="#e5edf5"/>
         <stop offset="100%" stop-color="#b8c6d6"/>
       </linearGradient>
-      <linearGradient id="rpWhiteSideL" x1="15" y1="30" x2="23" y2="56" gradientUnits="userSpaceOnUse">
+      <linearGradient id="${uid}WhiteSideL" x1="18" y1="32" x2="28" y2="60" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stop-color="#f8fafc"/>
         <stop offset="100%" stop-color="#c3d0de"/>
       </linearGradient>
-      <linearGradient id="rpWhiteSideR" x1="47" y1="30" x2="39" y2="56" gradientUnits="userSpaceOnUse">
+      <linearGradient id="${uid}WhiteSideR" x1="50" y1="32" x2="40" y2="60" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stop-color="#ffffff"/>
         <stop offset="100%" stop-color="#b4c2d1"/>
       </linearGradient>
-      <linearGradient id="rpSeat" x1="31" y1="33" x2="31" y2="57" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#322926"/>
+      <linearGradient id="${uid}Seat" x1="34" y1="33" x2="34" y2="59" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#342a27"/>
         <stop offset="50%" stop-color="#211b19"/>
         <stop offset="100%" stop-color="#14100f"/>
       </linearGradient>
-      <linearGradient id="rpDash" x1="25" y1="16" x2="37" y2="23" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.85"/>
+      <linearGradient id="${uid}Dash" x1="28" y1="16" x2="40" y2="23" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.88"/>
         <stop offset="100%" stop-color="#0284c7" stop-opacity="0.55"/>
+      </linearGradient>
+      <linearGradient id="${uid}Jacket" x1="25" y1="22" x2="43" y2="42" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#9aa8ba"/>
+        <stop offset="48%" stop-color="#6e7d91"/>
+        <stop offset="100%" stop-color="#3f4b5b"/>
+      </linearGradient>
+      <radialGradient id="${uid}Helmet" cx="38%" cy="34%" r="64%">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="42%" stop-color="#e2e8f0"/>
+        <stop offset="78%" stop-color="#94a3b8"/>
+        <stop offset="100%" stop-color="#475569"/>
+      </radialGradient>
+      <linearGradient id="${uid}FrontSack" x1="20" y1="23" x2="48" y2="37" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#34d399"/>
+        <stop offset="52%" stop-color="#059669"/>
+        <stop offset="100%" stop-color="#065f46"/>
+      </linearGradient>
+      <linearGradient id="${uid}RearSack" x1="18" y1="42" x2="50" y2="58" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#fbf7f0"/>
+        <stop offset="52%" stop-color="#e5dccb"/>
+        <stop offset="100%" stop-color="#b5a690"/>
+      </linearGradient>
+      <linearGradient id="${uid}CrateTop" x1="24" y1="43" x2="44" y2="53" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#28303b"/>
+        <stop offset="100%" stop-color="#11161d"/>
       </linearGradient>
     </defs>
     <!-- Sorot arah navigasi -->
-    <path d="M13 4 L49 4 L38 40 L24 40 Z" fill="url(#rpBeam)"/>
-    <!-- Cincin akurasi GPS -->
-    <ellipse cx="31" cy="45" rx="22" ry="18" fill="rgba(41,182,246,0.16)" stroke="rgba(41,182,246,0.48)" stroke-width="1.2"/>
-    <!-- Bayangan 3D motor di aspal -->
-    <ellipse cx="31" cy="46" rx="16" ry="21" fill="url(#rpShadow)"/>
+    <path d="M14 4 L54 4 L40 43 L28 43 Z" fill="url(#${uid}Beam)"/>
+    <!-- Cincin/disc dasar ala Google Maps -->
+    <ellipse cx="34" cy="47.5" rx="23" ry="18.5" fill="rgba(41,182,246,0.16)" stroke="rgba(41,182,246,0.52)" stroke-width="1.2"/>
+    <!-- Bayangan 3D motor & pengendara -->
+    <ellipse cx="34" cy="48.5" rx="16.5" ry="21.5" fill="url(#${uid}Shadow)"/>
     <!-- Ban belakang & spakbor -->
-    <rect x="27" y="55" width="8" height="12" rx="4" fill="#11151b" stroke="#2c3542" stroke-width="0.8"/>
-    <path d="M26 57 Q31 61 36 57 L34.5 64 Q31 66 27.5 64 Z" fill="#1b212b"/>
-    <!-- Bodi fairing depan putih (mengintip di kiri-kanan dek) -->
-    <path d="M21 21 L17.5 31 L22 36 L25 24 Z" fill="url(#rpWhiteBody)" stroke="#9fb0c4" stroke-width="0.6"/>
-    <path d="M41 21 L44.5 31 L40 36 L37 24 Z" fill="url(#rpWhiteBody)" stroke="#9fb0c4" stroke-width="0.6"/>
-    <!-- Garis aksen sport hitam pada fairing depan -->
-    <path d="M19.2 24 L22.5 23 L21.2 29 L18.5 28 Z" fill="#1e242d"/>
-    <path d="M42.8 24 L39.5 23 L40.8 29 L43.5 28 Z" fill="#1e242d"/>
-    <!-- Dek & tameng dalam hitam doff -->
-    <path d="M22.5 23 Q31 21 39.5 23 L38.5 38 L23.5 38 Z" fill="#1c2129" stroke="#333c4a" stroke-width="0.7"/>
-    <!-- Lubang kunci kecil -->
-    <circle cx="34.5" cy="29.5" r="1.2" fill="#94a3b8"/>
+    <rect x="30" y="58" width="8" height="12.5" rx="4" fill="#11151b" stroke="#2c3542" stroke-width="0.8"/>
+    <path d="M29 60 Q34 64 39 60 L37.5 67 Q34 69 30.5 67 Z" fill="#1b212b"/>
+    <!-- Bodi fairing depan putih -->
+    <path d="M23.5 21.5 L19.5 32 L24.2 37 L27.5 24.5 Z" fill="url(#${uid}WhiteBody)" stroke="#9fb0c4" stroke-width="0.6"/>
+    <path d="M44.5 21.5 L48.5 32 L43.8 37 L40.5 24.5 Z" fill="url(#${uid}WhiteBody)" stroke="#9fb0c4" stroke-width="0.6"/>
+    <!-- Garis aksen sport hitam pada fairing -->
+    <path d="M21.5 24.5 L24.8 23.5 L23.5 29.5 L20.8 28.5 Z" fill="#1e242d"/>
+    <path d="M46.5 24.5 L43.2 23.5 L44.5 29.5 L47.2 28.5 Z" fill="#1e242d"/>
+    <!-- Dek & tameng dalam hitam doff + sayap pijakan kaki -->
+    <path d="M25 23.5 Q34 21.5 43 23.5 L42 39.5 L26 39.5 Z" fill="#1c2129" stroke="#333c4a" stroke-width="0.7"/>
+    <path d="M21.5 32 L26 32.5 L26 42.5 L21 41 Z" fill="#1b2028" stroke="#334155" stroke-width="0.5"/>
+    <path d="M46.5 32 L42 32.5 L42 42.5 L47 41 Z" fill="#1b2028" stroke="#334155" stroke-width="0.5"/>
     <!-- Bodi samping belakang putih mengilap -->
-    <path d="M23.5 35 C18.5 38 17.5 48 21.5 56 L27 60 L26.5 41 Z" fill="url(#rpWhiteSideL)" stroke="#94a3b8" stroke-width="0.6"/>
-    <path d="M38.5 35 C43.5 38 44.5 48 40.5 56 L35 60 L35.5 41 Z" fill="url(#rpWhiteSideR)" stroke="#94a3b8" stroke-width="0.6"/>
+    <path d="M26 36 C20.5 39 19.5 49 23.5 58 L29.5 62 L29 42 Z" fill="url(#${uid}WhiteSideL)" stroke="#94a3b8" stroke-width="0.6"/>
+    <path d="M42 36 C47.5 39 48.5 49 44.5 58 L38.5 62 L39 42 Z" fill="url(#${uid}WhiteSideR)" stroke="#94a3b8" stroke-width="0.6"/>
     <!-- Ekor putih lancip + lampu rem LED merah -->
-    <path d="M24 55 L31 61.5 L38 55 L35.5 52.5 L26.5 52.5 Z" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.6"/>
-    <path d="M25.8 57.2 Q31 60.8 36.2 57.2 L35 59.3 Q31 62 27 59.3 Z" fill="#ff2e43"/>
-    <!-- Behel / pegangan belakang hitam doff kiri & kanan -->
-    <path d="M21 48.5 C19.2 51.5 20.5 55.8 24.5 57.5 L26 55.2 C23.2 54 22.3 51.4 23.2 49 Z" fill="#1f252e" stroke="#475569" stroke-width="0.6"/>
-    <path d="M41 48.5 C42.8 51.5 41.5 55.8 37.5 57.5 L36 55.2 C38.8 54 39.7 51.4 38.8 49 Z" fill="#1f252e" stroke="#475569" stroke-width="0.6"/>
-    <!-- Jok lebar hitam-cokelat berkontur + jahitan -->
-    <path d="M23.5 34.5 C23.5 31.5 38.5 31.5 38.5 34.5 C40.5 40.5 40 49.5 36.8 55.2 C34.8 57.2 27.2 57.2 25.2 55.2 C22 49.5 21.5 40.5 23.5 34.5 Z" fill="url(#rpSeat)" stroke="#473b36" stroke-width="0.9"/>
-    <path d="M26 35.8 C27.5 34 34.5 34 36 35.8 C37.2 40.8 36.8 47.8 34.8 52.8 C33 54.4 29 54.4 27.2 52.8 C25.2 47.8 24.8 40.8 26 35.8 Z" fill="none" stroke="#9e5a44" stroke-width="0.7" stroke-dasharray="1.8 1.2" opacity="0.85"/>
-    <!-- Spion angular hitam kiri & kanan -->
-    <path d="M21.5 21 L15 17.5" stroke="#1e242c" stroke-width="1.8" stroke-linecap="round"/>
-    <path d="M40.5 21 L47 17.5" stroke="#1e242c" stroke-width="1.8" stroke-linecap="round"/>
-    <path d="M8.5 14 L15.5 13.2 L17.2 17.2 L12.2 19.2 L8.2 17 Z" fill="#151920" stroke="#475569" stroke-width="0.8"/>
-    <path d="M53.5 14 L46.5 13.2 L44.8 17.2 L49.8 19.2 L53.8 17 Z" fill="#151920" stroke="#475569" stroke-width="0.8"/>
-    <path d="M10.2 15 L14.8 14.5 L15.8 16.6 L12.2 17.8 Z" fill="#334155" opacity="0.7"/>
-    <path d="M51.8 15 L47.2 14.5 L46.2 16.6 L49.8 17.8 Z" fill="#334155" opacity="0.7"/>
-    <!-- Setang & handgrip hitam -->
-    <rect x="13" y="20.2" width="8.5" height="3.2" rx="1.6" transform="rotate(-10 17 21.8)" fill="#181c24" stroke="#3f4a5a" stroke-width="0.6"/>
-    <rect x="40.5" y="20.2" width="8.5" height="3.2" rx="1.6" transform="rotate(10 45 21.8)" fill="#181c24" stroke="#3f4a5a" stroke-width="0.6"/>
-    <!-- Batok kepala & speedometer digital -->
-    <path d="M21.5 18.2 C25 14.5 37 14.5 40.5 18.2 L39.2 24 L22.8 24 Z" fill="#1b2129" stroke="#475569" stroke-width="0.8"/>
-    <rect x="26.2" y="17.2" width="9.6" height="4.8" rx="1.2" fill="url(#rpDash)" stroke="#7dd3fc" stroke-width="0.5"/>
+    <path d="M26.5 57 L34 64 L41.5 57 L38.5 54.5 L29.5 54.5 Z" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.6"/>
+    <path d="M28.5 59.5 Q34 63.2 39.5 59.5 L38.2 61.7 Q34 64.5 29.8 61.7 Z" fill="#ff2e43"/>
+    <!-- Behel belakang hitam doff -->
+    <path d="M23.5 50 C21.5 53 22.8 57.5 27 59.3 L28.5 57 C25.5 55.8 24.7 53 25.6 50.5 Z" fill="#1f252e" stroke="#475569" stroke-width="0.6"/>
+    <path d="M44.5 50 C46.5 53 45.2 57.5 41 59.3 L39.5 57 C42.5 55.8 43.3 53 42.4 50.5 Z" fill="#1f252e" stroke="#475569" stroke-width="0.6"/>
+    <!-- Jok hitam-cokelat + jahitan -->
+    <path d="M26 35.5 C26 32.5 42 32.5 42 35.5 C44 41.5 43.5 51 40.2 57 C38 59 30 59 27.8 57 C24.5 51 24 41.5 26 35.5 Z" fill="url(#${uid}Seat)" stroke="#473b36" stroke-width="0.9"/>
+    <path d="M28.5 36.8 C30 35 38 35 39.5 36.8 C40.8 41.8 40.3 49 38.2 54.2 C36.2 55.8 31.8 55.8 29.8 54.2 C27.7 49 27.2 41.8 28.5 36.8 Z" fill="none" stroke="#9e5a44" stroke-width="0.7" stroke-dasharray="1.8 1.2" opacity="0.85"/>
+    <!-- Spion, setang, dan batok speedometer -->
+    <path d="M24 21.5 L17.5 18" stroke="#1e242c" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M44 21.5 L50.5 18" stroke="#1e242c" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M11 14.5 L18 13.7 L19.7 17.7 L14.7 19.7 L10.7 17.5 Z" fill="#151920" stroke="#475569" stroke-width="0.8"/>
+    <path d="M57 14.5 L50 13.7 L48.3 17.7 L53.3 19.7 L57.3 17.5 Z" fill="#151920" stroke="#475569" stroke-width="0.8"/>
+    <rect x="15.5" y="20.6" width="8.5" height="3.2" rx="1.6" transform="rotate(-10 19.5 22.2)" fill="#181c24" stroke="#3f4a5a" stroke-width="0.6"/>
+    <rect x="44" y="20.6" width="8.5" height="3.2" rx="1.6" transform="rotate(10 48.5 22.2)" fill="#181c24" stroke="#3f4a5a" stroke-width="0.6"/>
+    <path d="M24 18.6 C27.5 14.8 40.5 14.8 44 18.6 L42.7 24.4 L25.3 24.4 Z" fill="#1b2129" stroke="#475569" stroke-width="0.8"/>
+    <rect x="29.2" y="17.6" width="9.6" height="4.8" rx="1.2" fill="url(#${uid}Dash)" stroke="#7dd3fc" stroke-width="0.5"/>
+    ${frontCargoSvg}
+    <!-- PENGENDARA 3D ALA GOOGLE MAPS -->
+    <!-- Sepatu & kaki pengendara di pijakan kiri-kanan -->
+    <ellipse cx="22.8" cy="37.8" rx="2.7" ry="4.2" transform="rotate(-10 22.8 37.8)" fill="#0f172a" stroke="#334155" stroke-width="0.6"/>
+    <ellipse cx="45.2" cy="37.8" rx="2.7" ry="4.2" transform="rotate(10 45.2 37.8)" fill="#0f172a" stroke="#334155" stroke-width="0.6"/>
+    <path d="M26.5 39.5 C23 38.2 21.8 33.8 24 31.2 C25.2 29.8 27.6 31 28.2 34 L30 39.2 Z" fill="#1e293b" stroke="#475569" stroke-width="0.6"/>
+    <path d="M41.5 39.5 C45 38.2 46.2 33.8 44 31.2 C42.8 29.8 40.4 31 39.8 34 L38 39.2 Z" fill="#1e293b" stroke="#475569" stroke-width="0.6"/>
+    <!-- Lengan jaket & sarung tangan menggenggam setang -->
+    <path d="M25.5 29 C23.2 27.2 21.2 24.6 19.6 22.4 L22.2 21.4 C24 23.4 25.8 25.2 27.6 26.8 Z" fill="url(#${uid}Jacket)" stroke="#334155" stroke-width="0.6"/>
+    <path d="M42.5 29 C44.8 27.2 46.8 24.6 48.4 22.4 L45.8 21.4 C44 23.4 42.2 25.2 40.4 26.8 Z" fill="url(#${uid}Jacket)" stroke="#334155" stroke-width="0.6"/>
+    <circle cx="19.6" cy="22" r="2.2" fill="#0f172a" stroke="#475569" stroke-width="0.6"/>
+    <circle cx="48.4" cy="22" r="2.2" fill="#0f172a" stroke="#475569" stroke-width="0.6"/>
+    <!-- Jaket / badan pengendara 3D -->
+    <path d="M24.2 30.8 C23.8 25.2 28.5 22.8 34 22.8 C39.5 22.8 44.2 25.2 43.8 30.8 C43 37.2 40.5 41.8 34 41.8 C27.5 41.8 25 37.2 24.2 30.8 Z" fill="url(#${uid}Jacket)" stroke="#334155" stroke-width="0.75"/>
+    <!-- Aksen jahitan punggung & kerah jaket -->
+    <path d="M34 29 V41.2" stroke="rgba(15,23,42,0.28)" stroke-width="0.9" stroke-linecap="round"/>
+    <path d="M27.5 26.2 Q34 28.5 40.5 26.2" stroke="rgba(255,255,255,0.22)" stroke-width="0.8" fill="none"/>
+    <!-- Bayangan helm ke bahu & visor depan -->
+    <ellipse cx="34" cy="27.5" rx="8.8" ry="5.6" fill="rgba(2,6,23,0.38)"/>
+    <path d="M27.4 18.2 Q34 15.2 40.6 18.2 Q39.6 20.4 34 19.6 Q28.4 20.4 27.4 18.2 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="0.45" stroke-opacity="0.5"/>
+    <!-- Helm 3D perak-putih ala Google Maps -->
+    <ellipse cx="34" cy="24.2" rx="7.6" ry="8.4" fill="url(#${uid}Helmet)" stroke="#334155" stroke-width="0.75"/>
+    <path d="M34 17.2 V28.5" stroke="rgba(255,255,255,0.55)" stroke-width="1" stroke-linecap="round"/>
+    <ellipse cx="31.3" cy="21" rx="2.6" ry="1.8" transform="rotate(-24 31.3 21)" fill="#ffffff" opacity="0.55"/>
+    ${rearCargoSvg}
   </svg>`;
+}
+function _replayMarkerElement(){
+  const el=document.createElement('div');
+  el.className='replay-rider-marker';
+  el.style.cssText='width:66px;height:76px;pointer-events:none;display:flex;align-items:center;justify-content:center';
+  el.innerHTML=_buildGesits3dRiderSvg(isMotoCargoMode(), 'rp', 66, 76);
   return el;
+}
+function _refreshReplayMarkerVisual(){
+  if(_replayState.mapMarker && typeof _replayState.mapMarker.getElement==='function'){
+    const el=_replayState.mapMarker.getElement();
+    if(el) el.innerHTML=_buildGesits3dRiderSvg(isMotoCargoMode(), 'rp', 66, 76);
+  }
 }
 function _syncReplayCameraHud(){
   const is3d=(_replayState.cameraMode==='3d');
@@ -28321,6 +28444,12 @@ function _syncReplayCameraHud(){
   if(themeBtn){
     const isNight=(_replayState.mapStyleName==='night');
     themeBtn.textContent=isNight ? '🌙 Malam' : '☀️ Siang';
+  }
+  const cargoBtn=document.getElementById('replayCargoToggle');
+  if(cargoBtn){
+    const withCargo=isMotoCargoMode();
+    cargoBtn.classList.toggle('cargo-on', withCargo);
+    cargoBtn.textContent=withCargo ? '📦 Ada Muatan' : '🏍️ Tanpa Muatan';
   }
   const recBtn=document.getElementById('replayRecenterBtn');
   if(recBtn) recBtn.style.display=(_replayState.userPanned && _replayState.mapReady) ? 'inline-flex' : 'none';
@@ -28530,6 +28659,9 @@ function toggleReplayCameraMode(){
       }
     }, 60);
   }
+}
+function toggleReplayCargoMode(){
+  setMotoCargoMode(!isMotoCargoMode(), true);
 }
 function toggleReplayMapTheme(){
   _replayState.mapStyleName = (_replayState.mapStyleName==='night') ? 'day' : 'night';
@@ -31394,19 +31526,111 @@ function applyGarasiPreview(id){
 // ═══════════════════════════════════════════
 const MARKER_KEY = 'custom_marker_b64';
 
-function openMarkerPicker(){
+function _syncAkunMarkerSub(){
+  const mi = document.getElementById('markerMenuIcon');
+  const ms = document.getElementById('markerMenuSub');
   const saved = localStorage.getItem(MARKER_KEY);
+  const cargoTxt = isMotoCargoMode() ? 'Ada Muatan' : 'Tanpa Muatan';
+  if(saved){
+    if(mi) mi.textContent='📸';
+    if(ms) ms.textContent=`Foto kustom aktif · 3D: ${cargoTxt}`;
+  } else {
+    if(mi) mi.textContent='🏍️';
+    if(ms) ms.textContent=(getNavCursorStyle()==='rider3d' ? 'Motor 3D + Pengendara' : 'Panah Klasik') + ' · ' + cargoTxt;
+  }
+}
+
+function _syncMarkerModalUi(){
+  const withCargo = isMotoCargoMode();
+  const cEmpty = document.getElementById('cargoCardEmpty');
+  const cLoaded = document.getElementById('cargoCardLoaded');
+  const pEmpty = document.getElementById('cargoPreviewEmpty');
+  const pLoaded = document.getElementById('cargoPreviewLoaded');
+  if(pEmpty && typeof _buildGesits3dRiderSvg==='function') pEmpty.innerHTML = _buildGesits3dRiderSvg(false, 'prvEmpty', 58, 66);
+  if(pLoaded && typeof _buildGesits3dRiderSvg==='function') pLoaded.innerHTML = _buildGesits3dRiderSvg(true, 'prvCargo', 58, 66);
+  if(cEmpty){
+    cEmpty.style.borderColor = !withCargo ? 'var(--green)' : 'var(--border)';
+    cEmpty.style.background = !withCargo ? 'rgba(var(--green-rgb),0.10)' : 'var(--card)';
+  }
+  if(cLoaded){
+    cLoaded.style.borderColor = withCargo ? 'var(--green)' : 'var(--border)';
+    cLoaded.style.background = withCargo ? 'rgba(var(--green-rgb),0.10)' : 'var(--card)';
+  }
+  const style = getNavCursorStyle();
+  const hasPhoto = !!localStorage.getItem(MARKER_KEY);
+  const n3d = document.getElementById('navCursorCard3d');
+  const nArr = document.getElementById('navCursorCardArrow');
+  if(n3d){
+    const on = !hasPhoto && style==='rider3d';
+    n3d.style.borderColor = on ? 'var(--info)' : 'var(--border)';
+    n3d.style.background = on ? 'rgba(41,182,246,0.12)' : 'var(--card)';
+  }
+  if(nArr){
+    const on = !hasPhoto && style==='arrow';
+    nArr.style.borderColor = on ? 'var(--info)' : 'var(--border)';
+    nArr.style.background = on ? 'rgba(41,182,246,0.12)' : 'var(--card)';
+  }
   const img = document.getElementById('markerPreviewImg');
   const def = document.getElementById('markerDefaultIcon');
   const rst = document.getElementById('markerResetBtn');
   const status = document.getElementById('markerStatusTxt');
-  if(saved){
-    img.src = saved; img.style.display=''; def.style.display='none';
-    rst.style.display=''; status.textContent='Menggunakan foto kustom ✓';
+  if(hasPhoto){
+    if(img){ img.src = localStorage.getItem(MARKER_KEY); img.style.display=''; }
+    if(def) def.style.display='none';
+    if(rst) rst.style.display='inline-flex';
+    if(status) status.textContent='Menggunakan foto kustom ✓';
   } else {
-    img.style.display='none'; def.style.display='';
-    rst.style.display='none'; status.textContent='Menggunakan marker default';
+    if(img) img.style.display='none';
+    if(def){
+      def.style.display='';
+      if(style==='rider3d' && typeof _buildGesits3dRiderSvg==='function'){
+        def.style.background='rgba(0,230,118,0.12)';
+        def.style.borderColor='var(--green)';
+        def.innerHTML=_buildGesits3dRiderSvg(withCargo, 'mdlCur', 46, 52);
+      } else {
+        def.style.background='rgba(41,121,255,0.16)';
+        def.style.borderColor='var(--info)';
+        def.innerHTML='<span class="ui-ico" style="width:22px;height:22px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span>';
+      }
+    }
+    if(rst) rst.style.display='none';
+    if(status) status.textContent = style==='rider3d'
+      ? `Motor 3D + Pengendara (${withCargo ? 'Ada Muatan' : 'Tanpa Muatan'})`
+      : 'Penanda Panah Klasik aktif';
   }
+  _syncAkunMarkerSub();
+}
+
+function setMotoCargoMode(withCargo, showMsg){
+  const v = !!withCargo;
+  try{ localStorage.setItem(CARGO_MODE_KEY, v ? 'cargo' : 'empty'); }catch(e){}
+  try{
+    const ns = getNavSettings();
+    if(ns.cargo3d !== v){ ns.cargo3d = v; saveNavSettings(ns); }
+  }catch(e){}
+  if(typeof _refreshReplayMarkerVisual==='function') _refreshReplayMarkerVisual();
+  if(typeof _syncReplayCameraHud==='function') _syncReplayCameraHud();
+  if(typeof rebuildUserMarker==='function') rebuildUserMarker();
+  _syncMarkerModalUi();
+  if(document.getElementById('navSettingsSheet') && document.getElementById('navSettingsSheet').classList.contains('show')){
+    renderNavSettingsList();
+  }
+  if(showMsg) showToast(v ? '📦 Motor 3D: mode Ada Muatan aktif' : '🏍️ Motor 3D: mode Tanpa Muatan aktif');
+}
+
+function setNavCursorStyle(style, showMsg){
+  const s = (style==='arrow') ? 'arrow' : 'rider3d';
+  try{ localStorage.setItem(NAV_CURSOR_STYLE_KEY, s); }catch(e){}
+  if(localStorage.getItem(MARKER_KEY)){
+    localStorage.removeItem(MARKER_KEY);
+  }
+  if(typeof rebuildUserMarker==='function') rebuildUserMarker();
+  _syncMarkerModalUi();
+  if(showMsg) showToast(s==='rider3d' ? '🏍️ Penanda navigasi: Motor 3D + Pengendara' : '▲ Penanda navigasi: Panah Klasik');
+}
+
+function openMarkerPicker(){
+  _syncMarkerModalUi();
   document.getElementById('markerModal').classList.add('show');
 }
 
@@ -31440,15 +31664,7 @@ function onMarkerFileSelected(input){
       ctx.stroke();
       const b64 = canvas.toDataURL('image/jpeg', 0.85);
       localStorage.setItem(MARKER_KEY, b64);
-      // Update preview
-      const img = document.getElementById('markerPreviewImg');
-      img.src = b64; img.style.display='';
-      document.getElementById('markerDefaultIcon').style.display='none';
-      document.getElementById('markerResetBtn').style.display='';
-      document.getElementById('markerStatusTxt').textContent='Foto kustom diterapkan ✓';
-      // Update menu subtitle
-      document.getElementById('markerMenuSub').textContent='Foto kustom aktif ✓';
-      document.getElementById('markerMenuIcon').textContent='📸';
+      _syncMarkerModalUi();
       // Rebuild marker if map already initialized
       rebuildUserMarker();
       showToast('📸 Marker kustom tersimpan!');
@@ -31461,26 +31677,19 @@ function onMarkerFileSelected(input){
 
 function resetMarker(){
   localStorage.removeItem(MARKER_KEY);
-  document.getElementById('markerPreviewImg').style.display='none';
-  document.getElementById('markerDefaultIcon').style.display='';
-  document.getElementById('markerResetBtn').style.display='none';
-  document.getElementById('markerStatusTxt').textContent='Menggunakan marker default';
-  document.getElementById('markerMenuSub').textContent='Gunakan foto sendiri sebagai penanda';
-  document.getElementById('markerMenuIcon').textContent='🏍️';
+  _syncMarkerModalUi();
   rebuildUserMarker();
-  showToast('🔄 Marker direset ke default');
+  showToast('🔄 Foto kustom dihapus, memakai penanda 3D');
 }
 
 // Anchor marker: 'bottom' utk popup foto custom (ujung pointer = lokasi persis),
-// 'center' utk arrow default (biar konsisten seperti sebelumnya)
+// 'center' utk penanda 3D motor / arrow default
 function userMarkerAnchor(mode){
   if(localStorage.getItem(MARKER_KEY)) return 'bottom';
-  // Arrow navigasi → center (rotasi dari tengah)
-  // Dot free drive → center
   return 'center';
 }
 
-// mode: 'freedrive' (default dot biru) | 'nav' (arrow segitiga)
+// mode: 'freedrive' (default dot biru) | 'nav' (Motor 3D + Pengendara atau arrow)
 function buildUserMarkerEl(mode){
   const saved = localStorage.getItem(MARKER_KEY);
   const el = document.createElement('div');
@@ -31504,8 +31713,15 @@ function buildUserMarkerEl(mode){
         <polygon points="${PHOTO/2-12},0 ${PHOTO/2+12},0 ${PHOTO/2},${TAIL}" style="fill:var(--green)"/>
       </svg>`;
 
+  } else if(mode === 'nav' && getNavCursorStyle() === 'rider3d' && typeof _buildGesits3dRiderSvg === 'function'){
+    // ── Mode Navigasi: vektor 3D motor GESITS + pengendara ala Google Maps ──
+    el.style.width = '64px';
+    el.style.height = '74px';
+    el.style.pointerEvents = 'none';
+    el.innerHTML = _buildGesits3dRiderSvg(isMotoCargoMode(), 'nav3d', 64, 74);
+
   } else if(mode === 'nav'){
-    // ── Mode Navigasi: arrow segitiga biru ──
+    // ── Mode Navigasi: arrow segitiga biru (klasik) ──
     el.style.width  = '36px';
     el.style.height = '36px';
     el.innerHTML = `<svg width="36" height="36" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
@@ -31537,16 +31753,23 @@ function rebuildUserMarker(mode){
   userMarker.remove();
   const m   = mode || (navActive ? 'nav' : 'freedrive');
   const el  = buildUserMarkerEl(m);
-  // Nav mode: ikut rotasi heading — Free drive: tidak perlu rotasi
-  const rotAlign = m === 'nav' ? 'map' : 'viewport';
+  const hasPhoto = !!localStorage.getItem(MARKER_KEY);
+  const rotAlign = (m === 'nav' && !hasPhoto) ? 'map' : 'viewport';
+  const pitchAlign = (m === 'nav' && !hasPhoto && getNavCursorStyle() === 'rider3d') ? 'viewport' : 'map';
   userMarker = new mapboxgl.Marker({
       element: el,
       anchor: userMarkerAnchor(m),
-      rotationAlignment: rotAlign
+      rotationAlignment: rotAlign,
+      pitchAlignment: pitchAlign
     })
     .setLngLat(lngLat)
     .addTo(mapInstance);
+  if(m === 'nav' && !hasPhoto && typeof userMarker.setRotation === 'function'){
+    userMarker.setRotation(userHeading || 0);
+  }
 }
+
+setTimeout(()=>{ try{ _syncAkunMarkerSub(); }catch(e){} }, 0);
 
 
 function checkBmAlarms(soc, tbat, soh){
@@ -34558,7 +34781,7 @@ body.light #hudSearchOverlay input{
 }
 #tripReplayOverlay .replay-map-wrap.is-2d .replay-horizon-fade{opacity:0}
 #tripReplayOverlay .replay-cam-bar{
-  position:absolute;left:8px;top:8px;z-index:6;display:flex;align-items:center;gap:6px;
+  position:absolute;left:8px;top:8px;z-index:6;display:flex;align-items:center;gap:5px;flex-wrap:wrap;max-width:calc(100% - 116px);
 }
 #tripReplayOverlay .replay-hud-btn{
   padding:5px 9px;min-height:28px;border-radius:10px;border:1px solid rgba(255,255,255,.14);
@@ -34568,6 +34791,9 @@ body.light #hudSearchOverlay input{
 }
 #tripReplayOverlay .replay-hud-btn.active{
   background:rgba(41,182,246,.92);border-color:rgba(128,222,255,.85);color:#031926;font-weight:800;
+}
+#tripReplayOverlay .replay-hud-btn.cargo-on{
+  background:rgba(0,230,118,.92);border-color:rgba(167,243,208,.85);color:#031e10;font-weight:800;
 }
 #tripReplayOverlay .replay-hud-badge{
   position:absolute;right:8px;top:8px;z-index:6;padding:5px 8px;border-radius:10px;
@@ -34640,6 +34866,11 @@ body.light #tripReplayOverlay .replay-hud-btn.active{
   background:var(--info-ui)!important;
   border-color:var(--info-ui)!important;
   color:var(--on-info)!important;
+}
+body.light #tripReplayOverlay .replay-hud-btn.cargo-on{
+  background:#00c853!important;
+  border-color:#00a844!important;
+  color:#041e11!important;
 }
 body.light #tripReplayOverlay .replay-hud-speed{
   background:rgba(255,255,255,.94)!important;
