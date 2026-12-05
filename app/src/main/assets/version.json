@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.57",
-  "versionCode": 38,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.57/GesitsDashboard-v1.0.1.57-vc38-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.57",
+  "version": "1.0.1.58",
+  "versionCode": 39,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.58/GesitsDashboard-v1.0.1.58-vc39-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.58",
   "notes": "- feat: implement mp4-muxer for video recording"
 }
