@@ -9155,6 +9155,7 @@ let tripChargeWh   = parseFloat(localStorage.getItem('trip_charge_wh'))   || 0;
 let tripMaxCurrentA= parseFloat(localStorage.getItem('trip_max_current_a'))|| 0;
 let tripMaxVbat    = parseFloat(localStorage.getItem('trip_max_vbat'))    || 0;
 let tripMinVbat    = localStorage.getItem('trip_min_vbat')!=null ? parseFloat(localStorage.getItem('trip_min_vbat')) : null;
+if(tripMinVbat!==null && tripMinVbat<=5){ tripMinVbat=null; localStorage.removeItem('trip_min_vbat'); }
 let tripMaxTbat    = parseFloat(localStorage.getItem('trip_max_tbat'))    || 0;
 let lastEnergyTs   = null;
 let _lastBatteryVoltage = null;
@@ -9163,6 +9164,16 @@ let lastRangeKm    = 0; // hasil terakhir updateRangeEstimate(), dipakai pengiri
 // ── TRIP PATH (breadcrumb GPS) — buat gambar rute di summary trip ala Strava ──
 let tripPath = (()=>{ try{ return JSON.parse(localStorage.getItem('trip_path')||'[]'); }catch(e){ return []; } })();
 let tripPathSaveTimer=null;
+
+// Apakah motor sudah benar-benar mulai berjalan di trip ini?
+// Waktu Start dikunci saat motor pertama kali bergerak (bukan saat tombol Reset/Finish trip sebelumnya ditekan).
+let tripMoveStarted = localStorage.getItem('trip_move_started') !== null
+  ? (localStorage.getItem('trip_move_started') === '1')
+  : (tripStartTime !== null && (tripMovingMs > 0 || tripSpeedCount > 0 || tripPath.length > 1));
+if(!tripMoveStarted && tripStartTime !== null){
+  tripStartTime = null;
+  localStorage.removeItem('trip_start_time');
+}
 
 // ── TRIP SESSION ARCHITECTURE v1 ──
 // Satu sesi trip = satu identitas yang hidup dari baseline sampai trip
@@ -9178,8 +9189,8 @@ let tripSession = (()=>{
   }catch(e){}
   return null;
 })();
-function _newTripSession(){
-  const now=Date.now();
+function _newTripSession(startTs){
+  const now=Number.isFinite(startTs) ? startTs : Date.now();
   tripSession={
     schemaVersion:TRIP_SCHEMA_VERSION,
     id:'trip_'+now+'_'+Math.random().toString(36).slice(2,8),
@@ -9195,7 +9206,7 @@ function _newTripSession(){
   return tripSession;
 }
 function _ensureTripSession(){
-  if(!tripSession && tripStartTime!==null) _newTripSession();
+  if(!tripSession && tripStartTime!==null && tripMoveStarted) _newTripSession(tripStartTime);
   return tripSession;
 }
 function _finishTripSession(){
@@ -9209,6 +9220,23 @@ function _finishTripSession(){
 }
 function recordTripPoint(lng,lat){
   if(lng==null||lat==null) return;
+  if(tripBaselineArmed) return; // motor masih PARK menunggu DRIVE — jangan rekam drift GPS
+  if(!tripMoveStarted){
+    // Belum mulai jalan: simpan 1 titik jangkar terbaru (jangan kumpulkan jejak drift parkir).
+    // Jika offline (tanpa motor) & GPS berpindah >= 35m dgn akurasi layak, anggap mulai berjalan.
+    const first = tripPath[0];
+    if(!first){
+      tripPath = [[lng,lat,Date.now()]];
+      return;
+    }
+    const movedM = haversine(first[1],first[0],lat,lng);
+    if(!isConnected && movedM >= 35 && (userAcc||0) <= 45){
+      _markTripMoveStarted(Date.now());
+    } else {
+      tripPath[0] = [lng,lat,Date.now()];
+      return;
+    }
+  }
   const last=tripPath[tripPath.length-1];
   if(last && haversine(last[1],last[0],lat,lng) < 8) return; // rekam lebih rapat di tikungan (tiap >=8m)
   tripPath.push([lng,lat,Date.now()]);
@@ -13640,6 +13668,8 @@ function applyTripBaselineReset(){
   tripEnergyWh = 0; tripConsumedAh = 0; tripMaxSpeed = 0; tripSpeedSum = 0; tripSpeedCount = 0; lastEnergyTs = null;
   tripMovingMs = 0; _lastMoveTickTs = null; localStorage.setItem('trip_moving_ms', 0);
   tripStopCount = 0; _prevSpdForStop = 0; localStorage.setItem('trip_stop_count', 0);
+  tripMoveStarted = false; localStorage.setItem('trip_move_started', '0');
+  tripStartTime = null; localStorage.removeItem('trip_start_time');
   _lastBmsEnergyTs = null; resetBatteryIntegration();
   tripRegenWh = 0; tripMaxRegenW = 0; tripMaxPowerW = 0; tripChargeWh = 0;
   tripMaxCurrentA = 0; tripMaxVbat = 0; tripMinVbat = null; tripMaxTbat = 0;
@@ -13661,7 +13691,7 @@ function applyTripBaselineReset(){
   _telemBuffer = [];
   localStorage.removeItem('trip_telem');
 
-  // ── 2) BASELINE odo/waktu/SOC — langsung capture KECUALI motor kedapatan
+  // ── 2) BASELINE odo/SOC — langsung capture KECUALI motor kedapatan
   // lagi PARK saat ini (berarti device beneran support sinyal park/drive,
   // jadi kita bisa nunggu momen DRIVE yg lebih presisi drpd asal ambil odo
   // sekarang). Kalau parkState null (gak diketahui/gak didukung) atau udah
@@ -13691,13 +13721,44 @@ function applyTripBaselineReset(){
   updateLivePowerSummary();
 }
 
-// Capture aktual titik awal trip (odo/waktu/SOC) dari kondisi motor SAAT INI.
-// Dipanggil langsung dari applyTripBaselineReset() (kalau motor udah DRIVE
-// atau parkState gak diketahui), ATAU belakangan dari case 'PARK' pas
-// terdeteksi transisi PARK→DRIVE sementara tripBaselineArmed masih true.
-// Pembilang (energi/Ah) dan penyebut (jarak) Wh/km harus mulai dari titik yang SAMA. Selama trip "menunggu gigi DRIVE"
-// (tripBaselineArmed), energi sempat terintegrasi dari beban diam (lampu, MID, dst) padahal jarak belum dihitung ->
-// di awal jalan Wh/km melonjak. Ini menolkan semua akumulator tepat saat baseline jarak diambil.
+// Kunci waktu Start aktual ketika motor benar-benar mulai berjalan (bukan saat Reset/Finish).
+function _markTripMoveStarted(tsMs){
+  if(tripMoveStarted || tripBaselineArmed) return;
+  const now = Number.isFinite(tsMs) ? tsMs : Date.now();
+  tripMoveStarted = true;
+  tripStartTime = now;
+  try{
+    localStorage.setItem('trip_move_started', '1');
+    localStorage.setItem('trip_start_time', tripStartTime);
+  }catch(e){}
+  if(tripSession){
+    tripSession.startedAt = now;
+    try{ localStorage.setItem(TRIP_SESSION_KEY, JSON.stringify(tripSession)); }catch(e){}
+  } else {
+    _newTripSession(now);
+  }
+  if(userLng!=null && userLat!=null){
+    const firstPt = [userLng, userLat, now];
+    if(!tripPath.length || tripPath.length===1){
+      tripPath = [firstPt];
+    } else if(haversine(tripPath[0][1], tripPath[0][0], userLat, userLng) < 30){
+      tripPath[0] = firstPt;
+    }
+    try{ localStorage.setItem('trip_path', JSON.stringify(tripPath)); }catch(e){}
+  }
+  if(Array.isArray(_telemBuffer) && _telemBuffer.length){
+    const cutoffSec = Math.floor(now/1000) - 5;
+    const trimmed = _telemBuffer.filter(r => Number(r[0]) >= cutoffSec);
+    if(trimmed.length !== _telemBuffer.length){
+      _telemBuffer = trimmed;
+      try{ localStorage.setItem('trip_telem', JSON.stringify(_telemBuffer)); }catch(e){}
+    }
+  }
+  log('Motor mulai jalan → waktu Start dicatat: '+new Date(now).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}),'sys');
+}
+
+// Capture aktual titik awal trip (odo/SOC) dari kondisi motor SAAT INI.
+// Waktu Start tetap menunggu sampai motor benar-benar mulai bergerak (_markTripMoveStarted).
 function _zeroTripEnergyAccumulators(){
   tripEnergyWh=0; tripConsumedAh=0; tripRegenWh=0; tripChargeWh=0;
   tripMaxPowerW=0; tripMaxRegenW=0; tripMaxCurrentA=0;
@@ -13712,20 +13773,17 @@ function _zeroTripEnergyAccumulators(){
 function _captureTripStartBaseline(){
   _zeroTripEnergyAccumulators();
   tripStartOdo = motoData.odo;
-  tripStartTime = Date.now();
-  localStorage.setItem('trip_start_time', tripStartTime);
-  _newTripSession();
-  // FIX: sebelumnya langsung `motoData.soc` apa adanya — kalau reset ini
-  // kepanggil SEBELUM motor sempat balas AT+SOC pertama kali, motoData.soc
-  // masih nilai default (0) dari inisialisasi, dan itu ke-lock permanen jadi
-  // "SOC awal trip" yg salah (bikin Delta SOC di Trip Summary jadi ngaco,
-  // mis. "0→60%" padahal harusnya turun dari SOC asli). Kalau belum ada data
-  // asli, set null — nanti otomatis keisi bener oleh logic capture-on-first-
-  // reading yg sudah ada di handler case 'SOC'.
+  tripStartTime = null;
+  localStorage.removeItem('trip_start_time');
+  tripMoveStarted = false;
+  localStorage.setItem('trip_move_started', '0');
   tripStartSoc = getEffSoc();
   localStorage.setItem('trip_start_odo', motoData.odo);
   if(tripStartSoc === null) localStorage.removeItem('trip_start_soc');
   else localStorage.setItem('trip_start_soc', tripStartSoc);
+  if(getTripSpeedKmh() > 1){
+    _markTripMoveStarted(Date.now());
+  }
 }
 
 // ══════════════════════════════════════════════════════════
@@ -13745,7 +13803,7 @@ let _telemBuffer = (()=>{
 })();
 let _telemTimer  = null;
 let _telemActiveTab = 'spd';
-if(tripStartTime!==null && !tripBaselineArmed) _ensureTripSession();
+if(tripStartTime!==null && tripMoveStarted && !tripBaselineArmed) _ensureTripSession();
 
 function _downsampleRowsKeepEnds(arr, maxLen){
   if(!Array.isArray(arr) || arr.length <= maxLen) return Array.isArray(arr) ? arr.slice() : [];
@@ -14299,9 +14357,15 @@ function resetTrip(){
     // wall-clock (tripStartTime) cuma kalau somehow tripMovingMs kosong tapi
     // jaraknya positif (mis. sample SPD kelewat krn alasan tertentu), drpd
     // durasi kosong sama sekali.
+    const effectiveStartMs = tripStartTime != null
+      ? tripStartTime
+      : ((Array.isArray(tripPath) && tripPath.length && Number.isFinite(Number(tripPath[0][2])))
+          ? Number(tripPath[0][2])
+          : ((Array.isArray(_telemBuffer) && _telemBuffer.length && Number.isFinite(Number(_telemBuffer[0][0])))
+              ? Number(_telemBuffer[0][0])*1000 : null));
     const durationSec = tripMovingMs > 0
       ? Math.round(tripMovingMs/1000)
-      : (tripStartTime ? Math.max(0, Math.round((Date.now()-tripStartTime)/1000)) : null);
+      : (effectiveStartMs ? Math.max(0, Math.round((Date.now()-effectiveStartMs)/1000)) : null);
     log('Riding score samples='+ridingScoreData.samples+' → score='+finalScore, 'sys');
     log('Telem buffer saat save: '+_telemBuffer.length+' sample', 'sys');
     const finishedSession = _finishTripSession();
@@ -14309,13 +14373,13 @@ function resetTrip(){
       schemaVersion: TRIP_SCHEMA_VERSION,
       id: finishedSession ? finishedSession.id : ('trip_'+Date.now()),
       date: new Date().toISOString(),
-      startedAt: finishedSession ? new Date(finishedSession.startedAt).toISOString() : (tripStartTime ? new Date(tripStartTime).toISOString() : null),
+      startedAt: finishedSession ? new Date(finishedSession.startedAt).toISOString() : (effectiveStartMs ? new Date(effectiveStartMs).toISOString() : null),
       endedAt: finishedSession ? new Date(finishedSession.endedAt).toISOString() : new Date().toISOString(),
       status: 'completed',
       dataSources: finishedSession ? finishedSession.dataSources : null,
       distance: dist,
       durationSec: durationSec,
-      startTimeMs: tripStartTime,
+      startTimeMs: effectiveStartMs,
       stopCount: tripStopCount,
       energyWh: finalEnergy,
       consumedAh: tripConsumedAh,
@@ -15183,6 +15247,8 @@ function batteryIntegrationTick(){
   if(tripBaselineArmed && tripStartOdo===null) return; // trip baru belum mulai (menunggu gigi DRIVE): energi belum dihitung
   const dtH=dt/3600;
   const spd=getTripSpeedKmh();
+  const movingNow = isConnected ? (spd > 1) : (spd > 3);
+  if(!tripMoveStarted && !tripBaselineArmed && movingNow) _markTripMoveStarted(now);
   const act=getActiveBatteries();
 
   let dKm=(spd>1)?spd*dtH:0;
@@ -16545,6 +16611,9 @@ function parseResponse(raw, source='motor'){
       // drpd salah nambahin durasi seolah motor jalan terus selama jeda itu.
       {
         const _nowTs = Date.now();
+        if(!tripMoveStarted && !tripBaselineArmed && num > 1){
+          _markTripMoveStarted(_nowTs);
+        }
         if(_lastMoveTickTs!==null){
           const dtMs = _nowTs - _lastMoveTickTs;
           if(num > 0 && dtMs > 0 && dtMs < 15000){
@@ -16581,6 +16650,9 @@ function parseResponse(raw, source='motor'){
       if(tripStartOdo===null && !tripBaselineArmed){
         tripStartOdo=motoData.odo;
         localStorage.setItem('trip_start_odo',motoData.odo);
+      }
+      if(!tripMoveStarted && !tripBaselineArmed && getTripKm() >= 0.05){
+        _markTripMoveStarted(Date.now());
       }
       pushEfficiencySample(motoData.odo, getEffSoc());
       updateTripVal();
@@ -16657,9 +16729,11 @@ function parseResponse(raw, source='motor'){
       if(isNaN(num)) return; motoData.vbat=num; _motorVts=Date.now();
       updateRangeEstimate();
       tripMaxVbat = Math.max(tripMaxVbat, num);
-      tripMinVbat = (tripMinVbat===null) ? num : Math.min(tripMinVbat, num);
       localStorage.setItem('trip_max_vbat', tripMaxVbat);
-      localStorage.setItem('trip_min_vbat', tripMinVbat);
+      if(num > 5){
+        tripMinVbat = (tripMinVbat===null || tripMinVbat<=5) ? num : Math.min(tripMinVbat, num);
+        localStorage.setItem('trip_min_vbat', tripMinVbat);
+      }
       refreshBattRealtimeCards();
       break;
 
@@ -26629,15 +26703,24 @@ function pathToSvgPoints(path, w, h, pad=4){
   return pts ? pts.map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join(' ') : null;
 }
 function tripThumbnailSvg(path, w=200, h=64){
-  const pts = path && path.length>1 ? projectPathToBox(path, w, h, 9) : null;
+  const pts = path && path.length>1 ? projectPathToBox(path, w, h, 10) : null;
   if(!pts) return `<div style="width:100%;height:100%;border-radius:10px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:18px;opacity:.45">🗺️</div>`;
   const ptsStr = pts.map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-  const [sx,sy] = pts[0], [ex,ey] = pts[pts.length-1];
+  let [sx,sy] = pts[0], [ex,ey] = pts[pts.length-1];
+  const sameEnd = Math.hypot(ex-sx, ey-sy) < 10;
+  if(sameEnd){
+    sx = Math.max(7, sx-5);
+    ex = Math.min(w-7, sx+10);
+  }
+  const showLbl = w >= 100 && h >= 55;
+  const r = showLbl ? 5.2 : 3.0;
   return `<svg width="100%" height="100%" viewBox="0 0 ${w} ${h}" style="border-radius:10px;background:radial-gradient(circle at 70% 30%, rgba(var(--green-rgb),0.10), rgba(var(--green-rgb),0.02));display:block">
     <polyline points="${ptsStr}" fill="none" style="stroke:var(--green);opacity:.26" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
     <polyline points="${ptsStr}" fill="none" style="stroke:var(--green)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="2.6" fill="#29b6f6" stroke="#0d1117" stroke-width="1"/>
-    <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="2.8" fill="#ffffff" stroke="#0d1117" stroke-width="1"/>
+    <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${r}" fill="#00e676" stroke="#0d1117" stroke-width="1.4"/>
+    ${showLbl?`<text x="${sx.toFixed(1)}" y="${(sy+0.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="6.5" font-weight="800" fill="#061018" font-family="Arial,sans-serif">S</text>`:''}
+    <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="${r}" fill="#ff5252" stroke="#0d1117" stroke-width="1.4"/>
+    ${showLbl?`<text x="${ex.toFixed(1)}" y="${(ey+0.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="6.5" font-weight="800" fill="#ffffff" font-family="Arial,sans-serif">F</text>`:''}
   </svg>`;
 }
 
@@ -26666,10 +26749,25 @@ function openStory(i){
 
   // ── Slide 0: peta + jarak ──
   const mapBox = document.getElementById('storyMapBox');
-  const ptsStr = t.path && t.path.length>1 ? pathToSvgPoints(t.path, 280, 200, 18) : null;
-  mapBox.innerHTML = ptsStr
-    ? `<svg width="100%" height="100%" viewBox="0 0 280 200"><polyline points="${ptsStr}" fill="none" style="stroke:var(--green)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`
-    : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:30px;opacity:.25">🗺️</div>`;
+  const sPts = t.path && t.path.length>1 ? projectPathToBox(t.path, 280, 200, 20) : null;
+  if(sPts){
+    const ptsStr = sPts.map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+    let [sx,sy] = sPts[0], [ex,ey] = sPts[sPts.length-1];
+    if(Math.hypot(ex-sx, ey-sy) < 18){
+      sx = Math.max(12, sx-10);
+      ex = Math.min(268, sx+20);
+    }
+    mapBox.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 280 200">
+      <polyline points="${ptsStr}" fill="none" style="stroke:var(--green);opacity:.28" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="${ptsStr}" fill="none" style="stroke:var(--green)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="9" fill="#00e676" stroke="#0d1117" stroke-width="2"/>
+      <text x="${sx.toFixed(1)}" y="${(sy+0.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="800" fill="#061018" font-family="Arial,sans-serif">S</text>
+      <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="9" fill="#ff5252" stroke="#0d1117" stroke-width="2"/>
+      <text x="${ex.toFixed(1)}" y="${(ey+0.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="800" fill="#ffffff" font-family="Arial,sans-serif">F</text>
+    </svg>`;
+  } else {
+    mapBox.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:30px;opacity:.25">🗺️</div>`;
+  }
   document.getElementById('storySlideDist').textContent = t.distance.toFixed(1)+' km';
   document.getElementById('storySlideDate').textContent = d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
 
@@ -26780,10 +26878,11 @@ function initTripReportMap(t){
     tripReportMapInstance.addLayer({id:'trip-report-route-line',type:'line',source:'trip-report-route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#29b6f6','line-width':4,'line-opacity':.95}});
     const bounds=path.reduce((b,c)=>b.extend(c),new mapboxgl.LngLatBounds(path[0],path[0]));
     tripReportMapInstance.fitBounds(bounds,{padding:{top:36,bottom:36,left:36,right:36},maxZoom:15,duration:0});
-    const start=document.createElement('div'); start.className='report-route-marker report-route-start'; start.textContent='A';
-    const end=document.createElement('div'); end.className='report-route-marker report-route-end'; end.textContent='B';
-    new mapboxgl.Marker({element:start,anchor:'center'}).setLngLat(path[0]).addTo(tripReportMapInstance);
-    new mapboxgl.Marker({element:end,anchor:'center'}).setLngLat(path[path.length-1]).addTo(tripReportMapInstance);
+    const start=document.createElement('div'); start.className='report-route-marker report-route-start'; start.textContent='S';
+    const end=document.createElement('div'); end.className='report-route-marker report-route-end'; end.textContent='F';
+    const sameEnd=haversine(path[0][1],path[0][0],path[path.length-1][1],path[path.length-1][0]) < 25;
+    new mapboxgl.Marker({element:start,anchor:'center',offset:sameEnd?[-13,0]:[0,0]}).setLngLat(path[0]).addTo(tripReportMapInstance);
+    new mapboxgl.Marker({element:end,anchor:'center',offset:sameEnd?[13,0]:[0,0]}).setLngLat(path[path.length-1]).addTo(tripReportMapInstance);
     tripReportMapInstance.resize();
   });
   tripReportMapInstance.on('error',()=>{ if(badge) badge.textContent='GPS'; });
@@ -26879,7 +26978,7 @@ function _buildTripReportHtml(t, replayKey){
     <div class="report-section-title">🔋 Baterai</div>
     <div class="report-grid">
       ${card('Voltase Maks', t.maxVbat!=null ? t.maxVbat.toFixed(1)+' V' : '—')}
-      ${card('Voltase Min', t.minVbat!=null ? t.minVbat.toFixed(1)+' V' : '—')}
+      ${card('Voltase Min', (()=>{ const mv=(t.minVbat!=null&&t.minVbat>5)?t.minVbat:(Array.isArray(t.telem)?(()=>{const vs=t.telem.map(r=>Number(r[8])||0).filter(v=>v>5);return vs.length?Math.min(...vs):null;})():null); return mv!=null?mv.toFixed(1)+' V':'—'; })())}
       ${card('SOC Terpakai', socUsed!=null ? '-'+socUsed.toFixed(0)+'%' : '—', socUsed!=null&&socUsed>0?'highlight-red':'')}
       ${card('Suhu Baterai Maks', t.maxTbat!=null ? t.maxTbat.toFixed(0)+' °C' : '—')}
     </div>
@@ -27153,7 +27252,10 @@ async function _renderTripCanvas(i, callback){
   const socDelta = hasSoc ? (t.socEnd - t.socStart) : null; // negatif = terpakai, positif = charging
   const socUsed = (socDelta!=null && socDelta<=0) ? Math.abs(socDelta) : 0;
   const socGained = (socDelta!=null && socDelta>0) ? socDelta : 0;
-  const capacityAh = (t.energyWh && t.maxVbat) ? t.energyWh/((t.maxVbat+((t.minVbat||t.maxVbat)))/2) : null;
+  const validMinVbat = (t.minVbat!=null && t.minVbat>5)
+    ? t.minVbat
+    : (hasTelem ? (()=>{ const vs=t.telem.map(r=>Number(r[8])||0).filter(v=>v>5); return vs.length?Math.min(...vs):null; })() : null);
+  const capacityAh = (t.energyWh && t.maxVbat) ? t.energyWh/((t.maxVbat+(validMinVbat||t.maxVbat))/2) : null;
   const consumptionAhKm = (capacityAh && t.distance>0.3) ? capacityAh/t.distance : null;
   const regenRatio = (t.regenWh && (t.energyWh||t.regenWh)) ? (t.regenWh/(Math.max(0.0001,(t.energyWh||0)+(t.regenWh||0))))*100 : 0;
   const scoreVal = t.ridingScore!=null ? Math.max(0, Math.min(100, Math.round(t.ridingScore))) : null;
@@ -27363,13 +27465,30 @@ async function _renderTripCanvas(i, callback){
   }
   ctx.fillStyle='#cbd5e1'; ctx.font='700 9px Arial'; ctx.textAlign='left';
   drawTrackedText(`RUTE · ${t.distance.toFixed(1)} KM`, PAD+14, y+21, 0.6);
-  ctx.fillStyle='#94a3b8'; ctx.font='600 9px Arial'; ctx.textAlign='right';
-  ctx.fillText((t.startTimeMs!=null && startJam!=='—') ? `Start ${startJam} · Finish ${endJam}` : `Finish ${endJam}`, PAD+routeMapW-14, y+21);
-  ctx.textAlign='left';
+  {
+    const rx = PAD + routeMapW - 14;
+    ctx.font='600 9px Arial'; ctx.textAlign='right';
+    const endLbl = `Finish ${endJam}`;
+    ctx.fillStyle='#94a3b8';
+    ctx.fillText(endLbl, rx, y+21);
+    const wEnd = ctx.measureText(endLbl).width;
+    ctx.fillStyle='#ff5252';
+    ctx.beginPath(); ctx.arc(rx - wEnd - 6, y+18, 3, 0, Math.PI*2); ctx.fill();
+    if(t.startTimeMs!=null && startJam!=='—'){
+      const startLbl = `Start ${startJam}`;
+      const startRx = rx - wEnd - 15;
+      ctx.fillStyle='#94a3b8';
+      ctx.fillText(startLbl, startRx, y+21);
+      const wStart = ctx.measureText(startLbl).width;
+      ctx.fillStyle='#00e676';
+      ctx.beginPath(); ctx.arc(startRx - wStart - 6, y+18, 3, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.textAlign='left';
+  }
 
   if(t.path && t.path.length>1){
     const routeAreaTop = 28;
-    const pts = projectPathToBox(t.path, routeMapW, RUTE_CARD_H - routeAreaTop, 20);
+    const pts = projectPathToBox(t.path, routeMapW, RUTE_CARD_H - routeAreaTop, 22);
     if(pts){
       const rPts = pts.map(([px, py]) => [PAD + px, y + routeAreaTop + py]);
       ctx.strokeStyle='rgba(0,230,118,0.28)'; ctx.lineWidth=9; ctx.lineCap='round'; ctx.lineJoin='round';
@@ -27384,13 +27503,40 @@ async function _renderTripCanvas(i, callback){
 
       const [sx, sy] = rPts[0];
       const [ex, ey] = rPts[rPts.length-1];
-      ctx.fillStyle='#38bdf8';
-      ctx.beginPath(); ctx.arc(sx, sy, 5.5, 0, Math.PI*2); ctx.fill();
-      ctx.strokeStyle='#070c10'; ctx.lineWidth=2; ctx.stroke();
-
-      ctx.fillStyle='#00e676';
-      ctx.beginPath(); ctx.arc(ex, ey, 6, 0, Math.PI*2); ctx.fill();
-      ctx.strokeStyle='#070c10'; ctx.lineWidth=2; ctx.stroke();
+      const boxL = PAD + 14, boxR = PAD + routeMapW - 14;
+      const boxT = y + routeAreaTop + 12, boxB = y + RUTE_CARD_H - 14;
+      const clampPt = (px, py) => [Math.max(boxL, Math.min(boxR, px)), Math.max(boxT, Math.min(boxB, py))];
+      let sxDraw, syDraw, exDraw, eyDraw;
+      if(Math.hypot(ex - sx, ey - sy) < 20){
+        [sxDraw, syDraw] = clampPt(sx - 11, sy);
+        [exDraw, eyDraw] = clampPt(ex + 11, ey);
+        if(Math.hypot(exDraw - sxDraw, eyDraw - syDraw) < 18){
+          sxDraw = Math.max(boxL, sx - 11);
+          exDraw = Math.min(boxR, sxDraw + 22);
+        }
+      } else {
+        [sxDraw, syDraw] = clampPt(sx, sy);
+        [exDraw, eyDraw] = clampPt(ex, ey);
+      }
+      const drawPinBadge = (cx, cy, bgCol, txtCol, label) => {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.55)';
+        ctx.shadowBlur = 5;
+        ctx.shadowOffsetY = 1.5;
+        ctx.fillStyle = bgCol;
+        ctx.beginPath(); ctx.arc(cx, cy, 8.5, 0, Math.PI*2); ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#070c10'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.88)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = txtCol;
+        ctx.font = '800 9.5px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, cx, cy + 0.5);
+        ctx.restore();
+      };
+      drawPinBadge(sxDraw, syDraw, '#00e676', '#061018', 'S');
+      drawPinBadge(exDraw, eyDraw, '#ff5252', '#ffffff', 'F');
     }
   } else {
     ctx.textAlign='center'; ctx.fillStyle='#64748b'; ctx.font='600 10px Arial';
@@ -27507,7 +27653,7 @@ async function _renderTripCanvas(i, callback){
   drawTrackedText('VOLTASE MIN', bx+halfBW+6, y+124, 0.6);
   ctx.fillStyle='#f1f5f9'; ctx.font='800 18px Rajdhani, Arial';
   ctx.fillText(t.maxVbat!=null ? t.maxVbat.toFixed(1)+' V' : '—', bx, y+147);
-  ctx.fillText(t.minVbat!=null ? t.minVbat.toFixed(1)+' V' : '—', bx+halfBW+6, y+147);
+  ctx.fillText(validMinVbat!=null ? validMinVbat.toFixed(1)+' V' : '—', bx+halfBW+6, y+147);
 
   // Kanan: Daya & Energi 2×2
   const pxBase = PAD + midHalfW + GAP;
@@ -28336,10 +28482,11 @@ function _initReplayMap(t){
     if(!_replayState.map) return;
     _replayState.mapReady=true;
     _applyReplay3dLayers();
-    const start=document.createElement('div');start.className='report-route-marker report-route-start';start.textContent='A';
-    const end=document.createElement('div');end.className='report-route-marker report-route-end';end.textContent='B';
-    new mapboxgl.Marker({element:start,anchor:'center'}).setLngLat(coords[0]).addTo(_replayState.map);
-    new mapboxgl.Marker({element:end,anchor:'center'}).setLngLat(coords[coords.length-1]).addTo(_replayState.map);
+    const start=document.createElement('div');start.className='report-route-marker report-route-start';start.textContent='S';
+    const end=document.createElement('div');end.className='report-route-marker report-route-end';end.textContent='F';
+    const sameEnd=_replayDistMeters(coords[0][0],coords[0][1],coords[coords.length-1][0],coords[coords.length-1][1])<25;
+    new mapboxgl.Marker({element:start,anchor:'center',offset:sameEnd?[-13,0]:[0,0]}).setLngLat(coords[0]).addTo(_replayState.map);
+    new mapboxgl.Marker({element:end,anchor:'center',offset:sameEnd?[13,0]:[0,0]}).setLngLat(coords[coords.length-1]).addTo(_replayState.map);
     const marker=_replayMarkerElement();
     _replayState.mapMarker=new mapboxgl.Marker({
       element:marker, anchor:'center', rotationAlignment:'map', pitchAlignment:'viewport'
