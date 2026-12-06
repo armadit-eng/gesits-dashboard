@@ -21734,82 +21734,123 @@ function initMap(){
   // GPS watch
   log('Cek geolocation: typeof navigator.geolocation = '+(typeof navigator.geolocation)+
       ', origin = '+location.protocol+'//'+location.host, 'sys');
-  if(navigator.geolocation){
-    const _onGeoPos = pos=>{
-      try{ _altAccFeed(pos.coords.altitude); }catch(e){}      // akumulasi naik/turun untuk ringkasan trip
-      userLng=pos.coords.longitude; userLat=pos.coords.latitude;
-      userAcc=pos.coords.accuracy||0; userPosTs=Date.now();
-      if(pos.coords.speed!=null && Number.isFinite(pos.coords.speed)){ userSpeedKmh=pos.coords.speed*3.6; userSpeedTs=Date.now(); }
-      if(pos.coords.heading!=null && pos.coords.heading>=0) userHeading=pos.coords.heading;
-      if(pos.coords.altitude!=null){
-        userAltitude=pos.coords.altitude;
-        if(_altBaseline === null) _altBaseline = userAltitude; // baseline blm keisi (mis. GPS fix baru dapat setelah trip udah jalan)
-        _trackAltitudeTrend(userAltitude);
+  const _onGeoPos = pos=>{
+    try{ _altAccFeed(pos.coords.altitude); }catch(e){}      // akumulasi naik/turun untuk ringkasan trip
+    userLng=pos.coords.longitude; userLat=pos.coords.latitude;
+    userAcc=pos.coords.accuracy||0; userPosTs=Date.now();
+    if(pos.coords.speed!=null && Number.isFinite(pos.coords.speed)){ userSpeedKmh=pos.coords.speed*3.6; userSpeedTs=Date.now(); }
+    if(pos.coords.heading!=null && pos.coords.heading>=0) userHeading=pos.coords.heading;
+    if(pos.coords.altitude!=null){
+      userAltitude=pos.coords.altitude;
+      if(_altBaseline === null) _altBaseline = userAltitude; // baseline blm keisi (mis. GPS fix baru dapat setelah trip udah jalan)
+      _trackAltitudeTrend(userAltitude);
+    }
+    userMarker.setLngLat([userLng,userLat]);
+    if(navActive && !localStorage.getItem(MARKER_KEY)){
+      if(typeof getNavCursorStyle==='function' && getNavCursorStyle()==='rider3d'){
+        if(typeof _refreshNav3dMarkerPose==='function') _refreshNav3dMarkerPose();
+      } else if(typeof userMarker.setRotation==='function'){
+        userMarker.setRotation(userHeading||0);
       }
-      userMarker.setLngLat([userLng,userLat]);
-      if(navActive && !localStorage.getItem(MARKER_KEY)){
-        if(typeof getNavCursorStyle==='function' && getNavCursorStyle()==='rider3d'){
-          if(typeof _refreshNav3dMarkerPose==='function') _refreshNav3dMarkerPose();
-        } else if(typeof userMarker.setRotation==='function'){
-          userMarker.setRotation(userHeading||0);
-        }
+    }
+    recordTripPoint(userLng,userLat);
+    if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(false);
+    fetchHomeWeather(); // update cuaca Home kalau TTL sudah lewat
+    // HUD Motovlog: kalau kamera lagi kebuka & GPS ini fix PERTAMA yg
+    // didapat (nama lokasi masih kosong), langsung coba reverse-geocode
+    // sekali — biar gak nunggu 60 detik pertama kalau GPS-nya telat fix
+    // (misal indoor/baru buka app) pas user udah buka Motovlog Cam duluan.
+    if(mvLocationPollTimer && !_currentLocationName){
+      updateCurrentLocationName(userLat, userLng);
+    }
+    // Arrow selalu pointing up — map bearing yang berputar
+    if(navActive){
+      checkReroute();
+      updateStepDisplay();
+      updateOverlayWeatherElev();
+      if(!userPannedMap){
+        // Follow user sesuai sudut kamera 3D (Belakang / Samping 3/4 / Horizontal)
+        const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
+        mapInstance.easeTo({center:[userLng,userLat],bearing:cam.bearing,pitch:cam.pitch,duration:400});
       }
-      recordTripPoint(userLng,userLat);
-      if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(false);
-      fetchHomeWeather(); // update cuaca Home kalau TTL sudah lewat
-      // HUD Motovlog: kalau kamera lagi kebuka & GPS ini fix PERTAMA yg
-      // didapat (nama lokasi masih kosong), langsung coba reverse-geocode
-      // sekali — biar gak nunggu 60 detik pertama kalau GPS-nya telat fix
-      // (misal indoor/baru buka app) pas user udah buka Motovlog Cam duluan.
-      if(mvLocationPollTimer && !_currentLocationName){
+      // Marker selalu update koordinat — dan di-render ulang 3D sesuai bearing/pitch peta
+    } else if(!userPannedMap){
+      // Free ride/drive sekarang juga ikut heading motor (dulu selalu
+      // north-up/statis) — biar AT+MAPS yg dikirim ke MID nunjukin arah
+      // jalan yg sebenernya, bukan cuma pas navigasi aktif doang.
+      mapInstance.easeTo({center:[userLng,userLat],bearing:userHeading,duration:600});
+      // Update nama lokasi tiap 60 detik saat free ride (hemat quota Nominatim).
+      // Nama jalan cepat berganti saat melaju: refresh tiap >=20 dtk kalau sudah bergeser >150 m, selain itu tiap 60 dtk
+      // (tetap jauh di bawah batas 1 req/dtk Nominatim).
+      const _gAge = Date.now()-_lastGeocodeTime;
+      const _gMoved = (_lastGeocodeLat==null) ? 1e9 : haversine(_lastGeocodeLat,_lastGeocodeLng,userLat,userLng);
+      if(DASH_TOGGLES.lokasi && (_gAge > 60000 || (_gAge > 20000 && _gMoved > 150))){
+        _lastGeocodeTime = Date.now(); _lastGeocodeLat = userLat; _lastGeocodeLng = userLng;
         updateCurrentLocationName(userLat, userLng);
       }
-      // Arrow selalu pointing up — map bearing yang berputar
-      if(navActive){
-        checkReroute();
-        updateStepDisplay();
-        updateOverlayWeatherElev();
-        if(!userPannedMap){
-          // Follow user sesuai sudut kamera 3D (Belakang / Samping 3/4 / Horizontal)
-          const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
-          mapInstance.easeTo({center:[userLng,userLat],bearing:cam.bearing,pitch:cam.pitch,duration:400});
-        }
-        // Marker selalu update koordinat — dan di-render ulang 3D sesuai bearing/pitch peta
-      } else if(!userPannedMap){
-        // Free ride/drive sekarang juga ikut heading motor (dulu selalu
-        // north-up/statis) — biar AT+MAPS yg dikirim ke MID nunjukin arah
-        // jalan yg sebenernya, bukan cuma pas navigasi aktif doang.
-        mapInstance.easeTo({center:[userLng,userLat],bearing:userHeading,duration:600});
-        // Update nama lokasi tiap 60 detik saat free ride (hemat quota Nominatim).
-        // BUG LAMA: kondisi ini kepasang `isConnected` (status BT ke motor) —
-        // padahal reverse-geocode itu proses INTERNET (Nominatim), gak ada
-        // hubungannya sama BT sama sekali. Efeknya: kalau motor lagi gak
-        // konek BT (mis. lagi tes Mode Dashboard doang), nama lokasi gak
-        // pernah ke-update dan macet permanen di teks "Mencari nama lokasi…".
-        // Nama jalan cepat berganti saat melaju: refresh tiap >=20 dtk kalau sudah bergeser >150 m, selain itu tiap 60 dtk
-        // (tetap jauh di bawah batas 1 req/dtk Nominatim).
-        const _gAge = Date.now()-_lastGeocodeTime;
-        const _gMoved = (_lastGeocodeLat==null) ? 1e9 : haversine(_lastGeocodeLat,_lastGeocodeLng,userLat,userLng);
-        if(DASH_TOGGLES.lokasi && (_gAge > 60000 || (_gAge > 20000 && _gMoved > 150))){
-          _lastGeocodeTime = Date.now(); _lastGeocodeLat = userLat; _lastGeocodeLng = userLng;
-          updateCurrentLocationName(userLat, userLng);
-        }
+    }
+  };
+  // Fix dari GPS native (MainActivity initial seed & NativeMapStreamer saat layar mati).
+  // Saat layar mati geolocation WebView terjeda; fix native meneruskan posisi ke handler yang sama.
+  window.onNativeGps = function(lat,lng,spd,hdg,acc,alt,hasSpd,hasHdg,hasAlt){
+    const webFresh = Date.now()-_lastWebGeoTs < 3000;
+    if(webFresh && _lastWebGeoLat!=null && haversine(_lastWebGeoLat,_lastWebGeoLng,lat,lng) < 60) return;
+    if(webFresh && Date.now()-_nativeGpsLogTs > 60000){ _nativeGpsLogTs = Date.now(); log('GPS WebView basi/berbeda dari GPS native → memakai GPS native','sys'); }
+    _onGeoPos({ coords:{ latitude:lat, longitude:lng, accuracy:acc, speed:hasSpd?spd:null, heading:hasHdg?hdg:null, altitude:hasAlt?alt:null } });
+  };
+  if(Array.isArray(window._pendingNativeGps)){
+    const _pg = window._pendingNativeGps;
+    window._pendingNativeGps = null;
+    try{ window.onNativeGps(..._pg); }catch(_){}
+  }
+  if(navigator.geolocation){
+    let _geoWatchId = null;
+    let _geoRetryTimer = null;
+    let _geoRetryCount = 0;
+    window._startWebGeoWatch = function(forceRestart){
+      if(_geoRetryTimer){ clearTimeout(_geoRetryTimer); _geoRetryTimer = null; }
+      if(forceRestart && _geoWatchId !== null){
+        try{ navigator.geolocation.clearWatch(_geoWatchId); }catch(_){}
+        _geoWatchId = null;
+        _geoRetryCount = 0;
       }
+      if(_geoWatchId !== null) return;
+      if(userLat == null){
+        try{
+          navigator.geolocation.getCurrentPosition(pos=>{
+            if(userLat == null){
+              _lastWebGeoTs = Date.now(); _lastWebGeoLat = pos.coords.latitude; _lastWebGeoLng = pos.coords.longitude;
+              _onGeoPos(pos);
+            }
+          }, ()=>{}, {enableHighAccuracy:false, maximumAge:60000, timeout:6000});
+        }catch(_){}
+      }
+      _geoWatchId = navigator.geolocation.watchPosition(pos=>{
+        _geoRetryCount = 0;
+        _lastWebGeoTs = Date.now(); _lastWebGeoLat = pos.coords.latitude; _lastWebGeoLng = pos.coords.longitude;
+        _onGeoPos(pos);
+      }, err=>{
+        if(_geoWatchId !== null){
+          try{ navigator.geolocation.clearWatch(_geoWatchId); }catch(_){}
+          _geoWatchId = null;
+        }
+        if(_geoRetryCount === 0 || _geoRetryCount >= 3){
+          log('GPS error: ' + err.message, 'err');
+        }
+        if(_geoRetryCount < 8){
+          const delayMs = (err && err.code === 1) ? 2500 : 4000;
+          _geoRetryCount++;
+          _geoRetryTimer = setTimeout(()=>{
+            _geoRetryTimer = null;
+            if(typeof window._startWebGeoWatch === 'function') window._startWebGeoWatch(false);
+          }, delayMs);
+        }
+      }, {enableHighAccuracy:true, maximumAge:2000, timeout:15000});
     };
-    navigator.geolocation.watchPosition(pos=>{ _lastWebGeoTs=Date.now(); _lastWebGeoLat=pos.coords.latitude; _lastWebGeoLng=pos.coords.longitude; _onGeoPos(pos); }, err=>{
-      log('GPS error: '+err.message,'err');
-    },{enableHighAccuracy:true,maximumAge:1500});
-    // Fix dari GPS native (NativeMapStreamer → MainActivity). Saat layar mati geolocation WebView terjeda; fix native
-    // meneruskan posisi ke handler yang sama. Diabaikan selama geolocation WebView masih mengirim (<3 dtk).
-    window.onNativeGps = function(lat,lng,spd,hdg,acc,alt,hasSpd,hasHdg,hasAlt){
-      // Dulu: fix native diabaikan selama geolocation WebView "masih mengirim" (<3 dtk). Tapi WebView yang tersembunyi bisa terus
-      // mengirim posisi BASI (itu-itu saja) sehingga fix native yang benar ikut terbuang dan semua nilai JS membeku. Sekarang fix
-      // native hanya dilewati kalau posisinya sama dengan fix WebView yang segar (<60 m); kalau berbeda, native yang dipakai.
-      const webFresh = Date.now()-_lastWebGeoTs < 3000;
-      if(webFresh && _lastWebGeoLat!=null && haversine(_lastWebGeoLat,_lastWebGeoLng,lat,lng) < 60) return;
-      if(webFresh && Date.now()-_nativeGpsLogTs > 60000){ _nativeGpsLogTs = Date.now(); log('GPS WebView basi/berbeda dari GPS native → memakai GPS native','sys'); }
-      _onGeoPos({ coords:{ latitude:lat, longitude:lng, accuracy:acc, speed:hasSpd?spd:null, heading:hasHdg?hdg:null, altitude:hasAlt?alt:null } });
+    window.onNativeLocationPermissionGranted = function(){
+      if(typeof window._startWebGeoWatch === 'function') window._startWebGeoWatch(true);
     };
+    window._startWebGeoWatch(false);
   } else {
     log('GPS: navigator.geolocation TIDAK TERSEDIA di origin ini. '+
         'Kemungkinan besar krn app dimuat lewat file:// (bukan https/localhost) — '+

@@ -463,13 +463,19 @@ public final class NativeMapStreamer {
 
     private static void registerGps() {
         try {
-            if (app.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            boolean hasFine = app.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+            boolean hasCoarse = app.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+            if (!hasFine && !hasCoarse) {
                 Log.w(TAG, "izin lokasi belum ada → posisi hanya dari JS");
                 return;
             }
             lm = (LocationManager) app.getSystemService(Context.LOCATION_SERVICE);
             if (lm != null) {
-                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, gpsListener, ht.getLooper());
+                if (hasFine) {
+                    lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, gpsListener, ht.getLooper());
+                } else if (lm.getAllProviders().contains(LocationManager.NETWORK_PROVIDER)) {
+                    lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 1000, 0, gpsListener, ht.getLooper());
+                }
                 // Android 12+: provider "fused" (GPS + Wi-Fi + sensor, seperti Google Maps) sering jauh lebih akurat daripada GPS mentah.
                 try {
                     if (Build.VERSION.SDK_INT >= 31 && lm.getAllProviders().contains("fused"))

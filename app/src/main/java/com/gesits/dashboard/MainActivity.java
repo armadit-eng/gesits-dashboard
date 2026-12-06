@@ -17,6 +17,8 @@ import android.content.pm.PackageInfo;
 import android.content.pm.Signature;
 import android.content.res.Configuration;
 import android.database.Cursor;
+import android.location.Location;
+import android.location.LocationManager;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioRecord;
@@ -2760,6 +2762,10 @@ public class MainActivity extends Activity {
                         }
                     }, 700); // digeser dikit dari B2 (500ms) biar gak baku rebut radio BLE bareng
                 }
+
+                if (hasAnyLocationPermission()) {
+                    view.postDelayed(() -> seedInitialGpsFix(), 650);
+                }
             }
         });
 
@@ -2882,11 +2888,21 @@ public class MainActivity extends Activity {
                 needed.add("android.permission.BLUETOOTH_SCAN");
         }
 
-        // Lokasi (wajib untuk BT Classic)
-        if (ContextCompat.checkSelfPermission(this,
+        // Lokasi (wajib untuk BT Classic & GPS WebView).
+        // Android 12+ (API 31+, targetSdk >= 31): meminta ACCESS_FINE_LOCATION
+        // tanpa ACCESS_COARSE_LOCATION dalam batch yang sama diabaikan OS.
+        boolean hasFineLoc = ContextCompat.checkSelfPermission(this,
                 Manifest.permission.ACCESS_FINE_LOCATION)
-                != PackageManager.PERMISSION_GRANTED)
+                == PackageManager.PERMISSION_GRANTED;
+        boolean hasCoarseLoc = ContextCompat.checkSelfPermission(this,
+                Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+        if (!hasFineLoc) {
             needed.add(Manifest.permission.ACCESS_FINE_LOCATION);
+            if (!hasCoarseLoc) {
+                needed.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+            }
+        }
 
         // Notifikasi Android 13+
         if (Build.VERSION.SDK_INT >= 33) {
@@ -2969,6 +2985,14 @@ public class MainActivity extends Activity {
             if (!serviceBound && !serviceBinding && hasConnectedDevicePermission()) {
                 startBluetoothServiceSafely();
             }
+            if (hasAnyLocationPermission()) {
+                seedInitialGpsFix();
+                if (webView != null) {
+                    webView.evaluateJavascript(
+                        "window.onNativeLocationPermissionGranted && window.onNativeLocationPermissionGranted()",
+                        null);
+                }
+            }
             return;
         }
         if (requestCode == REQUEST_CODE_MIC_PERMISSION) {
@@ -2979,6 +3003,98 @@ public class MainActivity extends Activity {
                     "window.onMicPermissionResult && window.onMicPermissionResult("
                         + granted + ")", null);
             }
+        }
+    }
+
+    private boolean hasAnyLocationPermission() {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED
+            || ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void dispatchNativeGpsToWebView(Location loc) {
+        if (loc == null || isFinishing() || isDestroyed() || webView == null) return;
+        final boolean hasSpd = loc.hasSpeed();
+        final boolean hasHdg = loc.hasBearing();
+        final boolean hasAlt = loc.hasAltitude();
+        final double lat = loc.getLatitude();
+        final double lng = loc.getLongitude();
+        final float spd = hasSpd ? loc.getSpeed() : 0f;
+        final float hdg = hasHdg ? loc.getBearing() : 0f;
+        final float acc = loc.hasAccuracy() ? loc.getAccuracy() : 50f;
+        final double alt = hasAlt ? loc.getAltitude() : 0.0;
+        final String args = lat + "," + lng + "," + spd + "," + hdg + "," + acc + "," + alt
+            + "," + hasSpd + "," + hasHdg + "," + hasAlt;
+        final String js = "if(window.onNativeGps){window.onNativeGps(" + args + ");}"
+            + "else{window._pendingNativeGps=[" + args + "];}";
+        runOnUiThread(() -> {
+            if (!isFinishing() && !isDestroyed() && webView != null) {
+                webView.evaluateJavascript(js, null);
+            }
+        });
+    }
+
+    @SuppressWarnings({"MissingPermission", "deprecation"})
+    private void seedInitialGpsFix() {
+        if (isFinishing() || isDestroyed() || !hasAnyLocationPermission()) return;
+        try {
+            LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            if (lm == null) return;
+            boolean hasFine = ContextCompat.checkSelfPermission(this,
+                    Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+            List<String> providers = new ArrayList<>();
+            if (Build.VERSION.SDK_INT >= 31) providers.add("fused");
+            if (hasFine) providers.add(LocationManager.GPS_PROVIDER);
+            providers.add(LocationManager.NETWORK_PROVIDER);
+            providers.add(LocationManager.PASSIVE_PROVIDER);
+
+            Location best = null;
+            long now = System.currentTimeMillis();
+            List<String> allProviders = lm.getAllProviders();
+            for (String p : providers) {
+                if (allProviders != null && !allProviders.contains(p)) continue;
+                try {
+                    Location l = lm.getLastKnownLocation(p);
+                    if (l == null) continue;
+                    if (now - l.getTime() > 15L * 60L * 1000L) continue;
+                    if (best == null || l.getTime() > best.getTime()) {
+                        best = l;
+                    }
+                } catch (SecurityException | IllegalArgumentException ignored) {}
+            }
+            if (best != null) {
+                dispatchNativeGpsToWebView(best);
+            }
+
+            String liveProvider = null;
+            if (Build.VERSION.SDK_INT >= 31 && allProviders != null && allProviders.contains("fused")) {
+                liveProvider = "fused";
+            } else if (allProviders != null && allProviders.contains(LocationManager.NETWORK_PROVIDER)
+                    && lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                liveProvider = LocationManager.NETWORK_PROVIDER;
+            } else if (hasFine && allProviders != null && allProviders.contains(LocationManager.GPS_PROVIDER)
+                    && lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                liveProvider = LocationManager.GPS_PROVIDER;
+            }
+            if (liveProvider != null) {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    lm.getCurrentLocation(liveProvider, null, getMainExecutor(), loc -> {
+                        if (loc != null) dispatchNativeGpsToWebView(loc);
+                    });
+                } else {
+                    lm.requestSingleUpdate(liveProvider, new android.location.LocationListener() {
+                        @Override public void onLocationChanged(Location loc) {
+                            if (loc != null) dispatchNativeGpsToWebView(loc);
+                        }
+                        @Override public void onStatusChanged(String provider, int status, Bundle extras) {}
+                        @Override public void onProviderEnabled(String provider) {}
+                        @Override public void onProviderDisabled(String provider) {}
+                    }, Looper.getMainLooper());
+                }
+            }
+        } catch (Exception e) {
+            android.util.Log.w("MainActivity", "seedInitialGpsFix: " + e.getMessage());
         }
     }
 
