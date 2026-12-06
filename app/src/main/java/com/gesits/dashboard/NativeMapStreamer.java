@@ -722,34 +722,45 @@ public final class NativeMapStreamer {
             if (mx < 155 && sat < 45) {
                 // Teks nama jalan & ikon gelap -> putih lembut ala MapTiler dark
                 final float t = (155f - lum) / 155f;
-                nr = Math.round(196 + t * 44);
-                ng = Math.round(202 + t * 40);
-                nb = Math.round(214 + t * 34);
+                nr = Math.round(198 + t * 44);
+                ng = Math.round(204 + t * 40);
+                nb = Math.round(216 + t * 34);
             } else if (b > r + 14 && b >= g - 4) {
-                // Sungai / laut -> biru slate malam (#0d1e30)
-                nr = 13; ng = 30; nb = 48;
+                // Sungai / laut -> biru slate malam (#13243b)
+                nr = 19; ng = 36; nb = 59;
             } else if (g > r + 8 && g > b + 6) {
-                // Taman / vegetasi -> hijau gelap teduh (#14231d)
-                nr = 20; ng = 35; nb = 29;
+                // Taman / vegetasi -> hijau gelap teduh (#172520)
+                nr = 23; ng = 37; nb = 32;
             } else if (sat >= 62 && (r - b) >= 52 && lum > 140) {
-                // Tol / arteri utama -> bronze-amber teduh
+                // Tol / arteri utama -> bronze-amber teduh atau slate terang
                 if ((r - g) >= 35) {
-                    nr = 158; ng = 124; nb = 68;
+                    nr = 163; ng = 130; nb = 73;
                 } else {
-                    nr = 122; ng = 126; nb = 136;
+                    nr = 126; ng = 137; nb = 158;
                 }
+            } else if (sat >= 34 && (r - b) >= 30 && lum > 175) {
+                // Jalan sekunder kuning pucat OSM -> abu-abu slate jelas (#626c80)
+                nr = 98; ng = 108; nb = 128;
+            } else if ((mn >= 244 && sat <= 10) || (mn >= 236 && sat <= 5)) {
+                // Jalan lokal putih + tepi anti-alias -> slate terang (#4d5668 - #5c667a)
+                float roadW = mn >= 244 ? Math.min(1f, (mn - 243f) / 12f) : Math.min(0.85f, (mn - 235f) / 10f);
+                nr = Math.round(22 + (88 - 22) * roadW);
+                ng = Math.round(26 + (98 - 26) * roadW);
+                nb = Math.round(35 + (118 - 35) * roadW);
+            } else if (lum >= 165 && lum <= 217 && sat <= 32) {
+                // Bangunan OSM (#d9d0c9 / #c2b5ab) -> kotak bangunan terlihat tajam
+                boolean isOutline = lum < 194;
+                nr = isOutline ? 52 : 39;
+                ng = isOutline ? 61 : 46;
+                nb = isOutline ? 80 : 62;
+            } else if (lum >= 218 && lum <= 227 && sat <= 8) {
+                nr = 25; ng = 30; nb = 40;
             } else {
-                // Latar tanah netral charcoal (#171a21), bangunan (#222733), & jalan putih (#484f60)
+                // Latar tanah charcoal (#161a23)
                 final int inv = Math.max(0, 240 - lum);
-                nr = 21 + (inv * 18) / 120;
-                ng = 24 + (inv * 20) / 120;
-                nb = 31 + (inv * 24) / 120;
-                if (mn >= 241 && sat <= 14) {
-                    float roadW = Math.min(1f, (mn - 241f) / 11f);
-                    nr = Math.round(nr + (72 - nr) * roadW);
-                    ng = Math.round(ng + (79 - ng) * roadW);
-                    nb = Math.round(nb + (96 - nb) * roadW);
-                }
+                nr = 22 + (inv * 14) / 120;
+                ng = 26 + (inv * 16) / 120;
+                nb = 35 + (inv * 20) / 120;
             }
             nr = Math.max(0, Math.min(255, nr));
             ng = Math.max(0, Math.min(255, ng));

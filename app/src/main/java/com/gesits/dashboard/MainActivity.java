@@ -52,6 +52,9 @@ import android.widget.Toast;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -152,6 +155,7 @@ public class MainActivity extends Activity {
     private BroadcastReceiver apkDownloadReceiver = null;
     private File             lastDownloadedApkFile = null;
     private final Handler    apkProgressHandler  = new Handler(Looper.getMainLooper());
+    private final Handler    mainHandler         = new Handler(Looper.getMainLooper());
     private Runnable         apkProgressRunnable = null;
 
     // ── Background sync / remote text fetch (bebas CORS untuk data SPKLU/Molis) ──
@@ -2314,20 +2318,13 @@ public class MainActivity extends Activity {
 
         prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
 
-        // Init TTS
-        tts = new TextToSpeech(this, status -> {
-            if (status == TextToSpeech.SUCCESS) {
-                int r = tts.setLanguage(new Locale("id", "ID"));
-                if (r == TextToSpeech.LANG_MISSING_DATA ||
-                    r == TextToSpeech.LANG_NOT_SUPPORTED)
-                    tts.setLanguage(Locale.ENGLISH);
-                tts.setSpeechRate(0.95f);
-                ttsReady = true;
-            }
-        });
+        // Edge-to-edge & dark window backdrop BEFORE setContentView so initial
+        // SurfaceSyncGroup commits frame 0 immediately without waiting on WebView parse.
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
         // Setup WebView dulu — supaya UI tetap muncul meski service gagal start
         webView    = new KeepAliveWebView(this);   // tetap "terlihat" saat layar mati (lihat KeepAliveWebView.java)
+        webView.setBackgroundColor(0xFF0D1117);
         // GPS native → JS: saat layar mati geolocation WebView ikut terjeda, jadi fix dari NativeMapStreamer diteruskan ke
         // window.onNativeGps() supaya trip, tanjakan, progres rute, dan data AT+NAV tetap hidup.
         NativeMapStreamer.setGpsSink((lat, lng, spd, hasSpd, hdg, hasHdg, acc, alt, hasAlt) -> {
@@ -2355,18 +2352,10 @@ public class MainActivity extends Activity {
         ws.setBlockNetworkLoads(false);
 
         WebView.setWebContentsDebuggingEnabled(true); // TEMPORARY ON — buat debug getUserMedia() via chrome://inspect, matikan lagi (false) setelah masalah kamera kelar
-        if (Build.VERSION.SDK_INT >= 19) {
-            webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-        }
 
-        // Immersive fullscreen
-        webView.setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-            | View.SYSTEM_UI_FLAG_FULLSCREEN
-            | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        // Immersive fullscreen via WindowInsetsControllerCompat (avoids deprecated
+        // view-level setSystemUiVisibility relayouts during SurfaceSyncGroup).
+        applyImmersiveBars();
 
         webView.addJavascriptInterface(new JsBridge(), "Android");
 
@@ -2742,13 +2731,6 @@ public class MainActivity extends Activity {
                     final String lk = pendingMapsLink;
                     view.postDelayed(() -> deliverMapsLink(lk), 900); // beri waktu JS selesai inisialisasi
                 }
-                view.setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                    | View.SYSTEM_UI_FLAG_FULLSCREEN
-                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
 
                 // Setelah WebView benar-benar siap, sambungkan kembali ESP32 #2
                 // yang terakhir dipilih. Callback telemetry tidak akan hilang
@@ -2790,15 +2772,47 @@ public class MainActivity extends Activity {
                 getIntent().removeExtra(Intent.EXTRA_TEXT);
             }
         }
-        webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
-        requestBtPermissions();
+        // Defer WebView page load, TTS binding, permission prompt, and FGS startup
+        // until after Choreographer/ViewRootImpl commits frame 0 so SurfaceSyncGroup
+        // (wmsSync-VRI / VRI) never stalls past 1000ms on launch.
+        mainHandler.post(() -> {
+            if (isFinishing() || isDestroyed() || webView == null) return;
+            webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
+            tts = new TextToSpeech(this, status -> {
+                if (status == TextToSpeech.SUCCESS && tts != null) {
+                    int r = tts.setLanguage(new Locale("id", "ID"));
+                    if (r == TextToSpeech.LANG_MISSING_DATA ||
+                        r == TextToSpeech.LANG_NOT_SUPPORTED)
+                        tts.setLanguage(Locale.ENGLISH);
+                    tts.setSpeechRate(0.95f);
+                    ttsReady = true;
+                }
+            });
+        });
 
-        // Android 14+ (targetSdk 34) mewajibkan minimal satu izin connectedDevice
-        // (BLUETOOTH_CONNECT / BLUETOOTH_SCAN) sudah granted sebelum memanggil
-        // startForegroundService untuk tipe connectedDevice; kalau belum, tunggu
-        // hasil dialog izin di onRequestPermissionsResult / onResume.
-        if (hasConnectedDevicePermission()) {
-            startBluetoothServiceSafely();
+        mainHandler.postDelayed(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            requestBtPermissions();
+            // Android 14+ (targetSdk 34) mewajibkan minimal satu izin connectedDevice
+            // (BLUETOOTH_CONNECT / BLUETOOTH_SCAN) sudah granted sebelum memanggil
+            // startForegroundService untuk tipe connectedDevice; kalau belum, tunggu
+            // hasil dialog izin di onRequestPermissionsResult / onResume.
+            if (hasConnectedDevicePermission()) {
+                startBluetoothServiceSafely();
+            }
+        }, 250);
+    }
+
+    private void applyImmersiveBars() {
+        android.view.Window w = getWindow();
+        if (w == null) return;
+        View decor = w.getDecorView();
+        if (decor == null) return;
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(w, decor);
+        if (controller != null) {
+            controller.setSystemBarsBehavior(
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            controller.hide(WindowInsetsCompat.Type.systemBars());
         }
     }
 
@@ -2909,14 +2923,8 @@ public class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus && webView != null) {
-            webView.setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        if (hasFocus && !isFinishing() && !isDestroyed()) {
+            applyImmersiveBars();
         }
     }
 
@@ -2996,13 +3004,17 @@ public class MainActivity extends Activity {
         super.onResume();
         KeepAliveWebView.forceVisible = false;    // Activity di depan lagi: visibility normal
         if (webView != null) webView.onResume();
-        if (!serviceBound && !serviceBinding && hasConnectedDevicePermission()) {
-            startBluetoothServiceSafely();
-        }
+        mainHandler.post(() -> {
+            if (!isFinishing() && !isDestroyed()
+                    && !serviceBound && !serviceBinding && hasConnectedDevicePermission()) {
+                startBluetoothServiceSafely();
+            }
+        });
     }
 
     @Override
     protected void onDestroy() {
+        mainHandler.removeCallbacksAndMessages(null);
         if (esp32WifiBound) {
             applyEsp32WifiBinding(false);
         }
