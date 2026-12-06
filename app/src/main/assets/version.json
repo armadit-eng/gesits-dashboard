@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.68",
-  "versionCode": 49,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.68/GesitsDashboard-v1.0.1.68-vc49-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.68",
-  "notes": "- chore: update service worker and dashboard assets"
+  "version": "1.0.1.69",
+  "versionCode": 50,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.69/GesitsDashboard-v1.0.1.69-vc50-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.69",
+  "notes": "- feat: add mp4-muxer and improve GPS handling"
 }
