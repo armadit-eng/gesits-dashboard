@@ -2815,6 +2815,7 @@ body.light .hill-item{background:#fff}
 /* NAVIGATION UI POLISH — visual only, tidak mengubah logic/map/routing */
 #screen-navigasi{background:var(--bg)}
 #screen-navigasi .nav-searchbar{top:12px;left:12px;right:12px;gap:7px}
+body.nav-fullscreen #screen-navigasi .nav-searchbar{left:62px}
 #screen-navigasi .nav-search-input-wrap{
   min-height:44px;padding:8px 12px;border-radius:14px;
   background:rgba(7,18,27,.90);border-color:rgba(120,180,205,.18);
@@ -2866,6 +2867,7 @@ body.light .hill-item{background:#fff}
 /* Small phones: controls tetap usable tanpa keluar viewport */
 @media (max-width:390px){
   #screen-navigasi .nav-searchbar{left:8px;right:8px}
+  body.nav-fullscreen #screen-navigasi .nav-searchbar{left:58px}
   #screen-navigasi .map-side-ctrl{right:8px}
   #screen-navigasi .side-ctrl-btn{width:56px;min-height:48px}
   #screen-navigasi .side-ctrl-btn span{font-size:9px}
@@ -20756,19 +20758,19 @@ function _darkTransformImageToCanvas(img, targetCanvas){
     } else if(sat >= 34 && (r - b) >= 30 && lum > 175){
       // Jalan sekunder kuning pucat OSM -> abu-abu slate jelas (#626c80)
       nr = 98; ng = 108; nb = 128;
-    } else if((mn >= 244 && sat <= 10) || (mn >= 236 && sat <= 5)){
-      // Jalan lokal putih + tepi anti-alias -> slate terang (#4d5668 - #5c667a)
-      const roadW = mn >= 244 ? Math.min(1, (mn - 243) / 12) : Math.min(0.85, (mn - 235) / 10);
+    } else if((mn >= 242 && sat <= 12) || (lum >= 229 && lum <= 241 && sat <= 5)){
+      // Jalan lokal putih + gang abu terang -> slate terang solid (#4d5668 - #5c667a)
+      const roadW = mn >= 242 ? Math.min(1, (mn - 241) / 14) : 0.72;
       nr = Math.round(22 + (88 - 22) * roadW);
       ng = Math.round(26 + (98 - 26) * roadW);
       nb = Math.round(35 + (118 - 35) * roadW);
-    } else if(lum >= 165 && lum <= 217 && sat <= 32){
+    } else if(lum >= 160 && lum <= 218 && sat <= 34){
       // Bangunan OSM (#d9d0c9 lum~209, outline #c2b5ab lum~185) -> kotak bangunan terlihat tajam
-      const isOutline = lum < 194;
-      nr = isOutline ? 52 : 39;
-      ng = isOutline ? 61 : 46;
-      nb = isOutline ? 80 : 62;
-    } else if(lum >= 218 && lum <= 227 && sat <= 8){
+      const isOutline = lum < 195;
+      nr = isOutline ? 60 : 39;
+      ng = isOutline ? 71 : 46;
+      nb = isOutline ? 94 : 62;
+    } else if(lum >= 219 && lum <= 228 && sat <= 8){
       // Area permukiman (#e0dfdf) -> blok sangat halus sedikit lebih terang dari tanah
       nr = 25; ng = 30; nb = 40;
     } else {
@@ -20945,10 +20947,9 @@ const MAP_STYLES_OSM={
      'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'],
     '© OpenStreetMap contributors, Humanitarian OpenStreetMap Team', false),
 
-  // ── Malam: Dark-themed OSM raster via gdark:// (100% gratis, bebas CARTO API key, tetap jalan offline!) ──
+  // ── Malam: Dark-themed OSM raster via gdark:// (100% gratis, pakai OSM standar agar bangunan & jalan lokal solid) ──
   night: osmRasterStyle(
-    ['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
-     'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'],
+    ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
     '© OpenStreetMap contributors · Mode Gelap', true),
 
   // ── Satelit polos: citra Esri murni tanpa overlay jalan/label ──
@@ -21069,14 +21070,14 @@ function _buildBuiltinOfmDarkStyle(){
       { id: 'aeroway_fill', type: 'fill', source: 'openmaptiles', 'source-layer': 'aeroway',
         filter: ['==', ['geometry-type'], 'Polygon'],
         paint: { 'fill-color': '#1f2533', 'fill-opacity': 0.88 } },
-      { id: 'building', type: 'fill', source: 'openmaptiles', 'source-layer': 'building', minzoom: 12.5,
-        paint: { 'fill-color': '#242a38', 'fill-outline-color': '#363f52', 'fill-opacity': 0.96 } },
-      { id: 'building-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14.2,
+      { id: 'building', type: 'fill', source: 'openmaptiles', 'source-layer': 'building', minzoom: 12,
+        paint: { 'fill-color': '#262d3c', 'fill-outline-color': '#3a4459', 'fill-opacity': 0.96 } },
+      { id: 'building-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
         paint: {
-          'fill-extrusion-color': '#2a3142',
-          'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14.2, 0, 15.2, ['coalesce', ['get', 'render_height'], ['get', 'height'], 11]],
-          'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], 14.2, 0, 15.2, ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0]],
-          'fill-extrusion-opacity': 0.78
+          'fill-extrusion-color': '#2c3447',
+          'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.2, ['coalesce', ['get', 'render_height'], ['get', 'height'], 11]],
+          'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.2, ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0]],
+          'fill-extrusion-opacity': 0.80
         } },
       { id: 'road_path', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 13,
         filter: ['in', ['get', 'class'], ['literal', ['path', 'track', 'footway', 'cycleway', 'pedestrian']]],
@@ -21339,17 +21340,14 @@ function getOsmStyle(name){
       try{
         const cachedRaw = localStorage.getItem('ofm_hybrid_base_v1');
         if(cachedRaw){
-          const built = _buildDarkStyleFromVector(JSON.parse(cachedRaw));
-          if(built){ _ofmDarkStyleObj = built; return built; }
+          const parsed = JSON.parse(cachedRaw);
+          if(parsed && parsed.sources && parsed.sources.openmaptiles){
+            const built = _buildDarkStyleFromVector(parsed);
+            if(built){ _ofmDarkStyleObj = built; return built; }
+          }
         }
       }catch(_){}
-      setTimeout(()=>{
-        _preloadOpenFreeMapDerivedStyles((res)=>{
-          if(res && res.dark && currentStyle==='night' && MAP_PROVIDER==='osm' && typeof mapInstance!=='undefined' && mapInstance && localStorage.getItem('map_force_raster')!=='1'){
-            try{ setMapStyle('night'); }catch(_){}
-          }
-        });
-      }, 0);
+      setTimeout(()=>{ _preloadOpenFreeMapDerivedStyles(); }, 0);
       return _buildBuiltinOfmDarkStyle();
     }
     const vectorUrl = MAP_STYLES_OSM_VECTOR[name];
@@ -21380,7 +21378,7 @@ function _attachVectorFallback(map, getStyleNameFn, onLoadedFn, opts){
     // Abaikan error dari overlay non-basemap (RainViewer radar, Esri satelit, charging icon, rute, ne2_shaded)
     // agar tile overlay yg gagal tidak menjatuhkan peta vector utama ke raster buram!
     if(srcId && srcId !== 'openmaptiles') return;
-    if(/rainviewer|arcgisonline|open-meteo|openchargemap|nominatim|charging-status|natural_earth/i.test(errUrl + ' ' + msg)) return;
+    if(/rainviewer|arcgisonline|open-meteo|openchargemap|nominatim|charging-status|natural_earth|ne2_shaded/i.test(errUrl + ' ' + msg)) return;
 
     let layerCount = 0;
     try{ layerCount = ((map.getStyle && map.getStyle() && map.getStyle().layers) || []).length; }catch(_){}
@@ -21390,7 +21388,7 @@ function _attachVectorFallback(map, getStyleNameFn, onLoadedFn, opts){
 
     if(isBasemapSourceErr && !isEmptyStyleLoadErr){
       basemapErrCount++;
-      if(basemapErrCount < 4) return;
+      if(basemapErrCount < 8) return;
     }
 
     const stName = (typeof getStyleNameFn==='function' ? getStyleNameFn() : currentStyle) || 'day';
@@ -21401,10 +21399,11 @@ function _attachVectorFallback(map, getStyleNameFn, onLoadedFn, opts){
     const fKey = stName + '|' + (typeof curTarget==='string' ? curTarget : 'vec_obj');
     if(lastFallbackKey === fKey) return;
     lastFallbackKey = fKey;
+    console.warn('[MapVectorFallback]', stName, errUrl || msg);
     try{
       map.setStyle(fallbackStyle);
       map.once('style.load', ()=>{
-        if(typeof onLoadedFn==='function') onLoadedFn(stName);
+        if(typeof onLoadedFn==='function') onLoadedFn(stName, true);
       });
     }catch(_){}
   });
@@ -21429,8 +21428,20 @@ function updateMapAttribution(){
   const el=document.getElementById('mapAttribution');
   if(!el) return;
   if(MAP_PROVIDER==='osm'){
-    const st = getMapStyle(currentStyle);
-    el.textContent = (st && st.attribution) ? st.attribution : ((typeof st==='string') ? '© OpenFreeMap · © OpenStreetMap contributors' : (MAP_STYLES_OSM.day.attribution || ''));
+    const forceRaster = localStorage.getItem('map_force_raster')==='1';
+    let st = getMapStyle(currentStyle);
+    let actualHasOpenMapTiles = false;
+    try{
+      const liveStyle = mapInstance && mapInstance.getStyle && mapInstance.getStyle();
+      actualHasOpenMapTiles = !!(liveStyle && liveStyle.sources && liveStyle.sources.openmaptiles);
+    }catch(_){}
+    if(forceRaster){
+      el.textContent = (st && st.attribution ? st.attribution : '© OpenStreetMap contributors') + ' (Hemat Data)';
+    } else if(actualHasOpenMapTiles && currentStyle==='night'){
+      el.textContent = '© OpenFreeMap · © OpenStreetMap contributors · Dark';
+    } else {
+      el.textContent = (st && st.attribution) ? st.attribution : ((typeof st==='string') ? '© OpenFreeMap · © OpenStreetMap contributors' : (MAP_STYLES_OSM.day.attribution || ''));
+    }
     el.style.display='block';
   } else {
     el.style.display='none';
@@ -32414,8 +32425,8 @@ window.addEventListener('storage', ev=>{
 // LIVE RAIN RADAR OVERLAY (RainViewer)
 // ═══════════════════════════════════════════
 const _RAIN_RADAR_API = 'https://api.rainviewer.com/public/weather-maps.json';
-const _RAIN_RADAR_MAX_FRAMES = 6;
-const _RAIN_RADAR_OPACITY = 0.78;
+const _RAIN_RADAR_MAX_FRAMES = 4;
+const _RAIN_RADAR_OPACITY = 0.86;
 const _RAIN_RADAR_REFRESH_MS = 300000;
 const _rainRadarState = {
   loading: false,
@@ -32425,8 +32436,13 @@ const _rainRadarState = {
   playing: false,
   playTimer: null,
   refreshTimer: null,
+  probeTimer: null,
   lastFetchTs: 0,
   mountedSig: '',
+  mountedMode: '',
+  tileVariant: '512_11', // '512_11' (/512/.../2/1_1.png) | '256_10' (/256/.../2/1_0.png)
+  skyStatus: '',         // '' | 'rain' | 'clear'
+  lastProbeKey: '',
   error: '',
   tileLoadedCount: 0,
   tileErrorCount: 0,
@@ -32436,6 +32452,12 @@ const _rainRadarState = {
 
 function isRainRadarEnabled(){
   return !!(typeof getNavLayers === 'function' && getNavLayers().weather);
+}
+
+function _buildRainRadarTileUrl(framePath, variant){
+  const v = variant || _rainRadarState.tileVariant || '512_11';
+  if(v === '256_10') return _rainRadarState.host + framePath + '/256/{z}/{x}/{y}/2/1_0.png';
+  return _rainRadarState.host + framePath + '/512/{z}/{x}/{y}/2/1_1.png';
 }
 
 function _formatRainRadarTime(unixSec){
@@ -32484,24 +32506,34 @@ function _attachRainRadarMapDiagnostics(map){
     }
   });
   map.on('error', (e)=>{
-    const sid = String((e && e.sourceId) || (e && e.error && e.error.sourceId) || '');
-    const msg = String((e && e.error && e.error.message) || '');
-    if(sid.startsWith('rainviewer-src-') || /rainviewer/i.test(msg)){
+    const err = (e && e.error) || {};
+    const sid = String((e && e.sourceId) || err.sourceId || '');
+    const msg = String(err.message || '');
+    const url = String(err.url || '');
+    if(sid.startsWith('rainviewer-src-') || /rainviewer/i.test(msg + ' ' + url)){
       _rainRadarState.tileErrorCount++;
       _syncRainRadarUi();
+    }
+  });
+  map.on('moveend', ()=>{
+    if(isRainRadarEnabled() && _rainRadarState.frames.length){
+      _scheduleRainRadarProbe(450);
     }
   });
 }
 
 function _clearRainRadarMapLayers(map){
   if(!map) return;
-  for(let i = 0; i < _RAIN_RADAR_MAX_FRAMES; i++){
+  try{ if(map.getLayer && map.getLayer('rainviewer-lyr-active')) map.removeLayer('rainviewer-lyr-active'); }catch(e){}
+  try{ if(map.getSource && map.getSource('rainviewer-src-active')) map.removeSource('rainviewer-src-active'); }catch(e){}
+  for(let i = 0; i < 8; i++){
     const lyrId = 'rainviewer-lyr-' + i;
     const srcId = 'rainviewer-src-' + i;
     try{ if(map.getLayer && map.getLayer(lyrId)) map.removeLayer(lyrId); }catch(e){}
     try{ if(map.getSource && map.getSource(srcId)) map.removeSource(srcId); }catch(e){}
   }
   _rainRadarState.mountedSig = '';
+  _rainRadarState.mountedMode = '';
 }
 
 function _syncRainRadarUi(){
@@ -32519,7 +32551,8 @@ function _syncRainRadarUi(){
       meta.textContent = _rainRadarState.error;
     } else if(_rainRadarState.frames.length){
       const latest = _rainRadarState.frames[_rainRadarState.frames.length - 1];
-      meta.textContent = 'Aktif · Frame terbaru ' + _formatRainRadarTime(latest.time);
+      const skyNote = _rainRadarState.skyStatus === 'rain' ? ' · Hujan terdeteksi' : (_rainRadarState.skyStatus === 'clear' ? ' · Area sekitar cerah' : '');
+      meta.textContent = 'Aktif · Frame ' + _formatRainRadarTime(latest.time) + skyNote;
     }
   }
 
@@ -32539,7 +32572,8 @@ function _syncRainRadarUi(){
       const idx = Math.max(0, Math.min(_rainRadarState.frameIdx, _rainRadarState.frames.length - 1));
       const cur = _rainRadarState.frames[idx];
       const isLatest = idx === _rainRadarState.frames.length - 1;
-      timeEl.textContent = (isLatest ? 'Radar Live · ' : 'Radar ') + _formatRainRadarTime(cur.time);
+      const skyTxt = _rainRadarState.skyStatus === 'rain' ? ' · Hujan' : (_rainRadarState.skyStatus === 'clear' ? ' · Cerah' : '');
+      timeEl.textContent = (isLatest ? 'Radar Live · ' : 'Radar ') + _formatRainRadarTime(cur.time) + skyTxt;
     } else {
       timeEl.textContent = 'Radar Hujan';
     }
@@ -32553,12 +32587,12 @@ function _syncRainRadarUi(){
   if(areaBtn){
     areaBtn.classList.toggle('active', !!_rainRadarState.areaViewActive);
     areaBtn.textContent = _rainRadarState.areaViewActive ? 'Balik' : 'Area';
-    areaBtn.title = _rainRadarState.areaViewActive ? 'Kembali ke zoom lokasi sebelumnya' : 'Zoom keluar untuk melihat sebaran hujan di sekitar';
+    areaBtn.title = _rainRadarState.areaViewActive ? 'Kembali ke zoom lokasi sebelumnya' : 'Zoom keluar untuk melihat sebaran hujan di Jawa/sekitar';
   }
   const dot = document.getElementById('rrLiveDot');
   if(dot){
     const warn = (_rainRadarState.error && !_rainRadarState.frames.length) || (_rainRadarState.tileErrorCount >= 3 && _rainRadarState.tileLoadedCount === 0);
-    dot.style.background = warn ? '#ffa726' : '#38bdf8';
+    dot.style.background = warn ? '#ffa726' : (_rainRadarState.skyStatus === 'rain' ? '#38bdf8' : '#7dd3fc');
     dot.style.boxShadow = warn ? '0 0 6px #ffa726' : '0 0 6px #38bdf8';
   }
   const radBtn = document.getElementById('navQaRadarBtn');
@@ -32566,6 +32600,72 @@ function _syncRainRadarUi(){
     radBtn.textContent = enabled ? '🌧️ Radar ON' : '🌧️ Radar';
     radBtn.classList.toggle('active', enabled);
   }
+}
+
+function _scheduleRainRadarProbe(delayMs){
+  if(_rainRadarState.probeTimer) clearTimeout(_rainRadarState.probeTimer);
+  _rainRadarState.probeTimer = setTimeout(()=>{ _probeRainRadarCenterTile(); }, delayMs || 250);
+}
+
+async function _probeRainRadarCenterTile(){
+  try{
+    if(!mapInstance || !isRainRadarEnabled() || !_rainRadarState.frames.length) return;
+    const idx = Math.max(0, Math.min(_rainRadarState.frameIdx, _rainRadarState.frames.length - 1));
+    const cur = _rainRadarState.frames[idx];
+    if(!cur || !cur.path) return;
+    const c = mapInstance.getCenter ? mapInstance.getCenter() : { lat: -6.2088, lng: 106.8456 };
+    const z = 5;
+    const tx = Math.max(0, Math.min((1 << z) - 1, Math.floor((c.lng + 180) / 360 * (1 << z))));
+    const latRad = Math.max(-85, Math.min(85, c.lat)) * Math.PI / 180;
+    const ty = Math.max(0, Math.min((1 << z) - 1, Math.floor((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * (1 << z))));
+    const probeKey = cur.path + '|' + _rainRadarState.tileVariant + '|' + z + '/' + tx + '/' + ty;
+    if(_rainRadarState.lastProbeKey === probeKey) return;
+    _rainRadarState.lastProbeKey = probeKey;
+
+    const url = _buildRainRadarTileUrl(cur.path, _rainRadarState.tileVariant)
+      .replace('{z}', z).replace('{x}', tx).replace('{y}', ty);
+    let res = await fetch(url, { mode: 'cors' });
+    if(!res.ok && _rainRadarState.tileVariant === '512_11'){
+      // Fallback otomatis jika endpoint 512/1_1 dibatasi -> pakai 256/1_0 standar
+      const altUrl = _buildRainRadarTileUrl(cur.path, '256_10')
+        .replace('{z}', z).replace('{x}', tx).replace('{y}', ty);
+      const altRes = await fetch(altUrl, { mode: 'cors' });
+      if(altRes.ok){
+        _rainRadarState.tileVariant = '256_10';
+        _rainRadarState.tileErrorCount = 0;
+        _mountRainRadarFramesOnMap(true);
+        res = altRes;
+      } else {
+        _rainRadarState.tileErrorCount++;
+        _syncRainRadarUi();
+        return;
+      }
+    } else if(!res.ok){
+      _rainRadarState.tileErrorCount++;
+      _syncRainRadarUi();
+      return;
+    }
+
+    _rainRadarState.tileLoadedCount++;
+    _rainRadarState.tileErrorCount = 0;
+    const blob = await res.blob();
+    if(typeof createImageBitmap === 'function' && typeof document !== 'undefined'){
+      const bmp = await createImageBitmap(blob);
+      const sz = 64;
+      const cnv = document.createElement('canvas');
+      cnv.width = sz; cnv.height = sz;
+      const ctx = cnv.getContext('2d');
+      ctx.drawImage(bmp, 0, 0, sz, sz);
+      if(typeof bmp.close === 'function') bmp.close();
+      const px = ctx.getImageData(0, 0, sz, sz).data;
+      let nonEmpty = 0;
+      for(let i = 3; i < px.length; i += 4){
+        if(px[i] > 14) nonEmpty++;
+      }
+      _rainRadarState.skyStatus = nonEmpty >= 4 ? 'rain' : 'clear';
+    }
+    _syncRainRadarUi();
+  }catch(_){}
 }
 
 function toggleRainRadarAreaView(){
@@ -32584,7 +32684,7 @@ function toggleRainRadarAreaView(){
       clearTimeout(panResetTimer);
       mapInstance.easeTo({
         center: [c.lng, c.lat],
-        zoom: Math.min(7.2, Math.max(5.5, mapInstance.getZoom() - 5)),
+        zoom: 5.2,
         pitch: 0,
         bearing: 0,
         duration: 650
@@ -32614,11 +32714,19 @@ function toggleRainRadarAreaView(){
 function _applyRainRadarOpacity(){
   if(!mapInstance || !mapInstance.getLayer) return;
   const activeIdx = _rainRadarState.frameIdx;
-  for(let i = 0; i < _rainRadarState.frames.length; i++){
-    const lyrId = 'rainviewer-lyr-' + i;
+  if(_rainRadarState.mountedMode === 'multi'){
+    for(let i = 0; i < _rainRadarState.frames.length; i++){
+      const lyrId = 'rainviewer-lyr-' + i;
+      try{
+        if(mapInstance.getLayer(lyrId)){
+          mapInstance.setPaintProperty(lyrId, 'raster-opacity', i === activeIdx ? _RAIN_RADAR_OPACITY : 0);
+        }
+      }catch(e){}
+    }
+  } else {
     try{
-      if(mapInstance.getLayer(lyrId)){
-        mapInstance.setPaintProperty(lyrId, 'raster-opacity', i === activeIdx ? _RAIN_RADAR_OPACITY : 0);
+      if(mapInstance.getLayer('rainviewer-lyr-active')){
+        mapInstance.setPaintProperty('rainviewer-lyr-active', 'raster-opacity', _RAIN_RADAR_OPACITY);
       }
     }catch(e){}
   }
@@ -32637,43 +32745,79 @@ function _mountRainRadarFramesOnMap(force){
     }
     return;
   }
-  const sig = _rainRadarState.host + '|' + _rainRadarState.frames.map(f=>f.path).join(',');
-  const hasLayer0 = !!(mapInstance.getLayer && mapInstance.getLayer('rainviewer-lyr-0'));
-  if(!force && hasLayer0 && _rainRadarState.mountedSig === sig){
+  const wantMode = _rainRadarState.playing ? 'multi' : 'single';
+  const idx = Math.max(0, Math.min(_rainRadarState.frameIdx, _rainRadarState.frames.length - 1));
+  const curFrame = _rainRadarState.frames[idx];
+  const sig = wantMode + '|' + _rainRadarState.tileVariant + '|' + _rainRadarState.host + '|' +
+    (wantMode === 'multi' ? _rainRadarState.frames.map(f=>f.path).join(',') : curFrame.path);
+  const hasLayer = !!(mapInstance.getLayer && (wantMode === 'multi' ? mapInstance.getLayer('rainviewer-lyr-0') : mapInstance.getLayer('rainviewer-lyr-active')));
+  if(!force && hasLayer && _rainRadarState.mountedSig === sig){
     _applyRainRadarOpacity();
     return;
   }
   _clearRainRadarMapLayers(mapInstance);
   _attachRainRadarMapDiagnostics(mapInstance);
   const beforeId = _getRainRadarBeforeLayerId(mapInstance);
+  const tSize = _rainRadarState.tileVariant === '256_10' ? 256 : 512;
   let addedAny = false;
-  for(let i = 0; i < _rainRadarState.frames.length; i++){
-    const f = _rainRadarState.frames[i];
-    const srcId = 'rainviewer-src-' + i;
-    const lyrId = 'rainviewer-lyr-' + i;
-    const tileUrl = _rainRadarState.host + f.path + '/512/{z}/{x}/{y}/2/1_1.png';
+
+  if(wantMode === 'single'){
     try{
-      mapInstance.addSource(srcId, {
+      mapInstance.addSource('rainviewer-src-active', {
         type: 'raster',
-        tiles: [tileUrl],
-        tileSize: 512,
+        tiles: [_buildRainRadarTileUrl(curFrame.path, _rainRadarState.tileVariant)],
+        tileSize: tSize,
         maxzoom: 7,
         attribution: '© RainViewer'
       });
       mapInstance.addLayer({
-        id: lyrId,
+        id: 'rainviewer-lyr-active',
         type: 'raster',
-        source: srcId,
+        source: 'rainviewer-src-active',
         paint: {
-          'raster-opacity': i === _rainRadarState.frameIdx ? _RAIN_RADAR_OPACITY : 0,
+          'raster-opacity': _RAIN_RADAR_OPACITY,
+          'raster-contrast': 0.20,
+          'raster-saturation': 0.30,
           'raster-fade-duration': 0,
           'raster-resampling': 'linear'
         }
       }, beforeId);
       addedAny = true;
     }catch(e){}
+  } else {
+    for(let i = 0; i < _rainRadarState.frames.length; i++){
+      const f = _rainRadarState.frames[i];
+      const srcId = 'rainviewer-src-' + i;
+      const lyrId = 'rainviewer-lyr-' + i;
+      try{
+        mapInstance.addSource(srcId, {
+          type: 'raster',
+          tiles: [_buildRainRadarTileUrl(f.path, _rainRadarState.tileVariant)],
+          tileSize: tSize,
+          maxzoom: 7,
+          attribution: '© RainViewer'
+        });
+        mapInstance.addLayer({
+          id: lyrId,
+          type: 'raster',
+          source: srcId,
+          paint: {
+            'raster-opacity': i === idx ? _RAIN_RADAR_OPACITY : 0,
+            'raster-contrast': 0.20,
+            'raster-saturation': 0.30,
+            'raster-fade-duration': 0,
+            'raster-resampling': 'linear'
+          }
+        }, beforeId);
+        addedAny = true;
+      }catch(e){}
+    }
   }
-  if(addedAny) _rainRadarState.mountedSig = sig;
+  if(addedAny){
+    _rainRadarState.mountedSig = sig;
+    _rainRadarState.mountedMode = wantMode;
+    _scheduleRainRadarProbe(150);
+  }
 }
 
 async function fetchRainRadarFrames(force){
@@ -32702,6 +32846,7 @@ async function fetchRainRadarFrames(force){
       _rainRadarState.frameIdx = sliced.length - 1;
     }
     _rainRadarState.lastFetchTs = Date.now();
+    _rainRadarState.lastProbeKey = '';
     _rainRadarState.error = '';
     if(isRainRadarEnabled()){
       _mountRainRadarFramesOnMap(true);
@@ -32717,6 +32862,7 @@ async function fetchRainRadarFrames(force){
 }
 
 function stopRainRadarPlayback(){
+  const wasPlaying = _rainRadarState.playing;
   _rainRadarState.playing = false;
   if(_rainRadarState.playTimer){
     clearTimeout(_rainRadarState.playTimer);
@@ -32724,7 +32870,8 @@ function stopRainRadarPlayback(){
   }
   if(_rainRadarState.frames.length){
     _rainRadarState.frameIdx = _rainRadarState.frames.length - 1;
-    _applyRainRadarOpacity();
+    if(wasPlaying && isRainRadarEnabled()) _mountRainRadarFramesOnMap(true);
+    else _applyRainRadarOpacity();
   }
   _syncRainRadarUi();
 }
@@ -32739,7 +32886,7 @@ function _scheduleRainRadarPlayStep(){
   _applyRainRadarOpacity();
   _syncRainRadarUi();
   const isLatest = nextIdx === _rainRadarState.frames.length - 1;
-  _rainRadarState.playTimer = setTimeout(_scheduleRainRadarPlayStep, isLatest ? 1400 : 650);
+  _rainRadarState.playTimer = setTimeout(_scheduleRainRadarPlayStep, isLatest ? 1400 : 750);
 }
 
 function toggleRainRadarPlay(){
@@ -32757,9 +32904,9 @@ function toggleRainRadarPlay(){
   } else {
     _rainRadarState.playing = true;
     _rainRadarState.frameIdx = 0;
-    _applyRainRadarOpacity();
+    _mountRainRadarFramesOnMap(true);
     _syncRainRadarUi();
-    _rainRadarState.playTimer = setTimeout(_scheduleRainRadarPlayStep, 650);
+    _rainRadarState.playTimer = setTimeout(_scheduleRainRadarPlayStep, 750);
   }
 }
 
@@ -32776,6 +32923,7 @@ async function updateRainRadarMapLayer(opts){
   _syncRainRadarUi();
   if(!enabled){
     stopRainRadarPlayback();
+    if(_rainRadarState.probeTimer){ clearTimeout(_rainRadarState.probeTimer); _rainRadarState.probeTimer = null; }
     if(_rainRadarState.areaViewActive){
       _rainRadarState.areaViewActive = false;
       _rainRadarState.savedCamera = null;
@@ -32809,7 +32957,7 @@ function setRainRadarEnabled(val, opts){
     updateRainRadarMapLayer({ force:true, fetch:true });
     const z = (mapInstance && mapInstance.getZoom) ? mapInstance.getZoom() : 15;
     showToast(z > 10.5
-      ? '🌧️ Radar hujan aktif — ketuk "Area" jika langit sekitar sedang cerah'
+      ? '🌧️ Radar hujan aktif — ketuk "Area" untuk melihat sebaran awan di Pulau Jawa'
       : '🌧️ Radar hujan live aktif');
   } else {
     if(_rainRadarState.areaViewActive) toggleRainRadarAreaView();
