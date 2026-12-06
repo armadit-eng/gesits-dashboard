@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.66",
-  "versionCode": 47,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.66/GesitsDashboard-v1.0.1.66-vc47-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.66",
-  "notes": "- feat: integrate rain radar and update map dark mode"
+  "version": "1.0.1.67",
+  "versionCode": 48,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.67/GesitsDashboard-v1.0.1.67-vc48-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.67",
+  "notes": "- refactor: update UI theme and improve map styling"
 }
