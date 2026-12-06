@@ -42,6 +42,8 @@ const NO_CACHE_HOSTS = [
   'router.project-osrm.org',
   'api.open-meteo.com',
   'api.openchargemap.io',
+  'api.rainviewer.com',
+  'tilecache.rainviewer.com',
 ];
 
 self.addEventListener('install', (event) => {

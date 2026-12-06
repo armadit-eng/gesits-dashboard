@@ -720,35 +720,35 @@ public final class NativeMapStreamer {
 
             int nr, ng, nb;
             if (mx < 155 && sat < 45) {
-                // Teks nama jalan & ikon gelap -> putih bersih agar terbaca sekilas
+                // Teks nama jalan & ikon gelap -> putih lembut ala MapTiler dark
                 final float t = (155f - lum) / 155f;
-                nr = Math.round(184 + t * 71);
-                ng = Math.round(196 + t * 59);
-                nb = Math.round(216 + t * 39);
+                nr = Math.round(196 + t * 44);
+                ng = Math.round(202 + t * 40);
+                nb = Math.round(214 + t * 34);
             } else if (b > r + 14 && b >= g - 4) {
-                // Sungai / laut -> biru malam jelas
-                nr = 16; ng = 56; nb = 104;
+                // Sungai / laut -> biru slate malam (#0d1e30)
+                nr = 13; ng = 30; nb = 48;
             } else if (g > r + 8 && g > b + 6) {
-                // Taman / vegetasi -> hijau gelap
-                nr = 15; ng = 54; nb = 34;
+                // Taman / vegetasi -> hijau gelap teduh (#14231d)
+                nr = 20; ng = 35; nb = 29;
             } else if (sat >= 62 && (r - b) >= 52 && lum > 140) {
-                // Hanya arteri/tol jenuh yg ditandai emas lembut; bangunan/casing hangat (sat < 62) tetap gelap netral
+                // Tol / arteri utama -> bronze-amber teduh
                 if ((r - g) >= 35) {
-                    nr = 212; ng = 168; nb = 78;
+                    nr = 158; ng = 124; nb = 68;
                 } else {
-                    nr = 186; ng = 178; nb = 112;
+                    nr = 122; ng = 126; nb = 136;
                 }
             } else {
-                // Latar tanah (#F2EFE9 -> #0B121D), bangunan (#1C2738), & jalan putih (#FFFFFF -> #5E84B2)
+                // Latar tanah netral charcoal (#171a21), bangunan (#222733), & jalan putih (#484f60)
                 final int inv = Math.max(0, 240 - lum);
-                nr = 10 + (inv * 42) / 120;
-                ng = 17 + (inv * 50) / 120;
-                nb = 28 + (inv * 64) / 120;
+                nr = 21 + (inv * 18) / 120;
+                ng = 24 + (inv * 20) / 120;
+                nb = 31 + (inv * 24) / 120;
                 if (mn >= 241 && sat <= 14) {
                     float roadW = Math.min(1f, (mn - 241f) / 11f);
-                    nr = Math.round(nr + (94 - nr) * roadW);
-                    ng = Math.round(ng + (132 - ng) * roadW);
-                    nb = Math.round(nb + (178 - nb) * roadW);
+                    nr = Math.round(nr + (72 - nr) * roadW);
+                    ng = Math.round(ng + (79 - ng) * roadW);
+                    nb = Math.round(nb + (96 - nb) * roadW);
                 }
             }
             nr = Math.max(0, Math.min(255, nr));
@@ -932,7 +932,7 @@ public final class NativeMapStreamer {
         Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
         if (sumActive()) { drawSummaryCard(c, W, H, SC); return bmp; }   // kartu ringkasan trip menggantikan peta sementara
-        c.drawColor(("day".equals(effectiveStyle())) ? 0xFFE9E5DC : 0xFF0B1420);
+        c.drawColor(("day".equals(effectiveStyle())) ? 0xFFE9E5DC : 0xFF171A21);
 
         final Step st = currentStep();
         final boolean navOn = st != null;

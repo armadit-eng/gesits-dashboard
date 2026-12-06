@@ -1507,6 +1507,31 @@ body.nav-fullscreen .nav-searchbar{left:56px}
 .nav-qa-btn.active{
   border-color:rgba(var(--green-rgb),.65);background:rgba(var(--green-rgb),.16);color:var(--green);
 }
+.rain-radar-pill{
+  position:absolute;left:10px;bottom:66px;z-index:12;
+  display:none;align-items:center;gap:7px;padding:5px 8px;border-radius:14px;
+  background:rgba(7,18,27,.92);border:1px solid rgba(56,189,248,.38);
+  box-shadow:0 6px 20px rgba(0,0,0,.38);backdrop-filter:blur(10px);
+  color:var(--text);max-width:calc(100% - 76px);
+}
+.rain-radar-pill.show{display:flex}
+#screen-navigasi.nav-clean .rain-radar-pill{bottom:154px}
+.rr-play-btn{
+  width:28px;height:28px;border-radius:8px;border:1px solid rgba(56,189,248,.35);
+  background:rgba(56,189,248,.14);color:#38bdf8;font-size:11px;font-weight:800;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  font-family:inherit;
+}
+.rr-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rr-top{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.rr-dot{width:6px;height:6px;border-radius:50%;background:#38bdf8;box-shadow:0 0 6px #38bdf8;flex-shrink:0}
+.rr-scale{display:flex;align-items:center;gap:4px;font-size:8.5px;color:var(--muted);line-height:1;white-space:nowrap}
+.rr-bar{width:54px;height:4px;border-radius:99px;background:linear-gradient(90deg,#38bdf8 0%,#3b82f6 35%,#facc15 65%,#ef4444 85%,#d946ef 100%);flex-shrink:0}
+.rr-close-btn{
+  width:22px;height:22px;border-radius:50%;border:none;background:rgba(255,255,255,.08);
+  color:var(--muted);font-size:11px;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;flex-shrink:0;
+}
 
 /* ── AKUN ── */
 /* ══════ AKUN — redesign ══════ */
@@ -2987,6 +3012,14 @@ body.landscape-mode #tripPlannerPanel > div{max-height:92dvh!important;max-width
 body.landscape-mode .np-sheet-hdr{padding:12px 16px 8px}
 body.landscape-mode .np-sheet-body{padding:0 16px 14px}
 body.landscape-mode .np-swatch-preview{height:40px;font-size:18px}
+body.landscape-mode #screen-navigasi .rain-radar-pill,
+body.landscape-mode #screen-navigasi.nav-clean .rain-radar-pill{
+  bottom:50px!important;
+  left:12px!important;
+  right:auto!important;
+  max-width:calc(100vw - 245px);
+  z-index:20;
+}
 </style>
 </head>
 <script>
@@ -4154,6 +4187,15 @@ function motoImgFallback(img){
     <button type="button" class="nav-qa-btn" id="navQaAngleBtn" onclick="cycleNav3dAngle()">📐 Belakang</button>
     <button type="button" class="nav-qa-btn" id="navQaCargoBtn" onclick="setMotoCargoMode(!isMotoCargoMode(),true)">🏍️ Kosong</button>
     <button type="button" class="nav-qa-btn" id="navQaThemeBtn" onclick="toggleNavMapTheme()">☀️ Siang</button>
+    <button type="button" class="nav-qa-btn" id="navQaRadarBtn" onclick="toggleRainRadar()">🌧️ Radar</button>
+  </div>
+  <div id="rainRadarPill" class="rain-radar-pill" aria-live="polite">
+    <button type="button" class="rr-play-btn" id="rrPlayBtn" onclick="toggleRainRadarPlay()" title="Putar animasi awan hujan">▶</button>
+    <div class="rr-info">
+      <div class="rr-top"><span class="rr-dot" id="rrLiveDot"></span><span id="rrTimeLabel">Radar Hujan · Memuat…</span></div>
+      <div class="rr-scale"><span>Ringan</span><span class="rr-bar"></span><span>Lebat</span></div>
+    </div>
+    <button type="button" class="rr-close-btn" onclick="setRainRadarEnabled(false)" title="Matikan radar hujan">✕</button>
   </div>
 
 
@@ -4366,6 +4408,13 @@ function motoImgFallback(img){
       <div class="np-toggle-row">
         <span><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></span>Radius Jangkauan (Range) <span style="color:var(--muted);font-weight:500">(50% &amp; 90%)</span></span>
         <label class="dash-switch"><input type="checkbox" id="npTogRangeCircle" onchange="onNavSettingToggle('rangeCircle',this.checked)"><span class="dash-switch-track"></span></label>
+      </div>
+      <div class="np-toggle-row">
+        <div style="min-width:0;padding-right:10px">
+          <div><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/><line x1="8" y1="19" x2="8" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="16" y1="19" x2="16" y2="21"/></svg></span>Radar Hujan Live <span style="color:var(--muted);font-weight:500">(RainViewer)</span></div>
+          <div id="npRainRadarMeta" style="font-size:10px;color:var(--muted);margin-top:2px">Pantau awan hujan real-time di peta</div>
+        </div>
+        <label class="dash-switch"><input type="checkbox" id="npTogRainRadar" onchange="setRainRadarEnabled(this.checked)"><span class="dash-switch-track"></span></label>
       </div>
 
       <div id="offlineMapSection" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
@@ -20678,30 +20727,36 @@ function _darkTransformImageToCanvas(img, targetCanvas){
     const lum = (r + g + b) / 3;
     let nr, ng, nb;
     if(mx < 155 && sat < 45){
+      // Label jalan & ikon gelap -> putih lembut ala MapTiler streets-v2-dark
       const t = (155 - lum) / 155;
-      nr = Math.round(180 + t * 75);
-      ng = Math.round(192 + t * 63);
-      nb = Math.round(212 + t * 43);
+      nr = Math.round(196 + t * 44);
+      ng = Math.round(202 + t * 40);
+      nb = Math.round(214 + t * 34);
     } else if(b > r + 14 && b >= g - 4){
-      nr = 15; ng = 52; nb = 96;
+      // Air / sungai -> biru slate gelap (#0d1e30)
+      nr = 13; ng = 30; nb = 48;
     } else if(g > r + 8 && g > b + 6){
-      nr = 15; ng = 50; nb = 33;
+      // Taman / vegetasi -> hijau gelap teduh (#14231d)
+      nr = 20; ng = 35; nb = 29;
     } else if(sat >= 62 && (r - b) >= 52 && lum > 140){
+      // Tol / arteri utama -> bronze-amber teduh agar tidak silau & tidak seperti kari
       if((r - g) >= 35){
-        nr = 212; ng = 168; nb = 78;
+        nr = 158; ng = 124; nb = 68;
       } else {
-        nr = 186; ng = 178; nb = 112;
+        nr = 122; ng = 126; nb = 136;
       }
     } else {
+      // Tanah netral charcoal (#171a21), bangunan (#222733), casing jalan (#0d0f14)
       const inv = Math.max(0, 240 - lum);
-      nr = 10 + (inv * 42) / 120;
-      ng = 16 + (inv * 48) / 120;
-      nb = 26 + (inv * 60) / 120;
+      nr = 21 + (inv * 18) / 120;
+      ng = 24 + (inv * 20) / 120;
+      nb = 31 + (inv * 24) / 120;
       if(mn >= 241 && sat <= 14){
+        // Jalan lokal putih -> abu-abu slate lembut (#484f60)
         const roadW = Math.min(1, (mn - 241) / 11);
-        nr = Math.round(nr + (94 - nr) * roadW);
-        ng = Math.round(ng + (128 - ng) * roadW);
-        nb = Math.round(nb + (168 - nb) * roadW);
+        nr = Math.round(nr + (72 - nr) * roadW);
+        ng = Math.round(ng + (79 - ng) * roadW);
+        nb = Math.round(nb + (96 - nb) * roadW);
       }
     }
     d[i]   = nr<0 ? 0 : (nr>255 ? 255 : Math.round(nr));
@@ -20901,6 +20956,7 @@ const MAP_STYLES_OSM_VECTOR = {
 
 let _ofmHybridStyleObj = null;
 let _ofmHybridFetchPromise = null;
+let _ofmDarkStyleObj = null;
 function _buildSatelliteHybridStyleFromVector(baseStyle){
   try{
     if(!baseStyle || !Array.isArray(baseStyle.layers) || !baseStyle.sources) return null;
@@ -20962,17 +21018,138 @@ function _buildSatelliteHybridStyleFromVector(baseStyle){
   }catch(e){ return null; }
 }
 
-function _preloadSatelliteHybridStyle(onReady){
-  if(_ofmHybridStyleObj){ if(typeof onReady==='function') onReady(_ofmHybridStyleObj); return Promise.resolve(_ofmHybridStyleObj); }
+function _buildDarkStyleFromVector(baseStyle){
+  try{
+    if(!baseStyle || !Array.isArray(baseStyle.layers) || !baseStyle.sources) return null;
+    const st = JSON.parse(JSON.stringify(baseStyle));
+    const outLayers = [];
+    st.layers.forEach(l=>{
+      const id = String(l.id||'').toLowerCase();
+      const sl = String(l['source-layer']||'').toLowerCase();
+      if(l.type === 'raster' || id.includes('natural_earth') || id.includes('hillshade')) return;
+      const paint = Object.assign({}, l.paint || {});
+      if(l.type === 'background'){
+        paint['background-color'] = '#171a21';
+        paint['background-opacity'] = 1;
+        l.paint = paint;
+        outLayers.push(l);
+        return;
+      }
+      if(l.type === 'fill'){
+        delete paint['fill-pattern'];
+        if(sl === 'water' || id.includes('water')){
+          paint['fill-color'] = '#0d1e30';
+          paint['fill-opacity'] = 1;
+        } else if(sl === 'building' || id.includes('building')){
+          paint['fill-color'] = '#222733';
+          paint['fill-outline-color'] = '#2d3444';
+          paint['fill-opacity'] = 0.92;
+        } else if(sl === 'park' || sl === 'landcover' || id.includes('park') || id.includes('wood') || id.includes('grass') || id.includes('forest') || id.includes('green') || id.includes('cemetery')){
+          paint['fill-color'] = id.includes('ice') || id.includes('glacier') ? '#1c222d' : '#14231d';
+          paint['fill-opacity'] = 0.85;
+        } else if(sl === 'aeroway' || id.includes('aeroway')){
+          paint['fill-color'] = '#1e232e';
+          paint['fill-opacity'] = 0.85;
+        } else if(sl === 'landuse' || id.includes('landuse') || id.includes('residential') || id.includes('industrial') || id.includes('commercial') || id.includes('hospital') || id.includes('school')){
+          paint['fill-color'] = id.includes('residential') ? '#1b1f28' : '#1e222c';
+          paint['fill-opacity'] = 0.78;
+        } else if(sl === 'transportation' || id.includes('road') || id.includes('bridge')){
+          paint['fill-color'] = '#363c4b';
+          paint['fill-opacity'] = 0.88;
+        } else {
+          paint['fill-color'] = '#1a1e27';
+          paint['fill-opacity'] = 0.65;
+        }
+        l.paint = paint;
+        outLayers.push(l);
+        return;
+      }
+      if(l.type === 'fill-extrusion'){
+        paint['fill-extrusion-color'] = '#252b38';
+        paint['fill-extrusion-opacity'] = 0.78;
+        l.paint = paint;
+        outLayers.push(l);
+        return;
+      }
+      if(l.type === 'line'){
+        delete paint['line-pattern'];
+        if(sl === 'waterway' || id.includes('waterway')){
+          paint['line-color'] = '#12273e';
+          paint['line-opacity'] = 0.9;
+        } else if(sl === 'aeroway' || id.includes('aeroway')){
+          paint['line-color'] = '#323847';
+          paint['line-opacity'] = 0.88;
+        } else if(sl === 'transportation' || id.includes('highway') || id.includes('road') || id.includes('bridge') || id.includes('tunnel')){
+          if(id.includes('casing') || id.includes('outline')){
+            paint['line-color'] = '#0b0e14';
+            paint['line-opacity'] = 0.92;
+          } else if(id.includes('motorway')){
+            paint['line-color'] = '#9e7c44';
+            paint['line-opacity'] = 0.95;
+          } else if(id.includes('trunk') || id.includes('primary')){
+            paint['line-color'] = '#6e7688';
+            paint['line-opacity'] = 0.94;
+          } else if(id.includes('secondary') || id.includes('tertiary') || id.includes('major')){
+            paint['line-color'] = '#505768';
+            paint['line-opacity'] = 0.92;
+          } else if(id.includes('rail') || id.includes('transit') || id.includes('ferry')){
+            paint['line-color'] = '#2f384a';
+            paint['line-opacity'] = 0.75;
+          } else if(id.includes('path') || id.includes('track') || id.includes('foot') || id.includes('cycle') || id.includes('pedestrian')){
+            paint['line-color'] = '#2d3240';
+            paint['line-opacity'] = 0.82;
+          } else if(id.includes('service')){
+            paint['line-color'] = '#323746';
+            paint['line-opacity'] = 0.86;
+          } else {
+            paint['line-color'] = '#3c4252';
+            paint['line-opacity'] = 0.9;
+          }
+        } else if(sl === 'boundary' || id.includes('boundary')){
+          paint['line-color'] = '#374156';
+          paint['line-opacity'] = 0.68;
+        } else {
+          paint['line-color'] = '#383e4e';
+        }
+        l.paint = paint;
+        outLayers.push(l);
+        return;
+      }
+      if(l.type === 'symbol'){
+        const isWaterLbl = sl === 'water_name' || sl === 'waterway' || id.includes('water');
+        const isPlaceLbl = sl === 'place' || id.includes('place') || id.includes('city') || id.includes('town') || id.includes('country') || id.includes('state');
+        paint['icon-opacity'] = 0.82;
+        paint['text-opacity'] = 0.95;
+        paint['text-color'] = isWaterLbl ? '#78a5d1' : (isPlaceLbl ? '#edf1f7' : '#d5dbe6');
+        paint['text-halo-color'] = isWaterLbl ? '#091522' : '#0b0e14';
+        paint['text-halo-width'] = isPlaceLbl ? 1.8 : 1.6;
+        paint['text-halo-blur'] = 0.4;
+        l.paint = paint;
+        outLayers.push(l);
+        return;
+      }
+      outLayers.push(l);
+    });
+    st.layers = outLayers;
+    st.attribution = '© OpenFreeMap · © OpenStreetMap contributors · Dark';
+    return st;
+  }catch(e){ return null; }
+}
+
+function _preloadOpenFreeMapDerivedStyles(onReady){
+  if(_ofmHybridStyleObj && _ofmDarkStyleObj){
+    if(typeof onReady==='function') onReady({ hybrid:_ofmHybridStyleObj, dark:_ofmDarkStyleObj });
+    return Promise.resolve({ hybrid:_ofmHybridStyleObj, dark:_ofmDarkStyleObj });
+  }
   try{
     const cachedRaw = localStorage.getItem('ofm_hybrid_base_v1');
     if(cachedRaw){
       const parsed = JSON.parse(cachedRaw);
-      const built = _buildSatelliteHybridStyleFromVector(parsed);
-      if(built){
-        _ofmHybridStyleObj = built;
-        if(typeof onReady==='function') onReady(built);
-        return Promise.resolve(built);
+      if(!_ofmHybridStyleObj) _ofmHybridStyleObj = _buildSatelliteHybridStyleFromVector(parsed);
+      if(!_ofmDarkStyleObj) _ofmDarkStyleObj = _buildDarkStyleFromVector(parsed);
+      if(_ofmHybridStyleObj && _ofmDarkStyleObj){
+        if(typeof onReady==='function') onReady({ hybrid:_ofmHybridStyleObj, dark:_ofmDarkStyleObj });
+        return Promise.resolve({ hybrid:_ofmHybridStyleObj, dark:_ofmDarkStyleObj });
       }
     }
   }catch(_){}
@@ -20982,18 +21159,22 @@ function _preloadSatelliteHybridStyle(onReady){
     .then(json=>{
       if(json){
         try{ localStorage.setItem('ofm_hybrid_base_v1', JSON.stringify(json)); }catch(_){}
-        const built = _buildSatelliteHybridStyleFromVector(json);
-        if(built){
-          _ofmHybridStyleObj = built;
-          if(typeof onReady==='function') onReady(built);
-          return built;
-        }
+        if(!_ofmHybridStyleObj) _ofmHybridStyleObj = _buildSatelliteHybridStyleFromVector(json);
+        if(!_ofmDarkStyleObj) _ofmDarkStyleObj = _buildDarkStyleFromVector(json);
+        const res = { hybrid:_ofmHybridStyleObj, dark:_ofmDarkStyleObj };
+        if(typeof onReady==='function') onReady(res);
+        return res;
       }
       return null;
     })
     .catch(()=>null)
     .finally(()=>{ _ofmHybridFetchPromise = null; });
   return _ofmHybridFetchPromise;
+}
+function _preloadSatelliteHybridStyle(onReady){
+  return _preloadOpenFreeMapDerivedStyles(res=>{
+    if(typeof onReady==='function') onReady(res && res.hybrid ? res.hybrid : null);
+  }).then(res=> (res && res.hybrid ? res.hybrid : null));
 }
 
 function getOsmStyle(name){
@@ -21008,15 +21189,32 @@ function getOsmStyle(name){
           if(built){ _ofmHybridStyleObj = built; return built; }
         }
       }catch(_){}
-      // Mulai muat hybrid vector di latar belakang sambil langsung tampilkan Esri + glabels OSM
       setTimeout(()=>{
-        _preloadSatelliteHybridStyle((built)=>{
-          if(built && currentStyle==='hybrid' && MAP_PROVIDER==='osm' && typeof mapInstance!=='undefined' && mapInstance && localStorage.getItem('map_force_raster')!=='1'){
+        _preloadOpenFreeMapDerivedStyles((res)=>{
+          if(res && res.hybrid && currentStyle==='hybrid' && MAP_PROVIDER==='osm' && typeof mapInstance!=='undefined' && mapInstance && localStorage.getItem('map_force_raster')!=='1'){
             try{ setMapStyle('hybrid'); }catch(_){}
           }
         });
       }, 0);
       return MAP_STYLES_OSM.hybrid;
+    }
+    if(name==='night'){
+      if(_ofmDarkStyleObj) return _ofmDarkStyleObj;
+      try{
+        const cachedRaw = localStorage.getItem('ofm_hybrid_base_v1');
+        if(cachedRaw){
+          const built = _buildDarkStyleFromVector(JSON.parse(cachedRaw));
+          if(built){ _ofmDarkStyleObj = built; return built; }
+        }
+      }catch(_){}
+      setTimeout(()=>{
+        _preloadOpenFreeMapDerivedStyles((res)=>{
+          if(res && res.dark && currentStyle==='night' && MAP_PROVIDER==='osm' && typeof mapInstance!=='undefined' && mapInstance && localStorage.getItem('map_force_raster')!=='1'){
+            try{ setMapStyle('night'); }catch(_){}
+          }
+        });
+      }, 0);
+      return MAP_STYLES_OSM_VECTOR.night;
     }
     const vectorUrl = MAP_STYLES_OSM_VECTOR[name];
     if(vectorUrl) return vectorUrl;
@@ -21042,7 +21240,7 @@ function _attachVectorFallback(map, getStyleNameFn, onLoadedFn, opts){
       const stName = (typeof getStyleNameFn==='function' ? getStyleNameFn() : currentStyle) || 'day';
       const fallbackStyle = MAP_STYLES_OSM[stName] || MAP_STYLES_OSM.day;
       const curTarget = typeof getOsmStyle==='function' ? getOsmStyle(stName) : '';
-      const isVectorTarget = (typeof curTarget === 'string') || (stName==='hybrid' && curTarget && curTarget.sources && curTarget.sources.esri_imagery);
+      const isVectorTarget = (typeof curTarget === 'string') || (curTarget && curTarget.sources && (stName==='hybrid' ? curTarget.sources.esri_imagery : curTarget.sources.openmaptiles));
       if(!isVectorTarget) return; // sudah raster, jangan loop
       const fKey = stName + '|' + (typeof curTarget==='string' ? curTarget : 'hybrid_vec');
       if(lastFallbackKey === fKey) return;
@@ -21145,7 +21343,7 @@ function _applyDarkMapContrastAnd3D(map, opts){
     if(o.sky!==false && typeof map.setSky==='function'){
       try{
         map.setSky(isNight
-          ? {'sky-color':'#09131e','sky-horizon-blend':0.45,'horizon-color':'#142a40','horizon-fog-blend':0.7,'fog-color':'#0c1a28','fog-ground-blend':0.45}
+          ? {'sky-color':'#0c0f15','sky-horizon-blend':0.45,'horizon-color':'#1a202b','horizon-fog-blend':0.7,'fog-color':'#141820','fog-ground-blend':0.45}
           : {'sky-color':'#7cc0f8','sky-horizon-blend':0.5,'horizon-color':'#dceeff','horizon-fog-blend':0.75,'fog-color':'#e7f1fa','fog-ground-blend':0.4}
         );
       }catch(e){}
@@ -21159,47 +21357,55 @@ function _applyDarkMapContrastAnd3D(map, opts){
         layers.forEach(l=>{
           const id=String(l.id||'').toLowerCase();
           const sl=String(l['source-layer']||'').toLowerCase();
-          if(l.type==='background'){
-            setP(l.id,'background-color','#0b1422');
+          if(l.type==='raster' || id.includes('natural_earth') || id.includes('hillshade')){
+            setP(l.id,'raster-opacity',0);
+          } else if(l.type==='background'){
+            setP(l.id,'background-color','#171a21');
           } else if(l.type==='fill'){
+            setP(l.id,'fill-pattern',undefined);
             if(sl==='water' || id.includes('water')){
-              setP(l.id,'fill-color','#08192e');
+              setP(l.id,'fill-color','#0d1e30');
+              setP(l.id,'fill-opacity',1);
             } else if(sl==='building' || id.includes('building')){
-              setP(l.id,'fill-color','#19283e');
-              setP(l.id,'fill-outline-color','#273b59');
+              setP(l.id,'fill-color','#222733');
+              setP(l.id,'fill-outline-color','#2d3444');
+              setP(l.id,'fill-opacity',0.92);
             } else if(sl==='park' || sl==='landcover' || id.includes('park') || id.includes('wood') || id.includes('grass') || id.includes('forest') || id.includes('green')){
-              setP(l.id,'fill-color','#0f2523');
+              setP(l.id,'fill-color','#14231d');
+              setP(l.id,'fill-opacity',0.85);
             } else if(sl==='landuse' || id.includes('landuse') || id.includes('residential') || id.includes('industrial') || id.includes('commercial')){
-              setP(l.id,'fill-color', id.includes('residential') ? '#101d2f' : '#122134');
+              setP(l.id,'fill-color', id.includes('residential') ? '#1b1f28' : '#1e222c');
+              setP(l.id,'fill-opacity',0.78);
             }
           } else if(l.type==='line'){
             if(sl==='waterway' || id.includes('waterway')){
-              setP(l.id,'line-color','#0d2948');
+              setP(l.id,'line-color','#12273e');
             } else if(sl==='transportation' || id.includes('highway') || id.includes('road') || id.includes('bridge') || id.includes('tunnel')){
               if(id.includes('casing') || id.includes('outline')){
-                setP(l.id,'line-color','#09111d');
+                setP(l.id,'line-color','#0b0e14');
               } else if(id.includes('motorway')){
-                setP(l.id,'line-color','#7aa8e8');
+                setP(l.id,'line-color','#9e7c44');
               } else if(id.includes('trunk') || id.includes('primary')){
-                setP(l.id,'line-color','#648ec8');
+                setP(l.id,'line-color','#6e7688');
               } else if(id.includes('secondary') || id.includes('tertiary') || id.includes('major')){
-                setP(l.id,'line-color','#5074a6');
+                setP(l.id,'line-color','#505768');
               } else if(id.includes('path') || id.includes('track') || id.includes('foot') || id.includes('cycle')){
-                setP(l.id,'line-color','#354d70');
+                setP(l.id,'line-color','#2d3240');
               } else {
-                setP(l.id,'line-color','#46658f');
+                setP(l.id,'line-color','#3c4252');
               }
             } else if(sl==='boundary' || id.includes('boundary')){
-              setP(l.id,'line-color','#2b3f5e');
+              setP(l.id,'line-color','#374156');
             }
           } else if(l.type==='symbol'){
             if(l.layout && l.layout['text-field']){
-              setP(l.id,'text-color','#dce7f5');
-              setP(l.id,'text-halo-color','#070f1b');
-              setP(l.id,'text-halo-width',1.4);
+              const isWaterLbl = sl==='water_name' || sl==='waterway' || id.includes('water');
+              setP(l.id,'text-color', isWaterLbl ? '#78a5d1' : '#d8dee9');
+              setP(l.id,'text-halo-color', isWaterLbl ? '#091522' : '#0b0e14');
+              setP(l.id,'text-halo-width',1.6);
             }
           } else if(l.type==='fill-extrusion'){
-            setP(l.id,'fill-extrusion-color','#1b2b42');
+            setP(l.id,'fill-extrusion-color','#252b38');
           }
         });
       }
@@ -21283,12 +21489,14 @@ function initMap(){
     if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(true);
     if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
     if(typeof _startChargingLayerRealtimeLoop==='function') _startChargingLayerRealtimeLoop();
+    if(typeof updateRainRadarMapLayer==='function') updateRainRadarMapLayer({ force:true });
   });
   _attachVectorFallback(mapInstance, ()=>currentStyle||'day', (stName)=>{
     _applyDarkMapContrastAnd3D(mapInstance, { isNight: stName==='night', add3d:false });
     if(routeActive) redrawRoute();
     if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(true);
     if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
+    if(typeof updateRainRadarMapLayer==='function') updateRainRadarMapLayer({ force:true });
     updateMapAttribution();
   });
   mapInstance.on('move', ()=>{
@@ -21454,12 +21662,14 @@ function setMapStyle(style){
     if(routeActive) redrawRoute();
     if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(true);
     if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
+    if(typeof updateRainRadarMapLayer==='function') updateRainRadarMapLayer({ force:true });
     updateMapAttribution();
   };
   mapInstance.once('style.load', _reapplyCustomLayers);
   mapInstance.once('idle', ()=>{
     if(!reapplied) _reapplyCustomLayers();
     if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
+    if(typeof updateRainRadarMapLayer==='function') updateRainRadarMapLayer({ force:false });
   });
   syncMiniMapsTheme();
   updateStyleBtns();
@@ -21499,6 +21709,7 @@ function openModePetaModal(){
   if(rasterEl) rasterEl.checked = localStorage.getItem('map_force_raster')==='1';
   const rcEl = document.getElementById('npTogRangeCircle');
   if(rcEl) rcEl.checked = !!(typeof getNavSettings==='function' && getNavSettings().rangeCircle);
+  if(typeof _syncRainRadarUi==='function') _syncRainRadarUi();
   const isOsm = MAP_PROVIDER==='osm';
   const note = document.getElementById('offlineNotOsmNote');
   const dlUi = document.getElementById('offlineDownloadUi');
@@ -23415,7 +23626,7 @@ const NAV_LAYERS_ROWS = [
   {key:'chargingStatus', label:'Status Charging (Check-in Komunitas)'},
   {key:'spklu',          label:'SPKLU (Marker Terdekat)'},
   {key:'traffic',        label:'Lalu Lintas'},
-  {key:'weather',        label:'Cuaca'},
+  {key:'weather',        label:'Radar Hujan Live (RainViewer)'},
   {key:'heatmap',        label:'Heatmap Efisiensi'}
 ];
 function renderLayersList(){
@@ -23438,6 +23649,8 @@ function onNavLayerToggle(key,val){
   } else if(key==='spklu'){
     if(val && !chargingActive) toggleChargingStations();
     if(!val && chargingActive) toggleChargingStations();
+  } else if(key==='weather'){
+    if(typeof setRainRadarEnabled==='function') setRainRadarEnabled(!!val, { fromLayerToggle:true });
   } else {
     showToast('💾 Tersimpan — layer ini visual saja untuk saat ini');
   }
@@ -25650,6 +25863,12 @@ function _syncNavActiveQuickBar(){
     const isNight=currentStyle==='night', isSat=currentStyle==='satellite', isHyb=currentStyle==='hybrid';
     thBtn.textContent=isNight ? '🌙 Gelap' : (isSat ? '🛰️ Satelit' : (isHyb ? '🛰️ Hybrid' : '☀️ Siang'));
     thBtn.classList.toggle('active', currentStyle!=='day');
+  }
+  const radBtn=document.getElementById('navQaRadarBtn');
+  if(radBtn){
+    const on = typeof isRainRadarEnabled==='function' && isRainRadarEnabled();
+    radBtn.textContent = on ? '🌧️ Radar ON' : '🌧️ Radar';
+    radBtn.classList.toggle('active', on);
   }
 }
 function cycleNav3dAngle(){
@@ -32018,11 +32237,320 @@ window.addEventListener('storage', ev=>{
   if(!ev) return;
   if(ev.key === MOLIS_CHECKIN_KEY || ev.key === 'nav_layers' || ev.key === 'molis_synced_v1_ls'){
     if(typeof updateChargingStatusMapLayer === 'function') updateChargingStatusMapLayer({ force:true });
+    if(ev.key === 'nav_layers' && typeof updateRainRadarMapLayer === 'function') updateRainRadarMapLayer({ force:true });
     if(ev.key === MOLIS_CHECKIN_KEY && chargingActive && mapInstance && userLat != null){
       fetchChargingStations({ quiet:true, noFit:true });
     }
   }
 });
+
+// ═══════════════════════════════════════════
+// LIVE RAIN RADAR OVERLAY (RainViewer)
+// ═══════════════════════════════════════════
+const _RAIN_RADAR_API = 'https://api.rainviewer.com/public/weather-maps.json';
+const _RAIN_RADAR_MAX_FRAMES = 6;
+const _RAIN_RADAR_OPACITY = 0.72;
+const _RAIN_RADAR_REFRESH_MS = 300000;
+const _rainRadarState = {
+  loading: false,
+  host: 'https://tilecache.rainviewer.com',
+  frames: [],
+  frameIdx: -1,
+  playing: false,
+  playTimer: null,
+  refreshTimer: null,
+  lastFetchTs: 0,
+  mountedSig: '',
+  error: ''
+};
+
+function isRainRadarEnabled(){
+  return !!(typeof getNavLayers === 'function' && getNavLayers().weather);
+}
+
+function _formatRainRadarTime(unixSec){
+  if(!Number.isFinite(Number(unixSec)) || Number(unixSec) <= 0) return '—';
+  const d = new Date(Number(unixSec) * 1000);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return hh + ':' + mm;
+}
+
+function _getRainRadarBeforeLayerId(map){
+  try{
+    const style = map && map.getStyle && map.getStyle();
+    const layers = (style && Array.isArray(style.layers)) ? style.layers : [];
+    const priorityIds = new Set([
+      'osm_hybrid',
+      'nav-range-fill', 'nav-range-line',
+      'route-alt', 'route-casing', 'route', 'route-hills', 'elev-cursor',
+      'gesits-charging-status-halo-layer', 'gesits-charging-status-layer',
+      'nav-3d-buildings'
+    ]);
+    for(let i = 0; i < layers.length; i++){
+      const l = layers[i];
+      if(!l || !l.id) continue;
+      if(priorityIds.has(l.id) || l.type === 'symbol') return l.id;
+    }
+  }catch(e){}
+  return undefined;
+}
+
+function _clearRainRadarMapLayers(map){
+  if(!map) return;
+  for(let i = 0; i < _RAIN_RADAR_MAX_FRAMES; i++){
+    const lyrId = 'rainviewer-lyr-' + i;
+    const srcId = 'rainviewer-src-' + i;
+    try{ if(map.getLayer && map.getLayer(lyrId)) map.removeLayer(lyrId); }catch(e){}
+    try{ if(map.getSource && map.getSource(srcId)) map.removeSource(srcId); }catch(e){}
+  }
+  _rainRadarState.mountedSig = '';
+}
+
+function _syncRainRadarUi(){
+  const enabled = isRainRadarEnabled();
+  const tog = document.getElementById('npTogRainRadar');
+  if(tog) tog.checked = enabled;
+
+  const meta = document.getElementById('npRainRadarMeta');
+  if(meta){
+    if(!enabled){
+      meta.textContent = 'Pantau awan hujan real-time di peta';
+    } else if(_rainRadarState.loading && !_rainRadarState.frames.length){
+      meta.textContent = 'Mengambil data radar RainViewer…';
+    } else if(_rainRadarState.error && !_rainRadarState.frames.length){
+      meta.textContent = _rainRadarState.error;
+    } else if(_rainRadarState.frames.length){
+      const latest = _rainRadarState.frames[_rainRadarState.frames.length - 1];
+      meta.textContent = 'Aktif · Frame terbaru ' + _formatRainRadarTime(latest.time);
+    }
+  }
+
+  const pill = document.getElementById('rainRadarPill');
+  if(pill){
+    pill.classList.toggle('show', enabled);
+  }
+  const timeEl = document.getElementById('rrTimeLabel');
+  if(timeEl){
+    if(_rainRadarState.loading && !_rainRadarState.frames.length){
+      timeEl.textContent = 'Radar Hujan · Memuat…';
+    } else if(_rainRadarState.error && !_rainRadarState.frames.length){
+      timeEl.textContent = 'Radar Hujan · Offline';
+    } else if(_rainRadarState.frames.length){
+      const idx = Math.max(0, Math.min(_rainRadarState.frameIdx, _rainRadarState.frames.length - 1));
+      const cur = _rainRadarState.frames[idx];
+      const isLatest = idx === _rainRadarState.frames.length - 1;
+      timeEl.textContent = (isLatest ? 'Radar Live · ' : 'Radar ') + _formatRainRadarTime(cur.time);
+    } else {
+      timeEl.textContent = 'Radar Hujan';
+    }
+  }
+  const playBtn = document.getElementById('rrPlayBtn');
+  if(playBtn){
+    playBtn.textContent = _rainRadarState.playing ? '⏸' : '▶';
+    playBtn.title = _rainRadarState.playing ? 'Jeda animasi radar' : 'Putar animasi awan hujan';
+  }
+  const dot = document.getElementById('rrLiveDot');
+  if(dot){
+    dot.style.background = (_rainRadarState.error && !_rainRadarState.frames.length) ? '#ffa726' : '#38bdf8';
+    dot.style.boxShadow = (_rainRadarState.error && !_rainRadarState.frames.length) ? '0 0 6px #ffa726' : '0 0 6px #38bdf8';
+  }
+  const radBtn = document.getElementById('navQaRadarBtn');
+  if(radBtn){
+    radBtn.textContent = enabled ? '🌧️ Radar ON' : '🌧️ Radar';
+    radBtn.classList.toggle('active', enabled);
+  }
+}
+
+function _applyRainRadarOpacity(){
+  if(!mapInstance || !mapInstance.getLayer) return;
+  const activeIdx = _rainRadarState.frameIdx;
+  for(let i = 0; i < _rainRadarState.frames.length; i++){
+    const lyrId = 'rainviewer-lyr-' + i;
+    try{
+      if(mapInstance.getLayer(lyrId)){
+        mapInstance.setPaintProperty(lyrId, 'raster-opacity', i === activeIdx ? _RAIN_RADAR_OPACITY : 0);
+      }
+    }catch(e){}
+  }
+}
+
+function _mountRainRadarFramesOnMap(force){
+  if(!mapInstance || !isRainRadarEnabled() || !_rainRadarState.frames.length) return;
+  try{
+    if(mapInstance.isStyleLoaded && !mapInstance.isStyleLoaded()) return;
+  }catch(e){}
+  const sig = _rainRadarState.host + '|' + _rainRadarState.frames.map(f=>f.path).join(',');
+  const hasLayer0 = !!(mapInstance.getLayer && mapInstance.getLayer('rainviewer-lyr-0'));
+  if(!force && hasLayer0 && _rainRadarState.mountedSig === sig){
+    _applyRainRadarOpacity();
+    return;
+  }
+  _clearRainRadarMapLayers(mapInstance);
+  const beforeId = _getRainRadarBeforeLayerId(mapInstance);
+  for(let i = 0; i < _rainRadarState.frames.length; i++){
+    const f = _rainRadarState.frames[i];
+    const srcId = 'rainviewer-src-' + i;
+    const lyrId = 'rainviewer-lyr-' + i;
+    const tileUrl = _rainRadarState.host + f.path + '/512/{z}/{x}/{y}/2/1_1.png';
+    try{
+      mapInstance.addSource(srcId, {
+        type: 'raster',
+        tiles: [tileUrl],
+        tileSize: 512,
+        maxzoom: 7,
+        attribution: '© RainViewer'
+      });
+      mapInstance.addLayer({
+        id: lyrId,
+        type: 'raster',
+        source: srcId,
+        paint: {
+          'raster-opacity': i === _rainRadarState.frameIdx ? _RAIN_RADAR_OPACITY : 0,
+          'raster-fade-duration': 0
+        }
+      }, beforeId);
+    }catch(e){}
+  }
+  _rainRadarState.mountedSig = sig;
+}
+
+async function fetchRainRadarFrames(force){
+  const now = Date.now();
+  if(!force && _rainRadarState.frames.length && (now - _rainRadarState.lastFetchTs < 180000)){
+    return _rainRadarState.frames;
+  }
+  if(_rainRadarState.loading) return _rainRadarState.frames;
+  _rainRadarState.loading = true;
+  _rainRadarState.error = '';
+  _syncRainRadarUi();
+  try{
+    const res = await fetch(_RAIN_RADAR_API, { cache: 'no-store' });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    const past = (json && json.radar && Array.isArray(json.radar.past)) ? json.radar.past : [];
+    const sliced = past
+      .filter(f => f && typeof f.path === 'string' && Number.isFinite(Number(f.time)))
+      .slice(-_RAIN_RADAR_MAX_FRAMES);
+    if(!sliced.length) throw new Error('Data radar kosong');
+    const wasAtLatest = _rainRadarState.frameIdx < 0 || _rainRadarState.frameIdx >= (_rainRadarState.frames.length - 1);
+    _rainRadarState.host = (json && typeof json.host === 'string' && json.host) ? json.host.replace(/\/$/, '') : 'https://tilecache.rainviewer.com';
+    _rainRadarState.frames = sliced;
+    if(wasAtLatest || _rainRadarState.frameIdx >= sliced.length){
+      _rainRadarState.frameIdx = sliced.length - 1;
+    }
+    _rainRadarState.lastFetchTs = Date.now();
+    _rainRadarState.error = '';
+    if(isRainRadarEnabled()){
+      _mountRainRadarFramesOnMap(true);
+    }
+    return sliced;
+  }catch(e){
+    _rainRadarState.error = navigator.onLine ? 'Gagal memuat data radar' : 'Tidak ada koneksi internet';
+    return _rainRadarState.frames;
+  }finally{
+    _rainRadarState.loading = false;
+    _syncRainRadarUi();
+  }
+}
+
+function stopRainRadarPlayback(){
+  _rainRadarState.playing = false;
+  if(_rainRadarState.playTimer){
+    clearTimeout(_rainRadarState.playTimer);
+    _rainRadarState.playTimer = null;
+  }
+  if(_rainRadarState.frames.length){
+    _rainRadarState.frameIdx = _rainRadarState.frames.length - 1;
+    _applyRainRadarOpacity();
+  }
+  _syncRainRadarUi();
+}
+
+function _scheduleRainRadarPlayStep(){
+  if(!_rainRadarState.playing || !isRainRadarEnabled() || _rainRadarState.frames.length < 2){
+    stopRainRadarPlayback();
+    return;
+  }
+  const nextIdx = (_rainRadarState.frameIdx + 1) % _rainRadarState.frames.length;
+  _rainRadarState.frameIdx = nextIdx;
+  _applyRainRadarOpacity();
+  _syncRainRadarUi();
+  const isLatest = nextIdx === _rainRadarState.frames.length - 1;
+  _rainRadarState.playTimer = setTimeout(_scheduleRainRadarPlayStep, isLatest ? 1400 : 650);
+}
+
+function toggleRainRadarPlay(){
+  if(!isRainRadarEnabled()) return;
+  if(!_rainRadarState.frames.length){
+    fetchRainRadarFrames(true);
+    return;
+  }
+  if(_rainRadarState.frames.length < 2){
+    showToast('ℹ️ Frame radar baru 1 — menunggu interval berikutnya');
+    return;
+  }
+  if(_rainRadarState.playing){
+    stopRainRadarPlayback();
+  } else {
+    _rainRadarState.playing = true;
+    _rainRadarState.frameIdx = 0;
+    _applyRainRadarOpacity();
+    _syncRainRadarUi();
+    _rainRadarState.playTimer = setTimeout(_scheduleRainRadarPlayStep, 650);
+  }
+}
+
+function _ensureRainRadarRefreshLoop(){
+  if(_rainRadarState.refreshTimer) return;
+  _rainRadarState.refreshTimer = setInterval(()=>{
+    if(!isRainRadarEnabled() || !mapInstance) return;
+    if(navigator.onLine) fetchRainRadarFrames(true);
+  }, _RAIN_RADAR_REFRESH_MS);
+}
+
+async function updateRainRadarMapLayer(opts){
+  const enabled = isRainRadarEnabled();
+  _syncRainRadarUi();
+  if(!enabled){
+    stopRainRadarPlayback();
+    if(mapInstance) _clearRainRadarMapLayers(mapInstance);
+    return;
+  }
+  _ensureRainRadarRefreshLoop();
+  const forceFetch = !!(opts && opts.fetch);
+  if(!_rainRadarState.frames.length || forceFetch){
+    await fetchRainRadarFrames(forceFetch);
+  }
+  if(mapInstance && isRainRadarEnabled() && _rainRadarState.frames.length){
+    _mountRainRadarFramesOnMap(!!(opts && opts.force));
+    _syncRainRadarUi();
+  }
+}
+
+function setRainRadarEnabled(val, opts){
+  const enabled = !!val;
+  if(!(opts && opts.fromLayerToggle)){
+    const s = getNavLayers();
+    s.weather = enabled;
+    saveNavLayers(s);
+  }
+  const layersWrap = document.getElementById('layersList');
+  if(layersWrap && document.getElementById('layersSheet')?.classList.contains('show')){
+    renderLayersList();
+  }
+  if(enabled){
+    updateRainRadarMapLayer({ force:true, fetch:true });
+    showToast('🌧️ Radar hujan live aktif');
+  } else {
+    updateRainRadarMapLayer({ force:true });
+    showToast('Radar hujan live dimatikan');
+  }
+}
+
+function toggleRainRadar(){
+  setRainRadarEnabled(!isRainRadarEnabled());
+}
 
 // ═══════════════════════════════════════════
 // FAVORITE DESTINATIONS
