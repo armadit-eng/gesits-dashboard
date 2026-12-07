@@ -75,17 +75,15 @@ public final class NativeMapStreamer {
 
     // ── konfigurasi (dari JS) ──
     private static final String[] DEFAULT_OSM_TILES = {
-            "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-            "https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-            "https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png"
+            "https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",
+            "https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png"
     };
-    private static final String[] DEFAULT_NIGHT_TILES = {
-            "https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
-            "https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
-            "https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"
+    private static final String[] DEFAULT_SAT_TILES = {
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
     };
     private static final String[] DEFAULT_HYBRID_OVERLAY_TILES = {
-            "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+            "https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",
+            "https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png"
     };
     private static final String[] FALLBACK_OSM_STD_TILES = {
             "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -268,6 +266,11 @@ public final class NativeMapStreamer {
         yieldToWebView = yield;
         if (!yield && running) {
             lastSig = "";
+            final Handler hh = h;
+            if (hh != null) {
+                hh.removeCallbacks(loop);
+                hh.post(loop);
+            }
         }
     }
 
@@ -725,8 +728,8 @@ public final class NativeMapStreamer {
         String s = styleId;
         if ("hybrid".equals(s)) return "hyb";
         if ("satellite".equals(s)) return "sat";
-        if (night || "night".equals(s)) return "night3";
-        return "day";
+        if (night || "night".equals(s)) return "night4";
+        return "day4";
     }
 
     private static String key(int z, int x, int y) { return effectiveStyle() + "/" + z + "/" + x + "/" + y; }
@@ -826,8 +829,8 @@ public final class NativeMapStreamer {
                 } else {
                     px[i] = (170 << 24) | 0x00FFFFFF;
                 }
-            } else if (mn >= 244 && sat <= 10) {
-                int a = Math.round(Math.min(140f, ((mn - 243f) / 12f) * 140f));
+            } else if (mn >= 242 && sat <= 12) {
+                int a = Math.round(Math.min(155f, ((mn - 241f) / 14f) * 155f));
                 px[i] = (a << 24) | 0x00FFFFFF;
             } else {
                 px[i] = 0;
@@ -901,33 +904,29 @@ public final class NativeMapStreamer {
                 try {
                     final boolean isSat = "sat".equals(st) || "hyb".equals(st);
                     final boolean isHyb = "hyb".equals(st);
-                    final boolean isNight = "night3".equals(st);
-                    final String diskPrefix = isSat ? "sat2_" : (isNight ? "dark2_" : "voy2_");
+                    final boolean isNight = "night4".equals(st);
+                    final String diskPrefix = isSat ? "sat4_" : (isNight ? "dark4_" : "hot4_");
                     final File primaryFile = new File(diskDir, diskPrefix + z + "_" + x + "_" + y + ".png");
-                    final File fbFile = isSat ? null : new File(diskDir, "osmstd_" + z + "_" + x + "_" + y + ".png");
+                    final File fbFile = isSat ? null : new File(diskDir, "osmstd4_" + z + "_" + x + "_" + y + ".png");
                     String[] pUrls = tileUrls;
-                    if (!isSat) {
-                        if (isNight) {
-                            if (pUrls == null || pUrls.length == 0 || pUrls[0].contains("arcgisonline") || pUrls[0].contains("/hot/") || pUrls[0].contains("voyager")) {
-                                pUrls = DEFAULT_NIGHT_TILES;
-                            }
-                        } else {
-                            if (pUrls == null || pUrls.length == 0 || pUrls[0].contains("arcgisonline") || pUrls[0].contains("/hot/") || pUrls[0].contains("dark_all")) {
-                                pUrls = DEFAULT_OSM_TILES;
-                            }
+                    if (isSat) {
+                        if (pUrls == null || pUrls.length == 0 || !pUrls[0].contains("arcgisonline")) {
+                            pUrls = DEFAULT_SAT_TILES;
+                        }
+                    } else {
+                        if (pUrls == null || pUrls.length == 0 || pUrls[0].contains("arcgisonline") || pUrls[0].contains("cartocdn")) {
+                            pUrls = DEFAULT_OSM_TILES;
                         }
                     }
                     String[] fbUrls = isSat ? null : FALLBACK_OSM_STD_TILES;
-                    boolean[] usedFb = { false };
-                    Bitmap b = downloadAndCacheTile(primaryFile, fbFile, pUrls, fbUrls, z, x, y, usedFb);
+                    Bitmap b = downloadAndCacheTile(primaryFile, fbFile, pUrls, fbUrls, z, x, y, null);
                     if (b != null) {
                         if (isHyb) {
-                            File ovFile = new File(diskDir, "hybov2_" + z + "_" + x + "_" + y + ".png");
-                            String[] ovUrls = (overlayUrls != null && overlayUrls.length > 0 && !overlayUrls[0].contains("/hot/")) ? overlayUrls : DEFAULT_HYBRID_OVERLAY_TILES;
-                            Bitmap osmRaw = downloadAndCacheTile(ovFile, null, ovUrls, null, z, x, y, null);
+                            File ovFile = new File(diskDir, "hybov4_" + z + "_" + x + "_" + y + ".png");
+                            String[] ovUrls = (overlayUrls != null && overlayUrls.length > 0 && !overlayUrls[0].contains("cartocdn")) ? overlayUrls : DEFAULT_HYBRID_OVERLAY_TILES;
+                            Bitmap osmRaw = downloadAndCacheTile(ovFile, fbFile, ovUrls, FALLBACK_OSM_STD_TILES, z, x, y, null);
                             if (osmRaw != null) {
-                                final boolean alreadyTransparent = ovUrls[0].contains("only_labels");
-                                Bitmap ov = alreadyTransparent ? osmRaw : toSatelliteOverlayTile(osmRaw);
+                                Bitmap ov = toSatelliteOverlayTile(osmRaw);
                                 if (ov != null) {
                                     Bitmap comp = b.copy(Bitmap.Config.ARGB_8888, true);
                                     if (comp != null) {
@@ -935,18 +934,15 @@ public final class NativeMapStreamer {
                                         try { b.recycle(); } catch (Exception ignored) {}
                                         b = comp;
                                     }
-                                    if (!alreadyTransparent) try { ov.recycle(); } catch (Exception ignored) {}
+                                    try { ov.recycle(); } catch (Exception ignored) {}
                                 }
                                 if (osmRaw != b) try { osmRaw.recycle(); } catch (Exception ignored) {}
                             }
                         } else if (isNight) {
-                            final boolean alreadyDark = !usedFb[0] && pUrls != null && pUrls.length > 0 && pUrls[0].contains("dark_all");
-                            if (!alreadyDark) {
-                                Bitmap darkBmp = toHighContrastNightTile(b);
-                                if (darkBmp != null && darkBmp != b) {
-                                    try { b.recycle(); } catch (Exception ignored) {}
-                                    b = darkBmp;
-                                }
+                            Bitmap darkBmp = toHighContrastNightTile(b);
+                            if (darkBmp != null && darkBmp != b) {
+                                try { b.recycle(); } catch (Exception ignored) {}
+                                b = darkBmp;
                             }
                         }
                         mem.put(k, b); tilesLoaded++; failedAt.remove(k);
@@ -965,6 +961,15 @@ public final class NativeMapStreamer {
     private static void pruneDisk() {
         try {
             File[] fs = diskDir.listFiles();
+            if (fs == null) return;
+            for (File f : fs) {
+                String nm = f.getName();
+                if (nm.startsWith("voy2_") || nm.startsWith("dark2_")) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                }
+            }
+            fs = diskDir.listFiles();
             if (fs == null || fs.length < 4000) return;
             Arrays.sort(fs, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
             for (int i = 0; i < 1000 && i < fs.length; i++) //noinspection ResultOfMethodCallIgnored
@@ -1000,7 +1005,7 @@ public final class NativeMapStreamer {
         if (sumActive()) { drawSummaryCard(c, W, H, SC); return bmp; }   // kartu ringkasan trip menggantikan peta sementara
         final String curStyle = effectiveStyle();
         final boolean isSatStyle = "sat".equals(curStyle) || "hyb".equals(curStyle);
-        c.drawColor(("day".equals(curStyle)) ? 0xFFF2EFE9 : 0xFF161A23);
+        c.drawColor(("day4".equals(curStyle)) ? 0xFFF2EFE9 : 0xFF161A23);
 
         final Step st = currentStep();
         final boolean navOn = st != null;
@@ -1135,10 +1140,10 @@ public final class NativeMapStreamer {
     }
 
     private static void drawMarker(Canvas c, float cx, float cy, float SC, boolean navOn, float accPx) {
-        final float R = 10f * SC;
+        final float R = ("split".equals(layout) ? 8.5f : 10f) * SC;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        if (accPx > 12f * SC) {                         // halo akurasi GPS (seperti titik biru Google Maps): radius = akurasi sebenarnya
-            float rr = Math.min(accPx, outH * 0.6f);
+        if (accPx > 12f * SC) {                         // halo akurasi GPS proporsional: dibatasi agar tidak menutup separuh peta
+            float rr = Math.min(accPx, mapWidth() * 0.22f);
             p.setStyle(Paint.Style.FILL); p.setColor(0x302979FF); c.drawCircle(cx, cy, rr, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, SC)); p.setColor(0x802979FF); c.drawCircle(cx, cy, rr, p);
         }

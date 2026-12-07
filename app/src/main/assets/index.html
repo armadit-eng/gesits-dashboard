@@ -18036,7 +18036,7 @@ function nativeMapTiles(){
 }
 function nativeMapZoom(){ try{ return (mapInstance && mapInstance.getZoom) ? mapInstance.getZoom() : 16.5; }catch(e){ return 16.5; } }
 function nativeMapCfg(tiles){
-  let overlayTiles = ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'];
+  let overlayTiles = ['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png','https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'];
   try{
     const hybSrc = MAP_STYLES_OSM.hybrid && MAP_STYLES_OSM.hybrid.sources && MAP_STYLES_OSM.hybrid.sources.src_osm_hybrid;
     if(hybSrc && Array.isArray(hybSrc.tiles) && hybSrc.tiles.length){
@@ -21045,7 +21045,7 @@ function _labelsTransformTileBuffer(buf){ return _transformTileBufferWith(buf, _
 async function _fetchOsmTileBufferCached(realUrl){
   let cache = null;
   try{ if(typeof caches!=='undefined') cache = await caches.open(OFFLINE_TILE_CACHE); }catch(_){}
-  const canonicalUrl = realUrl.replace(/^https?:\/\/[abc]\.basemaps\.cartocdn\.com\//, 'https://a.basemaps.cartocdn.com/');
+  const canonicalUrl = realUrl.replace(/^https?:\/\/[ab]\.tile\.openstreetmap\.fr\/hot\//, 'https://a.tile.openstreetmap.fr/hot/');
   let res = cache ? (await cache.match(realUrl) || (canonicalUrl !== realUrl ? await cache.match(canonicalUrl) : null)) : null;
   if(!res){
     try{ res = await fetch(realUrl, { mode:'cors' }); }catch(_){ res = null; }
@@ -21125,29 +21125,27 @@ function osmRasterStyleMulti(layers, attribution){
   return { version:8, sources, layers:mapLayers, attribution };
 }
 const MAP_STYLES_OSM={
-  // ── Siang: CARTO Voyager raster (100% gratis, jalan & bangunan tajam, bebas gaya Humanitarian) ──
+  // ── Siang: OSM Humanitarian raster (bebas API key, jalan & bangunan tajam, ideal untuk Mode Hemat) ──
   day: osmRasterStyle(
-    ['https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-     'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-     'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png'],
-    '© CARTO · © OpenStreetMap contributors', false, 19),
+    ['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+     'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'],
+    '© Humanitarian OpenStreetMap Team · © OpenStreetMap contributors', false, 19),
 
-  // ── Malam: CARTO Dark Matter raster (native dark, bebas filter gelap pucat) ──
+  // ── Malam: OSM Humanitarian dengan transformasi kontras tinggi (gdark://) — bebas API key & hemat data ──
   night: osmRasterStyle(
-    ['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-     'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-     'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'],
-    '© CARTO · © OpenStreetMap contributors · Dark', false, 19),
+    ['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+     'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'],
+    '© Humanitarian OpenStreetMap Team · Mode Gelap', true, 19),
 
   // ── Satelit polos: citra Esri murni tanpa overlay jalan/label ──
   satellite: osmRasterStyle(
     ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
     'Esri, Maxar · Citra Satelit', false, 18),
 
-  // ── Satelit Hybrid (raster/offline fallback): Esri imagery + overlay jalan & nama jalan OSM standar (glabels://) ──
+  // ── Satelit Hybrid (raster/offline fallback): Esri imagery + overlay jalan & nama jalan OSM (glabels://) ──
   hybrid: osmRasterStyleMulti([
     { id:'imagery', maxzoom:18, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'] },
-    { id:'osm_hybrid', wrap:'labels', maxzoom:19, tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'] },
+    { id:'osm_hybrid', wrap:'labels', maxzoom:19, tiles:['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png','https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'] },
   ], 'Esri, Maxar · © OpenStreetMap contributors (Hybrid)'),
 };
 
@@ -22150,7 +22148,7 @@ function pickOfflineRadius(km, el){
 function lon2tileX(lon,z){ return Math.floor((lon+180)/360*Math.pow(2,z)); }
 function lat2tileY(lat,z){ return Math.floor((1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*Math.pow(2,z)); }
 function getOfflineTileUrlTemplates(){
-  // Ambil 1 template URL kanonik per sumber (day CARTO Voyager + night CARTO Dark Matter).
+  // Ambil 1 template URL kanonik per sumber (OSM Humanitarian dipakai bersama utk day & night).
   const seen = new Set();
   ['day','night'].forEach(k=>{
     const st = MAP_STYLES_OSM[k];
@@ -26991,10 +26989,10 @@ async function captureAndSend(){
   }catch(e){log('Snap error: '+e.message,'err');}
 }
 
-// ── Marker size dinamis sesuai zoom (dibuat agak lebih besar agar jelas) ──
+// ── Marker size proporsional di MID (selaras dengan NativeMapStreamer agar tidak kebesaran) ──
 function markerRadiusForZoom(){
   const z = mapInstance ? mapInstance.getZoom() : 15;
-  return Math.round(Math.max(8, Math.min(38, (z - 10) * 2.9 + 10)));
+  return Math.round(Math.max(7, Math.min(12.5, (z - 12) * 0.8 + 8.5)));
 }
 
 // ── Path rounded-rect (utk bubble foto custom) ──
@@ -27108,8 +27106,8 @@ async function snapMapToBase64(){
       }catch(e){}
     }
 
-    // Radius marker dinamis sesuai zoom, di-scale ke resolusi custom
-    const R = markerRadiusForZoom() * SC;
+    // Radius marker proporsional sesuai zoom & lebar area peta (split 175px vs full 350px)
+    const R = markerRadiusForZoom() * SC * (SPLIT ? 0.82 : 1);
 
     // ── NAV OVERLAY v5 — BOTTOM, HIGH CONTRAST, ROAD NAME + ETA ARRIVAL ──
     const nav = navTextShort();
