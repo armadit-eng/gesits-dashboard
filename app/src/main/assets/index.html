@@ -5174,7 +5174,7 @@ function motoImgFallback(img){
       <div class="uuid-field">
         <label>Kode Grup Sementara (6 Karakter)</label>
         <div class="konvoi-code-row">
-          <input id="konvoiCodeInput" type="text" maxlength="8" autocomplete="off" placeholder="MIS. GS7K2M" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')" style="font-family:'Rajdhani',sans-serif;font-weight:800;letter-spacing:2px;text-transform:uppercase">
+          <input id="konvoiCodeInput" type="text" maxlength="200" autocomplete="off" placeholder="MIS. GS7K2M" oninput="onKonvoiCodeInput(this)" style="font-family:'Rajdhani',sans-serif;font-weight:800;letter-spacing:2px;text-transform:uppercase">
           <button type="button" class="btn-std" onclick="konvoiGenerateCode()" style="min-height:44px">Buat Kode</button>
         </div>
       </div>
@@ -22024,6 +22024,7 @@ function initMap(){
   }
   mapInstance.on('move', ()=>{
     if(typeof _refreshNav3dMarkerPose==='function') _refreshNav3dMarkerPose();
+    if(typeof _refreshKonvoi3dMarkersPose==='function') _refreshKonvoi3dMarkersPose();
   });
   mapInstance.on('styleimagemissing', e=>{
     if(e && e.id && e.id.startsWith('charging-status-') && typeof _registerSingleChargingIcon==='function'){
@@ -24285,6 +24286,19 @@ window.handleIncomingMapsLink = function(link){
   try{
     link = String(link||'').trim();
     if(!link) return;
+    const konvoiMatch = link.match(/[?&]konvoi=([A-Za-z0-9]{4,8})/i);
+    if(konvoiMatch){
+      const kCode = konvoiMatch[1].toUpperCase();
+      const tabs = document.querySelectorAll('.tab');
+      switchTab('navigasi', tabs[2] || null);
+      setTimeout(()=>{
+        const kInp = document.getElementById('konvoiCodeInput');
+        if(kInp) kInp.value = kCode;
+        if(typeof _konvoiStartRoom === 'function') _konvoiStartRoom(kCode);
+        if(typeof openKonvoiSheet === 'function') openKonvoiSheet();
+      }, 300);
+      return;
+    }
     // geo:lat,lng?q=... → ubah ke link Maps biasa supaya diproses jalur yang sama
     if(/^geo:/i.test(link)){
       const g = link.match(/^geo:(-?\d+\.\d+),(-?\d+\.\d+)/);
@@ -24322,6 +24336,16 @@ let _geoSeq = 0;   // penanda pencarian terbaru: hasil dari pencarian lama diaba
 async function geocodeSearch(query){
   query = String(query||'').trim();
   if(!query) return;
+  const konvoiPaste = query.match(/[?&]konvoi=([A-Za-z0-9]{4,8})/i);
+  if(konvoiPaste){
+    const kCode = konvoiPaste[1].toUpperCase();
+    hideSearchResults();
+    const kInp = document.getElementById('konvoiCodeInput');
+    if(kInp) kInp.value = kCode;
+    if(typeof _konvoiStartRoom === 'function') _konvoiStartRoom(kCode);
+    if(typeof openKonvoiSheet === 'function') openKonvoiSheet();
+    return;
+  }
   const mySeq = ++_geoSeq;
   let urlToParse = query;
 
@@ -39755,6 +39779,7 @@ const _konvoiState = {
   connStatus: 'disconnected',
   brokerLabel: '',
   members: new Map(), // clientId -> {id,name,lat,lng,spd,soc,hdg,ts}
+  markers: new Map(), // clientId -> {marker,el,box,tag,m}
   kumpul: null,       // {lat,lng,label,by,ts}
   pubTimer: null,
   lagAlertTs: new Map(),
@@ -39914,6 +39939,7 @@ function _konvoiLeaveRoom(){
   }
   _konvoiState.subCode = '';
   _konvoiState.members.clear();
+  _clearKonvoiMarkers();
   _konvoiState.kumpul = null;
   updateKonvoiMapLayer(false);
   _syncKonvoiUi();
@@ -39930,12 +39956,56 @@ function konvoiJoinOrLeave(){
   _konvoiStartRoom(code);
 }
 
+function _extractKonvoiCode(raw){
+  const s = String(raw || '').trim();
+  if(!s) return '';
+  const urlM = s.match(/[?&]konvoi=([A-Za-z0-9]{4,8})/i);
+  if(urlM) return urlM[1].toUpperCase();
+  const lblM = s.match(/kode(?:\s+grup)?\s*[:\-]\s*([A-Za-z0-9]{4,8})/i);
+  if(lblM) return lblM[1].toUpperCase();
+  return s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+}
+function onKonvoiCodeInput(el){
+  if(!el) return;
+  const cleaned = _extractKonvoiCode(el.value);
+  if(el.value !== cleaned) el.value = cleaned;
+}
+function _getKonvoiPublicUrl(code){
+  const fallbackBase = (typeof PWA_WEB_URL === 'string' && PWA_WEB_URL) ? PWA_WEB_URL.replace(/\/+$/, '') : 'https://gesits.pages.dev';
+  try{
+    const u = new URL(location.href);
+    const h = (u.hostname || '').toLowerCase();
+    const isVirtualOrLocal =
+      u.protocol !== 'https:' ||
+      !h ||
+      h === 'appassets.androidplatform.net' ||
+      h === 'localhost' ||
+      h === '127.0.0.1' ||
+      h === '::1' ||
+      h.endsWith('.local') ||
+      /^10\./.test(h) ||
+      /^192\.168\./.test(h) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+    if(!isVirtualOrLocal){
+      const cleanPath = (u.pathname || '/').replace(/\/index\.html$/i, '/');
+      return `${u.origin}${cleanPath}?konvoi=${encodeURIComponent(code)}`;
+    }
+  }catch(e){}
+  return `${fallbackBase}/?konvoi=${encodeURIComponent(code)}`;
+}
+
 function konvoiShareInvite(){
-  const code = (document.getElementById('konvoiCodeInput')?.value || _konvoiCfg.code || '').trim().toUpperCase();
-  if(!code){ showToast('Buat atau isi kode konvoi terlebih dahulu'); return; }
-  const baseUrl = location.href.split('?')[0].split('#')[0];
-  const link = baseUrl.startsWith('http') ? `${baseUrl}?konvoi=${code}` : '';
-  const text = `Ayo gabung Konvoi Gesits!\nKode Grup: ${code}${link ? '\nLink: ' + link : '\nBuka app Gesits -> Mode Konvoi -> masukkan kode ' + code}`;
+  const raw = document.getElementById('konvoiCodeInput')?.value || _konvoiCfg.code || '';
+  const code = _extractKonvoiCode(raw);
+  if(code.length < 4){ showToast('Buat atau isi kode konvoi terlebih dahulu'); return; }
+  const link = _getKonvoiPublicUrl(code);
+  const text = `Ayo gabung Konvoi Gesits!\nKode Grup: ${code}\nLink PWA: ${link}\n(Buka link di browser, atau masukkan kode ${code} di Mode Konvoi aplikasi)`;
+  try{
+    if(window.Android && typeof Android.shareText === 'function'){
+      Android.shareText(text, 'Konvoi Gesits ' + code);
+      return;
+    }
+  }catch(e){}
   if(navigator.share){
     navigator.share({ title: 'Konvoi Gesits ' + code, text }).catch(()=>{});
   } else if(navigator.clipboard && navigator.clipboard.writeText){
@@ -40084,23 +40154,88 @@ function openKonvoiSheet(){
   openNpSheet('konvoiSheet');
 }
 
-function updateKonvoiMapLayer(recreate){
-  if(!mapInstance || !mapInstance.isStyleLoaded()) return;
-  const show = _konvoiCfg.active && (!getNavLayers || getNavLayers().konvoi !== false);
-  const memberFeatures = [];
-  if(show){
-    const now = Date.now();
-    for(const m of _konvoiState.members.values()){
-      if(now - m.rxTs > 300000) continue;
-      const col = (m.soc != null && m.soc <= 20) ? '#ef4444' : '#00e5ff';
-      const lbl = `${m.name}${m.soc != null ? ' · ' + m.soc + '%' : ''}`;
-      memberFeatures.push({
-        type: 'Feature',
-        properties: { name: m.name, label: lbl, color: col },
-        geometry: { type: 'Point', coordinates: [m.lng, m.lat] }
-      });
+function _clearKonvoiMarkers(){
+  if(!_konvoiState.markers) return;
+  for(const entry of _konvoiState.markers.values()){
+    try{ if(entry && entry.marker) entry.marker.remove(); }catch(e){}
+  }
+  _konvoiState.markers.clear();
+}
+
+function _refreshKonvoi3dMarkersPose(){
+  if(!mapInstance || !_konvoiState.markers || !_konvoiState.markers.size) return;
+  const mapBr = (typeof mapInstance.getBearing === 'function') ? mapInstance.getBearing() : 0;
+  const mapPitch = (typeof mapInstance.getPitch === 'function') ? mapInstance.getPitch() : 0;
+  for(const entry of _konvoiState.markers.values()){
+    if(!entry || !entry.box || !entry.m) continue;
+    if(typeof _renderGesits3dInto === 'function'){
+      _renderGesits3dInto(entry.box, false, 62, 62, (Number(entry.m.hdg) || 0) - mapBr, mapPitch);
     }
   }
+}
+
+function updateKonvoiMapLayer(recreate){
+  if(!mapInstance) return;
+  const show = _konvoiCfg.active && (!getNavLayers || getNavLayers().konvoi !== false);
+  const now = Date.now();
+  const mapBr = (typeof mapInstance.getBearing === 'function') ? mapInstance.getBearing() : 0;
+  const mapPitch = (typeof mapInstance.getPitch === 'function') ? mapInstance.getPitch() : 0;
+
+  if(recreate || !show){
+    _clearKonvoiMarkers();
+  }
+
+  if(show){
+    const activeIds = new Set();
+    for(const m of _konvoiState.members.values()){
+      if(now - m.rxTs > 300000 || m.lat == null || m.lng == null) continue;
+      activeIds.add(m.id);
+      let entry = _konvoiState.markers.get(m.id);
+      if(!entry){
+        const el = document.createElement('div');
+        el.className = 'konvoi-map-marker';
+        el.onclick = (ev)=>{ ev.stopPropagation(); if(typeof openKonvoiSheet === 'function') openKonvoiSheet(); };
+        const box = document.createElement('div');
+        box.className = 'konvoi-3d-box';
+        if(typeof _renderGesits3dInto !== 'function'){
+          box.innerHTML = `<svg width="36" height="36" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg"><circle cx="18" cy="18" r="16" fill="rgba(0,229,255,0.18)" stroke="#00e5ff" stroke-width="1.5"/><polygon points="18,6 25,27 18,22 11,27" fill="#00e5ff" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+        }
+        const tag = document.createElement('div');
+        tag.className = 'konvoi-map-tag';
+        el.appendChild(box);
+        el.appendChild(tag);
+        const marker = new mapboxgl.Marker({
+          element: el,
+          anchor: 'center',
+          rotationAlignment: 'viewport',
+          pitchAlignment: 'viewport'
+        }).setLngLat([m.lng, m.lat]).addTo(mapInstance);
+        entry = { marker, el, box, tag, m };
+        _konvoiState.markers.set(m.id, entry);
+      } else {
+        entry.m = m;
+        entry.marker.setLngLat([m.lng, m.lat]);
+      }
+
+      const isCrit = m.soc != null && m.soc <= 20;
+      const isWarn = !isCrit && userLat != null && haversine(userLat, userLng, m.lat, m.lng) > 1000;
+      entry.tag.textContent = `${m.name}${m.soc != null ? ' · ' + m.soc + '%' : ''}`;
+      entry.tag.classList.toggle('crit', isCrit);
+      entry.tag.classList.toggle('warn', isWarn);
+
+      if(typeof _renderGesits3dInto === 'function'){
+        _renderGesits3dInto(entry.box, false, 62, 62, (Number(m.hdg) || 0) - mapBr, mapPitch);
+      }
+    }
+    for(const [id, entry] of _konvoiState.markers.entries()){
+      if(!activeIds.has(id)){
+        try{ if(entry && entry.marker) entry.marker.remove(); }catch(e){}
+        _konvoiState.markers.delete(id);
+      }
+    }
+  }
+
+  if(!mapInstance.isStyleLoaded()) return;
   const kumpulFeatures = (show && _konvoiState.kumpul) ? [{
     type: 'Feature',
     properties: { label: '📍 ' + (_konvoiState.kumpul.label || 'Titik Kumpul') },
@@ -40108,10 +40243,8 @@ function updateKonvoiMapLayer(recreate){
   }] : [];
 
   try{
-    const mSrc = mapInstance.getSource('konvoi-members-src');
     const kSrc = mapInstance.getSource('konvoi-kumpul-src');
-    if(mSrc && kSrc && !recreate){
-      mSrc.setData({ type: 'FeatureCollection', features: memberFeatures });
+    if(kSrc && !recreate){
       kSrc.setData({ type: 'FeatureCollection', features: kumpulFeatures });
       return;
     }
@@ -40120,17 +40253,6 @@ function updateKonvoiMapLayer(recreate){
     });
     ['konvoi-kumpul-src','konvoi-members-src'].forEach(s => {
       if(mapInstance.getSource(s)) mapInstance.removeSource(s);
-    });
-
-    mapInstance.addSource('konvoi-members-src', { type: 'geojson', data: { type: 'FeatureCollection', features: memberFeatures } });
-    mapInstance.addLayer({
-      id: 'konvoi-members-circle', type: 'circle', source: 'konvoi-members-src',
-      paint: { 'circle-radius': 9, 'circle-color': ['get', 'color'], 'circle-stroke-width': 2.5, 'circle-stroke-color': '#ffffff' }
-    });
-    mapInstance.addLayer({
-      id: 'konvoi-members-label', type: 'symbol', source: 'konvoi-members-src',
-      layout: { 'text-field': ['get', 'label'], 'text-size': 11, 'text-offset': [0, 1.4], 'text-anchor': 'top' },
-      paint: { 'text-color': '#e0f7fa', 'text-halo-color': '#0b1116', 'text-halo-width': 2 }
     });
 
     mapInstance.addSource('konvoi-kumpul-src', { type: 'geojson', data: { type: 'FeatureCollection', features: kumpulFeatures } });
@@ -40984,4 +41106,23 @@ body.light .avas-preset-btn.active,body.light .avas-mode-btn.active{
 body.light .hazard-pick-btn.active{
   background:#fffbeb!important;border-color:#d97706!important;
 }
+.konvoi-map-marker{
+  width:62px;display:flex;flex-direction:column;align-items:center;
+  cursor:pointer;user-select:none;pointer-events:auto;
+}
+.konvoi-3d-box{
+  width:62px;height:62px;display:flex;align-items:center;justify-content:center;
+  pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45));
+}
+.konvoi-map-tag{
+  margin-top:-6px;padding:2px 7px;border-radius:999px;
+  background:rgba(10,18,28,.88);border:1.5px solid #00e5ff;color:#e0f7fa;
+  font-size:10.5px;font-weight:800;white-space:nowrap;max-width:130px;
+  overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px rgba(0,0,0,.45);
+}
+.konvoi-map-tag.warn{border-color:#ffa726;color:#ffe082}
+.konvoi-map-tag.crit{border-color:#ef4444;background:rgba(127,29,29,.92);color:#fecaca}
+body.light .konvoi-map-tag{background:rgba(255,255,255,.95);color:#0f172a;border-color:#0284c7}
+body.light .konvoi-map-tag.warn{background:#fffbeb;color:#92400e;border-color:#d97706}
+body.light .konvoi-map-tag.crit{background:#fef2f2;color:#b91c1c;border-color:#dc2626}
 </style>

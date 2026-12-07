@@ -2260,7 +2260,8 @@ public class MainActivity extends Activity {
             String low = u.toLowerCase(Locale.US);
             if (low.contains("maps.app.goo.gl") || low.contains("goo.gl/maps") || low.contains("share.google/")
                     || low.matches("https?://(www\\.)?google\\.[a-z.]+/maps.*")
-                    || low.matches("https?://maps\\.google\\.[a-z.]+/.*")) {
+                    || low.matches("https?://maps\\.google\\.[a-z.]+/.*")
+                    || low.matches("https?://[^/]+/.*[?&]konvoi=[a-z0-9]{4,8}.*")) {
                 return u;
             }
         }
