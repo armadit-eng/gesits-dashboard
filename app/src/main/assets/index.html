@@ -3458,6 +3458,16 @@ function motoImgFallback(img){
           <div><div class="pintasan-title">Trip Planner</div><div class="pintasan-sub">Multi-tujuan</div></div>
           <div class="pintasan-chev">›</div>
         </div>
+        <div class="pintasan-item" id="pintasanKonvoiRow" onclick="openKonvoiSheet()">
+          <div class="pintasan-ico" style="background:rgba(0,229,255,.16);color:#00e5ff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <div><div class="pintasan-title">Mode Konvoi</div><div class="pintasan-sub" id="pintasanKonvoiSub">Touring bareng live</div></div>
+          <div class="pintasan-chev">›</div>
+        </div>
+        <div class="pintasan-item" id="pintasanAvasRow" onclick="openAvasSheet()">
+          <div class="pintasan-ico" style="background:rgba(var(--green-rgb),.16);color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></div>
+          <div><div class="pintasan-title">Suara Mesin (AVAS)</div><div class="pintasan-sub" id="pintasanAvasSub">Nonaktif · Ketuk atur suara</div></div>
+          <div class="pintasan-chev">›</div>
+        </div>
         <div class="pintasan-item" onclick="openSettings()">
           <div class="pintasan-ico" style="background:rgba(120,144,156,.16);color:#90a4ae"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
           <div><div class="pintasan-title">Pengaturan</div><div class="pintasan-sub">Aplikasi &amp; Motor</div></div>
@@ -4209,6 +4219,18 @@ function motoImgFallback(img){
     </div>
   </div>
 
+  <!-- Batas Kecepatan & Status Konvoi (tidak menimpa spdOverlay) -->
+  <div id="navExtraHudDock" aria-live="polite">
+    <button type="button" id="navSpeedLimitBadge" onclick="onSpeedLimitBadgeTap()" style="display:none" title="Batas kecepatan jalan (ketuk untuk detail)">
+      <span class="nsl-num" id="navSpeedLimitNum">50</span>
+      <span class="nsl-unit">km/j</span>
+    </button>
+    <button type="button" id="konvoiHudPill" onclick="openKonvoiSheet()" style="display:none" title="Buka Mode Konvoi">
+      <span class="kp-dot"></span>
+      <span id="konvoiHudTxt">Konvoi</span>
+    </button>
+  </div>
+
   <!-- Search results -->
   <div id="searchResults" class="search-results" style="display:none"></div>
 
@@ -4229,6 +4251,9 @@ function motoImgFallback(img){
     <button type="button" class="nav-qa-btn" id="navQaCargoBtn" onclick="setMotoCargoMode(!isMotoCargoMode(),true)">🏍️ Kosong</button>
     <button type="button" class="nav-qa-btn" id="navQaThemeBtn" onclick="toggleNavMapTheme()">☀️ Siang</button>
     <button type="button" class="nav-qa-btn" id="navQaRadarBtn" onclick="toggleRainRadar()">🌧️ Radar</button>
+    <button type="button" class="nav-qa-btn" id="navQaAvasBtn" onclick="toggleAvasQuick()">🔇 AVAS</button>
+    <button type="button" class="nav-qa-btn" id="navQaHazardBtn" onclick="openHazardReportSheet()">⚠️ Lapor</button>
+    <button type="button" class="nav-qa-btn" id="navQaKonvoiBtn" onclick="openKonvoiSheet()">👥 Konvoi</button>
   </div>
   <div id="rainRadarPill" class="rain-radar-pill" aria-live="polite">
     <button type="button" class="rr-play-btn" id="rrPlayBtn" onclick="toggleRainRadarPlay()" title="Putar animasi awan hujan">▶</button>
@@ -4310,6 +4335,18 @@ function motoImgFallback(img){
     <button class="side-ctrl-btn" onclick="recenterMap()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
       <span>Lokasi Saya</span>
+    </button>
+    <button class="side-ctrl-btn side-ctrl-secondary" id="sideKonvoiBtn" onclick="toggleMapSideMore(false);openKonvoiSheet()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Konvoi</span>
+    </button>
+    <button class="side-ctrl-btn side-ctrl-secondary" id="sideHazardBtn" onclick="toggleMapSideMore(false);openHazardReportSheet()" style="color:#ffa726">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+      <span>Lapor</span>
+    </button>
+    <button class="side-ctrl-btn side-ctrl-secondary" id="sideAvasBtn" onclick="toggleMapSideMore(false);openAvasSheet()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+      <span>AVAS</span>
     </button>
     <button class="side-ctrl-btn side-ctrl-secondary" onclick="toggleMapSideMore(false);openNavSettingsModal()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -4397,6 +4434,8 @@ function motoImgFallback(img){
       <div class="rb-hill" id="rbHill"></div>
       <div class="rb-hill" id="rbSoc" onclick="onRbSocTap()" style="cursor:pointer"></div>
       <div class="rb-hill" id="rbTherm" onclick="onThermChipTap()" style="cursor:pointer"></div>
+      <div class="rb-hill" id="rbRain" onclick="onRbRainTap()" style="cursor:pointer"></div>
+      <div class="rb-hill" id="rbHazard" onclick="onRbHazardTap()" style="cursor:pointer"></div>
     </div>
     <!-- Stop -->
     <button class="rb-stop" onclick="stopNavigation()">
@@ -5067,6 +5106,131 @@ function motoImgFallback(img){
         <span><span class="np-legend-dot" style="background:#ff3d3d"></span>Boros</span>
       </div>
       <button class="dash-link-btn" style="justify-content:center" onclick="showToast('⚙️ Kelola layer lengkap ada di menu Setelan aplikasi')">Kelola Layer <span>›</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SUARA MESIN LISTRIK (AVAS) modal ══ -->
+<div class="np-sheet-bg" id="avasSheet" onclick="if(event.target===this)closeNpSheet('avasSheet')">
+  <div class="np-sheet">
+    <div class="np-sheet-hdr">
+      <div class="np-sheet-title">🔊 Suara Mesin Listrik (AVAS)</div>
+      <button class="np-sheet-close" onclick="closeNpSheet('avasSheet')">✕</button>
+    </div>
+    <div class="np-sheet-body">
+      <div class="np-toggle-row">
+        <div class="np-settings-row-copy">
+          <div class="np-settings-row-title">Aktifkan Suara AVAS</div>
+          <div class="np-settings-row-sub">Audio sintetis dinamis mengikuti kecepatan &amp; bukaan gas</div>
+        </div>
+        <label class="dash-switch"><input type="checkbox" id="avasEnabledChk" onchange="setAvasEnabled(this.checked)"><span class="dash-switch-track"></span></label>
+      </div>
+
+      <div class="avas-sec-lbl">Karakter Suara</div>
+      <div class="avas-preset-grid" id="avasPresetGrid">
+        <button type="button" class="avas-preset-btn active" data-preset="cyber" onclick="setAvasPreset('cyber')">
+          <b>🚀 Cyber EV</b><span>Harmonik futuristik bersih</span>
+        </button>
+        <button type="button" class="avas-preset-btn" data-preset="sport" onclick="setAvasPreset('sport')">
+          <b>⚡ Sport Turbine</b><span>Desingan turbin responsif</span>
+        </button>
+        <button type="button" class="avas-preset-btn" data-preset="chime" onclick="setAvasPreset('chime')">
+          <b>🔔 Halus Komplek</b><span>Nada lembut aman gang sempit</span>
+        </button>
+      </div>
+
+      <div class="avas-sec-lbl">Batas Kecepatan Aktif</div>
+      <div class="avas-mode-row">
+        <button type="button" class="avas-mode-btn active" id="avasModeAutoBtn" onclick="setAvasSpeedMode('auto28')">Auto &lt; 28 km/j</button>
+        <button type="button" class="avas-mode-btn" id="avasModeAllBtn" onclick="setAvasSpeedMode('all')">Semua Kecepatan</button>
+      </div>
+
+      <div class="avas-vol-row">
+        <span>Volume <b id="avasVolLabel">65%</b></span>
+        <input type="range" id="avasVolSlider" min="10" max="100" step="5" value="65" oninput="setAvasVolume(this.value)">
+      </div>
+
+      <div class="avas-live-stat" id="avasLiveStat">Kecepatan: 0 km/j · Siaga</div>
+      <button type="button" class="modal-btn primary" id="avasTestBtn" style="width:100%;min-height:46px;margin-top:8px" onclick="avasPlayTest()">🔊 Tes Suara (0 → 40 km/j)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODE KONVOI / TOURING BARENG modal ══ -->
+<div class="np-sheet-bg" id="konvoiSheet" onclick="if(event.target===this)closeNpSheet('konvoiSheet')">
+  <div class="np-sheet">
+    <div class="np-sheet-hdr">
+      <div class="np-sheet-title">👥 Mode Konvoi Live</div>
+      <button class="np-sheet-close" onclick="closeNpSheet('konvoiSheet')">✕</button>
+    </div>
+    <div class="np-sheet-body">
+      <div class="konvoi-status-pill" id="konvoiConnStatus">Belum bergabung ke room konvoi</div>
+
+      <div class="uuid-field">
+        <label>Nama Rider Anda</label>
+        <input id="konvoiRiderName" type="text" maxlength="20" autocomplete="off" placeholder="mis. Raka · Gesits G1" onchange="saveKonvoiRiderName(this.value)" style="font-family:inherit">
+      </div>
+
+      <div class="uuid-field">
+        <label>Kode Grup Sementara (6 Karakter)</label>
+        <div class="konvoi-code-row">
+          <input id="konvoiCodeInput" type="text" maxlength="8" autocomplete="off" placeholder="MIS. GS7K2M" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')" style="font-family:'Rajdhani',sans-serif;font-weight:800;letter-spacing:2px;text-transform:uppercase">
+          <button type="button" class="btn-std" onclick="konvoiGenerateCode()" style="min-height:44px">Buat Kode</button>
+        </div>
+      </div>
+
+      <div class="konvoi-cta-row">
+        <button type="button" class="modal-btn primary" id="konvoiJoinBtn" onclick="konvoiJoinOrLeave()" style="flex:1.4;min-height:46px">Gabung Konvoi</button>
+        <button type="button" class="btn-std" id="konvoiShareBtn" onclick="konvoiShareInvite()" style="flex:1;min-height:46px">📤 Bagikan</button>
+      </div>
+
+      <div id="konvoiActiveTools" style="display:none;margin-top:10px">
+        <div class="konvoi-cta-row">
+          <button type="button" class="btn-std" onclick="konvoiSetKumpulHere()" style="flex:1;min-height:44px">📍 Titik Kumpul di Sini</button>
+          <button type="button" class="btn-std" onclick="konvoiSendPing()" style="flex:1;min-height:44px">📣 Ping Kumpul</button>
+        </div>
+        <div id="konvoiKumpulBox" class="konvoi-kumpul-box" style="display:none"></div>
+      </div>
+
+      <div class="avas-sec-lbl" style="margin-top:14px">Anggota Konvoi (<span id="konvoiMemberCount">0</span>)</div>
+      <div id="konvoiMemberList" class="konvoi-member-list">
+        <div style="font-size:11.5px;color:var(--muted);padding:10px 0;text-align:center">Buat atau masukkan kode grup untuk melihat posisi &amp; baterai anggota konvoi secara real-time.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ LAPOR JALAN / HAZARD modal ══ -->
+<div class="np-sheet-bg" id="hazardReportSheet" onclick="if(event.target===this)closeNpSheet('hazardReportSheet')">
+  <div class="np-sheet">
+    <div class="np-sheet-hdr">
+      <div class="np-sheet-title">⚠️ Lapor Kondisi Jalan</div>
+      <button class="np-sheet-close" onclick="closeNpSheet('hazardReportSheet')">✕</button>
+    </div>
+    <div class="np-sheet-body">
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:10px">Bagikan titik rawan di posisi GPS Anda ke peta &amp; pengendara Gesits sekitar:</div>
+      <div class="hazard-pick-grid">
+        <button type="button" class="hazard-pick-btn" data-htype="macet" onclick="selectHazardReportType('macet')">
+          <span>🚦</span><b>Rawan Macet</b><small>Antrean / padat</small>
+        </button>
+        <button type="button" class="hazard-pick-btn" data-htype="banjir" onclick="selectHazardReportType('banjir')">
+          <span>🌊</span><b>Banjir / Genangan</b><small>Hindari motor listrik</small>
+        </button>
+        <button type="button" class="hazard-pick-btn" data-htype="rusak" onclick="selectHazardReportType('rusak')">
+          <span>🕳️</span><b>Jalan Rusak</b><small>Lubang / bergelombang</small>
+        </button>
+        <button type="button" class="hazard-pick-btn" data-htype="polisi_tidur" onclick="selectHazardReportType('polisi_tidur')">
+          <span>〰️</span><b>Polisi Tidur</b><small>Gundukan tinggi</small>
+        </button>
+      </div>
+      <div class="uuid-field" style="margin-top:10px">
+        <label>Catatan singkat (opsional)</label>
+        <input id="hazardNoteInput" type="text" maxlength="60" autocomplete="off" placeholder="mis. Genangan ±25 cm depan pasar" style="font-family:inherit">
+      </div>
+      <button type="button" class="modal-btn primary" onclick="submitHazardReport()" style="width:100%;min-height:46px">📍 Kirim Laporan di Lokasiku</button>
+
+      <div class="avas-sec-lbl" style="margin-top:14px">Peringatan Terdekat (Radius 3 km)</div>
+      <div id="hazardNearbyList" class="hazard-nearby-list"></div>
     </div>
   </div>
 </div>
@@ -17192,6 +17356,7 @@ function parseResponse(raw, source='motor'){
       updateRidingScore();
       updateOverlay();
       updateDashOverlay();
+      if(typeof _speedLimitEval==='function') _speedLimitEval();
       // Akumulasi "waktu bergerak" — dihitung dari jarak antar sample SPD ini
       // vs sample sebelumnya, TAPI cuma ditambahin kalau motor kedeteksi
       // jalan (num>0). Kalau jeda antar sample kegedean (>15dtk — mis. abis
@@ -21940,6 +22105,7 @@ function initMap(){
     }
     recordTripPoint(userLng,userLat);
     if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(false);
+    if(typeof _gesitsLiveFeaturesOnGeo==='function') _gesitsLiveFeaturesOnGeo();
     fetchHomeWeather(); // update cuaca Home kalau TTL sudah lewat
     // HUD Motovlog: kalau kamera lagi kebuka & GPS ini fix PERTAMA yg
     // didapat (nama lokasi masih kosong), langsung coba reverse-geocode
@@ -22062,6 +22228,8 @@ function setMapStyle(style){
     if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(true);
     if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
     if(typeof updateRainRadarMapLayer==='function') updateRainRadarMapLayer({ force:true });
+    if(typeof updateHazardsMapLayer==='function') updateHazardsMapLayer(true);
+    if(typeof updateKonvoiMapLayer==='function') updateKonvoiMapLayer(true);
     updateMapAttribution();
   };
   mapInstance.once('style.load', _reapplyCustomLayers);
@@ -22069,6 +22237,8 @@ function setMapStyle(style){
     if(!reapplied) _reapplyCustomLayers();
     if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
     if(typeof updateRainRadarMapLayer==='function') updateRainRadarMapLayer({ force:false });
+    if(typeof updateHazardsMapLayer==='function') updateHazardsMapLayer(false);
+    if(typeof updateKonvoiMapLayer==='function') updateKonvoiMapLayer(false);
   });
   syncMiniMapsTheme();
   updateStyleBtns();
@@ -23951,7 +24121,9 @@ async function openSpkluModal(){
 // ── Setelan Navigasi ──
 const NAV_SETTINGS_DEFAULT = {
   avoidToll:false, avoidBadRoad:false, avoidFerry:false, preferMain:true,
-  showElevation:true, rangeCircle:true, tripPrepAsk:true, tripSummary:true, hillAlert:true, socArrivalAlert:true, thermalAlert:true, voiceNav:true, ecoMode:false, cargo3d:false
+  showElevation:true, rangeCircle:true, tripPrepAsk:true, tripSummary:true, hillAlert:true, socArrivalAlert:true, thermalAlert:true,
+  rainRouteAlert:true, speedLimitAlert:true, hazardAlert:true,
+  voiceNav:true, ecoMode:false, cargo3d:false
 };
 function getNavSettings(){
   try{
@@ -23974,6 +24146,9 @@ const NAV_SETTINGS_ROWS = [
   {key:'socArrivalAlert', label:'Peringatan SOC Tiba',    sub:'Perkiraan baterai di tujuan; peringatan + SPKLU terdekat di rute bila di bawah 15%'},
   {key:'hillAlert',    label:'Info Tanjakan',          sub:'Tanjakan/turunan di depan: chip di rute, suara (yang curam) & layar MID'},
   {key:'thermalAlert', label:'Peringatan Termal & Sel', sub:'Chip & suara bila suhu motor/inverter/baterai tinggi atau sel baterai tidak seimbang'},
+  {key:'rainRouteAlert', label:'Peringatan Hujan di Rute', sub:'Deteksi awan hujan 2–20 km di jalur depan & layar MID'},
+  {key:'speedLimitAlert', label:'Batas Kecepatan Jalan', sub:'Tampilkan batas kecepatan OSM & ingatkan saat melebihi batas'},
+  {key:'hazardAlert', label:'Peringatan Rawan Jalan', sub:'Info banjir/genangan, jalan rusak, macet & polisi tidur di rute'},
   {key:'voiceNav',     label:'Voice Navigation',       sub:'Panduan suara saat navigasi aktif'},
   {key:'ecoMode',      label:'Mode Hemat Energi',      sub:'Prioritaskan rute yang lebih efisien bila didukung'},
   {key:'cargo3d',      label:'Motor 3D Ada Muatan',     sub:'Tampilkan karung depan & muatan belakang pada penanda motor 3D'},
@@ -24038,7 +24213,7 @@ function resetNavSettings(){
 }
 
 // ── Layers ──
-const NAV_LAYERS_DEFAULT = { trip:true, spklu:false, chargingStatus:true, traffic:false, weather:false, heatmap:false };
+const NAV_LAYERS_DEFAULT = { trip:true, spklu:false, chargingStatus:true, hazards:true, konvoi:true, traffic:false, weather:false, heatmap:false };
 function getNavLayers(){
   try{ return {...NAV_LAYERS_DEFAULT, ...JSON.parse(localStorage.getItem('nav_layers')||'{}')}; }
   catch(e){ return {...NAV_LAYERS_DEFAULT}; }
@@ -24047,6 +24222,8 @@ function saveNavLayers(s){ localStorage.setItem('nav_layers', JSON.stringify(s))
 const NAV_LAYERS_ROWS = [
   {key:'trip',           label:'Jalur Trip'},
   {key:'chargingStatus', label:'Status Charging (Check-in Komunitas)'},
+  {key:'hazards',        label:'Titik Rawan (Macet, Banjir, Rusak, Polisi Tidur)'},
+  {key:'konvoi',         label:'Anggota Konvoi Live'},
   {key:'spklu',          label:'SPKLU (Marker Terdekat)'},
   {key:'traffic',        label:'Lalu Lintas'},
   {key:'weather',        label:'Cuaca · Radar Hujan Live (RainViewer)'},
@@ -24069,6 +24246,12 @@ function onNavLayerToggle(key,val){
   if(key==='chargingStatus'){
     if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
     showToast(val ? '⚡ Layer status charging aktif' : 'Layer status charging disembunyikan');
+  } else if(key==='hazards'){
+    if(typeof updateHazardsMapLayer==='function') updateHazardsMapLayer(true);
+    showToast(val ? '⚠️ Layer titik rawan jalan aktif' : 'Layer titik rawan disembunyikan');
+  } else if(key==='konvoi'){
+    if(typeof updateKonvoiMapLayer==='function') updateKonvoiMapLayer(true);
+    showToast(val ? '👥 Layer anggota konvoi aktif' : 'Layer konvoi disembunyikan');
   } else if(key==='spklu'){
     if(val && !chargingActive) toggleChargingStations();
     if(!val && chargingActive) toggleChargingStations();
@@ -25682,6 +25865,8 @@ function drawRouteLayer(){
     paint:{'line-color': isNight ? '#3b8eff' : '#2979ff','line-width':10,'line-opacity':1.0}}, beforeId);
   renderRouteBubbles();
   _hillDrawMap();     // warnai ruas tanjakan/turunan (kalau data elevasi sudah ada)
+  if(typeof _rainRouteTick==='function') _rainRouteTick(true);
+  if(typeof _hazardsScanTick==='function') _hazardsScanTick(true);
 }
 function onRouteAltMapClick(e){
   if(!e.features||!e.features.length) return;
@@ -26274,6 +26459,8 @@ function _startNavigationNow(){
   // Ganti marker ke mode 3D motor/arrow saat navigasi aktif
   rebuildUserMarker('nav');
   if(typeof _syncNavActiveQuickBar==='function') _syncNavActiveQuickBar();
+  if(typeof _syncExtraHudDockPos==='function') _syncExtraHudDockPos();
+  if(typeof _rainRouteTick==='function') _rainRouteTick(true);
   // AT+MAPS sudah jalan via mapsStreamTimer
 }
 
@@ -26307,6 +26494,8 @@ function _syncNavActiveQuickBar(){
     radBtn.textContent = on ? '🌧️ Radar ON' : '🌧️ Radar';
     radBtn.classList.toggle('active', on);
   }
+  if(typeof _syncAvasUi==='function') _syncAvasUi();
+  if(typeof _syncKonvoiUi==='function') _syncKonvoiUi();
 }
 function cycleNav3dAngle(){
   const order=['rear','side34','side90'];
@@ -26337,7 +26526,7 @@ function stopNavigation(keepMultiStops){
   // snapInterval sudah digantikan mapsStreamTimer — tidak perlu clear di sini
   nativeMapPushRoute(true);
   stopEtaTicker(); // hentikan ETA ticker
-  { const _rh=document.getElementById('rbHill'); if(_rh) _rh.style.display='none'; const _rs=document.getElementById('rbSoc'); if(_rs) _rs.style.display='none'; const _rt=document.getElementById('rbTherm'); if(_rt) _rt.style.display='none'; _socWarnLevel=0; _spkluAhead=null; }
+  { const _rh=document.getElementById('rbHill'); if(_rh) _rh.style.display='none'; const _rs=document.getElementById('rbSoc'); if(_rs) _rs.style.display='none'; const _rt=document.getElementById('rbTherm'); if(_rt) _rt.style.display='none'; const _rr=document.getElementById('rbRain'); if(_rr) _rr.style.display='none'; const _rhz=document.getElementById('rbHazard'); if(_rhz) _rhz.style.display='none'; _socWarnLevel=0; _spkluAhead=null; }
   _hillAlerted.clear();
   document.getElementById('routeBar').style.display='none';
   document.getElementById('mapRecenterBtn').classList.remove('nav-active');
@@ -26346,6 +26535,7 @@ function stopNavigation(keepMultiStops){
   document.getElementById('navQuickBtns').style.display='flex';
   document.getElementById('overlayWeatherRow').style.display='none';
   _syncNavActiveQuickBar();
+  if(typeof _syncExtraHudDockPos==='function') _syncExtraHudDockPos();
   // Hapus arrival banner jika ada
   const ab=document.getElementById('arrivalBanner');
   if(ab) ab.remove();
@@ -26698,6 +26888,9 @@ function updateStepDisplay(){
   try{ hillAheadTick(); }catch(e){}   // chip "tanjakan di depan" + peringatan suara
   try{ socArrivalTick(); }catch(e){}  // chip "SOC tiba" + peringatan SPKLU
   try{ thermalGuardTick(); }catch(e){} // chip & suara peringatan termal + delta sel real-time
+  try{ if(typeof _rainRouteTick==='function') _rainRouteTick(false); }catch(e){}
+  try{ if(typeof _hazardAlertTick==='function') _hazardAlertTick(); }catch(e){}
+  try{ if(typeof _speedLimitEval==='function') _speedLimitEval(); }catch(e){}
   return navText;
 }
 
@@ -36673,7 +36866,7 @@ function dashModeDrawHUD(ctx){
       }
       text(it.lbl, dx, 669, 11, col, it.act?900:700, 'center');
     });
-
+    if(typeof _dashDrawLiveBadges==='function') _dashDrawLiveBadges(ctx, 'horizon', C, spd);
     ctx.restore();
     return;
   }
@@ -36842,6 +37035,7 @@ function dashModeDrawHUD(ctx){
     mtext(eff!=null?`${eff.toFixed(0)} Wh/km`:'—',1084,statTop+130,28,C.green,900);
     text('REGEN',1290,statTop+94,12,C.muted,800);
     mtext(`${regen.toFixed(0)}%`,1290,statTop+130,28,C.cyan,900);
+    if(typeof _dashDrawLiveBadges==='function') _dashDrawLiveBadges(ctx, 'fokus', C, spd);
     ctx.restore();
     return;
   }
@@ -36952,7 +37146,7 @@ function dashModeDrawHUD(ctx){
 
   // Footer signature
   text('RIDE',1205,659,11,C.muted,900);text('•',1250,659,11,C.blue,900);text('EXPLORE',1270,659,11,C.muted,900);text('•',1362,659,11,C.blue,900);text('REPEAT',1382,659,11,C.muted,900);
-
+  if(typeof _dashDrawLiveBadges==='function') _dashDrawLiveBadges(ctx, variant, C, spd);
   ctx.restore();
 }
 
@@ -38361,6 +38555,1670 @@ function initStandardModals(){
 }
 initStandardModals();
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   MODUL FITUR TAMBAHAN:
+   1. Peringatan Hujan di Jalur Rute (RainViewer + Open-Meteo Fallback)
+   3. Suara Mesin Listrik Dinamis (AVAS WebAudio)
+   4. Batas Kecepatan Jalan & Rawan Macet/Banjir/Rusak/Polisi Tidur (OSM + Komunitas)
+   5. Mode Konvoi Live (Zero-login MQTT 3.1.1 over WSS)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+function _syncExtraHudDockPos(){
+  const dock = document.getElementById('navExtraHudDock');
+  const spdEl = document.getElementById('spdOverlay');
+  if(!dock) return;
+  if(document.body.classList.contains('landscape-mode')){
+    dock.style.top = '';
+    return;
+  }
+  if(spdEl && spdEl.offsetHeight > 0){
+    dock.style.top = (spdEl.offsetTop + spdEl.offsetHeight + 8) + 'px';
+  } else {
+    dock.style.top = '';
+  }
+}
+
+function _encodeGeoHash4(lat, lng){
+  const b32 = '0123456789bcdefghjkmnpqrstuvwxyz';
+  let minLat = -90, maxLat = 90, minLng = -180, maxLng = 180;
+  let hash = '', bit = 0, ch = 0, even = true;
+  while(hash.length < 4){
+    if(even){
+      const mid = (minLng + maxLng) / 2;
+      if(lng >= mid){ ch |= (1 << (4 - bit)); minLng = mid; } else maxLng = mid;
+    } else {
+      const mid = (minLat + maxLat) / 2;
+      if(lat >= mid){ ch |= (1 << (4 - bit)); minLat = mid; } else maxLat = mid;
+    }
+    even = !even;
+    if(++bit === 5){ hash += b32[ch]; bit = 0; ch = 0; }
+  }
+  return hash;
+}
+
+// ── Minimal Pure-JS MQTT 3.1.1 over WebSocket Client (Zero Dependencies) ──
+class _GesitsMqttClient {
+  constructor(brokers, clientId, onStatus, onMessage){
+    this.brokers = brokers;
+    this.brokerIdx = 0;
+    this.clientId = clientId;
+    this.onStatus = onStatus;
+    this.onMessage = onMessage;
+    this.ws = null;
+    this.connected = false;
+    this.wantActive = false;
+    this.subs = new Set();
+    this.pktId = 1;
+    this.pingTimer = null;
+    this.retryTimer = null;
+    this.retries = 0;
+    this.rxBuf = new Uint8Array(0);
+    this._enc = new TextEncoder();
+    this._dec = new TextDecoder();
+  }
+  _u16(n){ return [(n >> 8) & 255, n & 255]; }
+  _str(s){
+    const b = this._enc.encode(String(s || ''));
+    return [...this._u16(b.length), ...b];
+  }
+  _remLen(len){
+    const out = [];
+    do{
+      let d = len % 128;
+      len = Math.floor(len / 128);
+      if(len > 0) d |= 128;
+      out.push(d);
+    } while(len > 0);
+    return out;
+  }
+  _sendPkt(headByte, bodyArr){
+    if(!this.ws || this.ws.readyState !== 1) return false;
+    const rl = this._remLen(bodyArr.length);
+    const pkt = new Uint8Array(1 + rl.length + bodyArr.length);
+    pkt[0] = headByte;
+    pkt.set(rl, 1);
+    pkt.set(bodyArr, 1 + rl.length);
+    try{ this.ws.send(pkt); return true; }catch(e){ return false; }
+  }
+  start(){
+    this.wantActive = true;
+    this._connect();
+  }
+  stop(){
+    this.wantActive = false;
+    this.connected = false;
+    if(this.pingTimer){ clearInterval(this.pingTimer); this.pingTimer = null; }
+    if(this.retryTimer){ clearTimeout(this.retryTimer); this.retryTimer = null; }
+    if(this.ws){
+      try{ if(this.ws.readyState === 1) this.ws.send(new Uint8Array([0xE0, 0x00])); }catch(e){}
+      try{ this.ws.close(); }catch(e){}
+      this.ws = null;
+    }
+    this.onStatus('disconnected', '');
+  }
+  _connect(){
+    if(!this.wantActive) return;
+    if(this.ws && (this.ws.readyState === 0 || this.ws.readyState === 1)) return;
+    const url = this.brokers[this.brokerIdx % this.brokers.length];
+    const brokerLabel = url.includes('emqx') ? 'EMQX' : 'HiveMQ';
+    this.onStatus('connecting', brokerLabel);
+    this.rxBuf = new Uint8Array(0);
+    let ws;
+    try{ ws = new WebSocket(url, 'mqtt'); }catch(e){ this._scheduleRetry(); return; }
+    ws.binaryType = 'arraybuffer';
+    this.ws = ws;
+    const connGuard = setTimeout(()=>{
+      if(this.ws === ws && !this.connected){
+        try{ ws.close(); }catch(e){}
+      }
+    }, 7000);
+    ws.onopen = ()=>{
+      const varHdr = [0x00, 0x04, 0x4D, 0x51, 0x54, 0x54, 0x04, 0x02, 0x00, 0x1E];
+      const payload = this._str(this.clientId);
+      this._sendPkt(0x10, [...varHdr, ...payload]);
+    };
+    ws.onmessage = (ev)=>{
+      if(!(ev.data instanceof ArrayBuffer)) return;
+      const chunk = new Uint8Array(ev.data);
+      const merged = new Uint8Array(this.rxBuf.length + chunk.length);
+      merged.set(this.rxBuf, 0);
+      merged.set(chunk, this.rxBuf.length);
+      this.rxBuf = merged;
+      this._drainRx(brokerLabel);
+    };
+    ws.onerror = ()=>{};
+    ws.onclose = ()=>{
+      clearTimeout(connGuard);
+      const wasWs = (this.ws === ws);
+      if(wasWs) this.ws = null;
+      this.connected = false;
+      if(this.pingTimer){ clearInterval(this.pingTimer); this.pingTimer = null; }
+      if(this.wantActive) this._scheduleRetry();
+      else this.onStatus('disconnected', '');
+    };
+  }
+  _scheduleRetry(){
+    if(!this.wantActive || this.retryTimer) return;
+    this.retries++;
+    if(this.retries >= 2){
+      this.brokerIdx = (this.brokerIdx + 1) % this.brokers.length;
+      this.retries = 0;
+    }
+    this.onStatus('reconnecting', '');
+    const delay = Math.min(12000, 1800 + this.retries * 2000);
+    this.retryTimer = setTimeout(()=>{
+      this.retryTimer = null;
+      this._connect();
+    }, delay);
+  }
+  _drainRx(brokerLabel){
+    while(this.rxBuf.length >= 2){
+      const b0 = this.rxBuf[0];
+      let mult = 1, rem = 0, pos = 1, ok = false;
+      while(pos < this.rxBuf.length && pos <= 4){
+        const d = this.rxBuf[pos++];
+        rem += (d & 127) * mult;
+        if((d & 128) === 0){ ok = true; break; }
+        mult *= 128;
+      }
+      if(!ok || this.rxBuf.length < pos + rem) break;
+      const pktBody = this.rxBuf.subarray(pos, pos + rem);
+      this.rxBuf = this.rxBuf.subarray(pos + rem);
+      const type = b0 >> 4;
+      if(type === 2 && pktBody.length >= 2){
+        if(pktBody[1] === 0){
+          this.connected = true;
+          this.retries = 0;
+          if(this.pingTimer) clearInterval(this.pingTimer);
+          this.pingTimer = setInterval(()=>{ this._sendPkt(0xC0, []); }, 20000);
+          for(const tp of this.subs) this._sendSubscribe(tp);
+          this.onStatus('connected', brokerLabel);
+        } else {
+          this.onStatus('error', 'CONNACK ' + pktBody[1]);
+        }
+      } else if(type === 3 && pktBody.length >= 2){
+        const qos = (b0 >> 1) & 0x03;
+        const tLen = (pktBody[0] << 8) | pktBody[1];
+        let pOff = 2 + tLen;
+        if(pOff <= pktBody.length){
+          const topic = this._dec.decode(pktBody.subarray(2, pOff));
+          if(qos > 0) pOff += 2;
+          const payloadStr = pOff <= pktBody.length ? this._dec.decode(pktBody.subarray(pOff)) : '';
+          this.onMessage(topic, payloadStr);
+        }
+      }
+    }
+  }
+  _sendSubscribe(topic){
+    if(!this.connected) return;
+    const id = this.pktId = (this.pktId % 65534) + 1;
+    this._sendPkt(0x82, [...this._u16(id), ...this._str(topic), 0x00]);
+  }
+  subscribe(topic){
+    if(!topic) return;
+    if(!this.subs.has(topic)){
+      this.subs.add(topic);
+      if(this.connected) this._sendSubscribe(topic);
+    }
+  }
+  unsubscribe(topic){
+    if(!topic || !this.subs.has(topic)) return;
+    this.subs.delete(topic);
+    if(this.connected){
+      const id = this.pktId = (this.pktId % 65534) + 1;
+      this._sendPkt(0xA2, [...this._u16(id), ...this._str(topic)]);
+    }
+  }
+  publish(topic, payloadStr, retain=false){
+    if(!this.connected || !topic) return false;
+    const payload = this._enc.encode(payloadStr);
+    const tBytes = this._str(topic);
+    const body = new Uint8Array(tBytes.length + payload.length);
+    body.set(tBytes, 0);
+    body.set(payload, tBytes.length);
+    return this._sendPkt(retain ? 0x31 : 0x30, body);
+  }
+}
+
+const _GESITS_MQTT_BROKERS = [
+  'wss://broker.emqx.io:8084/mqtt',
+  'wss://broker.hivemq.com:8884/mqtt'
+];
+function _getGesitsClientId(){
+  let id = localStorage.getItem('gesits_client_id');
+  if(!id){
+    id = 'gs_' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem('gesits_client_id', id);
+  }
+  return id;
+}
+let _sharedMqtt = null;
+function _ensureSharedMqtt(){
+  if(_sharedMqtt) return _sharedMqtt;
+  _sharedMqtt = new _GesitsMqttClient(
+    _GESITS_MQTT_BROKERS,
+    _getGesitsClientId(),
+    (st, info)=>{ if(typeof _onKonvoiMqttStatus==='function') _onKonvoiMqttStatus(st, info); },
+    (topic, payload)=>{
+      if(topic.startsWith('gesits/v1/konvoi/')){
+        if(typeof _onKonvoiMqttMsg==='function') _onKonvoiMqttMsg(topic, payload);
+      } else if(topic.startsWith('gesits/v1/hazards/')){
+        if(typeof _onHazardMqttMsg==='function') _onHazardMqttMsg(topic, payload);
+      }
+    }
+  );
+  return _sharedMqtt;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// FITUR 1: PERINGATAN HUJAN DI JALUR RUTE (RainViewer + Open-Meteo Fallback)
+// ═══════════════════════════════════════════════════════════════════════════
+const _rainRouteState = {
+  lastProbeTs: 0,
+  lastKey: '',
+  inFlight: false,
+  detected: false,
+  heavy: false,
+  distKm: 0,
+  text: '',
+  lastVoiceTs: 0,
+  lastMidTs: 0
+};
+
+function _sampleRouteAheadPoints(minKm, maxKm){
+  if(!Array.isArray(routeCoords) || routeCoords.length < 2) return [];
+  const startIdx = Math.max(0, Math.min(routeCoords.length - 1, Number(nearestRouteIdx || 0)));
+  const targetsKm = [2.5, 6, 10, 15, 20].filter(k => k >= minKm && k <= maxKm);
+  const out = [];
+  let cumKm = 0, ti = 0;
+  for(let i = startIdx + 1; i < routeCoords.length && ti < targetsKm.length; i++){
+    const p0 = routeCoords[i - 1], p1 = routeCoords[i];
+    cumKm += haversine(p0[1], p0[0], p1[1], p1[0]) / 1000;
+    while(ti < targetsKm.length && cumKm >= targetsKm[ti]){
+      out.push({ lat: p1[1], lng: p1[0], distKm: cumKm });
+      ti++;
+    }
+  }
+  return out;
+}
+
+function _loadImageCors(url, timeoutMs=6000){
+  return new Promise(resolve=>{
+    const img = new Image();
+    let done = false;
+    const finish = (v)=>{ if(!done){ done = true; clearTimeout(t); resolve(v); } };
+    const t = setTimeout(()=>finish(null), timeoutMs);
+    img.crossOrigin = 'anonymous';
+    img.onload = ()=>finish(img);
+    img.onerror = ()=>finish(null);
+    img.src = url;
+  });
+}
+
+async function _probeRainViaTiles(samples){
+  if(typeof fetchRainRadarFrames === 'function' && (!_rainRadarState || !_rainRadarState.frames || !_rainRadarState.frames.length)){
+    await fetchRainRadarFrames(false);
+  }
+  if(typeof _rainRadarState === 'undefined' || !_rainRadarState.frames || !_rainRadarState.frames.length) return null;
+  const host = _rainRadarState.host || 'https://tilecache.rainviewer.com';
+  const latest = _rainRadarState.frames[_rainRadarState.frames.length - 1];
+  const z = 6;
+  const n = Math.pow(2, z);
+  const tileCache = new Map();
+  let corsFailed = false;
+
+  for(const pt of samples){
+    const xf = ((pt.lng + 180) / 360) * n;
+    const lr = pt.lat * Math.PI / 180;
+    const yf = (1 - Math.log(Math.tan(lr) + 1 / Math.cos(lr)) / Math.PI) / 2 * n;
+    const tx = Math.floor(xf), ty = Math.floor(yf);
+    const px = Math.min(255, Math.max(0, Math.floor((xf - tx) * 256)));
+    const py = Math.min(255, Math.max(0, Math.floor((yf - ty) * 256)));
+    const tKey = `${z}/${tx}/${ty}`;
+    let imgData = tileCache.get(tKey);
+    if(imgData === undefined){
+      const url = `${host}${latest.path}/256/${z}/${tx}/${ty}/2/1_1.png`;
+      const img = await _loadImageCors(url);
+      if(!img){ tileCache.set(tKey, null); continue; }
+      try{
+        const cv = document.createElement('canvas');
+        cv.width = 256; cv.height = 256;
+        const c2 = cv.getContext('2d', { willReadFrequently: true });
+        c2.drawImage(img, 0, 0, 256, 256);
+        imgData = c2.getImageData(0, 0, 256, 256).data;
+        tileCache.set(tKey, imgData);
+      }catch(e){
+        corsFailed = true;
+        break;
+      }
+    }
+    if(!imgData) continue;
+    let maxA = 0, rAt = 0, gAt = 0, bAt = 0;
+    for(let dy = -1; dy <= 1; dy++){
+      for(let dx = -1; dx <= 1; dx++){
+        const xx = Math.min(255, Math.max(0, px + dx));
+        const yy = Math.min(255, Math.max(0, py + dy));
+        const idx = (yy * 256 + xx) * 4;
+        const a = imgData[idx + 3];
+        if(a > maxA){ maxA = a; rAt = imgData[idx]; gAt = imgData[idx + 1]; bAt = imgData[idx + 2]; }
+      }
+    }
+    if(maxA >= 38){
+      const heavy = (rAt >= 170 && gAt <= 165) || (rAt >= 195 && gAt >= 140 && bAt <= 95) || (maxA >= 195 && (rAt + gAt) > 310);
+      return { ok: true, rain: true, heavy, distKm: pt.distKm };
+    }
+  }
+  if(corsFailed) return null;
+  return { ok: true, rain: false, heavy: false, distKm: 0 };
+}
+
+async function _probeRainViaOpenMeteo(samples){
+  const pick = samples.slice(0, 3);
+  if(!pick.length) return { ok: false };
+  const lats = pick.map(p => p.lat.toFixed(4)).join(',');
+  const lngs = pick.map(p => p.lng.toFixed(4)).join(',');
+  try{
+    const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lngs}&current=rain,showers,precipitation,weather_code&forecast_days=1&timezone=auto`);
+    if(!res.ok) return { ok: false };
+    const json = await res.json();
+    const list = Array.isArray(json) ? json : [json];
+    for(let i = 0; i < list.length; i++){
+      const cur = list[i] && list[i].current;
+      if(!cur) continue;
+      const amt = Number(cur.rain || 0) + Number(cur.showers || 0) + Number(cur.precipitation || 0);
+      const wc = Number(cur.weather_code || 0);
+      const hasRain = amt >= 0.2 || (wc >= 51 && wc <= 99);
+      if(hasRain){
+        const heavy = amt >= 4.0 || wc === 65 || wc === 82 || wc >= 95;
+        return { ok: true, rain: true, heavy, distKm: pick[i].distKm };
+      }
+    }
+    return { ok: true, rain: false, heavy: false, distKm: 0 };
+  }catch(e){
+    return { ok: false };
+  }
+}
+
+function _applyRainRouteUi(){
+  const el = document.getElementById('rbRain');
+  if(!el) return;
+  const st = (typeof getNavSettings==='function') ? getNavSettings() : {};
+  if(!navActive || st.rainRouteAlert === false || !_rainRouteState.detected){
+    el.style.display = 'none';
+    el.classList.remove('heavy');
+    return;
+  }
+  el.textContent = _rainRouteState.text;
+  el.classList.toggle('heavy', !!_rainRouteState.heavy);
+  el.style.display = 'inline-flex';
+}
+
+async function _rainRouteTick(force){
+  const el = document.getElementById('rbRain');
+  const st = (typeof getNavSettings==='function') ? getNavSettings() : {};
+  if(!navActive || !routeActive || st.rainRouteAlert === false){
+    _rainRouteState.detected = false;
+    if(el) el.style.display = 'none';
+    return;
+  }
+  const now = Date.now();
+  const idxBucket = Math.floor((nearestRouteIdx || 0) / 12);
+  const key = (routeCoords ? routeCoords.length : 0) + '_' + idxBucket;
+  if(!force && (_rainRouteState.inFlight || (now - _rainRouteState.lastProbeTs < 50000 && _rainRouteState.lastKey === key))){
+    _applyRainRouteUi();
+    return;
+  }
+  const samples = _sampleRouteAheadPoints(2, 20);
+  if(!samples.length){
+    _rainRouteState.detected = false;
+    _applyRainRouteUi();
+    return;
+  }
+  _rainRouteState.inFlight = true;
+  _rainRouteState.lastProbeTs = now;
+  _rainRouteState.lastKey = key;
+  try{
+    let res = await _probeRainViaTiles(samples);
+    if(!res) res = await _probeRainViaOpenMeteo(samples);
+    if(res && res.ok && res.rain){
+      _rainRouteState.detected = true;
+      _rainRouteState.heavy = !!res.heavy;
+      _rainRouteState.distKm = res.distKm;
+      const dStr = res.distKm.toFixed(1) + ' km';
+      _rainRouteState.text = (res.heavy ? '⛈️ Hujan lebat ' : '🌧️ Hujan ') + dStr + ' di depan';
+      if(now - _rainRouteState.lastVoiceTs > 240000){
+        _rainRouteState.lastVoiceTs = now;
+        speakText(`Peringatan, terdeteksi hujan ${res.heavy ? 'lebat ' : ''}${res.distKm.toFixed(1)} kilometer di depan pada jalur rute.`);
+      }
+      if(now - _rainRouteState.lastMidTs > 60000 && typeof setMapAlert==='function'){
+        _rainRouteState.lastMidTs = now;
+        setMapAlert(`${res.heavy ? '⛈️ Hujan Lebat' : '🌧️ Hujan'} ~${dStr} di depan`, res.heavy ? '#ef4444' : '#0288d1', 12000);
+      }
+    } else if(res && res.ok){
+      _rainRouteState.detected = false;
+      _rainRouteState.heavy = false;
+      _rainRouteState.text = '';
+    }
+  }finally{
+    _rainRouteState.inFlight = false;
+    _applyRainRouteUi();
+  }
+}
+
+function onRbRainTap(){
+  if(typeof toggleRainRadar === 'function'){
+    toggleRainRadar();
+    showToast('🌧️ Menampilkan overlay radar awan hujan di peta');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// FITUR 3: SUARA MESIN LISTRIK DINAMIS (AVAS — WebAudio Real-Time)
+// ═══════════════════════════════════════════════════════════════════════════
+const AVAS_STORAGE_KEY = 'gesits_avas_cfg';
+const _avasCfg = (()=>{
+  const def = { enabled: false, preset: 'cyber', speedMode: 'auto28', volume: 0.65 };
+  try{ return { ...def, ...JSON.parse(localStorage.getItem(AVAS_STORAGE_KEY) || '{}') }; }
+  catch(e){ return def; }
+})();
+
+const _avasEngine = {
+  ctx: null,
+  osc1: null,
+  osc2: null,
+  osc3: null,
+  g1: null,
+  g2: null,
+  g3: null,
+  filter: null,
+  master: null,
+  loopTimer: null,
+  testActive: false,
+  testStartTs: 0
+};
+
+function _saveAvasCfg(){
+  localStorage.setItem(AVAS_STORAGE_KEY, JSON.stringify(_avasCfg));
+}
+
+function _avasGetSpeedAndThrottle(){
+  if(_avasEngine.testActive){
+    const elapsed = (Date.now() - _avasEngine.testStartTs) / 1000;
+    if(elapsed >= 4.2){
+      _avasEngine.testActive = false;
+    } else {
+      const p = elapsed < 2.2 ? (elapsed / 2.2) : Math.max(0, 1 - (elapsed - 2.2) / 2.0);
+      return { spd: p * 40, thr: p * 0.85, isTest: true };
+    }
+  }
+  const hasMotorSpd = (typeof isConnected !== 'undefined' && isConnected && motoData && motoData.spd != null && Number.isFinite(Number(motoData.spd)));
+  const spd = Math.max(0, hasMotorSpd ? Number(motoData.spd) : Number(typeof userSpeedKmh !== 'undefined' ? userSpeedKmh : 0));
+  const thr = (typeof isConnected !== 'undefined' && isConnected && motoData && motoData.throttle != null)
+    ? Math.max(0, Math.min(1, Number(motoData.throttle) / 100))
+    : Math.min(1, spd / 55);
+  return { spd, thr, isTest: false };
+}
+
+function _ensureAvasAudio(){
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if(!AudioCtx) return null;
+  if(!_avasEngine.ctx){
+    const ctx = new AudioCtx();
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const osc3 = ctx.createOscillator();
+    const g1 = ctx.createGain();
+    const g2 = ctx.createGain();
+    const g3 = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    const master = ctx.createGain();
+
+    g1.gain.value = 0.5;
+    g2.gain.value = 0.3;
+    g3.gain.value = 0.2;
+    filter.type = 'lowpass';
+    filter.frequency.value = 420;
+    master.gain.value = 0;
+
+    osc1.connect(g1); g1.connect(filter);
+    osc2.connect(g2); g2.connect(filter);
+    osc3.connect(g3); g3.connect(filter);
+    filter.connect(master);
+    master.connect(ctx.destination);
+
+    osc1.start();
+    osc2.start();
+    osc3.start();
+
+    Object.assign(_avasEngine, { ctx, osc1, osc2, osc3, g1, g2, g3, filter, master });
+    _applyAvasPresetWaveforms();
+  }
+  if(_avasEngine.ctx.state === 'suspended'){
+    _avasEngine.ctx.resume().catch(()=>{});
+  }
+  return _avasEngine.ctx;
+}
+
+function _applyAvasPresetWaveforms(){
+  if(!_avasEngine.osc1) return;
+  const p = _avasCfg.preset;
+  if(p === 'sport'){
+    _avasEngine.osc1.type = 'sawtooth';
+    _avasEngine.osc2.type = 'triangle';
+    _avasEngine.osc3.type = 'sine';
+    _avasEngine.filter.type = 'bandpass';
+    _avasEngine.filter.Q.value = 1.9;
+  } else if(p === 'chime'){
+    _avasEngine.osc1.type = 'sine';
+    _avasEngine.osc2.type = 'sine';
+    _avasEngine.osc3.type = 'sine';
+    _avasEngine.filter.type = 'lowpass';
+    _avasEngine.filter.Q.value = 0.7;
+  } else {
+    _avasEngine.osc1.type = 'sine';
+    _avasEngine.osc2.type = 'triangle';
+    _avasEngine.osc3.type = 'sine';
+    _avasEngine.filter.type = 'lowpass';
+    _avasEngine.filter.Q.value = 1.1;
+  }
+}
+
+function _avasStep(){
+  const statEl = document.getElementById('avasLiveStat');
+  const { spd, thr, isTest } = _avasGetSpeedAndThrottle();
+  if(statEl){
+    const modeNote = (_avasCfg.speedMode === 'auto28' && !isTest) ? ' (Auto <28 km/j)' : ' (Aktif)';
+    const activeTxt = isTest ? 'Tes sapuan suara…' : (!_avasCfg.enabled ? 'Nonaktif' : (spd < 0.5 && thr < 0.04 ? 'Siaga' : 'Berbunyi' + modeNote));
+    statEl.textContent = `Kecepatan: ${Math.round(spd)} km/j · ${activeTxt}`;
+  }
+  if(!_avasEngine.ctx || !_avasEngine.master) return;
+  const ctx = _avasEngine.ctx;
+  const now = ctx.currentTime;
+  const tc = 0.055;
+
+  const active = isTest || (_avasCfg.enabled && (spd >= 0.5 || thr >= 0.04));
+  let speedGainFactor = 0;
+  if(active){
+    const rampIn = (spd < 0.5 && thr >= 0.04) ? 0.35 : Math.min(1, Math.max(0.25, spd / 5));
+    if(!isTest && _avasCfg.speedMode === 'auto28'){
+      const fadeOut = spd <= 25 ? 1 : Math.max(0, 1 - (spd - 25) / 6);
+      speedGainFactor = rampIn * fadeOut;
+    } else {
+      speedGainFactor = rampIn;
+    }
+  }
+
+  const masterVal = active ? Math.max(0, Math.min(0.45, _avasCfg.volume * 0.36 * speedGainFactor)) : 0;
+  _avasEngine.master.gain.setTargetAtTime(masterVal, now, tc);
+  if(masterVal <= 0.001) return;
+
+  const p = _avasCfg.preset;
+  if(p === 'sport'){
+    const f1 = 68 + spd * 5.8 + thr * 28;
+    _avasEngine.osc1.frequency.setTargetAtTime(f1, now, tc);
+    _avasEngine.osc2.frequency.setTargetAtTime(f1 * 2.0, now, tc);
+    _avasEngine.osc3.frequency.setTargetAtTime(f1 * 0.5, now, tc);
+    _avasEngine.g1.gain.setTargetAtTime(0.45, now, tc);
+    _avasEngine.g2.gain.setTargetAtTime(0.32 + thr * 0.15, now, tc);
+    _avasEngine.g3.gain.setTargetAtTime(0.25, now, tc);
+    _avasEngine.filter.frequency.setTargetAtTime(260 + spd * 34 + thr * 180, now, tc);
+  } else if(p === 'chime'){
+    const f1 = 112 + spd * 3.1 + thr * 8;
+    _avasEngine.osc1.frequency.setTargetAtTime(f1, now, tc);
+    _avasEngine.osc2.frequency.setTargetAtTime(f1 * 1.5, now, tc);
+    _avasEngine.osc3.frequency.setTargetAtTime(f1 * 2.0, now, tc);
+    _avasEngine.g1.gain.setTargetAtTime(0.45, now, tc);
+    _avasEngine.g2.gain.setTargetAtTime(0.28, now, tc);
+    _avasEngine.g3.gain.setTargetAtTime(0.18, now, tc);
+    _avasEngine.filter.frequency.setTargetAtTime(580 + spd * 14, now, tc);
+  } else {
+    const f1 = 74 + spd * 4.7 + thr * 18;
+    _avasEngine.osc1.frequency.setTargetAtTime(f1, now, tc);
+    _avasEngine.osc2.frequency.setTargetAtTime(f1 * 2.0, now, tc);
+    _avasEngine.osc3.frequency.setTargetAtTime(f1 * 1.498, now, tc);
+    _avasEngine.g1.gain.setTargetAtTime(0.5, now, tc);
+    _avasEngine.g2.gain.setTargetAtTime(0.26 + thr * 0.12, now, tc);
+    _avasEngine.g3.gain.setTargetAtTime(0.22, now, tc);
+    _avasEngine.filter.frequency.setTargetAtTime(380 + spd * 26 + thr * 120, now, tc);
+  }
+}
+
+function _startAvasLoop(){
+  if(_avasEngine.loopTimer) return;
+  _avasEngine.loopTimer = setInterval(_avasStep, 60);
+}
+function _stopAvasLoopIfIdle(){
+  if(!_avasCfg.enabled && !_avasEngine.testActive && _avasEngine.loopTimer){
+    clearInterval(_avasEngine.loopTimer);
+    _avasEngine.loopTimer = null;
+    if(_avasEngine.ctx && _avasEngine.master){
+      _avasEngine.master.gain.setTargetAtTime(0, _avasEngine.ctx.currentTime, 0.04);
+    }
+  }
+}
+
+function _syncAvasUi(){
+  const chk = document.getElementById('avasEnabledChk');
+  if(chk) chk.checked = !!_avasCfg.enabled;
+  document.querySelectorAll('#avasPresetGrid .avas-preset-btn').forEach(btn=>{
+    btn.classList.toggle('active', btn.dataset.preset === _avasCfg.preset);
+  });
+  const aBtn = document.getElementById('avasModeAutoBtn');
+  const allBtn = document.getElementById('avasModeAllBtn');
+  if(aBtn) aBtn.classList.toggle('active', _avasCfg.speedMode === 'auto28');
+  if(allBtn) allBtn.classList.toggle('active', _avasCfg.speedMode === 'all');
+  const sl = document.getElementById('avasVolSlider');
+  const vl = document.getElementById('avasVolLabel');
+  if(sl) sl.value = String(Math.round(_avasCfg.volume * 100));
+  if(vl) vl.textContent = Math.round(_avasCfg.volume * 100) + '%';
+
+  const qaBtn = document.getElementById('navQaAvasBtn');
+  if(qaBtn){
+    qaBtn.textContent = _avasCfg.enabled ? '🔊 AVAS' : '🔇 AVAS';
+    qaBtn.classList.toggle('active', !!_avasCfg.enabled);
+  }
+  const sBtn = document.getElementById('sideAvasBtn');
+  if(sBtn) sBtn.classList.toggle('active', !!_avasCfg.enabled);
+
+  const pSub = document.getElementById('pintasanAvasSub');
+  if(pSub){
+    const lbl = _avasCfg.preset === 'sport' ? 'Sport Turbine' : (_avasCfg.preset === 'chime' ? 'Halus Komplek' : 'Cyber EV');
+    pSub.textContent = _avasCfg.enabled ? `Aktif · ${lbl}` : 'Nonaktif · Ketuk atur suara';
+  }
+}
+
+function openAvasSheet(){
+  _syncAvasUi();
+  openNpSheet('avasSheet');
+  _avasStep();
+}
+function setAvasEnabled(val){
+  _avasCfg.enabled = !!val;
+  _saveAvasCfg();
+  if(_avasCfg.enabled){
+    _ensureAvasAudio();
+    _startAvasLoop();
+    showToast('🔊 Suara Mesin AVAS aktif');
+  } else {
+    _avasEngine.testActive = false;
+    _avasStep();
+    _stopAvasLoopIfIdle();
+    showToast('🔇 Suara Mesin AVAS dimatikan');
+  }
+  _syncAvasUi();
+}
+function toggleAvasQuick(){
+  setAvasEnabled(!_avasCfg.enabled);
+}
+function setAvasPreset(preset){
+  _avasCfg.preset = preset;
+  _saveAvasCfg();
+  _applyAvasPresetWaveforms();
+  _syncAvasUi();
+  if(_avasCfg.enabled) _avasStep();
+}
+function setAvasSpeedMode(mode){
+  _avasCfg.speedMode = (mode === 'all') ? 'all' : 'auto28';
+  _saveAvasCfg();
+  _syncAvasUi();
+  if(_avasCfg.enabled) _avasStep();
+}
+function setAvasVolume(pct){
+  _avasCfg.volume = Math.max(0.1, Math.min(1, Number(pct || 65) / 100));
+  _saveAvasCfg();
+  _syncAvasUi();
+}
+function avasPlayTest(){
+  _ensureAvasAudio();
+  _avasEngine.testActive = true;
+  _avasEngine.testStartTs = Date.now();
+  _startAvasLoop();
+  _avasStep();
+  setTimeout(()=>{ if(!_avasCfg.enabled) _stopAvasLoopIfIdle(); }, 4500);
+}
+if(_avasCfg.enabled){
+  const _unlockSavedAvas = ()=>{
+    if(_avasCfg.enabled){ _ensureAvasAudio(); _startAvasLoop(); }
+    document.removeEventListener('touchstart', _unlockSavedAvas);
+    document.removeEventListener('click', _unlockSavedAvas);
+  };
+  document.addEventListener('touchstart', _unlockSavedAvas, { passive:true });
+  document.addEventListener('click', _unlockSavedAvas, { passive:true });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// FITUR 4: BATAS KECEPATAN JALAN (OSM) & PERINGATAN RAWAN JALAN (OSM+KOMUNITAS)
+// ═══════════════════════════════════════════════════════════════════════════
+const OVERPASS_ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter'
+];
+const _roadLimitState = {
+  limitKmh: null,
+  source: '',
+  roadName: '',
+  highway: '',
+  overspeed: false,
+  lastQueryTs: 0,
+  lastLat: null,
+  lastLng: null,
+  inFlight: false,
+  lastWarnTs: 0
+};
+
+function _parseOsmMaxspeed(tags){
+  if(!tags) return null;
+  const raw = String(tags.maxspeed || '').trim();
+  if(raw){
+    const m = raw.match(/(\d+)/);
+    if(m){
+      let n = parseInt(m[1], 10);
+      if(/mph/i.test(raw)) n = Math.round(n * 1.60934);
+      if(n >= 10 && n <= 130) return { limit: n, source: 'osm' };
+    }
+    if(/urban/i.test(raw)) return { limit: 50, source: 'osm' };
+    if(/rural/i.test(raw)) return { limit: 80, source: 'osm' };
+  }
+  const hw = String(tags.highway || '').toLowerCase();
+  const map = {
+    living_street: 15, residential: 30, unclassified: 30, service: 25,
+    tertiary: 40, tertiary_link: 40, secondary: 50, secondary_link: 50,
+    primary: 60, primary_link: 60, trunk: 60, trunk_link: 50, motorway: 80
+  };
+  if(map[hw]) return { limit: map[hw], source: 'kelas' };
+  return null;
+}
+
+async function _fetchOverpassJson(query){
+  for(const ep of OVERPASS_ENDPOINTS){
+    try{
+      const ac = new AbortController();
+      const tm = setTimeout(()=>ac.abort(), 7500);
+      const res = await fetch(ep, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: 'data=' + encodeURIComponent(query),
+        signal: ac.signal
+      });
+      clearTimeout(tm);
+      if(res.ok) return await res.json();
+    }catch(e){}
+  }
+  return null;
+}
+
+async function _querySpeedLimitAt(lat, lng){
+  const now = Date.now();
+  const moved = (_roadLimitState.lastLat == null) ? 1e9 : haversine(_roadLimitState.lastLat, _roadLimitState.lastLng, lat, lng);
+  if(_roadLimitState.inFlight || (moved < 110 && now - _roadLimitState.lastQueryTs < 20000)) return;
+  _roadLimitState.inFlight = true;
+  _roadLimitState.lastQueryTs = now;
+  _roadLimitState.lastLat = lat;
+  _roadLimitState.lastLng = lng;
+  try{
+    const q = `[out:json][timeout:6];way(around:45,${lat.toFixed(5)},${lng.toFixed(5)})["highway"~"motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service"];out tags center 6;`;
+    const data = await _fetchOverpassJson(q);
+    if(data && Array.isArray(data.elements) && data.elements.length){
+      let best = null, bestD = Infinity;
+      for(const el of data.elements){
+        const parsed = _parseOsmMaxspeed(el.tags);
+        if(!parsed) continue;
+        const clat = el.center ? el.center.lat : lat;
+        const clng = el.center ? el.center.lon : lng;
+        const d = haversine(lat, lng, clat, clng);
+        if(d < bestD){
+          bestD = d;
+          best = { limit: parsed.limit, source: parsed.source, name: (el.tags && el.tags.name) || '', hw: (el.tags && el.tags.highway) || '' };
+        }
+      }
+      if(best){
+        _roadLimitState.limitKmh = best.limit;
+        _roadLimitState.source = best.source;
+        _roadLimitState.roadName = best.name;
+        _roadLimitState.highway = best.hw;
+        _speedLimitEval();
+      }
+    }
+  }finally{
+    _roadLimitState.inFlight = false;
+  }
+}
+
+function _speedLimitEval(){
+  const badge = document.getElementById('navSpeedLimitBadge');
+  const numEl = document.getElementById('navSpeedLimitNum');
+  const st = (typeof getNavSettings==='function') ? getNavSettings() : {};
+  if(!badge || !numEl) return;
+  if(st.speedLimitAlert === false || !_roadLimitState.limitKmh){
+    badge.style.display = 'none';
+    _roadLimitState.overspeed = false;
+    return;
+  }
+  const hasMotorSpd = (typeof isConnected!=='undefined' && isConnected && motoData && motoData.spd != null);
+  const spd = hasMotorSpd ? Number(motoData.spd || 0) : Number(typeof userSpeedKmh!=='undefined' ? (userSpeedKmh || 0) : 0);
+  const limit = _roadLimitState.limitKmh;
+  const over = spd >= 12 && spd > (limit + 5);
+  _roadLimitState.overspeed = over;
+
+  numEl.textContent = String(limit);
+  badge.style.display = 'flex';
+  badge.classList.toggle('overspeed', over);
+  _syncExtraHudDockPos();
+
+  if(over){
+    const now = Date.now();
+    if(now - _roadLimitState.lastWarnTs > 45000){
+      _roadLimitState.lastWarnTs = now;
+      if(typeof setMapAlert==='function'){
+        setMapAlert(`⚠️ Batas ${limit} km/j (Anda ${Math.round(spd)} km/j)`, '#e53935', 8000);
+      }
+      if(navActive){
+        speakText(`Perhatian, batas kecepatan jalan ${limit} kilometer per jam.`);
+      }
+    }
+  }
+}
+
+function onSpeedLimitBadgeTap(){
+  if(!_roadLimitState.limitKmh) return;
+  const srcTxt = _roadLimitState.source === 'osm' ? 'Data batas jalan OSM' : `Estimasi kelas jalan (${_roadLimitState.highway || 'umum'})`;
+  const roadTxt = _roadLimitState.roadName ? _roadLimitState.roadName + ' · ' : '';
+  showToast(`🚦 ${roadTxt}Batas ${_roadLimitState.limitKmh} km/j (${srcTxt})`);
+}
+
+// ── Rawan Macet, Banjir, Jalan Rusak, Polisi Tidur (OSM + Komunitas) ──
+const HAZARDS_STORE_KEY = 'gesits_road_hazards_v1';
+const HAZARD_META = {
+  macet:        { icon: '🚦', label: 'Rawan Macet',     color: '#f59e0b', ttlMs: 3 * 3600000 },
+  banjir:       { icon: '🌊', label: 'Banjir / Genangan', color: '#0288d1', ttlMs: 6 * 3600000 },
+  rusak:        { icon: '🕳️', label: 'Jalan Rusak',     color: '#ef4444', ttlMs: 14 * 86400000 },
+  polisi_tidur: { icon: '〰️', label: 'Polisi Tidur',    color: '#a855f7', ttlMs: 30 * 86400000 }
+};
+
+let _selectedHazardType = 'banjir';
+let _osmHazards = [];
+let _communityHazards = (()=>{
+  try{
+    const arr = JSON.parse(localStorage.getItem(HAZARDS_STORE_KEY) || '[]');
+    const now = Date.now();
+    return Array.isArray(arr) ? arr.filter(h => h && h.exp > now) : [];
+  }catch(e){ return []; }
+})();
+const _hazardScanState = { lastTs: 0, lastLat: null, lastLng: null, inFlight: false, subHash: '', lastAlertById: new Map() };
+
+function _saveCommunityHazards(){
+  const now = Date.now();
+  _communityHazards = _communityHazards.filter(h => h && h.exp > now).slice(-80);
+  localStorage.setItem(HAZARDS_STORE_KEY, JSON.stringify(_communityHazards));
+}
+
+function _allMergedHazards(){
+  const now = Date.now();
+  const validComm = _communityHazards.filter(h => h && h.exp > now);
+  return [...validComm, ..._osmHazards];
+}
+
+function _subscribeHazardGeohash(lat, lng){
+  const gh = _encodeGeoHash4(lat, lng);
+  if(gh === _hazardScanState.subHash) return;
+  const mqtt = _ensureSharedMqtt();
+  if(_hazardScanState.subHash){
+    mqtt.unsubscribe('gesits/v1/hazards/' + _hazardScanState.subHash);
+  }
+  _hazardScanState.subHash = gh;
+  if(!mqtt.wantActive) mqtt.start();
+  mqtt.subscribe('gesits/v1/hazards/' + gh);
+}
+
+function _onHazardMqttMsg(topic, payloadStr){
+  try{
+    const d = JSON.parse(payloadStr);
+    if(!d || !d.id || d.lat == null || d.lng == null) return;
+    if(d.remove){
+      _communityHazards = _communityHazards.filter(h => h.id !== d.id);
+    } else if(HAZARD_META[d.type]){
+      const idx = _communityHazards.findIndex(h => h.id === d.id);
+      const item = {
+        id: String(d.id), type: d.type, lat: Number(d.lat), lng: Number(d.lng),
+        note: String(d.note || '').slice(0, 60), ts: Number(d.ts || Date.now()),
+        exp: Number(d.exp || (Date.now() + HAZARD_META[d.type].ttlMs)),
+        by: String(d.by || 'Rider'), src: 'komunitas'
+      };
+      if(idx >= 0) _communityHazards[idx] = item;
+      else _communityHazards.push(item);
+    }
+    _saveCommunityHazards();
+    updateHazardsMapLayer(false);
+  }catch(e){}
+}
+
+async function _hazardsScanTick(force){
+  if(userLat == null || userLng == null) return;
+  _subscribeHazardGeohash(userLat, userLng);
+  const now = Date.now();
+  const moved = (_hazardScanState.lastLat == null) ? 1e9 : haversine(_hazardScanState.lastLat, _hazardScanState.lastLng, userLat, userLng);
+  if(!force && (_hazardScanState.inFlight || (moved < 900 && now - _hazardScanState.lastTs < 120000))) return;
+
+  _hazardScanState.inFlight = true;
+  _hazardScanState.lastTs = now;
+  _hazardScanState.lastLat = userLat;
+  _hazardScanState.lastLng = userLng;
+
+  try{
+    const lat = userLat, lng = userLng;
+    const q = `[out:json][timeout:8];(` +
+      `node(around:1300,${lat.toFixed(4)},${lng.toFixed(4)})["traffic_calming"~"bump|hump|table|rumble_strip"];` +
+      `way(around:1300,${lat.toFixed(4)},${lng.toFixed(4)})["ford"="yes"];` +
+      `way(around:1300,${lat.toFixed(4)},${lng.toFixed(4)})["flood_prone"="yes"];` +
+      `way(around:1300,${lat.toFixed(4)},${lng.toFixed(4)})["smoothness"~"bad|very_bad|horrible|very_horrible|impassable"];` +
+      `);out center 35;`;
+    const data = await _fetchOverpassJson(q);
+    if(data && Array.isArray(data.elements)){
+      const found = [];
+      for(const el of data.elements){
+        const elLat = el.lat != null ? el.lat : (el.center ? el.center.lat : null);
+        const elLng = el.lon != null ? el.lon : (el.center ? el.center.lon : null);
+        if(elLat == null || elLng == null) continue;
+        const tags = el.tags || {};
+        let type = 'rusak', note = tags.name || '';
+        if(tags.traffic_calming){ type = 'polisi_tidur'; note = note || 'Polisi tidur OSM'; }
+        else if(tags.ford === 'yes' || tags.flood_prone === 'yes'){ type = 'banjir'; note = note || 'Area rawan genangan OSM'; }
+        else { type = 'rusak'; note = note || 'Permukaan jalan rusak OSM'; }
+        found.push({ id: 'osm_' + el.id, type, lat: elLat, lng: elLng, note, src: 'osm' });
+      }
+      _osmHazards = found;
+      updateHazardsMapLayer(false);
+    }
+  }finally{
+    _hazardScanState.inFlight = false;
+  }
+}
+
+let _hazardMapClickBound = false;
+function updateHazardsMapLayer(recreate){
+  if(!mapInstance || !mapInstance.isStyleLoaded()) return;
+  const show = !!(typeof getNavLayers==='function' && getNavLayers().hazards !== false);
+  const fc = {
+    type: 'FeatureCollection',
+    features: show ? _allMergedHazards().map(h => {
+      const m = HAZARD_META[h.type] || HAZARD_META.rusak;
+      return {
+        type: 'Feature',
+        properties: { id: h.id, type: h.type, icon: m.icon, label: m.icon + ' ' + m.label, color: m.color, note: h.note || '', src: h.src || '' },
+        geometry: { type: 'Point', coordinates: [h.lng, h.lat] }
+      };
+    }) : []
+  };
+  try{
+    const src = mapInstance.getSource('nav-hazards-src');
+    if(src && !recreate){
+      src.setData(fc);
+      return;
+    }
+    ['nav-hazards-label', 'nav-hazards-circle'].forEach(l => { if(mapInstance.getLayer(l)) mapInstance.removeLayer(l); });
+    if(mapInstance.getSource('nav-hazards-src')) mapInstance.removeSource('nav-hazards-src');
+
+    mapInstance.addSource('nav-hazards-src', { type: 'geojson', data: fc });
+    mapInstance.addLayer({
+      id: 'nav-hazards-circle', type: 'circle', source: 'nav-hazards-src',
+      paint: {
+        'circle-radius': 9,
+        'circle-color': ['get', 'color'],
+        'circle-stroke-width': 2.2,
+        'circle-stroke-color': '#ffffff',
+        'circle-opacity': 0.92
+      }
+    });
+    mapInstance.addLayer({
+      id: 'nav-hazards-label', type: 'symbol', source: 'nav-hazards-src', minzoom: 12.5,
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-size': 10.5,
+        'text-offset': [0, 1.45],
+        'text-anchor': 'top',
+        'text-optional': true
+      },
+      paint: {
+        'text-color': '#ffffff',
+        'text-halo-color': '#0b1116',
+        'text-halo-width': 1.8
+      }
+    });
+    if(!_hazardMapClickBound){
+      _hazardMapClickBound = true;
+      mapInstance.on('click', 'nav-hazards-circle', (e)=>{
+        const f = e.features && e.features[0];
+        if(!f) return;
+        const p = f.properties || {};
+        showToast(`${p.label}${p.note ? ' · ' + p.note : ''}`);
+      });
+    }
+  }catch(e){}
+}
+
+function _hazardAlertTick(){
+  const chipEl = document.getElementById('rbHazard');
+  const st = (typeof getNavSettings==='function') ? getNavSettings() : {};
+  if(userLat == null || userLng == null || st.hazardAlert === false){
+    if(chipEl) chipEl.style.display = 'none';
+    return;
+  }
+  const hazards = _allMergedHazards();
+  let nearest = null, nearestDist = Infinity;
+
+  if(navActive && Array.isArray(routeCoords) && routeCoords.length >= 2){
+    const startIdx = Math.max(0, Math.min(routeCoords.length - 1, Number(nearestRouteIdx || 0)));
+    const aheadPts = [];
+    let acc = 0;
+    for(let i = startIdx; i < routeCoords.length && acc <= 500; i += 2){
+      if(i > startIdx) acc += haversine(routeCoords[i-1][1], routeCoords[i-1][0], routeCoords[i][1], routeCoords[i][0]);
+      aheadPts.push(routeCoords[i]);
+    }
+    for(const h of hazards){
+      const dDirect = haversine(userLat, userLng, h.lat, h.lng);
+      if(dDirect > 450) continue;
+      const onRoute = aheadPts.some(pt => haversine(pt[1], pt[0], h.lat, h.lng) <= 55);
+      if(onRoute && dDirect < nearestDist){ nearestDist = dDirect; nearest = h; }
+    }
+  } else {
+    for(const h of hazards){
+      const dDirect = haversine(userLat, userLng, h.lat, h.lng);
+      if(dDirect <= 220 && dDirect < nearestDist){ nearestDist = dDirect; nearest = h; }
+    }
+  }
+
+  if(!nearest){
+    if(chipEl) chipEl.style.display = 'none';
+    return;
+  }
+  const meta = HAZARD_META[nearest.type] || HAZARD_META.rusak;
+  const distTxt = Math.max(20, Math.round(nearestDist / 10) * 10) + ' m';
+  if(chipEl){
+    if(navActive){
+      chipEl.textContent = `${meta.icon} ${meta.label} ${distTxt}`;
+      chipEl.classList.toggle('crit', nearest.type === 'banjir' || nearest.type === 'rusak');
+      chipEl.style.display = 'inline-flex';
+    } else {
+      chipEl.style.display = 'none';
+    }
+  }
+  const now = Date.now();
+  const prevAt = _hazardScanState.lastAlertById.get(nearest.id) || 0;
+  if(now - prevAt > 600000){
+    _hazardScanState.lastAlertById.set(nearest.id, now);
+    if(typeof setMapAlert==='function'){
+      setMapAlert(`${meta.icon} ${meta.label} ${distTxt} di depan`, meta.color, 9000);
+    }
+    if(navActive || nearest.type === 'banjir'){
+      speakText(`Hati-hati, ${meta.label} sekitar ${distTxt} di depan.`);
+    }
+  }
+}
+
+function selectHazardReportType(t){
+  _selectedHazardType = HAZARD_META[t] ? t : 'banjir';
+  document.querySelectorAll('.hazard-pick-btn').forEach(btn=>{
+    btn.classList.toggle('active', btn.dataset.htype === _selectedHazardType);
+  });
+}
+
+function renderHazardNearbyList(){
+  const wrap = document.getElementById('hazardNearbyList');
+  if(!wrap) return;
+  if(userLat == null || userLng == null){
+    wrap.innerHTML = '<div style="font-size:11.5px;color:var(--muted);padding:8px 0;text-align:center">Menunggu sinyal GPS…</div>';
+    return;
+  }
+  const items = _allMergedHazards()
+    .map(h => ({ ...h, d: haversine(userLat, userLng, h.lat, h.lng) }))
+    .filter(h => h.d <= 3000)
+    .sort((a, b) => a.d - b.d)
+    .slice(0, 12);
+  if(!items.length){
+    wrap.innerHTML = '<div style="font-size:11.5px;color:var(--muted);padding:8px 0;text-align:center">Belum ada laporan rawan jalan di sekitar Anda.</div>';
+    return;
+  }
+  wrap.innerHTML = items.map(h => {
+    const m = HAZARD_META[h.type] || HAZARD_META.rusak;
+    const dStr = h.d >= 1000 ? (h.d/1000).toFixed(1)+' km' : Math.round(h.d)+' m';
+    const actBtn = h.src === 'komunitas'
+      ? `<button type="button" class="btn-std" onclick="removeCommunityHazard('${escapeHtml(h.id)}')" style="min-height:36px;padding:4px 10px;font-size:11px">Sudah Aman</button>`
+      : `<span style="font-size:10px;color:var(--muted)">OSM</span>`;
+    return `<div class="hazard-nearby-item">
+      <div><b>${m.icon} ${m.label} · ${dStr}</b><span>${escapeHtml(h.note || (h.src==='osm'?'Peta OpenStreetMap':'Laporan rider'))}</span></div>
+      ${actBtn}
+    </div>`;
+  }).join('');
+}
+
+function openHazardReportSheet(){
+  selectHazardReportType(_selectedHazardType);
+  renderHazardNearbyList();
+  openNpSheet('hazardReportSheet');
+}
+function onRbHazardTap(){ openHazardReportSheet(); }
+
+function submitHazardReport(){
+  if(userLat == null || userLng == null){
+    showToast('📍 Tunggu sinyal GPS aktif sebelum melapor');
+    return;
+  }
+  const m = HAZARD_META[_selectedHazardType] || HAZARD_META.banjir;
+  const note = (document.getElementById('hazardNoteInput')?.value || '').trim();
+  const id = 'hz_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+  const item = {
+    id, type: _selectedHazardType, lat: userLat, lng: userLng, note,
+    ts: Date.now(), exp: Date.now() + m.ttlMs,
+    by: _konvoiCfg.name || 'Rider Gesits', src: 'komunitas'
+  };
+  _communityHazards.push(item);
+  _saveCommunityHazards();
+  const gh = _encodeGeoHash4(userLat, userLng);
+  const mqtt = _ensureSharedMqtt();
+  if(!mqtt.wantActive) mqtt.start();
+  mqtt.publish('gesits/v1/hazards/' + gh, JSON.stringify(item), false);
+  const noteInput = document.getElementById('hazardNoteInput');
+  if(noteInput) noteInput.value = '';
+  updateHazardsMapLayer(false);
+  renderHazardNearbyList();
+  _hazardAlertTick();
+  showToast(`✅ ${m.icon} ${m.label} dilaporkan ke peta & komunitas`);
+}
+
+function removeCommunityHazard(id){
+  const target = _communityHazards.find(h => h.id === id);
+  _communityHazards = _communityHazards.filter(h => h.id !== id);
+  _saveCommunityHazards();
+  if(target){
+    const gh = _encodeGeoHash4(target.lat, target.lng);
+    const mqtt = _ensureSharedMqtt();
+    if(mqtt.connected) mqtt.publish('gesits/v1/hazards/' + gh, JSON.stringify({ id, remove: true }), false);
+  }
+  updateHazardsMapLayer(false);
+  renderHazardNearbyList();
+  _hazardAlertTick();
+  showToast('✓ Titik rawan dihapus');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// FITUR 5: MODE KONVOI / TOURING BARENG (Real-Time MQTT WSS)
+// ═══════════════════════════════════════════════════════════════════════════
+const KONVOI_CFG_KEY = 'gesits_konvoi_cfg';
+const _konvoiCfg = (()=>{
+  const def = { name: 'Rider Gesits', code: '', active: false };
+  try{ return { ...def, ...JSON.parse(localStorage.getItem(KONVOI_CFG_KEY) || '{}') }; }
+  catch(e){ return def; }
+})();
+
+const _konvoiState = {
+  subCode: '',
+  connStatus: 'disconnected',
+  brokerLabel: '',
+  members: new Map(), // clientId -> {id,name,lat,lng,spd,soc,hdg,ts}
+  kumpul: null,       // {lat,lng,label,by,ts}
+  pubTimer: null,
+  lagAlertTs: new Map(),
+  socAlertTs: new Map()
+};
+
+function _saveKonvoiCfg(){
+  localStorage.setItem(KONVOI_CFG_KEY, JSON.stringify(_konvoiCfg));
+}
+function saveKonvoiRiderName(val){
+  const v = String(val || '').trim();
+  if(v){ _konvoiCfg.name = v; _saveKonvoiCfg(); if(_konvoiCfg.active) _konvoiPublishSelf(); }
+}
+function konvoiGenerateCode(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let c = 'GS';
+  for(let i = 0; i < 4; i++) c += chars[Math.floor(Math.random() * chars.length)];
+  const inp = document.getElementById('konvoiCodeInput');
+  if(inp) inp.value = c;
+  _konvoiCfg.code = c;
+  _saveKonvoiCfg();
+}
+
+function _konvoiPublishSelf(leaving=false){
+  if(!_konvoiState.subCode || userLat == null || userLng == null) return;
+  const mqtt = _ensureSharedMqtt();
+  if(!mqtt.connected) return;
+  const myId = _getGesitsClientId();
+  const hasMotorSpd = (typeof isConnected!=='undefined' && isConnected && motoData && motoData.spd != null);
+  const spd = Math.round(hasMotorSpd ? Number(motoData.spd || 0) : Number(typeof userSpeedKmh!=='undefined' ? (userSpeedKmh || 0) : 0));
+  const socRaw = (typeof getEffSoc==='function') ? getEffSoc() : null;
+  const payload = {
+    id: myId,
+    name: _konvoiCfg.name || 'Rider Gesits',
+    lat: Number(userLat.toFixed(6)),
+    lng: Number(userLng.toFixed(6)),
+    spd,
+    soc: socRaw != null ? Math.round(Number(socRaw)) : null,
+    hdg: Math.round(userHeading || 0),
+    ts: Date.now(),
+    leaving: !!leaving
+  };
+  mqtt.publish(`gesits/v1/konvoi/${_konvoiState.subCode}/m/${myId}`, JSON.stringify(payload), false);
+}
+
+function _onKonvoiMqttStatus(st, info){
+  _konvoiState.connStatus = st;
+  _konvoiState.brokerLabel = info || '';
+  if(st === 'connected' && _konvoiCfg.active && _konvoiState.subCode){
+    _konvoiPublishSelf(false);
+  }
+  _syncKonvoiUi();
+}
+
+function _onKonvoiMqttMsg(topic, payloadStr){
+  if(!_konvoiCfg.active || !_konvoiState.subCode) return;
+  const prefix = `gesits/v1/konvoi/${_konvoiState.subCode}/`;
+  if(!topic.startsWith(prefix)) return;
+  try{
+    const d = JSON.parse(payloadStr);
+    const myId = _getGesitsClientId();
+    if(topic.slice(prefix.length).startsWith('m/')){
+      if(!d || !d.id || d.id === myId) return;
+      if(d.leaving){
+        _konvoiState.members.delete(d.id);
+      } else if(d.lat != null && d.lng != null){
+        _konvoiState.members.set(d.id, { ...d, rxTs: Date.now() });
+      }
+      _konvoiCheckAlerts();
+      updateKonvoiMapLayer(false);
+      _syncKonvoiUi();
+    } else if(topic === prefix + 'ctrl' && d){
+      if(d.type === 'kumpul' && d.lat != null && d.lng != null){
+        _konvoiState.kumpul = { lat: d.lat, lng: d.lng, label: d.label || 'Titik Kumpul', by: d.by || 'Anggota', ts: d.ts || Date.now() };
+        updateKonvoiMapLayer(false);
+        _syncKonvoiUi();
+        if(d.id !== myId){
+          showToast(`📍 ${d.by || 'Ketua'} set Titik Kumpul baru`);
+          speakText('Titik kumpul konvoi telah diperbarui.');
+          if(typeof setMapAlert==='function') setMapAlert(`📍 Titik Kumpul dari ${d.by || 'Konvoi'}`, '#f59e0b', 10000);
+        }
+      } else if(d.type === 'ping' && d.id !== myId){
+        showToast(`📣 ${d.by || 'Anggota'} memanggil kumpul konvoi!`);
+        speakText(`Panggilan kumpul dari ${d.by || 'anggota konvoi'}.`);
+        if(typeof setMapAlert==='function') setMapAlert(`📣 Ping Kumpul · ${d.by || 'Konvoi'}`, '#0288d1', 10000);
+      }
+    }
+  }catch(e){}
+}
+
+function _konvoiCheckAlerts(){
+  if(!_konvoiCfg.active || userLat == null || userLng == null) return;
+  const now = Date.now();
+  let anyWarn = false;
+  for(const m of _konvoiState.members.values()){
+    if(now - m.rxTs > 90000) continue;
+    const d = haversine(userLat, userLng, m.lat, m.lng);
+    if(d > 1000){
+      anyWarn = true;
+      const lastLag = _konvoiState.lagAlertTs.get(m.id) || 0;
+      if(now - lastLag > 180000){
+        _konvoiState.lagAlertTs.set(m.id, now);
+        const km = (d / 1000).toFixed(1);
+        showToast(`👥 Konvoi: ${m.name} berjarak ${km} km`);
+        speakText(`Anggota konvoi ${m.name} berjarak ${km} kilometer.`);
+        if(typeof setMapAlert==='function') setMapAlert(`👥 ${m.name} jarak ${km} km`, '#f59e0b', 10000);
+      }
+    }
+    if(m.soc != null && m.soc > 0 && m.soc <= 20){
+      anyWarn = true;
+      const lastSoc = _konvoiState.socAlertTs.get(m.id) || 0;
+      if(now - lastSoc > 300000){
+        _konvoiState.socAlertTs.set(m.id, now);
+        showToast(`🔋 Baterai ${m.name} tinggal ${m.soc}%`);
+        speakText(`Perhatian, baterai ${m.name} tersisa ${m.soc} persen.`);
+        if(typeof setMapAlert==='function') setMapAlert(`🔋 ${m.name} SOC ${m.soc}%`, '#ef4444', 10000);
+      }
+    }
+  }
+  const pill = document.getElementById('konvoiHudPill');
+  if(pill) pill.classList.toggle('warn', anyWarn);
+}
+
+function _konvoiStartRoom(code){
+  code = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if(code.length < 4){ showToast('Masukkan minimal 4 karakter kode konvoi'); return; }
+  const mqtt = _ensureSharedMqtt();
+  if(_konvoiState.subCode && _konvoiState.subCode !== code){
+    mqtt.unsubscribe(`gesits/v1/konvoi/${_konvoiState.subCode}/m/+`);
+    mqtt.unsubscribe(`gesits/v1/konvoi/${_konvoiState.subCode}/ctrl`);
+    _konvoiState.members.clear();
+  }
+  _konvoiCfg.code = code;
+  _konvoiCfg.active = true;
+  _konvoiState.subCode = code;
+  _saveKonvoiCfg();
+
+  if(!mqtt.wantActive) mqtt.start();
+  mqtt.subscribe(`gesits/v1/konvoi/${code}/m/+`);
+  mqtt.subscribe(`gesits/v1/konvoi/${code}/ctrl`);
+  if(_konvoiState.pubTimer) clearInterval(_konvoiState.pubTimer);
+  _konvoiState.pubTimer = setInterval(()=>{ _konvoiPublishSelf(false); _syncKonvoiUi(); }, 4000);
+  _konvoiPublishSelf(false);
+  _syncKonvoiUi();
+  updateKonvoiMapLayer(false);
+  showToast(`👥 Bergabung ke Konvoi ${code}`);
+}
+
+function _konvoiLeaveRoom(){
+  _konvoiPublishSelf(true);
+  _konvoiCfg.active = false;
+  _saveKonvoiCfg();
+  if(_konvoiState.pubTimer){ clearInterval(_konvoiState.pubTimer); _konvoiState.pubTimer = null; }
+  if(_sharedMqtt && _konvoiState.subCode){
+    _sharedMqtt.unsubscribe(`gesits/v1/konvoi/${_konvoiState.subCode}/m/+`);
+    _sharedMqtt.unsubscribe(`gesits/v1/konvoi/${_konvoiState.subCode}/ctrl`);
+  }
+  _konvoiState.subCode = '';
+  _konvoiState.members.clear();
+  _konvoiState.kumpul = null;
+  updateKonvoiMapLayer(false);
+  _syncKonvoiUi();
+  showToast('Keluar dari Mode Konvoi');
+}
+
+function konvoiJoinOrLeave(){
+  if(_konvoiCfg.active){ _konvoiLeaveRoom(); return; }
+  const nameInp = document.getElementById('konvoiRiderName');
+  if(nameInp && nameInp.value.trim()) _konvoiCfg.name = nameInp.value.trim();
+  const codeInp = document.getElementById('konvoiCodeInput');
+  let code = (codeInp ? codeInp.value : _konvoiCfg.code).trim().toUpperCase();
+  if(!code){ konvoiGenerateCode(); code = _konvoiCfg.code; }
+  _konvoiStartRoom(code);
+}
+
+function konvoiShareInvite(){
+  const code = (document.getElementById('konvoiCodeInput')?.value || _konvoiCfg.code || '').trim().toUpperCase();
+  if(!code){ showToast('Buat atau isi kode konvoi terlebih dahulu'); return; }
+  const baseUrl = location.href.split('?')[0].split('#')[0];
+  const link = baseUrl.startsWith('http') ? `${baseUrl}?konvoi=${code}` : '';
+  const text = `Ayo gabung Konvoi Gesits!\nKode Grup: ${code}${link ? '\nLink: ' + link : '\nBuka app Gesits -> Mode Konvoi -> masukkan kode ' + code}`;
+  if(navigator.share){
+    navigator.share({ title: 'Konvoi Gesits ' + code, text }).catch(()=>{});
+  } else if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>showToast('📋 Undangan konvoi disalin!'));
+  } else {
+    showToast(`Kode Konvoi: ${code}`);
+  }
+}
+
+function konvoiSetKumpulHere(){
+  if(!_konvoiCfg.active || userLat == null || userLng == null){
+    showToast('Pastikan GPS & Konvoi sudah aktif');
+    return;
+  }
+  const myId = _getGesitsClientId();
+  const kumpul = { type: 'kumpul', id: myId, by: _konvoiCfg.name, lat: userLat, lng: userLng, label: 'Titik Kumpul (' + _konvoiCfg.name + ')', ts: Date.now() };
+  _ensureSharedMqtt().publish(`gesits/v1/konvoi/${_konvoiState.subCode}/ctrl`, JSON.stringify(kumpul), false);
+  _konvoiState.kumpul = kumpul;
+  updateKonvoiMapLayer(false);
+  _syncKonvoiUi();
+  showToast('📍 Titik kumpul dibagikan ke seluruh anggota');
+}
+
+function konvoiSendPing(){
+  if(!_konvoiCfg.active) return;
+  const ping = { type: 'ping', id: _getGesitsClientId(), by: _konvoiCfg.name, ts: Date.now() };
+  _ensureSharedMqtt().publish(`gesits/v1/konvoi/${_konvoiState.subCode}/ctrl`, JSON.stringify(ping), false);
+  showToast('📣 Ping kumpul dikirim ke anggota konvoi');
+}
+
+function konvoiNavigateTo(lat, lng, label){
+  closeNpSheet('konvoiSheet');
+  const navTab = document.querySelectorAll('.tab')[2];
+  if(typeof switchTab === 'function' && navTab) switchTab('navigasi', navTab);
+  setTimeout(()=>{ if(typeof setDestination==='function') setDestination(lng, lat, label); }, 260);
+}
+
+function _compassLabelID(deg){
+  const dirs = ['U', 'TL', 'T', 'TG', 'S', 'BD', 'B', 'BL'];
+  return dirs[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+}
+function _bearingBetween(lat1, lng1, lat2, lng2){
+  const r = Math.PI / 180;
+  const dL = (lng2 - lng1) * r;
+  const y = Math.sin(dL) * Math.cos(lat2 * r);
+  const x = Math.cos(lat1 * r) * Math.sin(lat2 * r) - Math.sin(lat1 * r) * Math.cos(lat2 * r) * Math.cos(dL);
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+
+function _syncKonvoiUi(){
+  const now = Date.now();
+  for(const [k, m] of _konvoiState.members.entries()){
+    if(now - m.rxTs > 600000) _konvoiState.members.delete(k);
+  }
+  const activeCount = (_konvoiCfg.active ? 1 : 0) + _konvoiState.members.size;
+  const pill = document.getElementById('konvoiHudPill');
+  const pillTxt = document.getElementById('konvoiHudTxt');
+  if(pill && pillTxt){
+    if(_konvoiCfg.active){
+      pill.style.display = 'inline-flex';
+      pillTxt.textContent = `Konvoi ${_konvoiCfg.code} · ${activeCount} rider`;
+    } else {
+      pill.style.display = 'none';
+    }
+    _syncExtraHudDockPos();
+  }
+  const qaBtn = document.getElementById('navQaKonvoiBtn');
+  if(qaBtn){
+    qaBtn.textContent = _konvoiCfg.active ? `👥 ${_konvoiCfg.code}` : '👥 Konvoi';
+    qaBtn.classList.toggle('active', !!_konvoiCfg.active);
+  }
+  const pSub = document.getElementById('pintasanKonvoiSub');
+  if(pSub){
+    pSub.textContent = _konvoiCfg.active ? `Aktif · ${_konvoiCfg.code} (${activeCount} rider)` : 'Touring bareng live';
+  }
+  const statusEl = document.getElementById('konvoiConnStatus');
+  if(statusEl){
+    if(!_konvoiCfg.active){
+      statusEl.textContent = 'Belum bergabung ke room konvoi';
+      statusEl.classList.remove('ok');
+    } else if(_konvoiState.connStatus === 'connected'){
+      statusEl.textContent = `● Live Terhubung (${_konvoiState.brokerLabel || 'MQTT'}) · Room ${_konvoiCfg.code}`;
+      statusEl.classList.add('ok');
+    } else {
+      statusEl.textContent = `◌ Menghubungkan ke server konvoi…`;
+      statusEl.classList.remove('ok');
+    }
+  }
+  const joinBtn = document.getElementById('konvoiJoinBtn');
+  if(joinBtn){
+    joinBtn.textContent = _konvoiCfg.active ? 'Keluar Konvoi' : 'Gabung Konvoi';
+    joinBtn.style.background = _konvoiCfg.active ? '#ef4444' : '';
+    joinBtn.style.color = _konvoiCfg.active ? '#ffffff' : '';
+  }
+  const tools = document.getElementById('konvoiActiveTools');
+  if(tools) tools.style.display = _konvoiCfg.active ? 'block' : 'none';
+  const kumpulBox = document.getElementById('konvoiKumpulBox');
+  if(kumpulBox){
+    if(_konvoiCfg.active && _konvoiState.kumpul){
+      const k = _konvoiState.kumpul;
+      const dTxt = (userLat != null) ? (haversine(userLat, userLng, k.lat, k.lng) >= 1000 ? (haversine(userLat, userLng, k.lat, k.lng)/1000).toFixed(1)+' km' : Math.round(haversine(userLat, userLng, k.lat, k.lng))+' m') : '';
+      kumpulBox.style.display = 'flex';
+      kumpulBox.innerHTML = `<div><b>📍 ${escapeHtml(k.label)}</b><div style="font-size:10.5px;color:var(--muted)">${dTxt ? 'Jarak '+dTxt : ''}</div></div>
+        <button type="button" class="konvoi-nav-btn" onclick="konvoiNavigateTo(${k.lat},${k.lng},'Titik Kumpul')">Arahkan</button>`;
+    } else {
+      kumpulBox.style.display = 'none';
+    }
+  }
+  const cntEl = document.getElementById('konvoiMemberCount');
+  if(cntEl) cntEl.textContent = String(_konvoiState.members.size);
+  const listEl = document.getElementById('konvoiMemberList');
+  if(listEl){
+    if(!_konvoiCfg.active){
+      listEl.innerHTML = '<div style="font-size:11.5px;color:var(--muted);padding:10px 0;text-align:center">Buat atau masukkan kode grup untuk melihat posisi &amp; baterai anggota konvoi secara real-time.</div>';
+    } else if(!_konvoiState.members.size){
+      listEl.innerHTML = `<div style="font-size:11.5px;color:var(--muted);padding:10px 0;text-align:center">Menunggu anggota lain bergabung ke kode <b>${escapeHtml(_konvoiCfg.code)}</b>…</div>`;
+    } else {
+      const arr = Array.from(_konvoiState.members.values());
+      listEl.innerHTML = arr.map(m => {
+        const ageSec = Math.max(0, Math.round((now - m.rxTs) / 1000));
+        const ageStr = ageSec < 10 ? 'Baru saja' : (ageSec < 60 ? ageSec + ' dtk lalu' : Math.round(ageSec / 60) + ' mnt lalu');
+        const dist = (userLat != null) ? haversine(userLat, userLng, m.lat, m.lng) : null;
+        const distStr = dist == null ? '—' : (dist >= 1000 ? (dist/1000).toFixed(1) + ' km' : Math.round(dist) + ' m');
+        const dir = (userLat != null) ? _compassLabelID(_bearingBetween(userLat, userLng, m.lat, m.lng)) : '';
+        const socStr = m.soc != null ? `${m.soc}%` : '—%';
+        const isCrit = m.soc != null && m.soc <= 20;
+        const isWarn = !isCrit && dist != null && dist > 1000;
+        return `<div class="konvoi-member-card ${isCrit ? 'crit' : (isWarn ? 'warn' : '')}">
+          <div class="konvoi-member-main">
+            <div class="konvoi-member-name">${escapeHtml(m.name)}</div>
+            <div class="konvoi-member-sub">🔋 ${socStr} · ${m.spd || 0} km/j · ${distStr} ${dir} · ${ageStr}</div>
+          </div>
+          <button type="button" class="konvoi-nav-btn" onclick="konvoiNavigateTo(${m.lat},${m.lng},'Konvoi: '+${JSON.stringify(m.name)})">🧭 Arahkan</button>
+        </div>`;
+      }).join('');
+    }
+  }
+}
+
+function openKonvoiSheet(){
+  const nameInp = document.getElementById('konvoiRiderName');
+  const codeInp = document.getElementById('konvoiCodeInput');
+  if(nameInp && !nameInp.value) nameInp.value = _konvoiCfg.name || '';
+  if(codeInp && !codeInp.value && _konvoiCfg.code) codeInp.value = _konvoiCfg.code;
+  _syncKonvoiUi();
+  openNpSheet('konvoiSheet');
+}
+
+function updateKonvoiMapLayer(recreate){
+  if(!mapInstance || !mapInstance.isStyleLoaded()) return;
+  const show = _konvoiCfg.active && (!getNavLayers || getNavLayers().konvoi !== false);
+  const memberFeatures = [];
+  if(show){
+    const now = Date.now();
+    for(const m of _konvoiState.members.values()){
+      if(now - m.rxTs > 300000) continue;
+      const col = (m.soc != null && m.soc <= 20) ? '#ef4444' : '#00e5ff';
+      const lbl = `${m.name}${m.soc != null ? ' · ' + m.soc + '%' : ''}`;
+      memberFeatures.push({
+        type: 'Feature',
+        properties: { name: m.name, label: lbl, color: col },
+        geometry: { type: 'Point', coordinates: [m.lng, m.lat] }
+      });
+    }
+  }
+  const kumpulFeatures = (show && _konvoiState.kumpul) ? [{
+    type: 'Feature',
+    properties: { label: '📍 ' + (_konvoiState.kumpul.label || 'Titik Kumpul') },
+    geometry: { type: 'Point', coordinates: [_konvoiState.kumpul.lng, _konvoiState.kumpul.lat] }
+  }] : [];
+
+  try{
+    const mSrc = mapInstance.getSource('konvoi-members-src');
+    const kSrc = mapInstance.getSource('konvoi-kumpul-src');
+    if(mSrc && kSrc && !recreate){
+      mSrc.setData({ type: 'FeatureCollection', features: memberFeatures });
+      kSrc.setData({ type: 'FeatureCollection', features: kumpulFeatures });
+      return;
+    }
+    ['konvoi-kumpul-label','konvoi-kumpul-circle','konvoi-members-label','konvoi-members-circle'].forEach(l => {
+      if(mapInstance.getLayer(l)) mapInstance.removeLayer(l);
+    });
+    ['konvoi-kumpul-src','konvoi-members-src'].forEach(s => {
+      if(mapInstance.getSource(s)) mapInstance.removeSource(s);
+    });
+
+    mapInstance.addSource('konvoi-members-src', { type: 'geojson', data: { type: 'FeatureCollection', features: memberFeatures } });
+    mapInstance.addLayer({
+      id: 'konvoi-members-circle', type: 'circle', source: 'konvoi-members-src',
+      paint: { 'circle-radius': 9, 'circle-color': ['get', 'color'], 'circle-stroke-width': 2.5, 'circle-stroke-color': '#ffffff' }
+    });
+    mapInstance.addLayer({
+      id: 'konvoi-members-label', type: 'symbol', source: 'konvoi-members-src',
+      layout: { 'text-field': ['get', 'label'], 'text-size': 11, 'text-offset': [0, 1.4], 'text-anchor': 'top' },
+      paint: { 'text-color': '#e0f7fa', 'text-halo-color': '#0b1116', 'text-halo-width': 2 }
+    });
+
+    mapInstance.addSource('konvoi-kumpul-src', { type: 'geojson', data: { type: 'FeatureCollection', features: kumpulFeatures } });
+    mapInstance.addLayer({
+      id: 'konvoi-kumpul-circle', type: 'circle', source: 'konvoi-kumpul-src',
+      paint: { 'circle-radius': 10, 'circle-color': '#ffa726', 'circle-stroke-width': 2.5, 'circle-stroke-color': '#111827' }
+    });
+    mapInstance.addLayer({
+      id: 'konvoi-kumpul-label', type: 'symbol', source: 'konvoi-kumpul-src',
+      layout: { 'text-field': ['get', 'label'], 'text-size': 11.5, 'text-offset': [0, -1.5], 'text-anchor': 'bottom' },
+      paint: { 'text-color': '#ffe082', 'text-halo-color': '#0b1116', 'text-halo-width': 2 }
+    });
+  }catch(e){}
+}
+
+// ── Unified Geo Tick & Dashboard HUD Overlay Drawer ──
+function _gesitsLiveFeaturesOnGeo(){
+  if(userLat == null || userLng == null) return;
+  _querySpeedLimitAt(userLat, userLng);
+  _speedLimitEval();
+  _hazardsScanTick(false);
+  _hazardAlertTick();
+  if(navActive) _rainRouteTick(false);
+  if(_konvoiCfg.active) _syncKonvoiUi();
+  _syncExtraHudDockPos();
+}
+
+function _dashDrawLiveBadges(ctx, variant, C, spd){
+  const isHorizon = variant === 'horizon';
+  const limit = _roadLimitState.limitKmh;
+  if(limit){
+    const bx = isHorizon ? 476 : 418;
+    const by = isHorizon ? 196 : 42;
+    const br = isHorizon ? 30 : 21;
+    const over = _roadLimitState.overspeed;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2);
+    ctx.fillStyle = over ? '#fee2e2' : '#ffffff'; ctx.fill();
+    ctx.lineWidth = isHorizon ? 5.5 : 4;
+    ctx.strokeStyle = over ? '#dc2626' : '#e53935'; ctx.stroke();
+    ctx.font = `900 ${isHorizon ? 26 : 18}px Rajdhani,Inter,sans-serif`;
+    ctx.fillStyle = '#111827'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(limit), bx, by + 1);
+    ctx.restore();
+  }
+  const pills = [];
+  if(_avasCfg.enabled) pills.push({ txt: '🔊 AVAS', col: C.green });
+  if(_rainRouteState.detected) pills.push({ txt: _rainRouteState.text, col: _rainRouteState.heavy ? C.red : C.cyan });
+  if(_konvoiCfg.active){
+    const cnt = 1 + _konvoiState.members.size;
+    pills.push({ txt: `👥 ${_konvoiCfg.code} (${cnt})`, col: C.amber });
+  }
+  if(!pills.length) return;
+  let px = isHorizon ? 1054 : 562;
+  let py = isHorizon ? 190 : 88;
+  pills.forEach(p => {
+    ctx.save();
+    ctx.font = '800 12px Inter,sans-serif';
+    const tw = Math.min(230, ctx.measureText(p.txt).width + 22);
+    const rx = isHorizon ? px - tw / 2 : px;
+    dashRoundRect(ctx, rx, py - 14, tw, 28, 14);
+    ctx.fillStyle = 'rgba(8,18,28,0.86)'; ctx.fill();
+    ctx.strokeStyle = p.col; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = p.col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(p.txt, rx + tw / 2, py + 1);
+    ctx.restore();
+    if(isHorizon) py += 36; else px += tw + 8;
+  });
+}
+
+(function _initLiveRidingExtras(){
+  _syncAvasUi();
+  _syncKonvoiUi();
+  try{
+    const qs = new URLSearchParams(location.search).get('konvoi');
+    if(qs){
+      const clean = qs.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if(clean.length >= 4){
+        _konvoiCfg.code = clean;
+        _saveKonvoiCfg();
+        setTimeout(()=>{ _konvoiStartRoom(clean); }, 900);
+      }
+    } else if(_konvoiCfg.active && _konvoiCfg.code){
+      setTimeout(()=>{ _konvoiStartRoom(_konvoiCfg.code); }, 1000);
+    }
+  }catch(e){}
+})();
+
 </script>
 </body>
 </html>
@@ -39006,5 +40864,124 @@ body.light .health-pill.err{
 }
 body.light .health-pill.unknown{
   color:#4d5a68!important;
+}
+
+/* ══ FITUR BARU: BATAS KECEPATAN, KONVOI, HAZARD, AVAS ══ */
+#navExtraHudDock{
+  position:absolute;left:10px;top:248px;z-index:10;
+  display:flex;flex-direction:column;align-items:flex-start;gap:7px;
+  pointer-events:none;
+}
+#screen-navigasi.nav-clean #navExtraHudDock{top:150px}
+body.landscape-mode #navExtraHudDock{top:100px;left:12px}
+#navSpeedLimitBadge{
+  pointer-events:auto;width:54px;height:54px;border-radius:50%;
+  background:#ffffff;border:5px solid #e53935;color:#111827;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:0 4px 14px rgba(0,0,0,.42);cursor:pointer;padding:0;
+  transition:transform .15s,box-shadow .2s,background .2s;
+}
+#navSpeedLimitBadge .nsl-num{font-family:'Rajdhani',sans-serif;font-size:21px;font-weight:900;line-height:.95}
+#navSpeedLimitBadge .nsl-unit{font-size:7.5px;font-weight:800;letter-spacing:.2px;color:#374151;line-height:1}
+#navSpeedLimitBadge.overspeed{
+  background:#ffebee;border-color:#d50000;
+  animation:nslPulse .85s ease-in-out infinite;
+  box-shadow:0 0 0 4px rgba(229,57,53,.35),0 6px 18px rgba(213,0,0,.5);
+}
+@keyframes nslPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+#konvoiHudPill{
+  pointer-events:auto;min-height:36px;padding:6px 11px;border-radius:18px;
+  background:rgba(7,18,27,.9);border:1px solid rgba(0,229,255,.45);
+  color:#e0f7fa;font-size:11px;font-weight:700;font-family:inherit;
+  display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);backdrop-filter:blur(8px);
+}
+#konvoiHudPill.warn{border-color:#ffa726;background:rgba(48,28,6,.92);color:#ffe082}
+#konvoiHudPill .kp-dot{width:8px;height:8px;border-radius:50%;background:#00e676;flex-shrink:0}
+#konvoiHudPill.warn .kp-dot{background:#ffa726}
+#rbRain{background:rgba(2,136,209,.16);border-color:rgba(56,189,248,.52);color:#7dd3fc}
+#rbRain.heavy{background:rgba(211,47,47,.2);border-color:rgba(255,107,107,.58);color:#ff9e9e}
+#rbHazard{background:rgba(255,152,0,.16);border-color:rgba(255,183,77,.56);color:#ffd54f}
+#rbHazard.crit{background:rgba(229,57,53,.2);border-color:rgba(255,82,82,.6);color:#ff9e9e}
+
+.avas-sec-lbl{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:12px 0 7px}
+.avas-preset-grid{display:grid;grid-template-columns:1fr;gap:7px}
+.avas-preset-btn{
+  width:100%;min-height:48px;padding:10px 12px;border-radius:12px;
+  border:1px solid var(--border);background:var(--card);color:var(--text);
+  text-align:left;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:2px;
+}
+.avas-preset-btn b{font-size:13px}
+.avas-preset-btn span{font-size:11px;color:var(--muted)}
+.avas-preset-btn.active{border-color:var(--green);background:rgba(var(--green-rgb),.12)}
+.avas-mode-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.avas-mode-btn{
+  min-height:44px;padding:9px 10px;border-radius:11px;border:1px solid var(--border);
+  background:var(--card);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;
+}
+.avas-mode-btn.active{border-color:var(--green);background:rgba(var(--green-rgb),.14);color:var(--green)}
+.avas-vol-row{display:flex;flex-direction:column;gap:6px;margin-top:12px;font-size:12px;color:var(--text)}
+.avas-vol-row input[type="range"]{width:100%;accent-color:var(--green);min-height:36px}
+.avas-live-stat{margin-top:8px;padding:8px 11px;border-radius:10px;background:var(--card);border:1px solid var(--border);font-size:11.5px;color:var(--muted);text-align:center}
+
+.konvoi-status-pill{
+  padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--border);
+  font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:10px;text-align:center;
+}
+.konvoi-status-pill.ok{border-color:rgba(var(--green-rgb),.45);background:rgba(var(--green-rgb),.1);color:var(--green)}
+.konvoi-code-row,.konvoi-cta-row{display:flex;gap:8px;align-items:center}
+.konvoi-code-row input{flex:1;min-width:0}
+.konvoi-kumpul-box{
+  margin-top:9px;padding:9px 11px;border-radius:11px;
+  background:rgba(255,167,38,.12);border:1px solid rgba(255,167,38,.42);
+  font-size:11.5px;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.konvoi-member-list{display:flex;flex-direction:column;gap:8px;max-height:34vh;overflow-y:auto}
+.konvoi-member-card{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--border);
+}
+.konvoi-member-card.warn{border-color:rgba(255,167,38,.55);background:rgba(255,167,38,.08)}
+.konvoi-member-card.crit{border-color:rgba(255,82,82,.55);background:rgba(255,82,82,.08)}
+.konvoi-member-main{min-width:0;flex:1}
+.konvoi-member-name{font-size:13px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.konvoi-member-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.konvoi-nav-btn{
+  min-height:40px;padding:7px 11px;border-radius:10px;border:1px solid var(--border);
+  background:rgba(var(--green-rgb),.14);color:var(--green);font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;
+}
+
+.hazard-pick-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hazard-pick-btn{
+  min-height:66px;padding:10px;border-radius:12px;border:1.5px solid var(--border);
+  background:var(--card);color:var(--text);cursor:pointer;font-family:inherit;
+  display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;
+}
+.hazard-pick-btn span{font-size:18px}
+.hazard-pick-btn b{font-size:12.5px}
+.hazard-pick-btn small{font-size:10px;color:var(--muted)}
+.hazard-pick-btn.active{border-color:#ffa726;background:rgba(255,167,38,.14)}
+.hazard-nearby-list{display:flex;flex-direction:column;gap:7px;max-height:28vh;overflow-y:auto}
+.hazard-nearby-item{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:9px 11px;border-radius:11px;background:var(--card);border:1px solid var(--border);
+}
+.hazard-nearby-item b{font-size:12px;color:var(--text);display:block}
+.hazard-nearby-item span{font-size:10.5px;color:var(--muted)}
+
+body.light #konvoiHudPill{background:rgba(255,255,255,.95)!important;color:#0f172a!important;border-color:#0284c7!important}
+body.light #konvoiHudPill.warn{background:#fff8ec!important;color:#92400e!important;border-color:#d97706!important}
+body.light #rbRain{background:#e0f2fe!important;border-color:#0284c7!important;color:#0369a1!important}
+body.light #rbRain.heavy{background:#fee2e2!important;border-color:#dc2626!important;color:#b91c1c!important}
+body.light #rbHazard{background:#fef3c7!important;border-color:#d97706!important;color:#92400e!important}
+body.light #rbHazard.crit{background:#fee2e2!important;border-color:#dc2626!important;color:#b91c1c!important}
+body.light .avas-preset-btn,body.light .avas-mode-btn,body.light .konvoi-member-card,body.light .hazard-pick-btn,body.light .hazard-nearby-item,body.light .konvoi-status-pill,body.light .avas-live-stat{
+  background:#ffffff!important;border-color:#cbd5e1!important;color:#0f172a!important;
+}
+body.light .avas-preset-btn.active,body.light .avas-mode-btn.active{
+  background:#ecfdf5!important;border-color:#16a34a!important;color:#15803d!important;
+}
+body.light .hazard-pick-btn.active{
+  background:#fffbeb!important;border-color:#d97706!important;
 }
 </style>
