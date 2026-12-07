@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.72",
-  "versionCode": 53,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.72/GesitsDashboard-v1.0.1.72-vc53-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.72",
-  "notes": "- feat: update map providers and add video recording"
+  "version": "1.0.1.73",
+  "versionCode": 54,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.73/GesitsDashboard-v1.0.1.73-vc54-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.73",
+  "notes": "- feat: add dashboard UI and mp4-muxer integration"
 }
