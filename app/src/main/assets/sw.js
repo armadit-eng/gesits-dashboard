@@ -28,6 +28,7 @@ const SHELL_FILES = [
 // TileJSON /planet merujuk folder mingguan yang berotasi.
 const TILE_HOSTS = [
   'api.mapbox.com',
+  'basemaps.cartocdn.com',
   'tile.openstreetmap.org',
   'a.tile.openstreetmap.org',
   'b.tile.openstreetmap.org',

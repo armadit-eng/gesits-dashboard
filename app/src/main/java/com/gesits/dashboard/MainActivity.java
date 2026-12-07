@@ -916,6 +916,11 @@ public class MainActivity extends Activity {
             try { NativeMapStreamer.setRoute(json); } catch (Exception ignored) {}
         }
 
+        @JavascriptInterface
+        public void nativeMapSetYield(boolean yield) {
+            try { NativeMapStreamer.setYieldToWebView(yield); } catch (Exception ignored) {}
+        }
+
         // Layar boleh mati selama peta native jalan: lepas KEEP_SCREEN_ON / tampil di atas lockscreen.
         @JavascriptInterface
         public void allowScreenOff() {
@@ -3101,6 +3106,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (NativeMapStreamer.isRunning()) {
+            NativeMapStreamer.setYieldToWebView(false);
+        }
         // Selama layar Live Streaming terbuka, WebView harus tetap jalan: data HUD datang dari JavaScript-nya.
         if (webView != null) {
             // Mirror layar aktif: WebView juga harus jalan walau Maps ada di depan (frame datang lewat JS).
@@ -3119,7 +3127,14 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         KeepAliveWebView.forceVisible = false;    // Activity di depan lagi: visibility normal
-        if (webView != null) webView.onResume();
+        if (webView != null) {
+            webView.onResume();
+            webView.postDelayed(() -> {
+                if (webView != null) {
+                    webView.evaluateJavascript("window.nativeMapSync && window.nativeMapSync()", null);
+                }
+            }, 150);
+        }
         mainHandler.post(() -> {
             if (!isFinishing() && !isDestroyed()
                     && !serviceBound && !serviceBinding && hasConnectedDevicePermission()) {

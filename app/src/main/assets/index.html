@@ -18024,7 +18024,7 @@ function drawSplitPanelCanvas(ctx, x0, W, H, SC, nav){
 // seret saat WebView di-pause (Maps di depan / layar terkunci). Hanya untuk provider 'osm'; selain itu (Mapbox/MapTiler),
 // peta custom, atau mirror layar aktif → otomatis memakai jalur lama (captureAndSend).
 let NATIVE_MAP_ENABLED = localStorage.getItem('native_map') !== '0';
-let _nativeMapOn = false, _nativeMapCfgSig = '', _nativeMapPushTimer = null;
+let _nativeMapOn = false, _nativeMapCfgSig = '', _nativeMapPushTimer = null, _nativeMapYielded = null;
 function nativeMapBridgeOk(){ return IS_NATIVE_ANDROID && window.Android && typeof Android.nativeMapStart==='function'; }
 function nativeMapTiles(){
   try{
@@ -18036,26 +18036,50 @@ function nativeMapTiles(){
 }
 function nativeMapZoom(){ try{ return (mapInstance && mapInstance.getZoom) ? mapInstance.getZoom() : 16.5; }catch(e){ return 16.5; } }
 function nativeMapCfg(tiles){
-  let overlayTiles;
+  let overlayTiles = ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'];
   try{
-    const daySrc = MAP_STYLES_OSM.day && MAP_STYLES_OSM.day.sources && MAP_STYLES_OSM.day.sources.basemap;
-    if(daySrc && Array.isArray(daySrc.tiles)) overlayTiles = daySrc.tiles.map(u=>String(u).replace(/^(gcache|gdark|glabels):\/\//,''));
+    const hybSrc = MAP_STYLES_OSM.hybrid && MAP_STYLES_OSM.hybrid.sources && MAP_STYLES_OSM.hybrid.sources.src_osm_hybrid;
+    if(hybSrc && Array.isArray(hybSrc.tiles) && hybSrc.tiles.length){
+      overlayTiles = hybSrc.tiles.map(u=>String(u).replace(/^(gcache|gdark|glabels):\/\//,''));
+    }
   }catch(e){}
   return JSON.stringify({ tiles, overlayTiles, style:currentStyle, night:currentStyle==='night', zoom:nativeMapZoom(), w:SNAP_W, h:SNAP_H, gps:true, layout:MAP_LAYOUT, rider:RIDER_POS });
+}
+function shouldYieldNativeMapToWebView(){
+  if(!NATIVE_MAP_ENABLED || !nativeMapBridgeOk()) return false;
+  if(localStorage.getItem('map_force_raster') === '1') return false;
+  if(MAP_PROVIDER !== 'osm') return false;
+  if(CUSTOM_MAPS_ENABLED || _mirrorOn) return false;
+  if(document.hidden) return false;
+  if(typeof lastActiveTab !== 'undefined' && lastActiveTab !== 'navigasi') return false;
+  if(typeof dashModeActive !== 'undefined' && dashModeActive) return false;
+  return !!(typeof mapInstance !== 'undefined' && mapInstance);
+}
+function _syncNativeMapYield(force){
+  if(!nativeMapBridgeOk() || typeof Android.nativeMapSetYield!=='function') return false;
+  const yieldWeb = _nativeMapOn && shouldYieldNativeMapToWebView();
+  if(force || yieldWeb !== _nativeMapYielded){
+    _nativeMapYielded = yieldWeb;
+    try{ Android.nativeMapSetYield(yieldWeb); }catch(e){}
+  }
+  return yieldWeb;
 }
 function nativeMapStart(){
   const tiles = nativeMapTiles(); if(!tiles) return false;
   try{ Android.nativeMapStart(nativeMapCfg(tiles)); }catch(e){ return false; }
   _nativeMapOn = true; _nativeMapCfgSig = currentStyle+'|'+SNAP_W+'x'+SNAP_H;
+  _nativeMapYielded = null;
+  _syncNativeMapYield(true);
   nativeMapPushRoute();
   if(_nativeMapPushTimer) bgClearInterval(_nativeMapPushTimer);
   _nativeMapPushTimer = bgSafeInterval(nativeMapPush, 1000);   // Worker: posisi/rute ke Java tidak ikut diredam saat layar dikunci
   nativeMapScreenPolicy();
-  log('Peta native aktif — digambar di Java, tanpa WebView','sys');
+  log('Peta native aktif — sinkron mode '+currentStyle,'sys');
   return true;
 }
 function nativeMapStop(){
   if(_nativeMapPushTimer){ bgClearInterval(_nativeMapPushTimer); _nativeMapPushTimer = null; }
+  _nativeMapYielded = null;
   if(_nativeMapOn){ try{ Android.nativeMapStop(); }catch(e){} }
   _nativeMapOn = false;
 }
@@ -18075,12 +18099,14 @@ function setNativeScreenOff(on){
 }
 function nativeMapSync(){
   // Java bisa berhenti sendiri (mis. MID putus > 10 menit): sinkronkan status supaya bisa dimulai lagi
-  if(_nativeMapOn && typeof Android.nativeMapRunning==='function'){ try{ if(!Android.nativeMapRunning()){ _nativeMapOn=false; if(_nativeMapPushTimer){ bgClearInterval(_nativeMapPushTimer); _nativeMapPushTimer=null; } } }catch(e){} }
+  if(_nativeMapOn && typeof Android.nativeMapRunning==='function'){ try{ if(!Android.nativeMapRunning()){ _nativeMapOn=false; _nativeMapYielded=null; if(_nativeMapPushTimer){ bgClearInterval(_nativeMapPushTimer); _nativeMapPushTimer=null; } } }catch(e){} }
   const want = nativeMapWanted() && isConnected;
   if(want && !_nativeMapOn) nativeMapStart();
   else if(!want && _nativeMapOn) nativeMapStop();
-  return _nativeMapOn;
+  const yieldWeb = _syncNativeMapYield(false);
+  return _nativeMapOn && !yieldWeb;
 }
+window.nativeMapSync = nativeMapSync;
 function nativeMapPush(){
   if(!_nativeMapOn) return;
   try{
@@ -21019,14 +21045,15 @@ function _labelsTransformTileBuffer(buf){ return _transformTileBufferWith(buf, _
 async function _fetchOsmTileBufferCached(realUrl){
   let cache = null;
   try{ if(typeof caches!=='undefined') cache = await caches.open(OFFLINE_TILE_CACHE); }catch(_){}
-  let res = cache ? await cache.match(realUrl) : null;
+  const canonicalUrl = realUrl.replace(/^https?:\/\/[abc]\.basemaps\.cartocdn\.com\//, 'https://a.basemaps.cartocdn.com/');
+  let res = cache ? (await cache.match(realUrl) || (canonicalUrl !== realUrl ? await cache.match(canonicalUrl) : null)) : null;
   if(!res){
     try{ res = await fetch(realUrl, { mode:'cors' }); }catch(_){ res = null; }
     if((!res || !res.ok) && /\.tile\.openstreetmap\.fr\/hot\//.test(realUrl)){
       const fallbackUrl = realUrl.replace(/https?:\/\/[abc]\.tile\.openstreetmap\.fr\/hot\//, 'https://tile.openstreetmap.org/');
       try{ res = await fetch(fallbackUrl, { mode:'cors' }); }catch(_){}
     }
-    if(res && res.ok && cache){ try{ cache.put(realUrl, res.clone()); }catch(_){} }
+    if(res && res.ok && cache){ try{ cache.put(canonicalUrl, res.clone()); }catch(_){} }
   }
   if(!res || !res.ok) throw new Error('tile gagal dimuat & belum ada di cache offline');
   return await res.arrayBuffer();
@@ -21076,9 +21103,11 @@ function toOfflineTileUrl(url){ return 'gcache://'+url; }
 function toDarkOfflineTileUrl(url){ return 'gdark://'+url; }
 function toLabelsOfflineTileUrl(url){ return 'glabels://'+url; }
 
-function osmRasterStyle(tiles, attribution, dark){
+function osmRasterStyle(tiles, attribution, dark, maxzoom){
   const wrap = dark ? toDarkOfflineTileUrl : toOfflineTileUrl;
-  return { version:8, sources:{ basemap:{ type:'raster', tiles:tiles.map(wrap), tileSize:256, attribution } },
+  const srcObj = { type:'raster', tiles:tiles.map(wrap), tileSize:256, attribution };
+  if(maxzoom) srcObj.maxzoom = maxzoom;
+  return { version:8, sources:{ basemap:srcObj },
     layers:[{ id:'basemap', type:'raster', source:'basemap' }], attribution };
 }
 // ── Style raster multi-layer (stack beberapa tile source) — dipakai utk satelit
@@ -21088,32 +21117,37 @@ function osmRasterStyleMulti(layers, attribution){
   layers.forEach(l=>{
     const srcId='src_'+l.id;
     const wrap = l.wrap==='labels' ? toLabelsOfflineTileUrl : (l.wrap==='dark' ? toDarkOfflineTileUrl : toOfflineTileUrl);
-    sources[srcId]={ type:'raster', tiles:l.tiles.map(wrap), tileSize:256 };
+    const srcObj = { type:'raster', tiles:l.tiles.map(wrap), tileSize:256 };
+    if(l.maxzoom) srcObj.maxzoom = l.maxzoom;
+    sources[srcId]=srcObj;
     mapLayers.push({ id:l.id, type:'raster', source:srcId });
   });
   return { version:8, sources, layers:mapLayers, attribution };
 }
 const MAP_STYLES_OSM={
-  // ── Siang: OSM Humanitarian raster (100% gratis, tanpa API key) ──
+  // ── Siang: CARTO Voyager raster (100% gratis, jalan & bangunan tajam, bebas gaya Humanitarian) ──
   day: osmRasterStyle(
-    ['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
-     'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'],
-    '© OpenStreetMap contributors, Humanitarian OpenStreetMap Team', false),
+    ['https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+     'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+     'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png'],
+    '© CARTO · © OpenStreetMap contributors', false, 19),
 
-  // ── Malam: Dark-themed OSM raster via gdark:// (100% gratis, pakai OSM standar agar bangunan & jalan lokal solid) ──
+  // ── Malam: CARTO Dark Matter raster (native dark, bebas filter gelap pucat) ──
   night: osmRasterStyle(
-    ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-    '© OpenStreetMap contributors · Mode Gelap', true),
+    ['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+     'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+     'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'],
+    '© CARTO · © OpenStreetMap contributors · Dark', false, 19),
 
   // ── Satelit polos: citra Esri murni tanpa overlay jalan/label ──
   satellite: osmRasterStyle(
     ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-    'Esri, Maxar · Citra Satelit', false),
+    'Esri, Maxar · Citra Satelit', false, 18),
 
-  // ── Satelit Hybrid (raster/offline fallback): Esri imagery + overlay jalan & nama jalan OSM transparan (glabels://) ──
+  // ── Satelit Hybrid (raster/offline fallback): Esri imagery + overlay jalan & nama jalan OSM standar (glabels://) ──
   hybrid: osmRasterStyleMulti([
-    { id:'imagery', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'] },
-    { id:'osm_hybrid', wrap:'labels', tiles:['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', 'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'] },
+    { id:'imagery', maxzoom:18, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'] },
+    { id:'osm_hybrid', wrap:'labels', maxzoom:19, tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'] },
   ], 'Esri, Maxar · © OpenStreetMap contributors (Hybrid)'),
 };
 
@@ -22041,6 +22075,7 @@ function setMapStyle(style){
   syncMiniMapsTheme();
   updateStyleBtns();
   if(typeof _syncNavActiveQuickBar==='function') _syncNavActiveQuickBar();
+  try{ if(_nativeMapOn) nativeMapPush(); nativeMapSync(); }catch(e){}
 }
 function updateStyleBtns(){
   ['day','night','satellite','hybrid'].forEach(s=>{
@@ -22105,6 +22140,7 @@ let offlineDownloadInProgress = false;
 function onForceRasterToggle(checked){
   localStorage.setItem('map_force_raster', checked?'1':'0');
   if(MAP_PROVIDER==='osm' && mapInstance){ setMapStyle(currentStyle); }
+  try{ nativeMapSync(); }catch(e){}
   showToast(checked ? '📶 Mode Hemat Data aktif — peta raster, bisa offline' : '🗺️ Balik ke peta vector (lebih detail, butuh sinyal)');
 }
 function pickOfflineRadius(km, el){
@@ -22114,12 +22150,14 @@ function pickOfflineRadius(km, el){
 function lon2tileX(lon,z){ return Math.floor((lon+180)/360*Math.pow(2,z)); }
 function lat2tileY(lat,z){ return Math.floor((1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*Math.pow(2,z)); }
 function getOfflineTileUrlTemplates(){
-  // Ambil template URL raster asli (day + night — keduanya memakai tile OSM yang sama dan di-cache sekali).
+  // Ambil 1 template URL kanonik per sumber (day CARTO Voyager + night CARTO Dark Matter).
   const seen = new Set();
   ['day','night'].forEach(k=>{
     const st = MAP_STYLES_OSM[k];
     Object.values(st.sources).forEach(src=>{
-      src.tiles.forEach(t=>seen.add(t.replace(/^(gcache|gdark|glabels):\/\//,'')));
+      if(src.tiles && src.tiles.length){
+        seen.add(src.tiles[0].replace(/^(gcache|gdark|glabels):\/\//,''));
+      }
     });
   });
   return Array.from(seen); // masing2 masih pola {z}/{x}/{y}, URL asli (https://...)
@@ -28270,6 +28308,7 @@ function switchTab(name,el){
     renderWeeklyGoal();
   }
   if(name==='akun') updateAkunPage();
+  try{ if(typeof nativeMapSync==='function') nativeMapSync(); }catch(e){}
 }
 
 function switchBatterySource(n){
@@ -35730,7 +35769,7 @@ let _wakeLock = null;
 let _wakeLockShouldBeActive = false; // niat kita: apakah wakeLock SEHARUSNYA nyala saat ini
 
 async function acquireWakeLock(){
-  if(_nativeMapOn && NATIVE_SCREEN_OFF_OK && !_dashOn()){ _wakeLockShouldBeActive = false; return; }   // peta native: layar tidak perlu nyala
+  if(nativeScreenMayOff()){ _wakeLockShouldBeActive = false; return; }   // peta native: layar tidak perlu nyala
   _wakeLockShouldBeActive = true;
   if(!('wakeLock' in navigator)) return;
   if(_wakeLock) return;
@@ -35757,6 +35796,7 @@ async function releaseWakeLock(){
 
 // Re-acquire after tab becomes visible again
 document.addEventListener('visibilitychange', ()=>{
+  try{ if(typeof nativeMapSync==='function') nativeMapSync(); }catch(e){}
   if(document.visibilityState==='visible' && isConnected && (motoData.spd||0) > 0){
     acquireWakeLock();
   }
@@ -35853,6 +35893,7 @@ function enterDashboardMode(){
 
   dashModeLastTs = 0;
   dashModeAnimId = requestAnimationFrame(dashModeFrame);
+  try{ if(typeof nativeMapSync==='function') nativeMapSync(); }catch(e){}
 }
 
 function exitDashboardMode(){
@@ -35873,6 +35914,7 @@ function exitDashboardMode(){
   // Wake lock dikembaliin ke kondisi normal (nyala cuma kalau motor jalan),
   // bukan langsung dimatiin paksa — jaga-jaga fitur lain lagi butuh juga.
   try{ updateWakeLock(); }catch(e){}
+  try{ if(typeof nativeMapSync==='function') nativeMapSync(); }catch(e){}
 }
 
 function toggleDashModeVariant(){

@@ -75,15 +75,28 @@ public final class NativeMapStreamer {
 
     // ── konfigurasi (dari JS) ──
     private static final String[] DEFAULT_OSM_TILES = {
-            "https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",
-            "https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png"
+            "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
+            "https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
+            "https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png"
+    };
+    private static final String[] DEFAULT_NIGHT_TILES = {
+            "https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
+            "https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
+            "https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"
+    };
+    private static final String[] DEFAULT_HYBRID_OVERLAY_TILES = {
+            "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+    };
+    private static final String[] FALLBACK_OSM_STD_TILES = {
+            "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
     };
     private static volatile String[] tileUrls = DEFAULT_OSM_TILES;
-    private static volatile String[] overlayUrls = DEFAULT_OSM_TILES;
+    private static volatile String[] overlayUrls = DEFAULT_HYBRID_OVERLAY_TILES;
     private static volatile String styleId = "day";   // day | night | satellite | hybrid
     private static volatile double zoom = 16.5;
     private static volatile int outW = 350, outH = 225;
     private static volatile boolean night = false;
+    private static volatile boolean yieldToWebView = false;
 
     // ── posisi ──
     private static volatile double lat = Double.NaN, lng = Double.NaN;
@@ -189,6 +202,7 @@ public final class NativeMapStreamer {
                 for (int i = 0; i < ou.length; i++) ou[i] = ov.getString(i);
                 overlayUrls = ou;
             }
+            String prevStyle = styleId;
             String nextStyle = c.optString("style", "day").replaceAll("[^A-Za-z0-9_]", "");
             if (nextStyle.isEmpty()) nextStyle = "day";
             styleId = nextStyle;
@@ -199,6 +213,7 @@ public final class NativeMapStreamer {
             layout = "split".equals(c.optString("layout", "full")) ? "split" : "full";
             riderLow = !"center".equals(c.optString("rider", "low"));
             final boolean useGps = c.optBoolean("gps", true);
+            if (!nextStyle.equals(prevStyle)) failedAt.clear();
 
             if (running) {
                 lastSig = "";
@@ -234,6 +249,7 @@ public final class NativeMapStreamer {
     public static synchronized void stop() {
         if (!running) return;
         running = false;
+        yieldToWebView = false;
         try { if (h != null) h.removeCallbacksAndMessages(null); } catch (Exception ignored) {}
         try { if (lm != null) lm.removeUpdates(gpsListener); } catch (Exception ignored) {}
         lm = null;
@@ -245,6 +261,14 @@ public final class NativeMapStreamer {
         try { if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); } catch (Exception ignored) {}
         wakeLock = null;
         Log.i(TAG, "stop");
+    }
+
+    public static void setYieldToWebView(boolean yield) {
+        if (yieldToWebView == yield) return;
+        yieldToWebView = yield;
+        if (!yield && running) {
+            lastSig = "";
+        }
     }
 
     public static boolean isRunning() { return running; }
@@ -522,6 +546,7 @@ public final class NativeMapStreamer {
             bt.send(String.format(Locale.US, "AT+TIME=\"%02d%02d\"", cal.get(java.util.Calendar.HOUR_OF_DAY), cal.get(java.util.Calendar.MINUTE)));
             return 800;
         }
+        if (yieldToWebView) { why = "webview aktif"; return 450; }
         if (gpsTs > 0 && now - gpsTs > 8000) {
             if (!gpsWarned) { gpsWarned = true; Log.w(TAG, "GPS native tidak update >8 dtk (di latar belakang butuh service tipe location + izin lokasi)"); }
         } else gpsWarned = false;
@@ -811,16 +836,22 @@ public final class NativeMapStreamer {
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
     }
 
-    private static Bitmap downloadAndCacheTile(File cacheFile, String[] urls, int z, int x, int y, boolean osmFallback) {
+    private static Bitmap downloadAndCacheTile(File cacheFile, File fbFile, String[] urls, String[] fallbackUrls, int z, int x, int y, boolean[] usedFallbackOut) {
         Bitmap b = null;
         if (cacheFile.exists()) b = BitmapFactory.decodeFile(cacheFile.getAbsolutePath());
         if (b != null) return b;
-        if (urls == null || urls.length == 0) return null;
-        String u = urls[(x + y) % urls.length].replace("{z}", "" + z).replace("{x}", "" + x).replace("{y}", "" + y);
-        b = fetchBitmapFromUrl(u, cacheFile);
-        if (b == null && osmFallback && u.contains(".tile.openstreetmap.fr/hot/")) {
-            String fb = u.replaceFirst("https?://[abc]\\.tile\\.openstreetmap\\.fr/hot/", "https://tile.openstreetmap.org/");
-            b = fetchBitmapFromUrl(fb, cacheFile);
+        if (urls != null && urls.length > 0) {
+            String u = urls[(x + y) % urls.length].replace("{z}", "" + z).replace("{x}", "" + x).replace("{y}", "" + y);
+            b = fetchBitmapFromUrl(u, cacheFile);
+        }
+        if (b == null && fallbackUrls != null && fallbackUrls.length > 0) {
+            File fTarget = fbFile != null ? fbFile : cacheFile;
+            if (fTarget.exists()) b = BitmapFactory.decodeFile(fTarget.getAbsolutePath());
+            if (b == null) {
+                String fb = fallbackUrls[(x + y) % fallbackUrls.length].replace("{z}", "" + z).replace("{x}", "" + x).replace("{y}", "" + y);
+                b = fetchBitmapFromUrl(fb, fTarget);
+            }
+            if (b != null && usedFallbackOut != null && usedFallbackOut.length > 0) usedFallbackOut[0] = true;
         }
         return b;
     }
@@ -830,7 +861,7 @@ public final class NativeMapStreamer {
         try {
             c = (HttpURLConnection) new URL(u).openConnection();
             c.setConnectTimeout(6000); c.setReadTimeout(8000);
-            c.setRequestProperty("User-Agent", "GesitsMID/1.0 (Android)");
+            c.setRequestProperty("User-Agent", "GesitsMID/1.0 (Android; +https://github.com/armadit-eng/gesits-dashboard)");
             if (c.getResponseCode() == 200) {
                 ByteArrayOutputStream bos = new ByteArrayOutputStream();
                 try (InputStream in = c.getInputStream()) {
@@ -871,17 +902,32 @@ public final class NativeMapStreamer {
                     final boolean isSat = "sat".equals(st) || "hyb".equals(st);
                     final boolean isHyb = "hyb".equals(st);
                     final boolean isNight = "night3".equals(st);
-                    final File primaryFile = new File(diskDir, (isSat ? "sat_" : "osm_") + z + "_" + x + "_" + y + ".png");
+                    final String diskPrefix = isSat ? "sat2_" : (isNight ? "dark2_" : "voy2_");
+                    final File primaryFile = new File(diskDir, diskPrefix + z + "_" + x + "_" + y + ".png");
+                    final File fbFile = isSat ? null : new File(diskDir, "osmstd_" + z + "_" + x + "_" + y + ".png");
                     String[] pUrls = tileUrls;
-                    if (!isSat && (pUrls == null || pUrls.length == 0 || pUrls[0].contains("arcgisonline"))) pUrls = DEFAULT_OSM_TILES;
-                    Bitmap b = downloadAndCacheTile(primaryFile, pUrls, z, x, y, !isSat);
+                    if (!isSat) {
+                        if (isNight) {
+                            if (pUrls == null || pUrls.length == 0 || pUrls[0].contains("arcgisonline") || pUrls[0].contains("/hot/") || pUrls[0].contains("voyager")) {
+                                pUrls = DEFAULT_NIGHT_TILES;
+                            }
+                        } else {
+                            if (pUrls == null || pUrls.length == 0 || pUrls[0].contains("arcgisonline") || pUrls[0].contains("/hot/") || pUrls[0].contains("dark_all")) {
+                                pUrls = DEFAULT_OSM_TILES;
+                            }
+                        }
+                    }
+                    String[] fbUrls = isSat ? null : FALLBACK_OSM_STD_TILES;
+                    boolean[] usedFb = { false };
+                    Bitmap b = downloadAndCacheTile(primaryFile, fbFile, pUrls, fbUrls, z, x, y, usedFb);
                     if (b != null) {
                         if (isHyb) {
-                            File ovFile = new File(diskDir, "osm_" + z + "_" + x + "_" + y + ".png");
-                            String[] ovUrls = (overlayUrls != null && overlayUrls.length > 0) ? overlayUrls : DEFAULT_OSM_TILES;
-                            Bitmap osmRaw = downloadAndCacheTile(ovFile, ovUrls, z, x, y, true);
+                            File ovFile = new File(diskDir, "hybov2_" + z + "_" + x + "_" + y + ".png");
+                            String[] ovUrls = (overlayUrls != null && overlayUrls.length > 0 && !overlayUrls[0].contains("/hot/")) ? overlayUrls : DEFAULT_HYBRID_OVERLAY_TILES;
+                            Bitmap osmRaw = downloadAndCacheTile(ovFile, null, ovUrls, null, z, x, y, null);
                             if (osmRaw != null) {
-                                Bitmap ov = toSatelliteOverlayTile(osmRaw);
+                                final boolean alreadyTransparent = ovUrls[0].contains("only_labels");
+                                Bitmap ov = alreadyTransparent ? osmRaw : toSatelliteOverlayTile(osmRaw);
                                 if (ov != null) {
                                     Bitmap comp = b.copy(Bitmap.Config.ARGB_8888, true);
                                     if (comp != null) {
@@ -889,15 +935,18 @@ public final class NativeMapStreamer {
                                         try { b.recycle(); } catch (Exception ignored) {}
                                         b = comp;
                                     }
-                                    try { ov.recycle(); } catch (Exception ignored) {}
+                                    if (!alreadyTransparent) try { ov.recycle(); } catch (Exception ignored) {}
                                 }
                                 if (osmRaw != b) try { osmRaw.recycle(); } catch (Exception ignored) {}
                             }
                         } else if (isNight) {
-                            Bitmap darkBmp = toHighContrastNightTile(b);
-                            if (darkBmp != null && darkBmp != b) {
-                                try { b.recycle(); } catch (Exception ignored) {}
-                                b = darkBmp;
+                            final boolean alreadyDark = !usedFb[0] && pUrls != null && pUrls.length > 0 && pUrls[0].contains("dark_all");
+                            if (!alreadyDark) {
+                                Bitmap darkBmp = toHighContrastNightTile(b);
+                                if (darkBmp != null && darkBmp != b) {
+                                    try { b.recycle(); } catch (Exception ignored) {}
+                                    b = darkBmp;
+                                }
                             }
                         }
                         mem.put(k, b); tilesLoaded++; failedAt.remove(k);
@@ -949,7 +998,9 @@ public final class NativeMapStreamer {
         Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
         if (sumActive()) { drawSummaryCard(c, W, H, SC); return bmp; }   // kartu ringkasan trip menggantikan peta sementara
-        c.drawColor(("day".equals(effectiveStyle())) ? 0xFFE9E5DC : 0xFF171A21);
+        final String curStyle = effectiveStyle();
+        final boolean isSatStyle = "sat".equals(curStyle) || "hyb".equals(curStyle);
+        c.drawColor(("day".equals(curStyle)) ? 0xFFF2EFE9 : 0xFF161A23);
 
         final Step st = currentStep();
         final boolean navOn = st != null;
@@ -961,7 +1012,7 @@ public final class NativeMapStreamer {
         // Zoom di aplikasi = zoom MapLibre GL (dunia 512 px × 2^z). Tile raster 256 px memakai zoom slippy = zoom GL + 1.
         // Tanpa +1, peta native tampil 2× lebih "jauh" dibanding peta di aplikasi pada zoom yang sama.
         final double zm = zoom + 1.0;
-        final int tz = Math.max(3, Math.min(19, (int) Math.floor(zm)));
+        final int tz = Math.max(3, Math.min(isSatStyle ? 18 : 19, (int) Math.floor(zm)));
         final float sc = (float) Math.pow(2, zm - tz);
         final double cx = worldX(lng, tz), cy = worldY(lat, tz);
         final int n = 1 << tz;
@@ -995,7 +1046,7 @@ public final class NativeMapStreamer {
                 // cadangan: tile induk (z-1, z-2) diperbesar sementara tile asli dimuat
                 for (int up = 1; up <= 2 && tz - up >= 3; up++) {
                     int pz = tz - up, px = wx >> up, py = ty >> up;
-                    Bitmap pt = tile(pz, px, py, up == 1);
+                    Bitmap pt = tile(pz, px, py, up <= 2);
                     if (pt != null) {
                         int sub = TILE >> up;                       // ukuran potongan di tile induk
                         int sx = (wx - (px << up)) * sub, sy = (ty - (py << up)) * sub;
