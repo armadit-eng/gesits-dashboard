@@ -321,23 +321,24 @@ html,body{height:100%;overflow:hidden;-webkit-text-size-adjust:100%;text-size-ad
 body{font-family:'Inter',sans-serif;background:radial-gradient(ellipse 900px 500px at 70% 0%,#123246 0%,var(--bg) 55%);color:var(--text);display:flex;flex-direction:column;max-width:430px;margin:0 auto;height:100%}
 
 /* ── TOPBAR ── */
-.topbar{display:flex;justify-content:space-between;align-items:center;padding:max(28px,calc(12px + env(safe-area-inset-top,0px))) 16px 8px;background:var(--bg2);flex-shrink:0}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:max(20px,calc(10px + env(safe-area-inset-top,0px))) 14px 6px;background:var(--bg2);flex-shrink:0}
 .logo{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;letter-spacing:2px}
 .logo span{color:var(--accent)}
 .bt-btn{cursor:pointer;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:6px 14px;font-size:12px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:6px;transition:all .2s;white-space:nowrap;max-width:160px;overflow:hidden}
-.conn-strip{display:flex;gap:6px;padding:0 16px 8px;background:var(--bg2);flex-shrink:0;overflow-x:auto;scrollbar-width:none;align-items:center}
+.conn-strip{display:flex;gap:6px;padding:0 14px 8px;background:var(--bg2);flex-shrink:0;overflow-x:auto;scrollbar-width:none;align-items:stretch}
 .conn-strip::-webkit-scrollbar{display:none}
-.conn-chip{flex:1 0 auto;display:flex;align-items:center;gap:6px;padding:5px 9px;border-radius:12px;background:var(--card);border:1px solid var(--border);cursor:pointer;white-space:nowrap}
-.conn-chip .cc-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0}
-.conn-chip .cc-n{display:block;font-size:11px;font-weight:700;color:var(--text);line-height:1.15}
-.conn-chip .cc-s{display:block;font-size:9px;color:var(--muted);line-height:1.15}
+.conn-chip{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;background:var(--card);border:1px solid var(--border);cursor:pointer;overflow:hidden}
+.conn-chip .cc-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex-shrink:0}
+.conn-chip > span:not(.cc-dot):not(.cc-sig){min-width:0;flex:1;overflow:hidden}
+.conn-chip .cc-n{display:block;font-size:10.5px;font-weight:700;color:var(--text);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conn-chip .cc-s{display:block;font-size:8.5px;color:var(--muted);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .conn-chip.on .cc-dot{background:var(--success,#22c55e)}
 .conn-chip.busy .cc-dot{background:var(--warning,#f59e0b);animation:ccPulse 1s infinite}
 .conn-chip.bad .cc-dot{background:var(--danger,#ef4444)}
-.conn-summary-chip{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 11px;border-radius:12px;background:var(--card);border:1px solid var(--border);cursor:pointer;font-size:11px;color:var(--muted)}
+.conn-summary-chip{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 11px;border-radius:12px;background:var(--card);border:1px solid var(--border);cursor:pointer;font-size:11px;color:var(--muted)}
 .conn-summary-left{display:flex;align-items:center;gap:7px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .conn-summary-pill{flex-shrink:0;font-size:10px;font-weight:700;color:var(--text);background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:9px;padding:2px 8px}
-.conn-collapse-chip{flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:12px;background:var(--card);border:1px solid var(--border);color:var(--muted);font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap}
+.conn-collapse-chip{flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:5px 8px;border-radius:12px;background:var(--card);border:1px solid var(--border);color:var(--muted);font-size:9.5px;font-weight:700;cursor:pointer;white-space:nowrap}
 .dest-soc-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:9px;font-size:10.5px;font-weight:700;border:1px solid transparent;margin-left:4px;vertical-align:middle}
 .dest-soc-badge.ok{background:rgba(0,230,118,.14);border-color:rgba(0,230,118,.35);color:var(--green)}
 .dest-soc-badge.warn{background:rgba(255,167,38,.16);border-color:rgba(255,167,38,.42);color:var(--warning)}
@@ -890,6 +891,7 @@ body.light #screen-home .home-range-unit{color:#596574}
 body.light #screen-home .aksi-btn,
 body.light #screen-home .pintasan-item{border-color:#d4dbe3;background:#fff}
 body.light #screen-home .greet-refresh{background:#fff;border-color:#cbd4de;color:#596574}
+body.light #heroBatterySplit > div{background:#f1f5f9!important;border-color:#cbd5e1!important}
 
 body.light #screen-stats .stat-label,
 body.light #screen-stats .stat-sub,
@@ -2615,104 +2617,115 @@ body.light .hill-item{background:#fff}
 </style>
 
 <style id="home-one-page-compact-v1">
-/* HOME ONE-PAGE COMPACT v1 — seluruh dashboard utama muat tanpa scroll di HP */
+/* HOME LAYOUT & READABILITY POLISH — tata letak proporsional, lega, & terbaca jelas di HP */
 @media (max-width:600px){
-  #screen-home{overflow:hidden!important;min-height:0;height:100%;padding-bottom:0;box-sizing:border-box}
-  #screen-home > *{flex-shrink:0}
+  body:not(.landscape-mode) #screen-home{min-height:0;box-sizing:border-box}
+  body:not(.landscape-mode) #screen-home > *{flex-shrink:0}
 
   /* Greeting */
-  #screen-home .greet-card{margin:5px 14px 5px!important;padding:6px 9px!important;min-height:42px!important;height:42px!important;border-radius:13px!important}
-  #screen-home .greet-avatar{width:34px!important;height:34px!important}
-  #screen-home .greet-hello{font-size:13px!important;line-height:1.05}
-  #screen-home .greet-sub{font-size:8px!important}
-  #screen-home .greet-updated{font-size:6.5px!important;margin-top:1px!important}
-  #screen-home .greet-refresh{width:13px!important;height:13px!important}
-  #screen-home .greet-refresh svg{width:7px!important;height:7px!important}
+  body:not(.landscape-mode) #screen-home .greet-card{margin:8px 14px 8px!important;padding:9px 12px!important;min-height:52px!important;height:auto!important;border-radius:14px!important}
+  body:not(.landscape-mode) #screen-home .greet-avatar{width:40px!important;height:40px!important}
+  body:not(.landscape-mode) #screen-home .greet-hello{font-size:14.5px!important;line-height:1.2}
+  body:not(.landscape-mode) #screen-home .greet-sub{font-size:10.5px!important;margin-top:1px}
+  body:not(.landscape-mode) #screen-home .greet-updated{font-size:9px!important;margin-top:2px!important}
+  body:not(.landscape-mode) #screen-home .greet-refresh{width:18px!important;height:18px!important}
+  body:not(.landscape-mode) #screen-home .greet-refresh svg{width:10px!important;height:10px!important}
 
-  /* Hero: tetap dominan, tetapi jauh lebih pendek */
-  #screen-home .hero-card-new{height:235px!important;min-height:235px!important;margin:5px 14px!important;border-radius:16px!important;grid-template-columns:minmax(0,2.8fr) minmax(0,1.2fr)!important}
-  #screen-home .hero-moto-wrap{min-height:0!important;height:100%!important;padding:5px!important}
-  #screen-home .hero-mid{padding:8px 7px!important}
-  #screen-home .hero-mid-hdr{font-size:8px!important}
-  #screen-home .hero-mid-soc{font-size:23px!important}
-  #screen-home .hero-mid-range{font-size:8px!important}
-  #screen-home .hero-mid-bar-wrap{margin-top:4px!important}
-  #screen-home .hero-mid-bar{height:4px!important}
-  #screen-home .hero-mid-bar-lbl{font-size:6.5px!important}
-  #screen-home .hero-status-pill,#screen-home .hero-charge-pill{font-size:7px!important;padding:3px 5px!important;margin-top:4px!important}
-  #screen-home .hero-bubble{padding:3px 5px!important;border-radius:8px!important;font-size:6.5px!important}
-  #screen-home .hero-bubble b{font-size:8.5px!important}
-  #screen-home .hero-bubble svg{width:8px!important;height:8px!important}
-  #screen-home .hero-bubble-tl,#screen-home .hero-bubble-tr{top:6px!important}
-  #screen-home .hero-bubble-bl,#screen-home .hero-bubble-br{bottom:6px!important}
+  /* Hero: kolom motor & baterai lebih seimbang agar panel B1/B2 lega */
+  body:not(.landscape-mode) #screen-home .hero-card-new{height:auto!important;min-height:208px!important;margin:0 14px 8px!important;border-radius:16px!important;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr)!important}
+  body:not(.landscape-mode) #screen-home .hero-moto-wrap{min-height:192px!important;height:auto!important;padding:8px!important}
+  body:not(.landscape-mode) #screen-home .hero-mid{padding:11px 10px!important;justify-content:center}
+  body:not(.landscape-mode) #screen-home .hero-mid-hdr{font-size:10px!important;margin-bottom:3px!important}
+  body:not(.landscape-mode) #screen-home .hero-mid-soc{font-size:28px!important;line-height:1.05!important}
+  body:not(.landscape-mode) #screen-home #heroBatterySplit{gap:5px!important;font-size:9px!important;margin:6px 0 7px!important}
+  body:not(.landscape-mode) #screen-home .hero-mid-range{font-size:10px!important;margin-top:3px!important}
+  body:not(.landscape-mode) #screen-home .hero-mid-bar-wrap{margin-top:5px!important}
+  body:not(.landscape-mode) #screen-home .hero-mid-bar{height:5px!important}
+  body:not(.landscape-mode) #screen-home .hero-mid-bar-lbl{font-size:8.5px!important}
+  body:not(.landscape-mode) #screen-home .hero-status-pill,
+  body:not(.landscape-mode) #screen-home .hero-charge-pill{font-size:9px!important;padding:4px 8px!important;margin-top:4px!important}
+  body:not(.landscape-mode) #screen-home .hero-bubble{padding:4px 7px!important;border-radius:9px!important;font-size:8.5px!important;line-height:1.2!important}
+  body:not(.landscape-mode) #screen-home .hero-bubble b{font-size:10.5px!important}
+  body:not(.landscape-mode) #screen-home .hero-bubble svg{width:9px!important;height:9px!important}
+  body:not(.landscape-mode) #screen-home .hero-bubble-tl,
+  body:not(.landscape-mode) #screen-home .hero-bubble-tr{top:7px!important}
+  body:not(.landscape-mode) #screen-home .hero-bubble-bl,
+  body:not(.landscape-mode) #screen-home .hero-bubble-br{bottom:7px!important}
 
   /* Cuaca */
-  /* Tinggi card mengikuti isi (dulu dikunci 52px sehingga kotak Terasa/Hujan/Angin/Lembap meluber menimpa "Aksi Cepat") */
-  #screen-home .weather-standalone-card{height:auto!important;min-height:52px!important;box-sizing:border-box;margin:0 14px 4px!important;padding:7px 10px!important;border-radius:13px!important;gap:6px!important}
-  #screen-home .wsc-top{gap:8px!important}
-  #screen-home .wsc-loc{font-size:9.5px!important;padding:4px 7px!important}
-  #screen-home .wsc-grid{gap:5px!important}
-  #screen-home .wsc-cell{padding:4px 3px!important;border-radius:8px!important;gap:1px!important}
-  #screen-home .wsc-k{font-size:8px!important}
-  #screen-home .wsc-v{font-size:11px!important}
-  #screen-home .wsc-foot{font-size:9px!important;gap:2px 10px!important}
-  #screen-home .weather-icon-wrap{width:32px!important;height:32px!important;border-radius:9px!important}
-  #screen-home .weather-icon-wrap svg{width:17px!important;height:17px!important}
-  #screen-home .weather-standalone-card #hwwTemp2{font-size:17px!important}
-  #screen-home .weather-standalone-card #hwwDesc2{font-size:8px!important}
+  body:not(.landscape-mode) #screen-home .weather-standalone-card{height:auto!important;min-height:56px!important;box-sizing:border-box;margin:0 14px 8px!important;padding:10px 12px!important;border-radius:14px!important;gap:8px!important}
+  body:not(.landscape-mode) #screen-home .wsc-top{gap:9px!important}
+  body:not(.landscape-mode) #screen-home .wsc-loc{font-size:10px!important;padding:5px 8px!important}
+  body:not(.landscape-mode) #screen-home .wsc-grid{gap:6px!important}
+  body:not(.landscape-mode) #screen-home .wsc-cell{padding:6px 4px!important;border-radius:9px!important;gap:2px!important}
+  body:not(.landscape-mode) #screen-home .wsc-k{font-size:8.5px!important}
+  body:not(.landscape-mode) #screen-home .wsc-v{font-size:11.5px!important}
+  body:not(.landscape-mode) #screen-home .wsc-foot{font-size:9.5px!important;gap:4px 10px!important}
+  body:not(.landscape-mode) #screen-home .weather-icon-wrap{width:34px!important;height:34px!important;border-radius:10px!important}
+  body:not(.landscape-mode) #screen-home .weather-icon-wrap svg{width:18px!important;height:18px!important}
+  body:not(.landscape-mode) #screen-home .weather-standalone-card #hwwTemp2{font-size:18px!important}
+  body:not(.landscape-mode) #screen-home .weather-standalone-card #hwwDesc2{font-size:10.5px!important;line-height:1.3!important}
 
-  /* Aksi cepat */
-  #screen-home .sec-title{font-size:9px!important;margin:4px 14px 3px!important;height:15px!important}
-  #screen-home .sec-title::before{height:11px!important;width:3px!important}
-  #screen-home .aksi-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;margin:0 14px 5px!important}
-  #screen-home .aksi-btn{min-height:51px!important;height:51px!important;padding:6px 7px!important;border-radius:11px!important;gap:6px!important}
-  #screen-home .aksi-icon{width:25px!important;height:25px!important;border-radius:8px!important;flex:0 0 25px!important}
-  #screen-home .aksi-icon svg{width:13px!important;height:13px!important}
-  #screen-home .aksi-label{font-size:8px!important;line-height:1.05!important}
-  #screen-home .aksi-sub{font-size:6px!important;line-height:1.05!important;margin-top:1px!important}
+  /* Aksi cepat: 2 kolom agar teks lengkap & nyaman disentuh */
+  body:not(.landscape-mode) #screen-home .sec-title{font-size:10.5px!important;margin:8px 14px 6px!important;height:auto!important}
+  body:not(.landscape-mode) #screen-home .sec-title::before{height:12px!important;width:3px!important}
+  body:not(.landscape-mode) #screen-home .aksi-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:0 14px 8px!important}
+  body:not(.landscape-mode) #screen-home .aksi-btn{min-height:54px!important;height:auto!important;padding:9px 10px!important;border-radius:13px!important;gap:9px!important}
+  body:not(.landscape-mode) #screen-home .aksi-icon{width:30px!important;height:30px!important;border-radius:9px!important;flex:0 0 30px!important}
+  body:not(.landscape-mode) #screen-home .aksi-icon svg{width:15px!important;height:15px!important}
+  body:not(.landscape-mode) #screen-home .aksi-label{font-size:11.5px!important;line-height:1.2!important}
+  body:not(.landscape-mode) #screen-home .aksi-sub{font-size:9px!important;line-height:1.2!important;margin-top:2px!important}
 
-  /* Developer toggle: tetap ada, tapi tipis */
-  #screen-home .dev-features-toggle{height:38px!important;min-height:38px!important;box-sizing:border-box;margin:5px 14px 5px!important;padding:5px 10px!important;border-radius:11px!important}
-  #screen-home .dev-features-toggle .kontrol-badge{font-size:8px!important;padding:4px 8px!important}
+  /* Developer toggle */
+  body:not(.landscape-mode) #screen-home .dev-features-toggle{height:auto!important;min-height:44px!important;box-sizing:border-box;margin:4px 14px 10px!important;padding:8px 12px!important;border-radius:12px!important}
+  body:not(.landscape-mode) #screen-home .dev-features-toggle .kontrol-badge{font-size:9.5px!important;padding:4px 9px!important}
 
-  /* Dua baris ringkasan: padat agar seluruh Home terlihat */
-  #screen-home .dash-row3{gap:5px!important;margin:0 14px 5px!important;min-height:0!important}
-  #screen-home .dash-row3-a{height:155px!important}
-  #screen-home .dash-row3-b{height:155px!important}
-  #screen-home .dash-card{height:100%!important;box-sizing:border-box!important;padding:7px 7px!important;border-radius:12px!important;overflow:hidden!important}
-  #screen-home .dash-card-hdr{font-size:6.5px!important;gap:3px!important;margin-bottom:3px!important;letter-spacing:.25px!important}
-  #screen-home .hdr-chip{width:15px!important;height:15px!important;border-radius:5px!important}
-  #screen-home .hdr-chip svg{width:8px!important;height:8px!important}
-  #screen-home .dash-card-hdr-date{font-size:5.5px!important}
-  #screen-home .dash-big{font-size:18px!important;line-height:1!important}
-  #screen-home .dash-mini-row{margin-top:3px!important;padding-top:3px!important;gap:4px!important}
-  #screen-home .dash-mini{gap:2px!important;min-width:0!important}
-  #screen-home .dash-mini-ico{display:none!important}
-  #screen-home .dash-mini-val{font-size:7px!important;white-space:nowrap}
-  #screen-home .dash-mini-lbl{font-size:4.5px!important;white-space:nowrap}
-  #screen-home .dash-link-btn{font-size:6.5px!important;min-height:21px!important;margin-top:3px!important;padding:2px 0!important}
-  #screen-home .health-list{gap:2px!important}
-  #screen-home .health-item{padding:3px 0!important}
-  #screen-home .health-item .health-name{font-size:6.5px!important}
-  #screen-home .health-item .health-value{font-size:6.5px!important}
-  #screen-home .insight-ring{width:78px!important;height:78px!important;margin:2px auto!important}
-  #screen-home .insight-ring-inner{inset:7px!important}
-  #screen-home .insight-pct{font-size:15px!important}
-  #screen-home .insight-pct-lbl{font-size:5.5px!important}
-  #screen-home .insight-caption{font-size:6px!important;line-height:1.15!important;min-height:14px!important}
+  /* Dashboard cards: grid 2 kolom + full-width untuk Trip Hari Ini & Pintasan */
+  body:not(.landscape-mode) #screen-home .dash-row3{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:0 14px 10px!important;min-height:0!important}
+  body:not(.landscape-mode) #screen-home .dash-row3-a,
+  body:not(.landscape-mode) #screen-home .dash-row3-b{height:auto!important}
+  body:not(.landscape-mode) #screen-home .dash-row3-a > .dash-card:first-child,
+  body:not(.landscape-mode) #screen-home .dash-row3-b > .dash-card:last-child{grid-column:1 / -1!important}
+  body:not(.landscape-mode) #screen-home .dash-card{height:auto!important;box-sizing:border-box!important;padding:11px 12px!important;border-radius:14px!important;overflow:visible!important}
+  body:not(.landscape-mode) #screen-home .dash-card-hdr{font-size:9.5px!important;gap:6px!important;margin-bottom:6px!important;letter-spacing:.4px!important}
+  body:not(.landscape-mode) #screen-home .hdr-chip{width:20px!important;height:20px!important;border-radius:7px!important}
+  body:not(.landscape-mode) #screen-home .hdr-chip svg{width:11px!important;height:11px!important}
+  body:not(.landscape-mode) #screen-home .dash-card-hdr-date{font-size:8.5px!important}
+  body:not(.landscape-mode) #screen-home .dash-big{font-size:23px!important;line-height:1.1!important}
+  body:not(.landscape-mode) #screen-home .dash-mini-row{margin-top:8px!important;padding-top:8px!important;gap:6px!important}
+  body:not(.landscape-mode) #screen-home .dash-mini{gap:5px!important;min-width:0!important}
+  body:not(.landscape-mode) #screen-home .dash-mini-ico{display:inline-flex!important;width:18px!important;height:18px!important;border-radius:6px!important;align-items:center;justify-content:center}
+  body:not(.landscape-mode) #screen-home .dash-mini-ico svg{width:10px!important;height:10px!important}
+  body:not(.landscape-mode) #screen-home .dash-mini-val{font-size:10.5px!important;white-space:nowrap}
+  body:not(.landscape-mode) #screen-home .dash-mini-lbl{font-size:8px!important;white-space:nowrap}
+  body:not(.landscape-mode) #screen-home .dash-row3-b > .dash-card:first-child .dash-mini-ico{display:none!important}
+  body:not(.landscape-mode) #screen-home .dash-row3-b > .dash-card:first-child .dash-mini-val{font-size:9.5px!important}
+  body:not(.landscape-mode) #screen-home .dash-link-btn{font-size:10px!important;min-height:28px!important;margin-top:6px!important;padding:2px 0!important}
+  body:not(.landscape-mode) #screen-home .health-list{gap:5px!important}
+  body:not(.landscape-mode) #screen-home .health-item{padding:3px 0!important;font-size:10px!important}
+  body:not(.landscape-mode) #screen-home .health-item .health-name,
+  body:not(.landscape-mode) #screen-home .health-item .health-value{font-size:10px!important}
+  body:not(.landscape-mode) #screen-home .health-pill{font-size:8.5px!important;padding:2px 7px!important}
+  body:not(.landscape-mode) #screen-home .insight-ring{width:74px!important;height:74px!important;margin:4px auto 6px!important}
+  body:not(.landscape-mode) #screen-home .insight-ring-inner{width:56px!important;height:56px!important}
+  body:not(.landscape-mode) #screen-home .insight-pct{font-size:15px!important}
+  body:not(.landscape-mode) #screen-home .insight-pct-lbl{font-size:7.5px!important}
+  body:not(.landscape-mode) #screen-home .insight-caption{font-size:9.5px!important;line-height:1.3!important;min-height:0!important}
 
-  /* Baris kedua */
-  #screen-home .last-trip-thumb{height:42px!important;min-height:42px!important}
-  #screen-home .loc-addr{font-size:7px!important;line-height:1.2!important}
-  #screen-home .loc-time{font-size:6px!important}
-  #screen-home .dash-primary-btn{min-height:24px!important;height:24px!important;font-size:6.5px!important;padding:3px 5px!important}
-  #screen-home .pintasan-list{gap:0!important}
-  #screen-home .pintasan-item{padding:3px 0!important;gap:4px!important}
-  #screen-home .pintasan-ico{width:17px!important;height:17px!important;border-radius:5px!important}
-  #screen-home .pintasan-ico svg{width:8px!important;height:8px!important}
-  #screen-home .pintasan-title{font-size:6.5px!important}
-  #screen-home .pintasan-sub{font-size:5px!important}
-  #screen-home .pintasan-chev{font-size:11px!important}
+  /* Baris kedua: Trip Terakhir, Lokasi Motor, & Pintasan 2 kolom */
+  body:not(.landscape-mode) #screen-home .last-trip-thumb{height:54px!important;min-height:54px!important}
+  body:not(.landscape-mode) #screen-home .loc-addr{font-size:10.5px!important;line-height:1.35!important}
+  body:not(.landscape-mode) #screen-home .loc-time{font-size:8.5px!important;margin:3px 0 8px!important}
+  body:not(.landscape-mode) #screen-home .dash-primary-btn{min-height:36px!important;height:auto!important;font-size:11px!important;padding:8px 10px!important}
+  body:not(.landscape-mode) #screen-home .dash-row3-b > .dash-card:last-child .pintasan-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+  body:not(.landscape-mode) #screen-home .dash-row3-b > .dash-card:last-child .pintasan-item{padding:8px 9px!important;gap:8px!important;border-radius:11px!important;background:rgba(255,255,255,.03);border:1px solid var(--border);min-height:46px}
+  body.light:not(.landscape-mode) #screen-home .dash-row3-b > .dash-card:last-child .pintasan-item{background:#f8fafc!important;border-color:#d4dbe3!important}
+  body:not(.landscape-mode) #screen-home .pintasan-ico{width:26px!important;height:26px!important;border-radius:8px!important}
+  body:not(.landscape-mode) #screen-home .pintasan-ico svg{width:13px!important;height:13px!important}
+  body:not(.landscape-mode) #screen-home .pintasan-title{font-size:10.5px!important;line-height:1.2!important}
+  body:not(.landscape-mode) #screen-home .pintasan-sub{font-size:8.5px!important;line-height:1.2!important;margin-top:1px!important}
+  body:not(.landscape-mode) #screen-home .pintasan-chev{font-size:14px!important}
+  body:not(.landscape-mode) #screen-home .sm-hide{display:inline!important}
 }
 </style>
 
@@ -4751,10 +4764,10 @@ function motoImgFallback(img){
   </div>
 
   <!-- Favorit quick buttons -->
-  <div id="navQuickBtns" style="display:flex;flex-wrap:wrap;gap:6px;row-gap:6px;padding:6px 10px;position:absolute;top:64px;left:0;right:72px;z-index:10;pointer-events:none;transition:opacity .25s">
-    <button onclick="openFavPanel()" style="pointer-events:auto;padding:7px 11px;min-height:36px;display:inline-flex;align-items:center;background:rgba(13,17,23,0.9);border:1px solid var(--border);border-radius:20px;color:var(--text);font-size:11.5px;cursor:pointer;font-family:inherit;backdrop-filter:blur(8px)"><span style="display:inline-flex;width:12px;height:12px;margin-right:5px;color:#ffca28"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>Favorit</button>
-    <button onclick="saveCurrentDest()" style="pointer-events:auto;padding:7px 11px;min-height:36px;display:inline-flex;align-items:center;background:rgba(13,17,23,0.9);border:1px solid var(--border);border-radius:20px;color:var(--text);font-size:11.5px;cursor:pointer;font-family:inherit;backdrop-filter:blur(8px)"><span style="display:inline-flex;width:12px;height:12px;margin-right:4px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>Simpan</button>
-    <button onclick="openTripPlanner()" style="pointer-events:auto;padding:7px 11px;min-height:36px;display:inline-flex;align-items:center;background:rgba(13,17,23,0.9);border:1px solid var(--border);border-radius:20px;color:var(--text);font-size:11.5px;cursor:pointer;font-family:inherit;backdrop-filter:blur(8px)"><span style="display:inline-flex;width:12px;height:12px;margin-right:4px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span>Trip Planner</button>
+  <div id="navQuickBtns" style="display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;padding:6px 10px;position:absolute;top:64px;left:0;right:76px;z-index:10;pointer-events:none;transition:opacity .25s">
+    <button onclick="openFavPanel()" style="pointer-events:auto;flex-shrink:0;white-space:nowrap;padding:7px 11px;min-height:36px;display:inline-flex;align-items:center;background:rgba(13,17,23,0.9);border:1px solid var(--border);border-radius:20px;color:var(--text);font-size:11.5px;cursor:pointer;font-family:inherit;backdrop-filter:blur(8px)"><span style="display:inline-flex;width:12px;height:12px;margin-right:5px;color:#ffca28"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>Favorit</button>
+    <button onclick="saveCurrentDest()" style="pointer-events:auto;flex-shrink:0;white-space:nowrap;padding:7px 11px;min-height:36px;display:inline-flex;align-items:center;background:rgba(13,17,23,0.9);border:1px solid var(--border);border-radius:20px;color:var(--text);font-size:11.5px;cursor:pointer;font-family:inherit;backdrop-filter:blur(8px)"><span style="display:inline-flex;width:12px;height:12px;margin-right:4px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>Simpan</button>
+    <button onclick="openTripPlanner()" style="pointer-events:auto;flex-shrink:0;white-space:nowrap;padding:7px 11px;min-height:36px;display:inline-flex;align-items:center;background:rgba(13,17,23,0.9);border:1px solid var(--border);border-radius:20px;color:var(--text);font-size:11.5px;cursor:pointer;font-family:inherit;backdrop-filter:blur(8px)"><span style="display:inline-flex;width:12px;height:12px;margin-right:4px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span>Trip Planner</button>
   </div>
   <div id="navActiveQuickBar">
     <button type="button" class="nav-qa-btn" id="navQaAngleBtn" onclick="cycleNav3dAngle()">Belakang</button>
@@ -42127,7 +42140,7 @@ body.light .health-pill.unknown{
   display:flex;flex-direction:column;align-items:flex-start;gap:7px;
   pointer-events:none;
 }
-#screen-navigasi.nav-clean #navExtraHudDock{top:150px}
+#screen-navigasi.nav-clean #navExtraHudDock{top:216px}
 body.landscape-mode #navExtraHudDock{top:100px;left:12px}
 #navSpeedLimitBadge{
   pointer-events:auto;width:54px;height:54px;border-radius:50%;
