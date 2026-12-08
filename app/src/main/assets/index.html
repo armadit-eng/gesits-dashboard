@@ -3348,10 +3348,28 @@ body.landscape-mode .nav-sound-fab{display:none!important}
   border-color:rgba(var(--green-rgb),.6);
   background:rgba(var(--green-rgb),.12);
 }
-.nm-tile-ico{font-size:17px;line-height:1.1}
+.nm-tile-ico{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;line-height:1;color:var(--text)}
+.nm-tile-ico svg{width:21px;height:21px;display:block}
+.nm-tile.active .nm-tile-ico{color:var(--green)}
 .nm-tile-title{font-size:11px;font-weight:750;line-height:1.15}
 .nm-tile-sub{font-size:9.5px;font-weight:600;color:var(--muted);line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nm-tile.active .nm-tile-sub{color:var(--green)}
+.bt-bms-status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.38);flex-shrink:0;transition:background .2s,box-shadow .2s}
+.bt-bms-status-dot.connected{background:var(--green);box-shadow:0 0 6px var(--green)}
+body.light .bt-bms-status-dot:not(.connected){background:rgba(15,23,42,.28)}
+.nav-qa-btn,.replay-hud-btn,.trip-cmp-toggle,.preset-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.nav-qa-btn svg,.replay-hud-btn svg,.trip-cmp-toggle svg,.preset-btn svg,.sa-icon svg,.rr-play-btn svg{width:13px;height:13px;display:block;flex-shrink:0}
+.rr-play-btn{display:inline-flex;align-items:center;justify-content:center}
+.hazard-pick-btn svg{width:22px;height:22px;display:block;margin:0 auto}
+#driveModeIcon,#parkStateIcon{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex-shrink:0}
+#driveModeIcon svg,#parkStateIcon svg{width:16px;height:16px;display:block}
+.sa-icon{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex-shrink:0}
+.np-sheet-title{display:inline-flex;align-items:center;gap:7px}
+.np-sheet-title svg{width:17px;height:17px;display:block;flex-shrink:0}
+.wsc-foot span{display:inline-flex;align-items:center;gap:4px}
+#overlayWeather{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.ui-inline-ico{display:inline-flex;align-items:center;gap:5px}
+#navCursorCard3d,#navCursorCardArrow{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 
 .nm-action-list{
   background:var(--card);
@@ -3616,11 +3634,7 @@ function motoImgFallback(img){
   <div style="display:flex;align-items:center;gap:10px">
     <div class="bt-btn" id="btBtn" onclick="onBtClick()">
       <span id="btIcon" style="display:inline-flex;width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg></span><span id="btLabel">Hubungkan</span><span id="btRssi" style="display:none;margin-left:5px;font-size:9px;opacity:.9"></span>
-      <span id="btBmsDot" title="Status BMS Jikong" style="display:inline-flex;align-items:center;gap:2px;margin-left:6px;font-size:9px;opacity:.85"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:10px;height:10px"><path d="M9 2v6M15 2v6M7 8h10a1 1 0 0 1 1 1v3a6 6 0 0 1-6 6h0a6 6 0 0 1-6-6V9a1 1 0 0 1 1-1z"/><path d="M12 18v4"/></svg><span id="btBmsDotStatus">⚪</span></span>
-    </div>
-    <div id="notifBell" onclick="openNotifPanel()" style="position:relative;width:34px;height:34px;border-radius:50%;background:var(--card);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">
-      <span style="display:inline-flex;width:16px;height:16px;color:var(--text)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
-      <span id="notifBadge" style="display:none;position:absolute;top:-3px;right:-3px;background:var(--danger);color:#fff;font-size:9px;font-weight:800;min-width:15px;height:15px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 3px">0</span>
+      <span id="btBmsDot" title="Status BMS Jikong" style="display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:9px;opacity:.9"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:10px;height:10px"><path d="M9 2v6M15 2v6M7 8h10a1 1 0 0 1 1 1v3a6 6 0 0 1-6 6h0a6 6 0 0 1-6-6V9a1 1 0 0 1 1-1z"/><path d="M12 18v4"/></svg><span id="btBmsDotStatus" class="bt-bms-status-dot" aria-label="Status BMS"></span></span>
     </div>
   </div>
 </div>
@@ -3792,7 +3806,7 @@ function motoImgFallback(img){
         <div style="font-size:11px;color:var(--muted)">Kamera + overlay kecepatan/SOC/suhu</div>
       </div>
     </div>
-    <div style="font-size:11px;color:var(--warning);margin-bottom:10px">⚠ Fitur baru, buka Youtube Studio , pilih menu streaming, salin key stream yang disediakan,  lalu tempel di kolom yang disediakan di aplikasi ini.</div>
+    <div style="font-size:11px;color:var(--warning);margin-bottom:10px;display:flex;align-items:flex-start;gap:6px"><span class="ui-ico" style="width:14px;height:14px;margin-top:1px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span><span>Fitur baru, buka Youtube Studio , pilih menu streaming, salin key stream yang disediakan, lalu tempel di kolom yang disediakan di aplikasi ini.</span></div>
     <button onclick="openLiveStreamScreen()" style="width:100%;padding:10px 6px;border-radius:10px;border:1px solid rgba(255,82,82,.5);background:rgba(255,82,82,.12);color:var(--danger);font-weight:800;font-size:12px">BUKA LIVE STREAMING</button>
   </div>
 
@@ -3879,7 +3893,7 @@ function motoImgFallback(img){
 
     <div class="music-trackrow">
       <input type="number" id="musicTrackInput" min="1" max="255" value="1" inputmode="numeric">
-      <button onclick="musicPlayTrackInput()">▶ Play Track</button>
+      <button onclick="musicPlayTrackInput()" style="display:inline-flex;align-items:center;justify-content:center;gap:5px"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>Play Track</span></button>
     </div>
   </div>
 
@@ -4059,18 +4073,18 @@ function motoImgFallback(img){
        biar gak nampilin info kosong/salah sblm ada respons dari motor. -->
   <div id="driveModeBadgeWrap" style="display:none;margin:8px 14px 0;gap:8px">
     <div id="driveModeBadge" style="flex:1;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:8px">
-      <span id="driveModeIcon" style="font-size:16px">🌿</span>
+      <span id="driveModeIcon" style="color:#00e676"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4C11 4 5 8 5 14c0 3.3 2.7 6 6 6 6 0 9-6 9-16Z"/><path d="M4 21c2-4 5-7 10-9"/></svg></span>
       <span id="driveModeText" style="font-size:12px;font-weight:700;color:var(--text)">Eco</span>
     </div>
     <div id="parkStateBadge" style="flex:1;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:8px">
-      <span id="parkStateIcon" style="font-size:16px">🅿️</span>
+      <span id="parkStateIcon" style="color:var(--muted)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg></span>
       <span id="parkStateText" style="font-size:12px;font-weight:700;color:var(--text)">Park</span>
     </div>
   </div>
 
   <!-- ── SMART ALERT BANNER ── -->
   <div id="smartAlertBanner" class="smart-alert">
-    <span class="sa-icon" id="saIcon">⚠️</span>
+    <span class="sa-icon" id="saIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
     <span class="sa-msg" id="saMsg">—</span>
     <span class="sa-action" id="saAction" style="display:none" onclick="handleAlertAction()">→</span>
   </div>
@@ -4119,20 +4133,20 @@ function motoImgFallback(img){
        tetap di DOM untuk jaga2 kalau ada referensi JS. ── -->
   <div class="home-quick-grid" style="display:none">
     <div class="hq-btn" onclick="switchTab('navigasi',document.querySelectorAll('.tab')[2]);setTimeout(toggleChargingStations,300)">
-      <div class="hq-icon">🔌</div>
+      <div class="hq-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
       <div class="hq-text"><div class="hq-label">SPKLU</div><div class="hq-sub">Terdekat</div></div>
     </div>
     <div class="hq-btn" onclick="switchTab('navigasi',document.querySelectorAll('.tab')[2]);setTimeout(openTripPlanner,300)">
-      <div class="hq-icon">🧭</div>
+      <div class="hq-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></div>
       <div class="hq-text"><div class="hq-label">Trip Planner</div><div class="hq-sub">Multi-tujuan</div></div>
     </div>
     <div class="hq-btn" onclick="openSettings()">
-      <div class="hq-icon">⚙️</div>
-      <div class="hq-text"><div class="hq-label">Pengaturan</div><div class="hq-sub">Peta & Energi</div></div>
+      <div class="hq-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+      <div class="hq-text"><div class="hq-label">Pengaturan</div><div class="hq-sub">Peta &amp; Energi</div></div>
     </div>
     <div class="hq-btn" onclick="switchTab('stats',document.querySelectorAll('.tab')[4])">
-      <div class="hq-icon">📈</div>
-      <div class="hq-text"><div class="hq-label">Trip Stats</div><div class="hq-sub">Riwayat & grafik</div></div>
+      <div class="hq-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+      <div class="hq-text"><div class="hq-label">Trip Stats</div><div class="hq-sub">Riwayat &amp; grafik</div></div>
     </div>
   </div>
 
@@ -4436,7 +4450,7 @@ function motoImgFallback(img){
         <div class="trend-crosshair" id="trendCrosshairTemp"></div>
         <div class="trend-tooltip" id="trendTooltipTemp"></div>
         <div class="trend-no-data" id="trendNoDataTemp" style="display:none">
-          <div style="font-size:26px">🌡️</div>
+          <div class="stats-ui-icon" style="width:26px;height:26px;flex-basis:26px;color:#ab47bc"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg></div>
           <div>Belum ada data. Jalankan motor dulu buat mulai rekam tren.</div>
         </div>
       </div>
@@ -4469,7 +4483,7 @@ function motoImgFallback(img){
            supaya pengguna biasa yang cuma mau lihat V/A/SOC gak perlu scroll panjang. -->
       <details style="margin:0 14px 12px;padding:0 13px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.02)" id="b2AdvancedAcc">
         <summary style="padding:11px 0;font-size:12px;font-weight:800;letter-spacing:.3px;color:var(--text);cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between">
-          <span>⚙️ Pengaturan Lanjutan ESP32 #2</span>
+          <span style="display:inline-flex;align-items:center;gap:6px"><span class="ui-ico" style="width:14px;height:14px;color:var(--muted)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span>Pengaturan Lanjutan ESP32 #2</span></span>
           <span style="font-size:10px;font-weight:700;color:var(--warning)">DEVELOPER</span>
         </summary>
         <div style="padding-bottom:12px">
@@ -4485,7 +4499,7 @@ function motoImgFallback(img){
           <button id="b2BtnActive" onclick="b2SetActiveMode(true)" style="flex:1;padding:9px 6px;border-radius:10px;border:1px solid rgba(var(--green-rgb),.5);background:rgba(var(--green-rgb),.12);color:var(--green);font-weight:800;font-size:11px">AKTIFKAN (ACK + MID)</button>
           <button id="b2BtnPassive" onclick="b2SetActiveMode(false)" style="flex:1;padding:9px 6px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font-weight:800;font-size:11px">PASIF (LISTEN)</button>
         </div>
-        <div style="font-size:10px;color:var(--warning);margin-top:8px">⚠ Jangan aktifkan kalau bus CAN ini tersambung MID / kontroler asli.</div>
+        <div style="font-size:10px;color:var(--warning);margin-top:8px;display:flex;align-items:flex-start;gap:5px"><span class="ui-ico" style="width:13px;height:13px;margin-top:1px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span><span>Jangan aktifkan kalau bus CAN ini tersambung MID / kontroler asli.</span></div>
       </div>
 
       <div id="b2SimCtl" style="margin:0 0 0;padding:11px 12px;border:1px solid rgba(255,167,38,.4);border-radius:14px;background:rgba(255,167,38,.06)">
@@ -4493,8 +4507,8 @@ function motoImgFallback(img){
           <div style="font-size:12px;font-weight:800;letter-spacing:.3px;color:var(--warning)">EMULATOR CAN · KHUSUS DEVELOPER</div>
           <div id="b2SimTxt" style="font-size:11px;font-weight:800;color:var(--muted)">—</div>
         </div>
-        <div style="font-size:11px;color:var(--warning);margin:6px 0 9px;line-height:1.4">
-          ⚠ Fitur ini untuk pengembangan/pengujian. Emulator MENGIRIM frame ke bus CAN. Cabut dulu perangkat asli yang ditiru (kontroler atau baterai) sebelum dipakai — jangan pernah aktif bersamaan dengan yang asli.
+        <div style="font-size:11px;color:var(--warning);margin:6px 0 9px;line-height:1.4;display:flex;align-items:flex-start;gap:5px">
+          <span class="ui-ico" style="width:13px;height:13px;margin-top:2px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span><span>Fitur ini untuk pengembangan/pengujian. Emulator MENGIRIM frame ke bus CAN. Cabut dulu perangkat asli yang ditiru (kontroler atau baterai) sebelum dipakai — jangan pernah aktif bersamaan dengan yang asli.</span>
         </div>
         <div style="display:flex;gap:8px">
           <button id="b2BtnSimCtrl" onclick="b2SetSim('controller')" style="flex:1;padding:9px 6px;border-radius:10px;border:1px solid rgba(255,167,38,.5);background:rgba(255,167,38,.1);color:var(--warning);font-weight:800;font-size:11px">EMULATOR KONTROLER</button>
@@ -4738,21 +4752,21 @@ function motoImgFallback(img){
 
   <!-- Favorit quick buttons -->
   <div id="navQuickBtns" style="display:flex;flex-wrap:wrap;gap:6px;row-gap:6px;padding:6px 10px;position:absolute;top:64px;left:0;right:72px;z-index:10;pointer-events:none;transition:opacity .25s">
-    <button onclick="openFavPanel()" style="pointer-events:auto;padding:7px 11px;min-height:36px;display:inline-flex;align-items:center;background:rgba(13,17,23,0.9);border:1px solid var(--border);border-radius:20px;color:var(--text);font-size:11.5px;cursor:pointer;font-family:inherit;backdrop-filter:blur(8px)">⭐ Favorit</button>
+    <button onclick="openFavPanel()" style="pointer-events:auto;padding:7px 11px;min-height:36px;display:inline-flex;align-items:center;background:rgba(13,17,23,0.9);border:1px solid var(--border);border-radius:20px;color:var(--text);font-size:11.5px;cursor:pointer;font-family:inherit;backdrop-filter:blur(8px)"><span style="display:inline-flex;width:12px;height:12px;margin-right:5px;color:#ffca28"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>Favorit</button>
     <button onclick="saveCurrentDest()" style="pointer-events:auto;padding:7px 11px;min-height:36px;display:inline-flex;align-items:center;background:rgba(13,17,23,0.9);border:1px solid var(--border);border-radius:20px;color:var(--text);font-size:11.5px;cursor:pointer;font-family:inherit;backdrop-filter:blur(8px)"><span style="display:inline-flex;width:12px;height:12px;margin-right:4px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>Simpan</button>
     <button onclick="openTripPlanner()" style="pointer-events:auto;padding:7px 11px;min-height:36px;display:inline-flex;align-items:center;background:rgba(13,17,23,0.9);border:1px solid var(--border);border-radius:20px;color:var(--text);font-size:11.5px;cursor:pointer;font-family:inherit;backdrop-filter:blur(8px)"><span style="display:inline-flex;width:12px;height:12px;margin-right:4px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span>Trip Planner</button>
   </div>
   <div id="navActiveQuickBar">
-    <button type="button" class="nav-qa-btn" id="navQaAngleBtn" onclick="cycleNav3dAngle()">📐 Belakang</button>
-    <button type="button" class="nav-qa-btn" id="navQaCargoBtn" onclick="setMotoCargoMode(!isMotoCargoMode(),true)">🏍️ Kosong</button>
-    <button type="button" class="nav-qa-btn" id="navQaThemeBtn" onclick="toggleNavMapTheme()">☀️ Siang</button>
-    <button type="button" class="nav-qa-btn" id="navQaRadarBtn" onclick="toggleRainRadar()">🌧️ Radar</button>
-    <button type="button" class="nav-qa-btn" id="navQaAvasBtn" onclick="toggleAvasQuick()">🔇 AVAS</button>
-    <button type="button" class="nav-qa-btn" id="navQaHazardBtn" onclick="openHazardReportSheet()">⚠️ Lapor</button>
-    <button type="button" class="nav-qa-btn" id="navQaKonvoiBtn" onclick="openKonvoiSheet()">👥 Konvoi</button>
+    <button type="button" class="nav-qa-btn" id="navQaAngleBtn" onclick="cycleNav3dAngle()">Belakang</button>
+    <button type="button" class="nav-qa-btn" id="navQaCargoBtn" onclick="setMotoCargoMode(!isMotoCargoMode(),true)">Kosong</button>
+    <button type="button" class="nav-qa-btn" id="navQaThemeBtn" onclick="toggleNavMapTheme()">Siang</button>
+    <button type="button" class="nav-qa-btn" id="navQaRadarBtn" onclick="toggleRainRadar()">Radar</button>
+    <button type="button" class="nav-qa-btn" id="navQaAvasBtn" onclick="toggleAvasQuick()">AVAS</button>
+    <button type="button" class="nav-qa-btn" id="navQaHazardBtn" onclick="openHazardReportSheet()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>Lapor</span></button>
+    <button type="button" class="nav-qa-btn" id="navQaKonvoiBtn" onclick="openKonvoiSheet()">Konvoi</button>
   </div>
   <div id="rainRadarPill" class="rain-radar-pill" aria-live="polite">
-    <button type="button" class="rr-play-btn" id="rrPlayBtn" onclick="toggleRainRadarPlay()" title="Putar animasi awan hujan">▶</button>
+    <button type="button" class="rr-play-btn" id="rrPlayBtn" onclick="toggleRainRadarPlay()" title="Putar animasi awan hujan"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></button>
     <div class="rr-info">
       <div class="rr-top"><span class="rr-dot" id="rrLiveDot"></span><span id="rrTimeLabel">Radar Hujan · Memuat…</span></div>
       <div class="rr-scale"><span>Ringan</span><span class="rr-bar"></span><span>Lebat</span></div>
@@ -4766,7 +4780,7 @@ function motoImgFallback(img){
   <div id="favPanel" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.75);align-items:flex-end">
     <div style="background:var(--bg);border-radius:20px 20px 0 0;width:100%;max-height:70vh;overflow-y:auto;padding:20px 20px max(28px,calc(16px + env(safe-area-inset-bottom,0px)))">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-        <div style="font-size:16px;font-weight:700">⭐ Lokasi Favorit</div>
+        <div style="font-size:16px;font-weight:700;display:inline-flex;align-items:center;gap:7px"><span style="display:inline-flex;width:16px;height:16px;color:#ffca28"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>Lokasi Favorit</div>
         <button onclick="document.getElementById('favPanel').style.display='none'" style="background:var(--card);border:1px solid var(--border);border-radius:50%;width:38px;height:38px;color:var(--text);cursor:pointer;font-size:15px;display:inline-flex;align-items:center;justify-content:center">✕</button>
       </div>
       <div id="favList">Belum ada favorit</div>
@@ -4783,7 +4797,7 @@ function motoImgFallback(img){
       <div style="padding:0 20px 6px;font-size:11.5px;color:var(--muted);flex-shrink:0">Atur beberapa tujuan sekaligus. Bila SOC turun di bawah batas aman, app otomatis menyisipkan titik cas Molis di jalur rute.</div>
       <label style="display:flex;align-items:center;gap:8px;padding:0 20px 8px;font-size:11.5px;color:var(--text);flex-shrink:0;cursor:pointer">
         <input id="tpAutoInsertChk" type="checkbox" checked style="width:18px;height:18px;flex:none" onchange="toggleTpAutoInsert(this.checked)">
-        <span>⚡ Otomatis sisipkan titik cas Molis di jalur (cadangan SOC ≥ 20%)</span>
+        <span style="display:inline-flex;align-items:center;gap:5px"><span class="ui-ico" style="width:13px;height:13px;color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span><span>Otomatis sisipkan titik cas Molis di jalur (cadangan SOC ≥ 20%)</span></span>
       </label>
 
       <div style="flex:1;min-height:0;overflow-y:auto;padding:6px 20px 10px;display:flex;flex-direction:column;gap:10px">
@@ -4797,7 +4811,7 @@ function motoImgFallback(img){
           <button onclick="tpClearAll()" style="flex:1;min-height:44px;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:12px;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">Reset</button>
           <button onclick="calculateTripPlan()" style="flex:2;min-height:44px;padding:12px;background:var(--teal);border:none;border-radius:12px;color:var(--on-primary);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8" y2="11.01"/><line x1="12" y1="11" x2="12" y2="11.01"/><line x1="16" y1="11" x2="16" y2="11.01"/><line x1="8" y1="15" x2="8" y2="15.01"/><line x1="12" y1="15" x2="12" y2="15.01"/><line x1="16" y1="15" x2="16" y2="15.01"/></svg></span>Hitung Rencana Trip</button>
         </div>
-        <button id="tpStartBtn" onclick="tpStartFirstLeg()" style="display:none;width:100%;min-height:46px;padding:13px;background:var(--green);border:none;border-radius:12px;color:var(--on-primary);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">▶ Mulai Navigasi ke Titik 1</button>
+        <button id="tpStartBtn" onclick="tpStartFirstLeg()" style="display:none;width:100%;min-height:46px;padding:13px;background:var(--green);border:none;border-radius:12px;color:var(--on-primary);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;align-items:center;justify-content:center;gap:6px"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>Mulai Navigasi ke Titik 1</span></button>
       </div>
     </div>
   </div>
@@ -4910,7 +4924,7 @@ function motoImgFallback(img){
       <div id="previewSteps" class="preview-steps"></div>
     </div>
     <div id="evChargeSuggestCard" class="ev-charge-card" style="display:none"></div>
-    <button class="dest-go-btn" onclick="startNavigation()">▶ Mulai Navigasi</button>
+    <button class="dest-go-btn" onclick="startNavigation()" style="display:flex;align-items:center;justify-content:center;gap:7px"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>Mulai Navigasi</span></button>
   </div>
 
   <!-- Route bar v2 (di atas bergaya Google Maps saat nav-clean) -->
@@ -4942,7 +4956,7 @@ function motoImgFallback(img){
     </div>
     <!-- Stop -->
     <button class="rb-stop" onclick="stopNavigation()">
-      <span style="font-size:16px">■</span>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>
       <span>Stop</span>
     </button>
   </div>
@@ -5085,7 +5099,7 @@ function motoImgFallback(img){
                antrean linear) supaya tidak lemot lagi buat wilayah sekabupaten. Lihat rt_core.js
                utk mesinnya, rt_app.js utk penyimpanan & pengait ke fetchRoute(). -->
           <div id="offlineRoutingSection" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
-            <div style="font-size:12.5px;font-weight:700;margin-bottom:3px">🧭 Routing Offline HP</div>
+            <div style="font-size:12.5px;font-weight:700;margin-bottom:3px;display:flex;align-items:center;gap:6px"><span class="ui-ico" style="width:14px;height:14px;color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span>Routing Offline HP</div>
             <div id="offlineRoutingStatus" style="font-size:10px;color:var(--muted);margin-bottom:9px">Memuat database…</div>
             <div style="font-size:10px;color:var(--muted);line-height:1.4;margin-bottom:9px">Data jalan disimpan di HP. Saat internet tersedia, unduh jaringan jalan per wilayah. Setelah tersimpan, rute dihitung tanpa internet — dicoba dulu sebelum ke server online.</div>
             <div style="display:flex;gap:6px;margin-bottom:6px">
@@ -5252,10 +5266,10 @@ function motoImgFallback(img){
       </div>
       <div style="font-size:11.5px;font-weight:700;margin-bottom:6px">Pilih Kondisi Terbaru:</div>
       <div class="preset-row" id="chkStatusRow" style="margin-bottom:10px">
-        <button type="button" class="preset-btn active" data-s="ok" onclick="selectCheckinStatus('ok')">✅ Berfungsi</button>
-        <button type="button" class="preset-btn" data-s="busy" onclick="selectCheckinStatus('busy')">⏳ Penuh</button>
-        <button type="button" class="preset-btn" data-s="perm" onclick="selectCheckinStatus('perm')">🔑 Wajib Izin</button>
-        <button type="button" class="preset-btn" data-s="broken" onclick="selectCheckinStatus('broken')">❌ Rusak/Tutup</button>
+        <button type="button" class="preset-btn active" data-s="ok" onclick="selectCheckinStatus('ok')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>Berfungsi</span></button>
+        <button type="button" class="preset-btn" data-s="busy" onclick="selectCheckinStatus('busy')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Penuh</span></button>
+        <button type="button" class="preset-btn" data-s="perm" onclick="selectCheckinStatus('perm')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg><span>Wajib Izin</span></button>
+        <button type="button" class="preset-btn" data-s="broken" onclick="selectCheckinStatus('broken')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg><span>Rusak/Tutup</span></button>
       </div>
       <div class="uuid-field">
         <label>Catatan Lapangan (colokan, biaya, jam buka, patokan)</label>
@@ -5628,32 +5642,32 @@ function motoImgFallback(img){
       <div class="nm-sec-lbl">Pengaturan Cepat Peta &amp; Berkendara</div>
       <div class="nm-quick-grid">
         <button type="button" class="nm-tile" id="nmThemeTile" onclick="closeNpSheet('navMenuSheet');openModePetaModal()">
-          <span class="nm-tile-ico" id="nmThemeIco">☀️</span>
+          <span class="nm-tile-ico" id="nmThemeIco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></span>
           <span class="nm-tile-title">Mode Peta</span>
           <span class="nm-tile-sub" id="nmThemeSub">Siang</span>
         </button>
         <button type="button" class="nm-tile" id="nmAngleTile" onclick="cycleNav3dAngle();_syncNavMenuSheetUi()">
-          <span class="nm-tile-ico">📐</span>
+          <span class="nm-tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
           <span class="nm-tile-title">Kamera 3D</span>
           <span class="nm-tile-sub" id="nmAngleSub">Belakang</span>
         </button>
         <button type="button" class="nm-tile" id="nmCargoTile" onclick="setMotoCargoMode(!isMotoCargoMode(),true);_syncNavMenuSheetUi()">
-          <span class="nm-tile-ico" id="nmCargoIco">🏍️</span>
+          <span class="nm-tile-ico" id="nmCargoIco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 0 0-1 1v3l-3 4h-2.5"/><path d="M9 17.5h6l-3-6h6"/></svg></span>
           <span class="nm-tile-title">Muatan</span>
           <span class="nm-tile-sub" id="nmCargoSub">Kosong</span>
         </button>
         <button type="button" class="nm-tile" id="nmRadarTile" onclick="toggleRainRadar();_syncNavMenuSheetUi()">
-          <span class="nm-tile-ico">🌧️</span>
+          <span class="nm-tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/><line x1="8" y1="19" x2="8" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="16" y1="19" x2="16" y2="21"/></svg></span>
           <span class="nm-tile-title">Radar Hujan</span>
           <span class="nm-tile-sub" id="nmRadarSub">Nonaktif</span>
         </button>
         <button type="button" class="nm-tile" id="nmAvasTile" onclick="toggleAvasQuick();_syncNavMenuSheetUi()">
-          <span class="nm-tile-ico" id="nmAvasIco">🔇</span>
+          <span class="nm-tile-ico" id="nmAvasIco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg></span>
           <span class="nm-tile-title">Suara AVAS</span>
           <span class="nm-tile-sub" id="nmAvasSub">Nonaktif</span>
         </button>
         <button type="button" class="nm-tile" id="nmVoiceTile" onclick="toggleVoiceNavQuick();_syncNavMenuSheetUi()">
-          <span class="nm-tile-ico" id="nmVoiceIco">🔊</span>
+          <span class="nm-tile-ico" id="nmVoiceIco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span>
           <span class="nm-tile-title">Suara Rute</span>
           <span class="nm-tile-sub" id="nmVoiceSub">Aktif</span>
         </button>
@@ -5765,7 +5779,7 @@ function motoImgFallback(img){
 <div class="np-sheet-bg" id="avasSheet" onclick="if(event.target===this)closeNpSheet('avasSheet')">
   <div class="np-sheet">
     <div class="np-sheet-hdr">
-      <div class="np-sheet-title">🔊 Suara Mesin Listrik (AVAS)</div>
+      <div class="np-sheet-title"><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span><span>Suara Mesin Listrik (AVAS)</span></div>
       <button class="np-sheet-close" onclick="closeNpSheet('avasSheet')">✕</button>
     </div>
     <div class="np-sheet-body">
@@ -5780,13 +5794,13 @@ function motoImgFallback(img){
       <div class="avas-sec-lbl">Karakter Suara</div>
       <div class="avas-preset-grid" id="avasPresetGrid">
         <button type="button" class="avas-preset-btn active" data-preset="cyber" onclick="setAvasPreset('cyber')">
-          <b>🚀 Cyber EV</b><span>Harmonik futuristik bersih</span>
+          <b style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg><span>Cyber EV</span></b><span>Harmonik futuristik bersih</span>
         </button>
         <button type="button" class="avas-preset-btn" data-preset="sport" onclick="setAvasPreset('sport')">
-          <b>⚡ Sport Turbine</b><span>Desingan turbin responsif</span>
+          <b style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Sport Turbine</span></b><span>Desingan turbin responsif</span>
         </button>
         <button type="button" class="avas-preset-btn" data-preset="chime" onclick="setAvasPreset('chime')">
-          <b>🔔 Halus Komplek</b><span>Nada lembut aman gang sempit</span>
+          <b style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Halus Komplek</span></b><span>Nada lembut aman gang sempit</span>
         </button>
       </div>
 
@@ -5802,7 +5816,7 @@ function motoImgFallback(img){
       </div>
 
       <div class="avas-live-stat" id="avasLiveStat">Kecepatan: 0 km/j · Siaga</div>
-      <button type="button" class="modal-btn primary" id="avasTestBtn" style="width:100%;min-height:46px;margin-top:8px" onclick="avasPlayTest()">🔊 Tes Suara (0 → 40 km/j)</button>
+      <button type="button" class="modal-btn primary" id="avasTestBtn" style="width:100%;min-height:46px;margin-top:8px" onclick="avasPlayTest()"><span class="ui-ico" style="width:15px;height:15px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></span><span>Tes Suara (0 → 40 km/j)</span></button>
     </div>
   </div>
 </div>
@@ -5811,7 +5825,7 @@ function motoImgFallback(img){
 <div class="np-sheet-bg" id="konvoiSheet" onclick="if(event.target===this)closeNpSheet('konvoiSheet')">
   <div class="np-sheet">
     <div class="np-sheet-hdr">
-      <div class="np-sheet-title">👥 Mode Konvoi Live</div>
+      <div class="np-sheet-title"><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>Mode Konvoi Live</span></div>
       <button class="np-sheet-close" onclick="closeNpSheet('konvoiSheet')">✕</button>
     </div>
     <div class="np-sheet-body">
@@ -5832,13 +5846,13 @@ function motoImgFallback(img){
 
       <div class="konvoi-cta-row">
         <button type="button" class="modal-btn primary" id="konvoiJoinBtn" onclick="konvoiJoinOrLeave()" style="flex:1.4;min-height:46px">Gabung Konvoi</button>
-        <button type="button" class="btn-std" id="konvoiShareBtn" onclick="konvoiShareInvite()" style="flex:1;min-height:46px">📤 Bagikan</button>
+        <button type="button" class="btn-std" id="konvoiShareBtn" onclick="konvoiShareInvite()" style="flex:1;min-height:46px"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></span><span>Bagikan</span></button>
       </div>
 
       <div id="konvoiActiveTools" style="display:none;margin-top:10px">
         <div class="konvoi-cta-row">
-          <button type="button" class="btn-std" onclick="konvoiSetKumpulHere()" style="flex:1;min-height:44px">📍 Titik Kumpul di Sini</button>
-          <button type="button" class="btn-std" onclick="konvoiSendPing()" style="flex:1;min-height:44px">📣 Ping Kumpul</button>
+          <button type="button" class="btn-std" onclick="konvoiSetKumpulHere()" style="flex:1;min-height:44px"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><span>Titik Kumpul di Sini</span></button>
+          <button type="button" class="btn-std" onclick="konvoiSendPing()" style="flex:1;min-height:44px"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span><span>Ping Kumpul</span></button>
         </div>
         <div id="konvoiKumpulBox" class="konvoi-kumpul-box" style="display:none"></div>
       </div>
@@ -5855,30 +5869,30 @@ function motoImgFallback(img){
 <div class="np-sheet-bg" id="hazardReportSheet" onclick="if(event.target===this)closeNpSheet('hazardReportSheet')">
   <div class="np-sheet">
     <div class="np-sheet-hdr">
-      <div class="np-sheet-title">⚠️ Lapor Kondisi Jalan</div>
+      <div class="np-sheet-title"><span class="ui-ico" style="color:#ffa726"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span><span>Lapor Kondisi Jalan</span></div>
       <button class="np-sheet-close" onclick="closeNpSheet('hazardReportSheet')">✕</button>
     </div>
     <div class="np-sheet-body">
       <div style="font-size:11.5px;color:var(--muted);margin-bottom:10px">Bagikan titik rawan di posisi GPS Anda ke peta &amp; pengendara Gesits sekitar:</div>
       <div class="hazard-pick-grid">
         <button type="button" class="hazard-pick-btn" data-htype="macet" onclick="selectHazardReportType('macet')">
-          <span>🚦</span><b>Rawan Macet</b><small>Antrean / padat</small>
+          <span style="color:#ff5252"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="17" r="1.4"/></svg></span><b>Rawan Macet</b><small>Antrean / padat</small>
         </button>
         <button type="button" class="hazard-pick-btn" data-htype="banjir" onclick="selectHazardReportType('banjir')">
-          <span>🌊</span><b>Banjir / Genangan</b><small>Hindari motor listrik</small>
+          <span style="color:#38bdf8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span><b>Banjir / Genangan</b><small>Hindari motor listrik</small>
         </button>
         <button type="button" class="hazard-pick-btn" data-htype="rusak" onclick="selectHazardReportType('rusak')">
-          <span>🕳️</span><b>Jalan Rusak</b><small>Lubang / bergelombang</small>
+          <span style="color:#ffa726"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span><b>Jalan Rusak</b><small>Lubang / bergelombang</small>
         </button>
         <button type="button" class="hazard-pick-btn" data-htype="polisi_tidur" onclick="selectHazardReportType('polisi_tidur')">
-          <span>〰️</span><b>Polisi Tidur</b><small>Gundukan tinggi</small>
+          <span style="color:#facc15"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16c3 0 4-6 10-6s7 6 10 6"/><line x1="2" y1="19" x2="22" y2="19"/></svg></span><b>Polisi Tidur</b><small>Gundukan tinggi</small>
         </button>
       </div>
       <div class="uuid-field" style="margin-top:10px">
         <label>Catatan singkat (opsional)</label>
         <input id="hazardNoteInput" type="text" maxlength="60" autocomplete="off" placeholder="mis. Genangan ±25 cm depan pasar" style="font-family:inherit">
       </div>
-      <button type="button" class="modal-btn primary" onclick="submitHazardReport()" style="width:100%;min-height:46px">📍 Kirim Laporan di Lokasiku</button>
+      <button type="button" class="modal-btn primary" onclick="submitHazardReport()" style="width:100%;min-height:46px"><span class="ui-ico" style="width:15px;height:15px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><span>Kirim Laporan di Lokasiku</span></button>
 
       <div class="avas-sec-lbl" style="margin-top:14px">Peringatan Terdekat (Radius 3 km)</div>
       <div id="hazardNearbyList" class="hazard-nearby-list"></div>
@@ -6119,6 +6133,45 @@ function statsSvgIcon(name){
   };
   return m[name]||m.chart;
 }
+window.uiSvg=function(name,size=14){
+  const a=`width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"`;
+  const m={
+    sun:`<svg ${a}><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`,
+    moon:`<svg ${a}><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+    satellite:`<svg ${a}><path d="M13 7 9 3 5 7l4 4"/><path d="m17 11 4 4-4 4-4-4"/><path d="m8 12 4 4 6-6-4-4Z"/><path d="m16 8 3-3"/><path d="M9 21a6 6 0 0 0-6-6"/></svg>`,
+    compass:`<svg ${a}><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`,
+    map:`<svg ${a}><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>`,
+    camera:`<svg ${a}><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
+    package:`<svg ${a}><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>`,
+    bike:`<svg ${a}><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 0 0-1 1v3l-3 4h-2.5"/><path d="M9 17.5h6l-3-6h6"/></svg>`,
+    cloud:`<svg ${a}><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>`,
+    cloudRain:`<svg ${a}><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/><line x1="8" y1="19" x2="8" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="16" y1="19" x2="16" y2="21"/></svg>`,
+    storm:`<svg ${a}><path d="M17.5 17H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m13 13-2 4h3l-1 4"/></svg>`,
+    volumeOn:`<svg ${a}><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
+    volumeOff:`<svg ${a}><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`,
+    alert:`<svg ${a}><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+    users:`<svg ${a}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+    zap:`<svg ${a}><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>`,
+    leaf:`<svg ${a}><path d="M20 4C11 4 5 8 5 14c0 3.3 2.7 6 6 6 6 0 9-6 9-16Z"/><path d="M4 21c2-4 5-7 10-9"/></svg>`,
+    city:`<svg ${a}><path d="M3 21h18"/><path d="M5 21V7l5-3v17"/><path d="M10 21V11l4-2v12"/><path d="M14 21V5l5-2v18"/></svg>`,
+    gauge:`<svg ${a}><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>`,
+    parking:`<svg ${a}><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg>`,
+    wrench:`<svg ${a}><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>`,
+    battery:`<svg ${a}><rect x="2" y="7" width="16" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/></svg>`,
+    thermometer:`<svg ${a}><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>`,
+    calendar:`<svg ${a}><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+    checkCircle:`<svg ${a}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+    palette:`<svg ${a}><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>`,
+    play:`<svg ${a}><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg>`,
+    pause:`<svg ${a}><rect x="6" y="4" width="4" height="16" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" fill="currentColor" stroke="none"/></svg>`,
+    wind:`<svg ${a}><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>`,
+    sunrise:`<svg ${a}><path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/></svg>`,
+    sunset:`<svg ${a}><path d="M12 10V2"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m16 6-4 4-4-4"/><path d="M16 18a4 4 0 0 0-8 0"/></svg>`,
+    mountain:`<svg ${a}><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>`,
+    navArrow:`<svg ${a}><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>`
+  };
+  return m[name]||m.alert;
+};
 </script>
 <!-- ══════ STATS ══════ -->
 <div class="screen" id="screen-stats" style="overflow-y:auto">
@@ -6165,7 +6218,7 @@ function statsSvgIcon(name){
   <!-- ── KOMPARASI EFISIENSI MUATAN ── -->
   <div class="cargo-cmp-card" id="cargoCompareCard">
     <div class="cargo-cmp-hdr">
-      <div style="font-size:12px;font-weight:800;display:flex;align-items:center;gap:6px">📦 Efisiensi: Tanpa vs Ada Muatan</div>
+      <div style="font-size:12px;font-weight:800;display:flex;align-items:center;gap:6px"><span class="stats-ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span><span>Efisiensi: Tanpa vs Ada Muatan</span></div>
       <div id="cargoCmpBadge" style="font-size:10px;font-weight:700;color:var(--muted)">—</div>
     </div>
     <div class="cargo-cmp-grid" id="cargoCompareGrid"></div>
@@ -6187,7 +6240,7 @@ function statsSvgIcon(name){
 
     <!-- ── FUEL SAVINGS CARD ── -->
   <div class="savings-card">
-    <div class="savings-title" style="justify-content:space-between;width:100%"><span style="display:inline-flex;align-items:center;gap:6px"><span class="stats-ui-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 6.5c-1-1-2.5-1.5-4.5-1.5-3 0-4.5 1.5-4.5 3.5S10 12 12.5 12s4.5 1.5 4.5 3.5-1.8 4-5 4c-2 0-3.5-.5-4.5-1.5"/></svg></span> Penghematan vs Motor Bensin</span><button type="button" class="goal-edit" onclick="openTariffBenchmarkSettings()" style="font-size:10.5px;padding:3px 8px">✏️ Atur Tarif</button></div>
+    <div class="savings-title" style="justify-content:space-between;width:100%"><span style="display:inline-flex;align-items:center;gap:6px"><span class="stats-ui-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 6.5c-1-1-2.5-1.5-4.5-1.5-3 0-4.5 1.5-4.5 3.5S10 12 12.5 12s4.5 1.5 4.5 3.5-1.8 4-5 4c-2 0-3.5-.5-4.5-1.5"/></svg></span> Penghematan vs Motor Bensin</span><button type="button" class="goal-edit" onclick="openTariffBenchmarkSettings()" style="font-size:10.5px;padding:3px 8px;display:inline-flex;align-items:center;gap:4px"><span class="stats-ui-icon" style="width:13px;height:13px;flex-basis:13px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16-.8 4.8L8 20l11-11-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></svg></span>Atur Tarif</button></div>
     <div class="savings-main" id="savingsRp">Rp 0 <span>hemat</span></div>
     <div class="savings-grid">
       <div class="savings-pill">
@@ -6527,8 +6580,8 @@ function statsSvgIcon(name){
     <div class="err-back" onclick="closeTripHistory()">←</div>
     <div class="err-title">Riwayat Perjalanan</div>
     <div style="display:flex;align-items:center;gap:6px">
-      <button type="button" class="trip-cmp-toggle" onclick="exportAppBackup()" title="Ekspor Backup JSON">💾 Backup</button>
-      <button type="button" class="trip-cmp-toggle" id="tripCompareToggleBtn" onclick="toggleTripCompareMode()">⚖️ Bandingkan</button>
+      <button type="button" class="trip-cmp-toggle" onclick="exportAppBackup()" title="Ekspor Backup JSON"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg><span>Backup</span></button>
+      <button type="button" class="trip-cmp-toggle" id="tripCompareToggleBtn" onclick="toggleTripCompareMode()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg><span>Bandingkan</span></button>
     </div>
   </div>
   <div class="trip-cmp-bar" id="tripCompareBar">
@@ -6544,11 +6597,11 @@ function statsSvgIcon(name){
 <!-- BACKUP RESTORE CHOICE MODAL -->
 <div class="modal-overlay" id="backupImportModal" onclick="if(event.target===this)closeModal('backupImportModal')">
   <div class="modal" style="max-width:380px">
-    <h3>📦 Restore Backup Data</h3>
+    <h3 class="ui-inline-ico"><span class="ui-ico" style="width:17px;height:17px;color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span><span>Restore Backup Data</span></h3>
     <p id="backupImportDesc" style="font-size:12px;color:var(--muted);line-height:1.45;margin-bottom:12px">—</p>
     <div style="display:flex;flex-direction:column;gap:8px">
-      <button type="button" class="modal-btn primary" id="backupMergeBtn" onclick="confirmAppBackupRestore('merge')">➕ Gabungkan Riwayat Trip (Tanpa Hapus Data Baru)</button>
-      <button type="button" class="modal-btn cancel" style="border:1px solid rgba(255,167,38,.5);color:var(--warning)" onclick="confirmAppBackupRestore('overwrite')">♻️ Timpa Semua Data Lokal</button>
+      <button type="button" class="modal-btn primary" id="backupMergeBtn" onclick="confirmAppBackupRestore('merge')" style="display:inline-flex;align-items:center;justify-content:center;gap:6px"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span><span>Gabungkan Riwayat Trip (Tanpa Hapus Data Baru)</span></button>
+      <button type="button" class="modal-btn cancel" style="border:1px solid rgba(255,167,38,.5);color:var(--warning);display:inline-flex;align-items:center;justify-content:center;gap:6px" onclick="confirmAppBackupRestore('overwrite')"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span><span>Timpa Semua Data Lokal</span></button>
       <button type="button" class="modal-btn cancel" onclick="closeModal('backupImportModal')">BATAL</button>
     </div>
   </div>
@@ -6560,7 +6613,7 @@ function statsSvgIcon(name){
     <div class="report-handle"></div>
     <div class="report-hdr">
       <div>
-        <div class="report-title" style="display:flex;align-items:center;gap:6px">⚖️ Perbandingan 2 Trip</div>
+        <div class="report-title" style="display:flex;align-items:center;gap:6px"><span class="ui-ico" style="width:17px;height:17px;color:var(--info)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg></span><span>Perbandingan 2 Trip</span></div>
         <div class="report-subtitle" id="tripCompareSubtitle">—</div>
       </div>
       <div class="report-close" onclick="closeTripCompare()">✕</div>
@@ -6647,11 +6700,11 @@ function statsSvgIcon(name){
           <div id="replayMap" style="width:100%;height:100%"><div class="report-map-placeholder">Memuat rute Replay 3D…</div></div>
           <div class="replay-horizon-fade" id="replayHorizonFade"></div>
           <div class="replay-cam-bar">
-            <button type="button" class="replay-hud-btn active" id="replayCamToggle" onclick="toggleReplayCameraMode()" title="Beralih tampilan 3D Navigasi / 2D Rute">🧭 3D Nav</button>
-            <button type="button" class="replay-hud-btn" id="replayAngleToggle" onclick="cycleReplay3dAngle()" title="Ubah sudut kamera 3D (Belakang / Samping 3/4 / Horizontal)">📐 Belakang</button>
-            <button type="button" class="replay-hud-btn" id="replayMapThemeBtn" onclick="toggleReplayMapTheme()" title="Ganti peta Siang / Malam">☀️ Siang</button>
-            <button type="button" class="replay-hud-btn" id="replayCargoToggle" onclick="toggleReplayCargoMode()" title="Pilih tampilan motor 3D Tanpa Muatan / Ada Muatan">🏍️ Tanpa Muatan</button>
-            <button type="button" class="replay-hud-btn" id="replayHeatBtn" onclick="cycleReplayHeatmapMode()" title="Pewarnaan rute: Rute / Daya / Suhu Motor / Kecepatan">🎨 Rute</button>
+            <button type="button" class="replay-hud-btn active" id="replayCamToggle" onclick="toggleReplayCameraMode()" title="Beralih tampilan 3D Navigasi / 2D Rute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span>3D Nav</span></button>
+            <button type="button" class="replay-hud-btn" id="replayAngleToggle" onclick="cycleReplay3dAngle()" title="Ubah sudut kamera 3D (Belakang / Samping 3/4 / Horizontal)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Belakang</span></button>
+            <button type="button" class="replay-hud-btn" id="replayMapThemeBtn" onclick="toggleReplayMapTheme()" title="Ganti peta Siang / Malam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><span>Siang</span></button>
+            <button type="button" class="replay-hud-btn" id="replayCargoToggle" onclick="toggleReplayCargoMode()" title="Pilih tampilan motor 3D Tanpa Muatan / Ada Muatan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 0 0-1 1v3l-3 4h-2.5"/><path d="M9 17.5h6l-3-6h6"/></svg><span>Tanpa Muatan</span></button>
+            <button type="button" class="replay-hud-btn" id="replayHeatBtn" onclick="cycleReplayHeatmapMode()" title="Pewarnaan rute: Rute / Daya / Suhu Motor / Kecepatan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg><span>Rute</span></button>
           </div>
           <div id="replayMapBadge" class="replay-hud-badge">GPS</div>
           <div id="replayHeatLegend" class="replay-heat-legend" style="display:none"></div>
@@ -6822,8 +6875,8 @@ function statsSvgIcon(name){
 
     <div style="font-size:11px;font-weight:800;letter-spacing:.4px;color:var(--muted);text-transform:uppercase;margin:4px 0 8px">Gaya Penanda Saat Navigasi</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
-      <button type="button" id="navCursorCard3d" onclick="setNavCursorStyle('rider3d',true)" style="background:var(--card);border:2px solid var(--border);border-radius:10px;padding:9px 8px;font-size:11.5px;font-weight:700;color:var(--text);cursor:pointer;font-family:inherit">🏍️ Motor 3D + Pengendara</button>
-      <button type="button" id="navCursorCardArrow" onclick="setNavCursorStyle('arrow',true)" style="background:var(--card);border:2px solid var(--border);border-radius:10px;padding:9px 8px;font-size:11.5px;font-weight:700;color:var(--text);cursor:pointer;font-family:inherit">▲ Panah Klasik</button>
+      <button type="button" id="navCursorCard3d" onclick="setNavCursorStyle('rider3d',true)" style="background:var(--card);border:2px solid var(--border);border-radius:10px;padding:9px 8px;font-size:11.5px;font-weight:700;color:var(--text);cursor:pointer;font-family:inherit"><span class="ui-ico" style="width:15px;height:15px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 0 0-1 1v3l-3 4h-2.5"/><path d="M9 17.5h6l-3-6h6"/></svg></span><span>Motor 3D + Pengendara</span></button>
+      <button type="button" id="navCursorCardArrow" onclick="setNavCursorStyle('arrow',true)" style="background:var(--card);border:2px solid var(--border);border-radius:10px;padding:9px 8px;font-size:11.5px;font-weight:700;color:var(--text);cursor:pointer;font-family:inherit"><span class="ui-ico" style="width:15px;height:15px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span><span>Panah Klasik</span></button>
     </div>
 
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:12px">
@@ -10206,7 +10259,7 @@ function refreshBattRealtimeCards(){
 
 const speedHistory=new Array(40).fill(0);
 const throttleHistory=new Array(40).fill(0); // dari AT+TRT — data throttle ASLI, bukan estimasi
-const DRIVE_MODE_LABELS = {0:{label:'Eco',icon:'🌿',color:'#00e676'}, 1:{label:'Urban',icon:'🏙️',color:'#29b6f6'}, 2:{label:'Sport',icon:'🏎️',color:'#ff5252'}};
+const DRIVE_MODE_LABELS = {0:{label:'Eco',icon:'leaf',color:'#00e676'}, 1:{label:'Urban',icon:'city',color:'#29b6f6'}, 2:{label:'Sport',icon:'gauge',color:'#ff5252'}};
 
 // FIX: fungsi ini dipanggil dari case 'MODE'/'PARK' di parseResponse() tapi
 // SEBELUMNYA GAK PERNAH DIDEFINISIKAN — bakal throw ReferenceError tiap ada
@@ -10220,7 +10273,8 @@ function updateDriveModeBadge(){
   const modeIcon = document.getElementById('driveModeIcon');
   const modeText = document.getElementById('driveModeText');
   if(modeInfo && modeIcon && modeText){
-    modeIcon.textContent = modeInfo.icon;
+    modeIcon.innerHTML = uiSvg(modeInfo.icon, 16);
+    modeIcon.style.color = modeInfo.color;
     modeText.textContent = modeInfo.label;
     modeText.style.color = modeInfo.color;
   } else if(modeText){
@@ -10231,15 +10285,18 @@ function updateDriveModeBadge(){
   const parkText = document.getElementById('parkStateText');
   if(parkIcon && parkText){
     if(motoData.parkState === 'DRIVE'){
-      parkIcon.textContent = '🚗';
+      parkIcon.innerHTML = uiSvg('gauge', 16);
+      parkIcon.style.color = 'var(--green)';
       parkText.textContent = 'Drive';
       parkText.style.color = 'var(--green)';
     } else if(motoData.parkState === 'PARK'){
-      parkIcon.textContent = '🅿️';
+      parkIcon.innerHTML = uiSvg('parking', 16);
+      parkIcon.style.color = 'var(--muted)';
       parkText.textContent = 'Park';
       parkText.style.color = 'var(--muted)';
     } else {
-      parkIcon.textContent = '🅿️';
+      parkIcon.innerHTML = uiSvg('parking', 16);
+      parkIcon.style.color = 'var(--muted)';
       parkText.textContent = motoData.parkState || '?';
       parkText.style.color = '';
     }
@@ -10722,7 +10779,11 @@ function updateHeroCardNew(){
   // singkatnya aja (mis. "Jarak berawan"), makanya pakai _weatherMoodText yang
   // sudah bersih dari suhu/angin/emoji.
   const oldIcon = document.getElementById('hwwIcon');
-  if(oldIcon && oldIcon.textContent) document.getElementById('hwwIcon2').textContent = oldIcon.textContent;
+  const hi2El = document.getElementById('hwwIcon2');
+  if(oldIcon && hi2El){
+    const wk = oldIcon.dataset.weatherKind;
+    if(wk) hi2El.innerHTML = homeWeatherSvg(wk);
+  }
   if(_homeWeatherLastTemp!=null) document.getElementById('hwwTemp2').textContent = _homeWeatherLastTemp+'°C';
   if(_weatherMoodText) document.getElementById('hwwDesc2').textContent = _weatherMoodText;
 }
@@ -11193,15 +11254,21 @@ async function fetchHomeWeather(force=false){
       moodIcon = icon;
     }
 
-    document.getElementById('hwwIcon').textContent = moodIcon;
-    document.getElementById('hwwMood').textContent = mood + ` · ${temp}°C 💨${wind}`;
+    const weatherKind = /⛈|🌩/.test(moodIcon) ? 'storm' : /🌧|☔/.test(moodIcon) ? 'rain' : /☁/.test(moodIcon) ? 'cloud' : 'sun';
+    const hwwIcoEl = document.getElementById('hwwIcon');
+    if(hwwIcoEl){
+      hwwIcoEl.dataset.weatherKind = weatherKind;
+      hwwIcoEl.innerHTML = homeWeatherSvg(weatherKind);
+    }
+    const hwwMoodEl = document.getElementById('hwwMood');
+    if(hwwMoodEl) hwwMoodEl.innerHTML = `<span class="ui-inline-ico"><span>${escapeHtml(mood)} · ${temp}°C</span><span class="ui-ico" style="width:12px;height:12px">${uiSvg('wind',12)}</span><span>${wind}</span></span>`;
     // Simpan mood teks bersih untuk AT+NAV (tanpa suhu/angin, tanpa emoji)
     _weatherMoodText = mood.replace(/[—–]/g, '-'); // ganti em-dash ke ASCII
     const w = document.getElementById('homeWeatherWidget');
     if(w) w.style.display = 'flex';
     // Sinkron ke hero-card-new (kartu cuaca ringkas di dashboard baru)
     const hi2=document.getElementById('hwwIcon2'), ht2=document.getElementById('hwwTemp2'), hd2=document.getElementById('hwwDesc2');
-    if(hi2){ const weatherKind = /⛈|🌩/.test(moodIcon) ? 'storm' : /🌧|☔/.test(moodIcon) ? 'rain' : /☁/.test(moodIcon) ? 'cloud' : 'sun'; hi2.innerHTML = homeWeatherSvg(weatherKind); }
+    if(hi2) hi2.innerHTML = homeWeatherSvg(weatherKind);
     if(ht2) ht2.textContent = temp+'°C';
     if(hd2) hd2.textContent = mood;
     try{
@@ -11213,10 +11280,10 @@ async function fetchHomeWeather(force=false){
       setT('hwwHum', cur.relative_humidity_2m!=null ? Math.round(cur.relative_humidity_2m)+'%' : '—');
       const foot=[];
       const hm=iso=>{ try{ const t=new Date(iso); return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'); }catch(e){ return ''; } };
-      if(cur.wind_direction_10m!=null) foot.push('🧭 Angin dari '+windDirText(cur.wind_direction_10m)+(cur.wind_gusts_10m!=null?' · hembusan '+Math.round(cur.wind_gusts_10m)+' km/j':''));
-      if(dly.uv_index_max && dly.uv_index_max[0]!=null){ const uv=Math.round(dly.uv_index_max[0]); foot.push('☀️ UV maks '+uv+(uv>=8?' (sangat tinggi)':uv>=6?' (tinggi)':uv>=3?' (sedang)':' (rendah)')); }
-      if(dly.temperature_2m_max && dly.temperature_2m_min && dly.temperature_2m_max[0]!=null) foot.push('🌡 '+Math.round(dly.temperature_2m_min[0])+'–'+Math.round(dly.temperature_2m_max[0])+'°C hari ini');
-      if(dly.sunrise && dly.sunset && dly.sunrise[0] && dly.sunset[0]) foot.push('🌅 '+hm(dly.sunrise[0])+' · 🌇 '+hm(dly.sunset[0]));
+      if(cur.wind_direction_10m!=null) foot.push(uiSvg('compass',12)+'<span>Angin dari '+windDirText(cur.wind_direction_10m)+(cur.wind_gusts_10m!=null?' · hembusan '+Math.round(cur.wind_gusts_10m)+' km/j':'')+'</span>');
+      if(dly.uv_index_max && dly.uv_index_max[0]!=null){ const uv=Math.round(dly.uv_index_max[0]); foot.push(uiSvg('sun',12)+'<span>UV maks '+uv+(uv>=8?' (sangat tinggi)':uv>=6?' (tinggi)':uv>=3?' (sedang)':' (rendah)')+'</span>'); }
+      if(dly.temperature_2m_max && dly.temperature_2m_min && dly.temperature_2m_max[0]!=null) foot.push(uiSvg('thermometer',12)+'<span>'+Math.round(dly.temperature_2m_min[0])+'–'+Math.round(dly.temperature_2m_max[0])+'°C hari ini</span>');
+      if(dly.sunrise && dly.sunset && dly.sunrise[0] && dly.sunset[0]) foot.push(uiSvg('sunrise',12)+'<span>'+hm(dly.sunrise[0])+'</span>'+uiSvg('sunset',12)+'<span>'+hm(dly.sunset[0])+'</span>');
       const ft=document.getElementById('hwwFoot'); if(ft) ft.innerHTML=foot.map(t=>'<span>'+t+'</span>').join('');
     }catch(e){ console.warn('detail cuaca gagal',e); }
     renderWeatherCardLocation();
@@ -20676,7 +20743,7 @@ function updateCombinedConnBadge(){
   const bmsDot = document.getElementById('btBmsDot');
   const bmsDotStatus = document.getElementById('btBmsDotStatus');
   if(bmsDot){
-    if(bmsDotStatus) bmsDotStatus.textContent = bmsData.connected ? '🟢' : '⚪';
+    if(bmsDotStatus) bmsDotStatus.classList.toggle('connected', !!bmsData.connected);
     bmsDot.title = 'BMS Jikong: ' + (bmsData.connected ? ('Terhubung — '+(bmsData.deviceName||'')) : 'Belum terhubung');
   }
   syncAkunConnRows();
@@ -27294,9 +27361,15 @@ async function loadDestinationWeather(etaMin){
     if(!d.current){ el.style.display='none'; lastWeatherCompact=null; return; }
 
     const [icon,desc]=wmoInfo(d.current.weather_code);
-    let html = `<span>${icon}</span><span>${Math.round(d.current.temperature_2m)}°C ${desc}</span>`+
-      `<span>· 💨 ${Math.round(d.current.wind_speed_10m)}km/h dari ${windDirText(d.current.wind_direction_10m)}</span>`;
-    let compact = `${icon} ${Math.round(d.current.temperature_2m)}°C · 💨${Math.round(d.current.wind_speed_10m)}km/h`;
+    const wKey = /⛈|🌩/.test(icon) ? 'storm' : /🌧|🌦|☔/.test(icon) ? 'cloudRain' : /☁|⛅|🌫/.test(icon) ? 'cloud' : 'sun';
+    const tempR = Math.round(d.current.temperature_2m);
+    const windR = Math.round(d.current.wind_speed_10m);
+    let html = `<span class="ui-ico" style="width:13px;height:13px">${uiSvg(wKey,13)}</span><span>${tempR}°C ${desc}</span>`+
+      `<span class="ui-inline-ico">· ${uiSvg('wind',12)}<span>${windR}km/h dari ${windDirText(d.current.wind_direction_10m)}</span></span>`;
+    let compactParts = [
+      `<span class="ui-inline-ico">${uiSvg(wKey,12)}<span>${tempR}°C</span></span>`,
+      `<span class="ui-inline-ico">${uiSvg('wind',11)}<span>${windR}km/h</span></span>`
+    ];
 
     // Perkiraan saat tiba (berdasarkan ETA) — lebih relevan dari sekadar cuaca "sekarang"
     if(d.hourly && d.hourly.time && etaMin){
@@ -27308,12 +27381,12 @@ async function loadDestinationWeather(etaMin){
       });
       const rainP = (d.hourly.precipitation_probability&&d.hourly.precipitation_probability[bestIdx]);
       if(rainP!=null){
-        html += `<span>· ☔ ${rainP}% saat tiba</span>`;
-        if(rainP>=30) compact += ` · ☔${rainP}%`;
-        if(rainP>=50) showToast('☔ Kemungkinan hujan saat tiba ('+rainP+'%) — siapkan jas hujan!');
+        html += `<span class="ui-inline-ico">· ${uiSvg('cloudRain',12)}<span>${rainP}% saat tiba</span></span>`;
+        if(rainP>=30) compactParts.push(`<span class="ui-inline-ico">${uiSvg('cloudRain',11)}<span>${rainP}%</span></span>`);
+        if(rainP>=50) showToast('Kemungkinan hujan saat tiba ('+rainP+'%) — siapkan jas hujan!');
       }
     }
-    lastWeatherCompact = compact;
+    lastWeatherCompact = compactParts.join(' · ');
     el.innerHTML = html;
     el.style.display='flex';
   }catch(e){
@@ -27329,9 +27402,9 @@ function updateOverlayWeatherElev(){
   const wEl=document.getElementById('overlayWeather');
   if(!wRow||!wEl) return;
   if(!lastWeatherCompact){ wRow.style.display='none'; return; }
-  let txt=lastWeatherCompact;
-  if(userAltitude!=null) txt += ` · ⛰${Math.round(userAltitude)}m`;
-  wEl.textContent=txt;
+  let html=lastWeatherCompact;
+  if(userAltitude!=null) html += ` · <span class="ui-inline-ico">${uiSvg('mountain',11)}<span>${Math.round(userAltitude)}m</span></span>`;
+  wEl.innerHTML=html;
   wRow.style.display='flex';
 }
 
@@ -27388,25 +27461,27 @@ function _syncNavActiveQuickBar(){
     if(angBtn){
       const p=(typeof get3dCamAnglePreset==='function') ? get3dCamAnglePreset() : 'rear';
       const lbl=(typeof get3dCamPoseConfig==='function') ? get3dCamPoseConfig(p).label : 'Belakang';
-      angBtn.textContent='📐 '+lbl;
+      angBtn.innerHTML=uiSvg('camera',13)+'<span>'+escapeHtml(lbl)+'</span>';
       angBtn.classList.toggle('active', p!=='rear');
     }
     const cargoBtn=document.getElementById('navQaCargoBtn');
     if(cargoBtn){
       const hasCargo=(typeof isMotoCargoMode==='function') && isMotoCargoMode();
-      cargoBtn.textContent=hasCargo ? '📦 Muatan' : '🏍️ Kosong';
+      cargoBtn.innerHTML=uiSvg(hasCargo ? 'package' : 'bike',13)+'<span>'+(hasCargo ? 'Muatan' : 'Kosong')+'</span>';
       cargoBtn.classList.toggle('active', hasCargo);
     }
     const thBtn=document.getElementById('navQaThemeBtn');
     if(thBtn){
       const isNight=currentStyle==='night', isSat=currentStyle==='satellite', isHyb=currentStyle==='hybrid';
-      thBtn.textContent=isNight ? '🌙 Gelap' : (isSat ? '🛰️ Satelit' : (isHyb ? '🛰️ Hybrid' : '☀️ Siang'));
+      const thIco = isNight ? 'moon' : (isSat || isHyb ? 'satellite' : 'sun');
+      const thTxt = isNight ? 'Gelap' : (isSat ? 'Satelit' : (isHyb ? 'Hybrid' : 'Siang'));
+      thBtn.innerHTML=uiSvg(thIco,13)+'<span>'+thTxt+'</span>';
       thBtn.classList.toggle('active', currentStyle!=='day');
     }
     const radBtn=document.getElementById('navQaRadarBtn');
     if(radBtn){
       const on = typeof isRainRadarEnabled==='function' && isRainRadarEnabled();
-      radBtn.textContent = on ? '🌧️ Radar ON' : '🌧️ Radar';
+      radBtn.innerHTML = uiSvg('cloudRain',13)+'<span>'+(on ? 'Radar ON' : 'Radar')+'</span>';
       radBtn.classList.toggle('active', on);
     }
     if(typeof _syncAvasUi==='function') _syncAvasUi();
@@ -31974,33 +32049,35 @@ function _syncReplayCameraHud(){
   const camBtn=document.getElementById('replayCamToggle');
   if(camBtn){
     camBtn.classList.toggle('active', is3d);
-    camBtn.textContent=is3d ? '🧭 3D Nav' : '🗺️ 2D Rute';
+    camBtn.innerHTML=uiSvg(is3d ? 'compass' : 'map',13)+'<span>'+(is3d ? '3D Nav' : '2D Rute')+'</span>';
   }
   const angBtn=document.getElementById('replayAngleToggle');
   if(angBtn){
     angBtn.style.display = is3d ? 'inline-flex' : 'none';
     const cfg = get3dCamPoseConfig(_replayState.anglePreset || get3dCamAnglePreset());
     angBtn.classList.toggle('active', cfg.id!=='rear');
-    angBtn.textContent = '📐 ' + cfg.label;
+    angBtn.innerHTML = uiSvg('camera',13)+'<span>'+escapeHtml(cfg.label)+'</span>';
   }
   const themeBtn=document.getElementById('replayMapThemeBtn');
   if(themeBtn){
     const st=_replayState.mapStyleName;
-    themeBtn.textContent = st==='night' ? '🌙 Malam' : (st==='satellite' ? '🛰️ Satelit' : (st==='hybrid' ? '🛰️ Hybrid' : '☀️ Siang'));
+    const thIco = st==='night' ? 'moon' : (st==='satellite' || st==='hybrid' ? 'satellite' : 'sun');
+    const thTxt = st==='night' ? 'Malam' : (st==='satellite' ? 'Satelit' : (st==='hybrid' ? 'Hybrid' : 'Siang'));
+    themeBtn.innerHTML = uiSvg(thIco,13)+'<span>'+thTxt+'</span>';
   }
   const cargoBtn=document.getElementById('replayCargoToggle');
   if(cargoBtn){
     const withCargo=isMotoCargoMode();
     cargoBtn.classList.toggle('cargo-on', withCargo);
-    cargoBtn.textContent=withCargo ? '📦 Ada Muatan' : '🏍️ Tanpa Muatan';
+    cargoBtn.innerHTML=uiSvg(withCargo ? 'package' : 'bike',13)+'<span>'+(withCargo ? 'Ada Muatan' : 'Tanpa Muatan')+'</span>';
   }
   const heatBtn=document.getElementById('replayHeatBtn');
   const heatLeg=document.getElementById('replayHeatLegend');
   const hm=_replayState.heatMode||'route';
-  const hmLabels={route:'🎨 Rute', power:'🎨 Daya W', temp:'🎨 Suhu Mot', spd:'🎨 Kecepatan'};
+  const hmLabels={route:'Rute', power:'Daya W', temp:'Suhu Mot', spd:'Kecepatan'};
   if(heatBtn){
     heatBtn.classList.toggle('active', hm!=='route');
-    heatBtn.textContent=hmLabels[hm]||'🎨 Rute';
+    heatBtn.innerHTML=uiSvg('palette',13)+'<span>'+(hmLabels[hm]||'Rute')+'</span>';
   }
   if(heatLeg){
     if(hm==='route'){ heatLeg.style.display='none'; }
@@ -33984,7 +34061,7 @@ function _syncRainRadarUi(){
   }
   const playBtn = document.getElementById('rrPlayBtn');
   if(playBtn){
-    playBtn.textContent = _rainRadarState.playing ? '⏸' : '▶';
+    playBtn.innerHTML = uiSvg(_rainRadarState.playing ? 'pause' : 'play', 13);
     playBtn.title = _rainRadarState.playing ? 'Jeda animasi radar' : 'Putar animasi awan hujan';
   }
   const areaBtn = document.getElementById('rrAreaBtn');
@@ -34001,7 +34078,7 @@ function _syncRainRadarUi(){
   }
   const radBtn = document.getElementById('navQaRadarBtn');
   if(radBtn){
-    radBtn.textContent = enabled ? '🌧️ Radar ON' : '🌧️ Radar';
+    radBtn.innerHTML = uiSvg('cloudRain', 13) + '<span>' + (enabled ? 'Radar ON' : 'Radar') + '</span>';
     radBtn.classList.toggle('active', enabled);
   }
 }
@@ -36684,17 +36761,17 @@ function updateSmartAlert(){
 
   const ms = getMaintStatus();
   if(dtcCount > 0){
-    level='sa-red'; ico='🚨'; text=`${dtcCount} kode error aktif — periksa segera`; act='Lihat'; cb=()=>switchTab('diagnosis',document.querySelectorAll('.tab')[1]);
+    level='sa-red'; ico='alert'; text=`${dtcCount} kode error aktif — periksa segera`; act='Lihat'; cb=()=>switchTab('diagnosis',document.querySelectorAll('.tab')[1]);
   } else if(ms && ms.status==='due'){
-    level='sa-yellow'; ico='🔧'; text=`Servis terlewat ${Math.round((motoData.odo||0)-ms.lastOdo-ms.interval)} km — segera servis motor`; act='Lihat'; cb=openMaintenanceModal;
+    level='sa-yellow'; ico='wrench'; text=`Servis terlewat ${Math.round((motoData.odo||0)-ms.lastOdo-ms.interval)} km — segera servis motor`; act='Lihat'; cb=openMaintenanceModal;
   } else if(soc !== null && soc < 15){
-    level='sa-red'; ico='🔋'; text=`Baterai kritis ${soc}% — segera cari SPKLU`; act='SPKLU'; cb=()=>{switchTab('navigasi',document.querySelectorAll('.tab')[2]);setTimeout(toggleChargingStations,300)};
+    level='sa-red'; ico='battery'; text=`Baterai kritis ${soc}% — segera cari SPKLU`; act='SPKLU'; cb=()=>{switchTab('navigasi',document.querySelectorAll('.tab')[2]);setTimeout(toggleChargingStations,300)};
   } else if(soc !== null && soc < 25 && !isCharging){
-    level='sa-yellow'; ico='⚡'; text=`Baterai ${soc}% — estimasi ${(document.getElementById('rangeVal')&&document.getElementById('rangeVal').textContent)||'—'} sisa`; act=''; cb=null;
+    level='sa-yellow'; ico='zap'; text=`Baterai ${soc}% — estimasi ${(document.getElementById('rangeVal')&&document.getElementById('rangeVal').textContent)||'—'} sisa`; act=''; cb=null;
   } else if(temp !== null && temp > 50){
-    level='sa-red'; ico='🌡️'; text=`Suhu baterai tinggi: ${temp}°C — kurangi beban`; act=''; cb=null;
+    level='sa-red'; ico='thermometer'; text=`Suhu baterai tinggi: ${temp}°C — kurangi beban`; act=''; cb=null;
   } else if(temp !== null && temp > 42){
-    level='sa-yellow'; ico='🌡️'; text=`Suhu baterai ${temp}°C — pantau terus`; act=''; cb=null;
+    level='sa-yellow'; ico='thermometer'; text=`Suhu baterai ${temp}°C — pantau terus`; act=''; cb=null;
   } else if(
     tripStartOdo !== null && !tripBaselineArmed && tripStartTime &&
     (motoData.spd||0) <= 1 && _isDifferentCalendarDay(tripStartTime, Date.now())
@@ -36705,11 +36782,11 @@ function updateSmartAlert(){
     // pernah kejadian (persis kasus yg pernah dilaporkan). Cuma muncul pas
     // motor lagi diem (spd<=1) biar gak ganggu pas lagi jalan.
     const distSoFar = Math.max(0, motoData.odo - tripStartOdo);
-    level='sa-blue'; ico='🗓️';
+    level='sa-blue'; ico='calendar';
     text = `Trip masih nyambung dari kemarin (${distSoFar.toFixed(1)} km) — reset dulu biar data hari ini gak campur`;
     act='Reset'; cb=openResetTripModal;
   } else if(isCharging && soc !== null && soc >= 95){
-    level='sa-green'; ico='✅'; text=`Baterai hampir penuh (${soc}%) — segera cabut`; act=''; cb=null;
+    level='sa-green'; ico='checkCircle'; text=`Baterai hampir penuh (${soc}%) — segera cabut`; act=''; cb=null;
   } else {
     el.style.display='none';
     el.className='smart-alert';
@@ -36717,7 +36794,7 @@ function updateSmartAlert(){
   }
 
   el.className = 'smart-alert ' + level;
-  icon.textContent = ico;
+  if(icon) icon.innerHTML = uiSvg(ico, 16);
   msg.textContent  = text;
   if(act){ action.textContent=act; action.style.display=''; _saActionCb=cb; }
   else    { action.style.display='none'; _saActionCb=null; }
@@ -39590,13 +39667,14 @@ function toggleVoiceNavQuick(){
 
 function _syncNavMenuSheetUi(){
   const setTxt = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+  const setHtml = (id, v) => { const el = document.getElementById(id); if(el) el.innerHTML = v; };
   setTxt('navMenuOdo', document.getElementById('navStatOdo')?.textContent || '—');
   setTxt('navMenuTrip', document.getElementById('navStatTrip')?.textContent || '0.0 km');
   setTxt('navMenuEff', document.getElementById('navStatEff')?.textContent || '—');
   setTxt('navMenuSoh', document.getElementById('navStatSoh')?.textContent || '—');
 
   const isNight = currentStyle === 'night', isSat = currentStyle === 'satellite', isHyb = currentStyle === 'hybrid';
-  setTxt('nmThemeIco', isNight ? '🌙' : (isSat || isHyb ? '🛰️' : '☀️'));
+  setHtml('nmThemeIco', uiSvg(isNight ? 'moon' : (isSat || isHyb ? 'satellite' : 'sun'), 21));
   setTxt('nmThemeSub', isNight ? 'Gelap' : (isSat ? 'Satelit' : (isHyb ? 'Hybrid' : 'Siang')));
   document.getElementById('nmThemeTile')?.classList.toggle('active', currentStyle !== 'day');
 
@@ -39606,7 +39684,7 @@ function _syncNavMenuSheetUi(){
   document.getElementById('nmAngleTile')?.classList.toggle('active', camP !== 'rear');
 
   const hasCargo = (typeof isMotoCargoMode === 'function') && isMotoCargoMode();
-  setTxt('nmCargoIco', hasCargo ? '📦' : '🏍️');
+  setHtml('nmCargoIco', uiSvg(hasCargo ? 'package' : 'bike', 21));
   setTxt('nmCargoSub', hasCargo ? 'Muatan' : 'Kosong');
   document.getElementById('nmCargoTile')?.classList.toggle('active', hasCargo);
 
@@ -39615,13 +39693,13 @@ function _syncNavMenuSheetUi(){
   document.getElementById('nmRadarTile')?.classList.toggle('active', radarOn);
 
   const avasOn = (typeof _avasCfg !== 'undefined') && !!_avasCfg.enabled;
-  setTxt('nmAvasIco', avasOn ? '🔊' : '🔇');
+  setHtml('nmAvasIco', uiSvg(avasOn ? 'volumeOn' : 'volumeOff', 21));
   setTxt('nmAvasSub', avasOn ? 'Aktif' : 'Nonaktif');
   document.getElementById('nmAvasTile')?.classList.toggle('active', avasOn);
 
   const st = (typeof getNavSettings === 'function') ? getNavSettings() : { voiceNav: true };
   const voiceOn = st.voiceNav !== false;
-  setTxt('nmVoiceIco', voiceOn ? '🔊' : '🔇');
+  setHtml('nmVoiceIco', uiSvg(voiceOn ? 'volumeOn' : 'volumeOff', 21));
   setTxt('nmVoiceSub', voiceOn ? 'Aktif' : 'Bisukan');
   document.getElementById('nmVoiceTile')?.classList.toggle('active', voiceOn);
 
@@ -40293,7 +40371,7 @@ function _syncAvasUi(){
 
   const qaBtn = document.getElementById('navQaAvasBtn');
   if(qaBtn){
-    qaBtn.textContent = _avasCfg.enabled ? '🔊 AVAS' : '🔇 AVAS';
+    qaBtn.innerHTML = uiSvg(_avasCfg.enabled ? 'volumeOn' : 'volumeOff', 13) + '<span>AVAS</span>';
     qaBtn.classList.toggle('active', !!_avasCfg.enabled);
   }
   const sBtn = document.getElementById('sideAvasBtn');
@@ -41129,7 +41207,7 @@ function _syncKonvoiUi(){
   }
   const qaBtn = document.getElementById('navQaKonvoiBtn');
   if(qaBtn){
-    qaBtn.textContent = _konvoiCfg.active ? `👥 ${_konvoiCfg.code}` : '👥 Konvoi';
+    qaBtn.innerHTML = uiSvg('users', 13) + '<span>' + (_konvoiCfg.active ? escapeHtml(_konvoiCfg.code) : 'Konvoi') + '</span>';
     qaBtn.classList.toggle('active', !!_konvoiCfg.active);
   }
   const pSub = document.getElementById('pintasanKonvoiSub');
