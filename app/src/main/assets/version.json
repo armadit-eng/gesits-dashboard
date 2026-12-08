@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.74",
-  "versionCode": 55,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.74/GesitsDashboard-v1.0.1.74-vc55-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.74",
-  "notes": "- feat: add support for konvoi map links and PWA setup"
+  "version": "1.0.1.75",
+  "versionCode": 56,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.75/GesitsDashboard-v1.0.1.75-vc56-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.75",
+  "notes": "- feat: implement robust video recording and caching"
 }
