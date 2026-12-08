@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.79",
-  "versionCode": 60,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.79/GesitsDashboard-v1.0.1.79-vc60-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.79",
-  "notes": "- feat: add index.html with PWA support and mp4-muxer"
+  "version": "1.0.1.80",
+  "versionCode": 61,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.80/GesitsDashboard-v1.0.1.80-vc61-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.80",
+  "notes": "- feat: improve video and image storage handling"
 }
