@@ -68,6 +68,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -160,9 +161,11 @@ public class MainActivity extends Activity {
     private final Handler    mainHandler         = new Handler(Looper.getMainLooper());
     private Runnable         apkProgressRunnable = null;
 
-    // ── Background sync / remote text fetch (bebas CORS untuk data SPKLU/Molis) ──
+    // ── Background sync / remote fetch (bebas CORS untuk data SPKLU/Molis/Nominatim/Overpass/Tile) ──
     private static final int MAX_REMOTE_FETCH_BYTES = 15 * 1024 * 1024;
+    private static final int MAX_PENDING_FETCH_PAYLOADS = 64;
     private final ConcurrentHashMap<String, byte[]> fetchedPayloads = new ConcurrentHashMap<>();
+    private final ConcurrentLinkedQueue<String> fetchedPayloadOrder = new ConcurrentLinkedQueue<>();
     private final OkHttpClient syncHttpClient = new OkHttpClient.Builder()
         .connectTimeout(12, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS)
@@ -170,6 +173,41 @@ public class MainActivity extends Activity {
         .followSslRedirects(true)
         .build();
     private volatile boolean esp32WifiBound = false;
+
+    private void storeFetchedPayload(String requestId, byte[] data) {
+        if (requestId == null || data == null) return;
+        fetchedPayloads.put(requestId, data);
+        fetchedPayloadOrder.add(requestId);
+        while (fetchedPayloads.size() > MAX_PENDING_FETCH_PAYLOADS) {
+            String oldest = fetchedPayloadOrder.poll();
+            if (oldest == null) break;
+            if (!oldest.equals(requestId)) {
+                fetchedPayloads.remove(oldest);
+            }
+        }
+    }
+
+    private String formatNativeFetchError(Exception e, String url) {
+        String host = "";
+        try {
+            Uri u = Uri.parse(url);
+            if (u != null && u.getHost() != null) host = u.getHost();
+        } catch (Exception ignored) {}
+        if (e instanceof java.net.UnknownHostException) {
+            return "DNS gagal" + (host.isEmpty() ? "" : " (" + host + ")") + " — periksa koneksi internet/DNS HP";
+        }
+        if (e instanceof java.net.SocketTimeoutException) {
+            return "Koneksi timeout" + (host.isEmpty() ? "" : " (" + host + ")");
+        }
+        if (e instanceof javax.net.ssl.SSLHandshakeException) {
+            return "Sertifikat SSL gagal" + (host.isEmpty() ? "" : " (" + host + ")");
+        }
+        if (e instanceof java.net.ConnectException) {
+            return "Server tidak terjangkau" + (host.isEmpty() ? "" : " (" + host + ")");
+        }
+        String m = e != null ? e.getMessage() : null;
+        return (m != null && !m.trim().isEmpty()) ? m : "Gagal terhubung ke server";
+    }
 
     // ══════════════════════════════════════════════
     // SERVICE CONNECTION
@@ -1723,28 +1761,37 @@ public class MainActivity extends Activity {
             });
         }
 
-        // Fetch teks (JSON/GeoJSON/KML/CSV/GPX) dari URL remote secara asinkron via OkHttp,
+        // Fetch teks/biner (JSON/GeoJSON/KML/CSV/GPX/Tile PNG) dari URL remote secara asinkron via OkHttp,
         // lalu hasil mentahnya diambil JS lewat https://appassets.androidplatform.net/molis-fetch/<id>
         // (menghindari batas ukuran IPC bridge dan bebas hambatan CORS WebView).
         @JavascriptInterface
         public void fetchRemoteText(final String requestId, final String urlString, final String etag) {
+            fetchRemoteUrl(requestId, urlString, etag, 30000);
+        }
+
+        @JavascriptInterface
+        public void fetchRemoteUrl(final String requestId, final String urlString, final String etag, final int timeoutMs) {
             if (requestId == null || requestId.trim().isEmpty()) return;
             final String cleanUrl = urlString == null ? "" : urlString.trim();
             if (!cleanUrl.startsWith("http://") && !cleanUrl.startsWith("https://")) {
                 deliverNativeFetchResult(requestId, false, 0, "", "URL harus diawali http:// atau https://");
                 return;
             }
+            final int readMs = Math.max(10000, Math.min(135000, timeoutMs > 0 ? timeoutMs : 30000));
             new Thread(() -> {
                 Response response = null;
                 try {
+                    OkHttpClient client = (readMs == 25000)
+                        ? syncHttpClient
+                        : syncHttpClient.newBuilder().readTimeout(readMs, TimeUnit.MILLISECONDS).build();
                     Request.Builder rb = new Request.Builder()
                         .url(cleanUrl)
-                        .header("User-Agent", "GesitsDashboard/1.0 (Android)")
-                        .header("Accept", "application/json, application/geo+json, application/vnd.google-earth.kml+xml, application/gpx+xml, text/csv, text/plain, */*");
+                        .header("User-Agent", "GesitsDashboard/1.0 (Android; +https://gesits.pages.dev)")
+                        .header("Accept", "application/json, application/geo+json, application/vnd.google-earth.kml+xml, application/gpx+xml, image/png, image/jpeg, text/csv, text/plain, */*");
                     if (etag != null && !etag.trim().isEmpty()) {
                         rb.header("If-None-Match", etag.trim());
                     }
-                    response = syncHttpClient.newCall(rb.build()).execute();
+                    response = client.newCall(rb.build()).execute();
                     int code = response.code();
                     if (code == 304) {
                         deliverNativeFetchResult(requestId, true, 304, etag != null ? etag : "", "");
@@ -1772,21 +1819,74 @@ public class MainActivity extends Activity {
                         }
                         baos.write(buf, 0, read);
                     }
-                    if (fetchedPayloads.size() >= 8) {
-                        fetchedPayloads.clear();
-                    }
-                    fetchedPayloads.put(requestId, baos.toByteArray());
+                    storeFetchedPayload(requestId, baos.toByteArray());
                     String newEtag = response.header("ETag", "");
                     deliverNativeFetchResult(requestId, true, code, newEtag != null ? newEtag : "", "");
                 } catch (Exception e) {
-                    deliverNativeFetchResult(requestId, false, 0, "",
-                        e.getMessage() != null ? e.getMessage() : "Gagal terhubung");
+                    deliverNativeFetchResult(requestId, false, 0, "", formatNativeFetchError(e, cleanUrl));
                 } finally {
                     if (response != null) {
                         try { response.close(); } catch (Exception ignored) {}
                     }
                 }
             }, "MolisSyncFetch").start();
+        }
+
+        @JavascriptInterface
+        public void postRemoteForm(final String requestId, final String urlString, final String formBody, final int timeoutMs) {
+            if (requestId == null || requestId.trim().isEmpty()) return;
+            final String cleanUrl = urlString == null ? "" : urlString.trim();
+            if (!cleanUrl.startsWith("http://") && !cleanUrl.startsWith("https://")) {
+                deliverNativeFetchResult(requestId, false, 0, "", "URL harus diawali http:// atau https://");
+                return;
+            }
+            final int readMs = Math.max(15000, Math.min(135000, timeoutMs > 0 ? timeoutMs : 95000));
+            new Thread(() -> {
+                Response response = null;
+                try {
+                    OkHttpClient client = syncHttpClient.newBuilder().readTimeout(readMs, TimeUnit.MILLISECONDS).build();
+                    MediaType formType = MediaType.parse("application/x-www-form-urlencoded; charset=utf-8");
+                    RequestBody reqBody = RequestBody.create(formBody != null ? formBody : "", formType);
+                    Request req = new Request.Builder()
+                        .url(cleanUrl)
+                        .header("User-Agent", "GesitsDashboard/1.0 (Android; +https://gesits.pages.dev)")
+                        .header("Accept", "application/json, */*")
+                        .post(reqBody)
+                        .build();
+                    response = client.newCall(req).execute();
+                    int code = response.code();
+                    if (!response.isSuccessful()) {
+                        deliverNativeFetchResult(requestId, false, code, "", "HTTP " + code);
+                        return;
+                    }
+                    ResponseBody body = response.body();
+                    if (body == null) {
+                        deliverNativeFetchResult(requestId, false, code, "", "Respon kosong");
+                        return;
+                    }
+                    InputStream is = body.byteStream();
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                    byte[] buf = new byte[16384];
+                    int read;
+                    int total = 0;
+                    while ((read = is.read(buf)) != -1) {
+                        total += read;
+                        if (total > MAX_REMOTE_FETCH_BYTES) {
+                            deliverNativeFetchResult(requestId, false, code, "", "File terlalu besar (>15 MB)");
+                            return;
+                        }
+                        baos.write(buf, 0, read);
+                    }
+                    storeFetchedPayload(requestId, baos.toByteArray());
+                    deliverNativeFetchResult(requestId, true, code, "", "");
+                } catch (Exception e) {
+                    deliverNativeFetchResult(requestId, false, 0, "", formatNativeFetchError(e, cleanUrl));
+                } finally {
+                    if (response != null) {
+                        try { response.close(); } catch (Exception ignored) {}
+                    }
+                }
+            }, "RemoteFormPost").start();
         }
 
         // Query khusus Cloudflare GraphQL Analytics API (bebas CORS WebView).
@@ -1816,10 +1916,7 @@ public class MainActivity extends Activity {
                     int code = response.code();
                     ResponseBody body = response.body();
                     byte[] raw = body != null ? body.bytes() : new byte[0];
-                    if (fetchedPayloads.size() >= 8) {
-                        fetchedPayloads.clear();
-                    }
-                    fetchedPayloads.put(requestId, raw);
+                    storeFetchedPayload(requestId, raw);
                     if (!response.isSuccessful()) {
                         deliverNativeFetchResult(requestId, false, code, "", "HTTP " + code);
                         return;

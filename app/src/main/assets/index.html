@@ -204,23 +204,78 @@
 </script>
 <script>
   // Alias mapboxgl → maplibregl
-  // Guard: kalau maplibregl belum load (offline/lambat), buat dummy agar tidak error
+  // Guard: kalau maplibregl belum load (offline/lambat/CDN diblokir), muat CDN cadangan & tampilkan placeholder retry
+  window._isDummyMapboxGl = false;
+  window._maplibreCdnPromise = null;
+  window._loadMapLibreFallbackCdn = function(isManual){
+    if(typeof maplibregl !== 'undefined'){
+      window._isDummyMapboxGl = false;
+      mapboxgl = maplibregl;
+      return Promise.resolve(true);
+    }
+    if(window._maplibreCdnPromise) return window._maplibreCdnPromise;
+    if(isManual){
+      const ph = document.getElementById('mapPlaceholder');
+      if(ph) ph.innerHTML = '<div style="font-weight:600">⏳ Memuat ulang engine peta...</div><div style="font-size:11px;opacity:.7">Mengunduh MapLibre dari CDN cadangan</div>';
+    }
+    window._maplibreCdnPromise = new Promise(function(resolve){
+      try{
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@3.6.2/dist/maplibre-gl.css';
+        document.head.appendChild(link);
+      }catch(_){}
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/maplibre-gl@3.6.2/dist/maplibre-gl.js';
+      s.onload = function(){
+        window._maplibreCdnPromise = null;
+        if(typeof maplibregl !== 'undefined'){
+          window._isDummyMapboxGl = false;
+          mapboxgl = maplibregl;
+          if(typeof _registerMapProtocols === 'function') _registerMapProtocols();
+          try{ if(typeof mapInstance !== 'undefined' && mapInstance && typeof mapInstance.remove === 'function') mapInstance.remove(); }catch(_){}
+          if(typeof mapInitialized !== 'undefined') mapInitialized = false;
+          if(typeof mapInstance !== 'undefined') mapInstance = null;
+          if(typeof initMap === 'function') initMap();
+          resolve(true);
+        } else {
+          resolve(false);
+        }
+      };
+      s.onerror = function(){
+        window._maplibreCdnPromise = null;
+        if(isManual){
+          const ph = document.getElementById('mapPlaceholder');
+          if(ph) ph.innerHTML =
+            '<div style="font-weight:600">⚠️ Gagal memuat engine peta</div>' +
+            '<div style="font-size:11px;opacity:.75;text-align:center;max-width:260px">Periksa koneksi internet untuk memuat komponen peta pertama kali.</div>' +
+            '<button onclick="_loadMapLibreFallbackCdn(true)" style="background:var(--green);color:var(--on-primary);border:none;border-radius:10px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;margin-top:4px">🔄 Coba Lagi</button>';
+        }
+        resolve(false);
+      };
+      document.head.appendChild(s);
+    });
+    return window._maplibreCdnPromise;
+  };
   if(typeof maplibregl !== 'undefined'){
     var mapboxgl = maplibregl;
   } else {
-    // Dummy — map tidak akan render tapi app tidak crash
+    window._isDummyMapboxGl = true;
+    // Dummy — map tidak akan render tapi app tidak crash; initMap() akan tetap tampilkan placeholder retry
     var mapboxgl = {
       Map: function(){ return {on:function(){},once:function(){},resize:function(){},
         addSource:function(){},addLayer:function(){},getSource:function(){return null;},
-        setStyle:function(){},flyTo:function(){},fitBounds:function(){},
+        setStyle:function(){},getStyle:function(){return {layers:[]};},flyTo:function(){},fitBounds:function(){},
         getZoom:function(){return 15;},setZoom:function(){},
         getCenter:function(){return {lng:106.8,lat:-6.2};},remove:function(){}};},
       Marker: function(){ return {setLngLat:function(){return this;},addTo:function(){return this;},
         remove:function(){},setRotation:function(){return this;},getElement:function(){return document.createElement('div');}};},
+      Popup: function(){ return {setLngLat:function(){return this;},setHTML:function(){return this;},addTo:function(){return this;},remove:function(){}};},
       LngLatBounds: function(a,b){ return {extend:function(){return this;}};},
       accessToken: ''
     };
-    console.warn('MapLibre belum load — peta tidak tersedia offline');
+    console.warn('MapLibre unpkg belum termuat — mencoba CDN cadangan');
+    setTimeout(function(){ window._loadMapLibreFallbackCdn(false); }, 50);
   }
 </script>
 <style>
@@ -10204,9 +10259,10 @@ async function updateLocationCardNew(){
   if(_lastGeocodedKey===key) return; // udah pernah dicoba di sesi ini, jangan spam request
   _lastGeocodedKey = key;
   try{
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${d.lat}&lon=${d.lng}&zoom=17&addressdetails=1`,
-      { headers:{ 'Accept-Language':'id' } });
-    const j = await r.json();
+    const j = await _smartFetchJson(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${d.lat}&lon=${d.lng}&zoom=17&addressdetails=1`,
+      { headers:{ 'Accept-Language':'id' }, timeoutMs: 12000 }
+    );
     if(j && j.display_name){
       const addr = j.display_name.split(',').slice(0,3).join(',').trim();
       localStorage.setItem(cacheKey, addr);
@@ -18639,8 +18695,7 @@ async function doHudSearch(query){
       encodeURIComponent(query)+
       `&accept-language=id&limit=5`+
       (userLat ? `&viewbox=${userLng-0.5},${userLat+0.5},${userLng+0.5},${userLat-0.5}` : '');
-    const r = await fetch(url, {headers:{'User-Agent':'GesitsDashboard/1.0'}});
-    const results = await r.json();
+    const results = await _smartFetchJson(url, { timeoutMs: 15000 });
 
     if(!resultsEl) return;
     if(!results.length){
@@ -18773,7 +18828,7 @@ async function downloadOfflineLocationNames(){
   if(progWrap) progWrap.style.display = 'block';
 
   const points = _geonamePrefetchBuildPoints(userLat, userLng, offlineRadiusKm);
-  let done = 0, got = 0, skipped = 0, stoppedEarly = false;
+  let done = 0, got = 0, skipped = 0, stoppedEarly = false, lastErrMsg = '';
 
   for(const p of points){
     // Titik yg udah ke-cover cache existing (dlm radius fallback 350m) di-skip
@@ -18783,8 +18838,7 @@ async function downloadOfflineLocationNames(){
     } else {
       try{
         const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${p.lat}&lon=${p.lng}&accept-language=id&zoom=14&addressdetails=1`;
-        const r = await fetch(url, {headers:{'User-Agent':'GesitsDashboard/1.0'}});
-        const d = await r.json();
+        const d = await _smartFetchJson(url, { timeoutMs: 15000 });
         const addr = d.address || {};
         const road = addr.road || addr.pedestrian || addr.footway || addr.path;
         const area = addr.suburb || addr.village || addr.town ||
@@ -18794,6 +18848,7 @@ async function downloadOfflineLocationNames(){
       }catch(e){
         // Koneksi putus di tengah jalan — hentikan lebih awal drpd nembak
         // sisa titik yg pasti gagal juga (buang-buang waktu & baterai).
+        lastErrMsg = (e && e.message) ? e.message : 'Gagal terhubung ke server OSM';
         stoppedEarly = true;
         break;
       }
@@ -18810,7 +18865,9 @@ async function downloadOfflineLocationNames(){
   if(btn){ btn.disabled = false; btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;vertical-align:-3px;margin-right:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Unduh Nama Lokasi Sekitar Sini'; }
   if(progWrap) progWrap.style.display = 'none';
   if(stoppedEarly){
-    showToast(`⚠️ Koneksi terputus — ${got} nama lokasi baru tersimpan sebelum berhenti`);
+    showToast(got > 0
+      ? `⚠️ Koneksi terputus (${lastErrMsg}) — ${got} nama lokasi tersimpan`
+      : `⚠️ Gagal unduh nama lokasi: ${lastErrMsg}`);
   } else {
     showToast(`✅ Nama lokasi tersimpan: ${got} baru, ${skipped} udah ada di cache`);
   }
@@ -18823,8 +18880,7 @@ async function updateCurrentLocationName(lat, lng){
     // _currentLocationName tetap berisi AREA saja (stabil, dipakai HUD); jalan + area
     // dipakai AT+NAV & Matrix lewat _currentRoadName / _currentAreaName.
     const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=id&zoom=17&addressdetails=1`;
-    const r = await fetch(url, {headers:{'User-Agent':'GesitsDashboard/1.0'}});
-    const d = await r.json();
+    const d = await _smartFetchJson(url, { timeoutMs: 12000 });
     const addr = d.address || {};
     const road = addr.road || addr.pedestrian || addr.footway || addr.path || '';
     const area = addr.suburb || addr.village || addr.hamlet || addr.neighbourhood || addr.town ||
@@ -21207,63 +21263,94 @@ async function _transformTileBufferWith(buf, fn){
 function _darkTransformTileBuffer(buf){ return _transformTileBufferWith(buf, _darkTransformImageToCanvas); }
 function _labelsTransformTileBuffer(buf){ return _transformTileBufferWith(buf, _labelsTransformImageToCanvas); }
 
+async function _fetchSingleTileResponse(url){
+  let res = null;
+  try{
+    const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const t = setTimeout(()=>{ try{ ctl && ctl.abort(); }catch(_){} }, 12000);
+    res = await fetch(url, { mode:'cors', signal: ctl ? ctl.signal : undefined });
+    clearTimeout(t);
+  }catch(_){ res = null; }
+  if(res && res.ok) return res;
+  if(IS_NATIVE_ANDROID && window.Android && typeof Android.fetchRemoteUrl === 'function' && typeof _nativeFetchArrayBuffer === 'function'){
+    const buf = await _nativeFetchArrayBuffer(url, 20000);
+    return new Response(buf, { status: 200, headers: { 'Content-Type': 'image/png' } });
+  }
+  throw new Error('HTTP ' + (res ? res.status : 0));
+}
+
+async function _fetchTileResponseOrNative(url){
+  let firstErr = null;
+  try{
+    return await _fetchSingleTileResponse(url);
+  }catch(e){
+    firstErr = e;
+  }
+  if(/\.tile\.openstreetmap\.fr\/hot\//.test(url)){
+    const fallbackUrl = url.replace(/https?:\/\/[abc]\.tile\.openstreetmap\.fr\/hot\//, 'https://tile.openstreetmap.org/');
+    return await _fetchSingleTileResponse(fallbackUrl);
+  }
+  throw firstErr || new Error('tile gagal dimuat');
+}
+
 async function _fetchOsmTileBufferCached(realUrl){
   let cache = null;
   try{ if(typeof caches!=='undefined') cache = await caches.open(OFFLINE_TILE_CACHE); }catch(_){}
   const canonicalUrl = realUrl.replace(/^https?:\/\/[ab]\.tile\.openstreetmap\.fr\/hot\//, 'https://a.tile.openstreetmap.fr/hot/');
   let res = cache ? (await cache.match(realUrl) || (canonicalUrl !== realUrl ? await cache.match(canonicalUrl) : null)) : null;
   if(!res){
-    try{ res = await fetch(realUrl, { mode:'cors' }); }catch(_){ res = null; }
-    if((!res || !res.ok) && /\.tile\.openstreetmap\.fr\/hot\//.test(realUrl)){
-      const fallbackUrl = realUrl.replace(/https?:\/\/[abc]\.tile\.openstreetmap\.fr\/hot\//, 'https://tile.openstreetmap.org/');
-      try{ res = await fetch(fallbackUrl, { mode:'cors' }); }catch(_){}
-    }
+    try{ res = await _fetchTileResponseOrNative(realUrl); }catch(_){ res = null; }
     if(res && res.ok && cache){ try{ cache.put(canonicalUrl, res.clone()); }catch(_){} }
   }
   if(!res || !res.ok) throw new Error('tile gagal dimuat & belum ada di cache offline');
   return await res.arrayBuffer();
 }
 
-if(typeof maplibregl !== 'undefined' && maplibregl.addProtocol){
-  maplibregl.addProtocol('gcache', (params, callback) => {
-    const realUrl = params.url.replace(/^gcache:\/\//,'');
-    (async () => {
-      try{
-        const buf = await _fetchOsmTileBufferCached(realUrl);
-        callback(null, buf, null, null);
-      }catch(e){
-        callback(e instanceof Error ? e : new Error('tile gagal dimuat & belum ada di cache offline'));
-      }
-    })();
-    return { cancel: () => {} };
-  });
-  maplibregl.addProtocol('gdark', (params, callback) => {
-    const realUrl = params.url.replace(/^gdark:\/\//,'');
-    (async () => {
-      try{
-        const rawBuf = await _fetchOsmTileBufferCached(realUrl);
-        const darkBuf = await _darkTransformTileBuffer(rawBuf);
-        callback(null, darkBuf, null, null);
-      }catch(e){
-        callback(e instanceof Error ? e : new Error('tile malam gagal dimuat & belum ada di cache offline'));
-      }
-    })();
-    return { cancel: () => {} };
-  });
-  maplibregl.addProtocol('glabels', (params, callback) => {
-    const realUrl = params.url.replace(/^glabels:\/\//,'');
-    (async () => {
-      try{
-        const rawBuf = await _fetchOsmTileBufferCached(realUrl);
-        const lblBuf = await _labelsTransformTileBuffer(rawBuf);
-        callback(null, lblBuf, null, null);
-      }catch(e){
-        callback(e instanceof Error ? e : new Error('overlay label satelit gagal dimuat'));
-      }
-    })();
-    return { cancel: () => {} };
-  });
+function _registerMapProtocols(){
+  if(window._mapProtocolsRegistered) return;
+  if(typeof maplibregl !== 'undefined' && maplibregl.addProtocol){
+    window._mapProtocolsRegistered = true;
+    maplibregl.addProtocol('gcache', (params, callback) => {
+      const realUrl = params.url.replace(/^gcache:\/\//,'');
+      (async () => {
+        try{
+          const buf = await _fetchOsmTileBufferCached(realUrl);
+          callback(null, buf, null, null);
+        }catch(e){
+          callback(e instanceof Error ? e : new Error('tile gagal dimuat & belum ada di cache offline'));
+        }
+      })();
+      return { cancel: () => {} };
+    });
+    maplibregl.addProtocol('gdark', (params, callback) => {
+      const realUrl = params.url.replace(/^gdark:\/\//,'');
+      (async () => {
+        try{
+          const rawBuf = await _fetchOsmTileBufferCached(realUrl);
+          const darkBuf = await _darkTransformTileBuffer(rawBuf);
+          callback(null, darkBuf, null, null);
+        }catch(e){
+          callback(e instanceof Error ? e : new Error('tile malam gagal dimuat & belum ada di cache offline'));
+        }
+      })();
+      return { cancel: () => {} };
+    });
+    maplibregl.addProtocol('glabels', (params, callback) => {
+      const realUrl = params.url.replace(/^glabels:\/\//,'');
+      (async () => {
+        try{
+          const rawBuf = await _fetchOsmTileBufferCached(realUrl);
+          const lblBuf = await _labelsTransformTileBuffer(rawBuf);
+          callback(null, lblBuf, null, null);
+        }catch(e){
+          callback(e instanceof Error ? e : new Error('overlay label satelit gagal dimuat'));
+        }
+      })();
+      return { cancel: () => {} };
+    });
+  }
 }
+_registerMapProtocols();
 function toOfflineTileUrl(url){ return 'gcache://'+url; }
 function toDarkOfflineTileUrl(url){ return 'gdark://'+url; }
 function toLabelsOfflineTileUrl(url){ return 'glabels://'+url; }
@@ -21641,8 +21728,7 @@ function _preloadOpenFreeMapDerivedStyles(onReady){
     }
   }catch(_){}
   if(_ofmHybridFetchPromise) return _ofmHybridFetchPromise;
-  _ofmHybridFetchPromise = fetch(MAP_STYLES_OSM_VECTOR.day)
-    .then(r=> r.ok ? r.json() : null)
+  _ofmHybridFetchPromise = _smartFetchJson(MAP_STYLES_OSM_VECTOR.day, { timeoutMs: 12000 })
     .then(json=>{
       if(json){
         try{ localStorage.setItem('ofm_hybrid_base_v1', JSON.stringify(json)); }catch(_){}
@@ -21666,7 +21752,8 @@ function _preloadSatelliteHybridStyle(onReady){
 
 function getOsmStyle(name){
   const forceRaster = localStorage.getItem('map_force_raster')==='1';
-  if(!forceRaster){
+  const offlineNow = (typeof navigator !== 'undefined' && navigator.onLine === false);
+  if(!forceRaster && !offlineNow){
     if(name==='hybrid'){
       if(_ofmHybridStyleObj) return _ofmHybridStyleObj;
       try{
@@ -21709,17 +21796,71 @@ function _attachVectorFallback(map, getStyleNameFn, onLoadedFn, opts){
   if(!map || typeof map.on!=='function') return;
   let lastFallbackKey = '';
   let basemapErrCount = 0;
+  let vecLoaded = false;
+  let vecWatchdogTimer = null;
+
+  const clearWatchdog = ()=>{
+    if(vecWatchdogTimer){ clearTimeout(vecWatchdogTimer); vecWatchdogTimer = null; }
+  };
+
+  const triggerFallback = (reason)=>{
+    clearWatchdog();
+    if(MAP_PROVIDER!=='osm') return;
+    const stName = (typeof getStyleNameFn==='function' ? getStyleNameFn() : currentStyle) || 'day';
+    const fallbackStyle = MAP_STYLES_OSM[stName] || MAP_STYLES_OSM.day;
+    let liveHasVector = false;
+    try{
+      const ls = map.getStyle && map.getStyle();
+      liveHasVector = !!(ls && ls.sources && ls.sources.openmaptiles);
+    }catch(_){}
+    const curTarget = typeof getOsmStyle==='function' ? getOsmStyle(stName) : '';
+    const isVectorTarget = liveHasVector || (typeof curTarget === 'string') || (curTarget && curTarget.sources && (stName==='hybrid' ? curTarget.sources.esri_imagery : curTarget.sources.openmaptiles));
+    if(!isVectorTarget) return; // sudah raster, jangan loop
+    const fKey = stName + '|' + (typeof curTarget==='string' ? curTarget : 'vec_obj');
+    if(lastFallbackKey === fKey) return;
+    lastFallbackKey = fKey;
+    console.warn('[MapVectorFallback]', stName, reason);
+    try{
+      map.setStyle(fallbackStyle);
+      map.once('style.load', ()=>{
+        if(typeof onLoadedFn==='function') onLoadedFn(stName, true);
+      });
+    }catch(_){}
+  };
+
+  const scheduleWatchdog = ()=>{
+    clearWatchdog();
+    if(MAP_PROVIDER!=='osm') return;
+    const stName = (typeof getStyleNameFn==='function' ? getStyleNameFn() : currentStyle) || 'day';
+    if(stName==='satellite') return;
+    const curTarget = typeof getOsmStyle==='function' ? getOsmStyle(stName) : '';
+    const looksVector = (typeof curTarget === 'string') || (curTarget && curTarget.sources && curTarget.sources.openmaptiles);
+    if(!looksVector) return;
+    vecWatchdogTimer = setTimeout(()=>{
+      if(!vecLoaded) triggerFallback('timeout 6s openmaptiles');
+    }, 6000);
+  };
+
   map.on('sourcedata', (ev)=>{
     if(ev && ev.sourceId === 'openmaptiles' && ev.isSourceLoaded){
       basemapErrCount = 0;
+      vecLoaded = true;
+      clearWatchdog();
     }
   });
-  map.on('style.load', ()=>{ basemapErrCount = 0; });
+  map.on('style.load', ()=>{
+    basemapErrCount = 0;
+    vecLoaded = false;
+    scheduleWatchdog();
+  });
+  scheduleWatchdog();
+
   map.on('error', (e)=>{
     if(MAP_PROVIDER!=='osm') return;
     const err = (e && e.error) || e || {};
     const msg = String((err && err.message) || err || '');
     if(/webgl|webgl2|context.?lost|renderingcontext|oes_packed_depth_stencil|depth_stencil/i.test(msg)){
+      clearWatchdog();
       if(opts && typeof opts.onWebglFail==='function') opts.onWebglFail(msg);
       return;
     }
@@ -21734,28 +21875,15 @@ function _attachVectorFallback(map, getStyleNameFn, onLoadedFn, opts){
     try{ layerCount = ((map.getStyle && map.getStyle() && map.getStyle().layers) || []).length; }catch(_){}
     const isBasemapSourceErr = (srcId === 'openmaptiles') || (/openfreemap/i.test(errUrl + ' ' + msg) && !/fonts|sprites/i.test(errUrl + ' ' + msg));
     const isEmptyStyleLoadErr = (layerCount === 0 && /openfreemap|style\.json|styles\//i.test(errUrl + ' ' + msg));
+    const isFatalTileJsonOrStyleErr = /openfreemap\.org\/planet|styles\/|style\.json|Failed to fetch|NetworkError/i.test(errUrl + ' ' + msg);
     if(!isBasemapSourceErr && !isEmptyStyleLoadErr) return;
 
-    if(isBasemapSourceErr && !isEmptyStyleLoadErr){
+    if(isBasemapSourceErr && !isEmptyStyleLoadErr && !isFatalTileJsonOrStyleErr){
       basemapErrCount++;
-      if(basemapErrCount < 8) return;
+      if(basemapErrCount < 3) return;
     }
 
-    const stName = (typeof getStyleNameFn==='function' ? getStyleNameFn() : currentStyle) || 'day';
-    const fallbackStyle = MAP_STYLES_OSM[stName] || MAP_STYLES_OSM.day;
-    const curTarget = typeof getOsmStyle==='function' ? getOsmStyle(stName) : '';
-    const isVectorTarget = (typeof curTarget === 'string') || (curTarget && curTarget.sources && (stName==='hybrid' ? curTarget.sources.esri_imagery : curTarget.sources.openmaptiles));
-    if(!isVectorTarget) return; // sudah raster, jangan loop
-    const fKey = stName + '|' + (typeof curTarget==='string' ? curTarget : 'vec_obj');
-    if(lastFallbackKey === fKey) return;
-    lastFallbackKey = fKey;
-    console.warn('[MapVectorFallback]', stName, errUrl || msg);
-    try{
-      map.setStyle(fallbackStyle);
-      map.once('style.load', ()=>{
-        if(typeof onLoadedFn==='function') onLoadedFn(stName, true);
-      });
-    }catch(_){}
+    triggerFallback(errUrl || msg);
   });
 }
 function getMapStyle(name){
@@ -21963,6 +22091,17 @@ function syncMiniMapsTheme(){
 
 function initMap(){
   if(!canInitMap()||mapInitialized) return;
+  if(window._isDummyMapboxGl || typeof maplibregl === 'undefined'){
+    const ph = document.getElementById('mapPlaceholder');
+    if(ph){
+      ph.style.display = 'flex';
+      ph.innerHTML =
+        '<div style="font-weight:600">⚠️ Library peta gagal dimuat</div>' +
+        '<div style="font-size:11px;opacity:.75;text-align:center;max-width:260px">Periksa koneksi internet untuk memuat komponen peta MapLibre.</div>' +
+        '<button onclick="_loadMapLibreFallbackCdn(true)" style="background:var(--green);color:var(--on-primary);border:none;border-radius:10px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;margin-top:4px">🔄 Coba Muat Ulang Peta</button>';
+    }
+    return;
+  }
   mapInitialized=true;
   document.getElementById('mapPlaceholder').style.display='none';
   document.getElementById('mapZoomCtrl').style.display='flex';
@@ -21978,19 +22117,32 @@ function initMap(){
     mapboxgl.accessToken = MAPBOX_TOKEN || '';
   }
 
-  mapInstance=new mapboxgl.Map({
-    container:'mapContainer',
-    style:getMapStyle(currentStyle),
-    center:[106.8456,-6.2088],
-    zoom:15,
-    maxPitch:62,
-    attributionControl:false,
-    preserveDrawingBuffer:true, // wajib untuk toDataURL snapshot
-    // transformRequest: izinkan semua domain tile di Android WebView
-    transformRequest: (url, resourceType) => {
-      return { url: url };
+  try{
+    mapInstance=new mapboxgl.Map({
+      container:'mapContainer',
+      style:getMapStyle(currentStyle),
+      center:[106.8456,-6.2088],
+      zoom:15,
+      maxPitch:62,
+      attributionControl:false,
+      preserveDrawingBuffer:true, // wajib untuk toDataURL snapshot
+      // transformRequest: izinkan semua domain tile di Android WebView
+      transformRequest: (url, resourceType) => {
+        return { url: url };
+      }
+    });
+  }catch(e){
+    mapInitialized = false;
+    const ph = document.getElementById('mapPlaceholder');
+    if(ph){
+      ph.style.display = 'flex';
+      ph.innerHTML =
+        '<div style="font-weight:600">⚠️ Gagal inisialisasi peta WebGL</div>' +
+        '<div style="font-size:11px;opacity:.75;text-align:center;max-width:260px">' + escapeHtml((e&&e.message)||'WebGL tidak tersedia') + '</div>' +
+        '<button onclick="mapInitialized=false;initMap()" style="background:var(--green);color:var(--on-primary);border:none;border-radius:10px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;margin-top:4px">🔄 Coba Lagi</button>';
     }
-  });
+    return;
+  }
   updateMapAttribution();
 
   // Kalau initMap() jalan duluan di background sebelum tab Navigasi aktif
@@ -22016,6 +22168,18 @@ function initMap(){
     if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
     if(typeof updateRainRadarMapLayer==='function') updateRainRadarMapLayer({ force:true });
     updateMapAttribution();
+  }, {
+    onWebglFail: (msg)=>{
+      if(typeof showToast==='function') showToast('⚠️ WebGL gagal merender peta: ' + msg);
+      const ph = document.getElementById('mapPlaceholder');
+      if(ph){
+        ph.style.display = 'flex';
+        ph.innerHTML =
+          '<div style="font-weight:600">⚠️ Render WebGL Peta Terputus</div>' +
+          '<div style="font-size:11px;opacity:.75;text-align:center;max-width:260px">' + escapeHtml(msg||'Context WebGL hilang') + '</div>' +
+          '<button onclick="try{if(mapInstance)mapInstance.remove();}catch(_){}mapInitialized=false;initMap()" style="background:var(--green);color:var(--on-primary);border:none;border-radius:10px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;margin-top:4px">🔄 Muat Ulang Peta</button>';
+      }
+    }
   });
   if(typeof _attachRainRadarMapDiagnostics==='function') _attachRainRadarMapDiagnostics(mapInstance);
   if(typeof _syncRainRadarUi==='function') _syncRainRadarUi();
@@ -22359,8 +22523,8 @@ async function addCustomOfflineRegion(){
   const status=document.getElementById('offlineRegionProgress'); if(status){status.style.display='block';status.textContent='Mencari batas wilayah…';}
   try{
     const url='https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=id&limit=1&polygon_geojson=0&q='+encodeURIComponent(name);
-    const r=await fetch(url,{headers:{'Accept':'application/json'}}); const a=await r.json();
-    if(!a.length) throw new Error('Wilayah tidak ditemukan');
+    const a=await _smartFetchJson(url,{timeoutMs:18000});
+    if(!Array.isArray(a)||!a.length) throw new Error('Wilayah tidak ditemukan');
     const bb=a[0].boundingbox.map(Number); // south,north,west,east
     const regs=_loadCustomRegions();
     const obj={name,displayName:a[0].display_name||name,bbox:[bb[0],bb[2],bb[1],bb[3]],lat:Number(a[0].lat),lng:Number(a[0].lon),addedAt:Date.now()};
@@ -22377,13 +22541,19 @@ function _tileUrlsForBBox(bbox){
 }
 async function _storeOfflineTile(url,cache){
   if(offlineStorageTarget==='hp'){
-    const ex=await cache.match(url); if(!ex){const res=await fetch(url,{mode:'cors'});if(res?.ok)await cache.put(url,res.clone());else throw new Error('HTTP '+(res?.status||0));}
+    const canonicalUrl = url.replace(/^https?:\/\/[ab]\.tile\.openstreetmap\.fr\/hot\//, 'https://a.tile.openstreetmap.fr/hot/');
+    const ex = (await cache.match(url)) || (canonicalUrl !== url ? await cache.match(canonicalUrl) : null);
+    if(!ex){
+      const res = await _fetchTileResponseOrNative(url);
+      if(res && res.ok) await cache.put(canonicalUrl, res.clone());
+      else throw new Error('HTTP '+(res?.status||0));
+    }
     return;
   }
   // Endpoint final akan ditangani sketch ESP32. Tidak mengklaim SD aktif
   // sebelum firmware menyediakan endpoint tersebut.
   const u=new URL(url); const m=u.pathname.match(/\/(\d+)\/(\d+)\/(\d+)\.(png|jpg|jpeg)$/i); if(!m) throw new Error('URL tile tidak dikenali');
-  const res=await fetch(url,{mode:'cors'}); if(!res.ok)throw new Error('Tile HTTP '+res.status);
+  const res=await _fetchTileResponseOrNative(url); if(!res||!res.ok)throw new Error('Tile HTTP '+(res?.status||0));
   const blob=await res.blob();
   const ep='http://192.168.4.1/api/maps/tile?z='+m[1]+'&x='+m[2]+'&y='+m[3];
   const wr=await fetch(ep,{method:'PUT',headers:{'Content-Type':blob.type||'image/png'},body:blob});
@@ -22395,11 +22565,11 @@ async function downloadOfflineRegion(i){
   const urls=_tileUrlsForBBox(r.bbox); if(!urls.length)return;
   offlineDownloadInProgress=true; const btn=document.getElementById('offlineDownloadBtn');const prog=document.getElementById('offlineProgWrap');const bar=document.getElementById('offlineProgBar');const txt=document.getElementById('offlineProgText');
   if(btn){btn.disabled=true;btn.textContent='Mengunduh wilayah…';}if(prog)prog.style.display='block';
-  let done=0,failed=0,idx=0; const cache=await caches.open(OFFLINE_TILE_CACHE);
-  async function worker(){while(idx<urls.length){const u=urls[idx++];try{await _storeOfflineTile(u,cache);}catch(e){failed++;}done++;if(done%4===0||done===urls.length){if(bar)bar.style.width=Math.round(done/urls.length*100)+'%';if(txt)txt.textContent=done+' / '+urls.length+' tile';}}}
+  let done=0,failed=0,idx=0,lastErr=''; const cache=await caches.open(OFFLINE_TILE_CACHE);
+  async function worker(){while(idx<urls.length){const u=urls[idx++];try{await _storeOfflineTile(u,cache);}catch(e){failed++;lastErr=(e&&e.message)||String(e);}done++;if(done%4===0||done===urls.length){if(bar)bar.style.width=Math.round(done/urls.length*100)+'%';if(txt)txt.textContent=done+' / '+urls.length+' tile';}}}
   await Promise.all(Array.from({length:Math.min(4,urls.length)},worker)); offlineDownloadInProgress=false;if(btn){btn.disabled=false;btn.textContent='Unduh Area Sekitar Sini';}if(prog)prog.style.display='none';
   const meta={region:r.name,bbox:r.bbox,zooms:[13,14,15,16],tileCount:urls.length-failed,storage:offlineStorageTarget,downloadedAt:Date.now()};localStorage.setItem('offline_map_meta',JSON.stringify(meta));
-  showToast(failed?`⚠️ ${r.name}: ${urls.length-failed} tile tersimpan, ${failed} gagal`:`✅ ${r.name}: ${urls.length} tile tersimpan (${offlineStorageTarget==='hp'?'HP':'ESP32 SD'})`);refreshOfflineMapStatus();
+  showToast(failed===urls.length?`❌ ${r.name}: gagal mengunduh tile (${lastErr||'cek koneksi'})`:(failed?`⚠️ ${r.name}: ${urls.length-failed} tile tersimpan, ${failed} gagal`:`✅ ${r.name}: ${urls.length} tile tersimpan (${offlineStorageTarget==='hp'?'HP':'ESP32 SD'})`));refreshOfflineMapStatus();
 }
 async function downloadOfflineNamedData(){
   const q=(document.getElementById('offlineNameQuery')?.value||'').trim(); const type=document.getElementById('offlineNameType')?.value||'all'; const st=document.getElementById('offlineNamedDataStatus'); if(!q){if(st)st.textContent='Isi nama area, jalan, atau tempat.';return;}
@@ -22407,7 +22577,7 @@ async function downloadOfflineNamedData(){
   try{
     const layer=type==='road'?'address':type==='place'?'poi':type==='area'?'address':'address,poi';
     const url='https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=id&limit=20&namedetails=1&addressdetails=1&layer='+encodeURIComponent(layer)+'&q='+encodeURIComponent(q);
-    const r=await fetch(url,{headers:{'Accept':'application/json'}});const a=await r.json(); if(!a.length){if(st)st.textContent='Tidak ditemukan.';return;}
+    const a=await _smartFetchJson(url,{timeoutMs:20000}); if(!Array.isArray(a)||!a.length){if(st)st.textContent='Tidak ditemukan.';return;}
     const db=_loadNamedData(); let added=0;
     for(const x of a){const rec={name:x.name||x.display_name,displayName:x.display_name,lat:Number(x.lat),lng:Number(x.lon),type:x.type||type,osmType:x.osm_type,osmId:x.osm_id,ts:Date.now()};const key=(rec.osmType||'')+':'+(rec.osmId||'')+':'+rec.name;if(!db.some(d=>d.key===key)){db.push({...rec,key});added++;}}
     _saveNamedData(db); geonameCacheSet(Number(a[0].lat),Number(a[0].lon),a[0].display_name); if(st)st.textContent=`✓ ${added} nama baru disimpan, ${a.length} hasil ditemukan.`;showToast(`✅ Data nama offline: ${added} baru`);refreshOfflineMapStatus();
@@ -22449,7 +22619,7 @@ async function downloadOfflineArea(){
   progWrap.style.display = 'block';
 
   const cache = await caches.open(OFFLINE_TILE_CACHE);
-  let done = 0, failed = 0;
+  let done = 0, failed = 0, lastErr = '';
   const CONCURRENCY = 6;
   let idx = 0;
   async function worker(){
@@ -22458,7 +22628,7 @@ async function downloadOfflineArea(){
       const url = urls[myIdx];
       try{
         await _storeOfflineTile(url, cache);
-      }catch(e){ failed++; }
+      }catch(e){ failed++; lastErr=(e&&e.message)||String(e); }
       done++;
       if(done % 4 === 0 || done===urls.length){
         progBar.style.width = Math.round(done/urls.length*100)+'%';
@@ -22477,7 +22647,7 @@ async function downloadOfflineArea(){
     center:{lat,lng}, storage:offlineStorageTarget, downloadedAt: Date.now()
   };
   localStorage.setItem('offline_map_meta', JSON.stringify(meta));
-  showToast(failed>0 ? `✅ Selesai — ${urls.length-failed} tile tersimpan (${failed} gagal, cek sinyal)` : `✅ Peta offline radius ${offlineRadiusKm}km tersimpan`);
+  showToast(failed===urls.length ? `❌ Gagal unduh peta offline (${lastErr||'cek koneksi'})` : (failed>0 ? `✅ Selesai — ${urls.length-failed} tile tersimpan (${failed} gagal, cek sinyal)` : `✅ Peta offline radius ${offlineRadiusKm}km tersimpan`));
   refreshOfflineMapStatus();
 }
 async function estimateCacheSizeMB(){
@@ -22979,16 +23149,18 @@ async function getNearbyMolisElements(lat, lng, radiusMeters){
   return all.filter(el => haversine(lat, lng, el.lat, el.lon) <= maxM);
 }
 
-function _nativeFetchText(url, etag){
+function _nativeFetchText(url, etag, timeoutMs){
+  const tMs = Math.max(10000, Number(timeoutMs)||30000);
   return new Promise((resolve, reject)=>{
-    if(IS_NATIVE_ANDROID && window.Android && typeof Android.fetchRemoteText === 'function'){
+    const hasNative = IS_NATIVE_ANDROID && window.Android && (typeof Android.fetchRemoteUrl === 'function' || typeof Android.fetchRemoteText === 'function');
+    if(hasNative){
       const reqId = 'mf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
       const timer = setTimeout(()=>{
         if(_molisNativeFetchPending[reqId]){
           delete _molisNativeFetchPending[reqId];
           reject(new Error('Timeout saat menghubungi server'));
         }
-      }, 30000);
+      }, tMs + 4000);
       _molisNativeFetchPending[reqId] = async (meta)=>{
         clearTimeout(timer);
         if(!meta.ok){
@@ -23006,10 +23178,14 @@ function _nativeFetchText(url, etag){
           resolve({ notModified: false, status: meta.status, etag: meta.etag || '', text });
         }catch(e){ reject(e); }
       };
-      Android.fetchRemoteText(reqId, url, etag || '');
+      if(typeof Android.fetchRemoteUrl === 'function'){
+        Android.fetchRemoteUrl(reqId, url, etag || '', tMs);
+      } else {
+        Android.fetchRemoteText(reqId, url, etag || '');
+      }
     } else {
       const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-      const timer = setTimeout(()=>{ try{ ctl && ctl.abort(); }catch(e){} }, 22000);
+      const timer = setTimeout(()=>{ try{ ctl && ctl.abort(); }catch(e){} }, tMs);
       const headers = etag ? { 'If-None-Match': etag } : {};
       fetch(url, { headers, signal: ctl ? ctl.signal : undefined })
         .then(async res => {
@@ -23023,6 +23199,103 @@ function _nativeFetchText(url, etag){
         .catch(e => { clearTimeout(timer); reject(e); });
     }
   });
+}
+
+function _nativeFetchArrayBuffer(url, timeoutMs){
+  const tMs = Math.max(10000, Number(timeoutMs)||25000);
+  return new Promise((resolve, reject)=>{
+    if(IS_NATIVE_ANDROID && window.Android && typeof Android.fetchRemoteUrl === 'function'){
+      const reqId = 'mb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      const timer = setTimeout(()=>{
+        if(_molisNativeFetchPending[reqId]){
+          delete _molisNativeFetchPending[reqId];
+          reject(new Error('Timeout unduh tile'));
+        }
+      }, tMs + 4000);
+      _molisNativeFetchPending[reqId] = async (meta)=>{
+        clearTimeout(timer);
+        if(!meta.ok){ reject(new Error(meta.error || ('HTTP ' + meta.status))); return; }
+        try{
+          const r = await fetch('https://appassets.androidplatform.net/molis-fetch/' + encodeURIComponent(reqId));
+          if(!r.ok) throw new Error('HTTP lokal ' + r.status);
+          resolve(await r.arrayBuffer());
+        }catch(e){ reject(e); }
+      };
+      Android.fetchRemoteUrl(reqId, url, '', tMs);
+    } else {
+      const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timer = setTimeout(()=>{ try{ ctl && ctl.abort(); }catch(e){} }, tMs);
+      fetch(url, { mode:'cors', signal: ctl ? ctl.signal : undefined })
+        .then(async r=>{ clearTimeout(timer); if(!r.ok) throw new Error('HTTP ' + r.status); return await r.arrayBuffer(); })
+        .then(resolve)
+        .catch(e=>{ clearTimeout(timer); reject(e); });
+    }
+  });
+}
+
+function _nativeFetchPostForm(url, formBody, timeoutMs){
+  const tMs = Math.max(15000, Number(timeoutMs)||95000);
+  return new Promise((resolve, reject)=>{
+    if(IS_NATIVE_ANDROID && window.Android && typeof Android.postRemoteForm === 'function'){
+      const reqId = 'mp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      const timer = setTimeout(()=>{
+        if(_molisNativeFetchPending[reqId]){
+          delete _molisNativeFetchPending[reqId];
+          reject(new Error('Timeout menghubungi server'));
+        }
+      }, tMs + 5000);
+      _molisNativeFetchPending[reqId] = async (meta)=>{
+        clearTimeout(timer);
+        if(!meta.ok){ reject(new Error(meta.error || ('HTTP ' + meta.status))); return; }
+        try{
+          const r = await fetch('https://appassets.androidplatform.net/molis-fetch/' + encodeURIComponent(reqId));
+          if(!r.ok) throw new Error('HTTP lokal ' + r.status);
+          resolve(await r.text());
+        }catch(e){ reject(e); }
+      };
+      Android.postRemoteForm(reqId, url, String(formBody||''), tMs);
+    } else {
+      const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timer = setTimeout(()=>{ try{ ctl && ctl.abort(); }catch(e){} }, tMs);
+      fetch(url, {
+        method:'POST',
+        body: String(formBody||''),
+        headers:{ 'Content-Type':'application/x-www-form-urlencoded' },
+        signal: ctl ? ctl.signal : undefined
+      })
+        .then(async r=>{ clearTimeout(timer); if(!r.ok) throw new Error('HTTP ' + r.status); return await r.text(); })
+        .then(resolve)
+        .catch(e=>{ clearTimeout(timer); reject(e); });
+    }
+  });
+}
+
+async function _smartFetchText(url, opts){
+  const o = opts || {};
+  const tMs = Math.max(8000, Number(o.timeoutMs)||25000);
+  if(IS_NATIVE_ANDROID && window.Android && (typeof Android.fetchRemoteUrl === 'function' || typeof Android.fetchRemoteText === 'function')){
+    const res = await _nativeFetchText(url, '', tMs);
+    return res.text || '';
+  }
+  const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const timer = setTimeout(()=>{ try{ ctl && ctl.abort(); }catch(_){} }, tMs);
+  try{
+    const fetchOpts = { signal: ctl ? ctl.signal : undefined };
+    if(o.headers) fetchOpts.headers = o.headers;
+    const r = await fetch(url, fetchOpts);
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.text();
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
+async function _smartFetchJson(url, opts){
+  const txt = await _smartFetchText(url, opts);
+  const clean = String(txt||'').replace(/^\uFEFF/, '').trim();
+  if(!clean) throw new Error('Respon server kosong');
+  if(/^</.test(clean)) throw new Error('Server mengembalikan halaman HTML bukan JSON');
+  return JSON.parse(clean);
 }
 
 function _isInteractiveMapsWebUrl(u){
@@ -24426,8 +24699,7 @@ async function geocodeSearch(query){
 async function geocodeOne(q){
   if(MAP_PROVIDER==='osm'){
     const url=`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&accept-language=id&limit=5${userLat?`&viewbox=${userLng-0.5},${userLat+0.5},${userLng+0.5},${userLat-0.5}`:''}`;
-    const r=await fetch(url);
-    const d=await r.json();
+    const d=await _smartFetchJson(url, { timeoutMs: 15000 });
     return (d||[]).map(f=>({
       label: (f.display_name||'').split(',')[0],
       sublabel: f.display_name,
@@ -24899,8 +25171,8 @@ async function _reverseGeocode(lng,lat){
     }catch(e){}
   }
   try{
-    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=id&zoom=18&addressdetails=1`);
-    const d=await r.json(), a=d.address||{};
+    const d=await _smartFetchJson(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=id&zoom=18&addressdetails=1`, { timeoutMs: 15000 });
+    const a=d.address||{};
     return {name:d.name||a.road||a.suburb||a.village||'', addr:d.display_name||''};
   }catch(e){ return null; }
 }
@@ -25378,8 +25650,7 @@ function regionById(id){return {id,name:id,bbox:null}}
 async function rtSearchPlace(q){
   q=String(q||'').trim(); if(q.length<2)return [];
   const url='https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=id&addressdetails=1&limit=8&q='+encodeURIComponent(q);
-  const r=await fetch(url,{headers:{'Accept':'application/json'}});
-  const a=await r.json();
+  const a=await _smartFetchJson(url,{timeoutMs:18000});
   return a.filter(x=>Array.isArray(x.boundingbox)&&x.boundingbox.length===4).map(x=>{
     const [s,n,w,e]=x.boundingbox.map(Number);   // urutan asli Nominatim: south,north,west,east
     return {id:(x.osm_type||'x')[0]+(x.osm_id||x.place_id), name:x.display_name, short:x.name||x.display_name.split(',')[0], bbox:[s,w,n,e], type:x.type||x.class||''};
@@ -25538,9 +25809,8 @@ async function downloadOfflineRoutingRegion(region){
     for(const base of OVERPASS_SERVERS){
       try{
         _setOfflineRoutingProgress(8,'Mengunduh data jalan '+region.name+'…');
-        const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),130000);
-        const r=await fetch(base+'?data='+encodeURIComponent(q),{signal:ctl.signal,headers:{'Accept':'application/json'}}); clearTimeout(to);
-        if(!r.ok)throw Error('HTTP '+r.status); data=await r.json(); if(data?.elements?.length)break;
+        const txt=await _nativeFetchPostForm(base,'data='+encodeURIComponent(q),130000);
+        data=JSON.parse(txt); if(data?.elements?.length)break;
       }catch(e2){lastErr=e2}
     }
     if(!data)throw lastErr||Error('Server OSM tidak merespons');
@@ -32310,14 +32580,11 @@ function fetchOsmSpklu(lat,lng){
     const fail=()=>{ if(--left===0 && !done){ done=true; delete _osmSpkluCache[key]; resolve(null); } };
     OVERPASS_SERVERS.forEach((srv,idx)=>setTimeout(()=>{
       if(done){ return; }
-      const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
-      const timer=setTimeout(()=>{ try{ctl&&ctl.abort();}catch(e){} },15000);
-      fetch(srv,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl?ctl.signal:undefined})
-        .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
-        .then(j=>{ clearTimeout(timer); if(done) return; done=true;
+      _nativeFetchPostForm(srv,'data='+encodeURIComponent(q),15000)
+        .then(txt=>{ const j=JSON.parse(txt); if(done) return; done=true;
           const data=(j.elements||[]).map(_osmToSpklu).filter(Boolean);
           _osmSpkluCache[key]={ts:Date.now(),data:data}; resolve(data); })
-        .catch(e=>{ clearTimeout(timer); console.warn('Overpass SPKLU gagal ('+srv+'):',e); fail(); });
+        .catch(e=>{ console.warn('Overpass SPKLU gagal ('+srv+'):',e); fail(); });
     }, idx*2500));
   });
   _osmSpkluCache[key]={ts:0,data:null,pending:pending};
@@ -37802,11 +38069,8 @@ async function gmapFetchOverpass(lat,lng,rM,svc,onProg){
   for(const srv of OVERPASS_SERVERS){
     try{
       if(onProg) onProg('Mengunduh data OSM dari '+new URL(srv).host+' ...');
-      const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),100000);
-      const r=await fetch(srv,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal});
-      clearTimeout(tm);
-      if(!r.ok) throw new Error('HTTP '+r.status);
-      const j=await r.json();
+      const txt=await _nativeFetchPostForm(srv,'data='+encodeURIComponent(q),100000);
+      const j=JSON.parse(txt);
       return j.elements||[];
     }catch(e){ lastErr=e; }
   }
