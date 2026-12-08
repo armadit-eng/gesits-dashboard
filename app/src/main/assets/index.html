@@ -2129,8 +2129,9 @@ body.landscape-mode #navActiveQuickBar { top:50px;left:12px;right:82px;justify-c
   font-size:11px;font-weight:800;letter-spacing:.9px;opacity:.94;
   border:1.5px solid rgba(0,230,118,.42);display:inline-flex;align-items:center;justify-content:center;gap:6px;
 }
-/* Portrait + tab Navigasi aktif: header & tab hilang, peta full */
+/* Portrait + tab Navigasi aktif: header, strip koneksi & tab hilang, peta full */
 body.nav-fullscreen .topbar,
+body.nav-fullscreen #connStrip,
 body.nav-fullscreen .tabs { display:none!important; }
 body.nav-fullscreen #screen-navigasi { flex:1 1 auto!important; min-height:0!important; height:auto!important; }
 
@@ -2986,6 +2987,446 @@ body.nav-fullscreen #screen-navigasi .nav-searchbar{left:62px}
   body,.story-overlay,.err-screen{max-width:720px}
   #tripPlannerPanel > div,#favPanel > div,.np-sheet{max-width:640px;margin:0 auto}
   #screen-navigasi .dest-panel,#screen-navigasi .route-bar{max-width:540px;margin:0 auto}
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   GOOGLE MAPS-STYLE CLEAN ACTIVE NAVIGATION (PORTRAIT)
+   Fokus peta lega: Turn banner di atas, bottom ETA + Stop + Menu
+   ═══════════════════════════════════════════════════════════════ */
+body:not(.landscape-mode) #screen-navigasi.nav-clean #navActiveQuickBar,
+body:not(.landscape-mode) #screen-navigasi.nav-clean #navBackBtn,
+body:not(.landscape-mode) #screen-navigasi.nav-clean .nav-stat-bar{
+  display:none!important;
+}
+
+/* Turn-by-turn banner pindah ke ATAS bergaya Google Maps */
+body:not(.landscape-mode) #screen-navigasi.nav-clean #routeBar{
+  top:max(10px,env(safe-area-inset-top,10px));
+  bottom:auto;
+  left:10px;
+  right:10px;
+  z-index:25;
+  border-radius:18px;
+  background:linear-gradient(135deg,#065f46 0%,#059669 100%);
+  border:1px solid rgba(167,243,208,.38);
+  box-shadow:0 10px 28px rgba(0,0,0,.42);
+  backdrop-filter:blur(12px);
+}
+body:not(.landscape-mode) #screen-navigasi.nav-clean #routeBar .rb-arrow-box{
+  width:72px;
+  padding:12px 6px;
+  background:rgba(0,0,0,.18);
+  border-right:1px solid rgba(255,255,255,.16);
+}
+body:not(.landscape-mode) #screen-navigasi.nav-clean #routeBar .rb-arrow-svg{
+  width:38px;
+  height:38px;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))!important;
+}
+body:not(.landscape-mode) #screen-navigasi.nav-clean #routeBar .rb-arrow-dist{
+  color:#ffffff;
+  font-size:15px;
+  font-weight:800;
+  letter-spacing:.2px;
+}
+body:not(.landscape-mode) #screen-navigasi.nav-clean #routeBar .rb-body{
+  padding:12px 14px;
+  gap:5px;
+}
+body:not(.landscape-mode) #screen-navigasi.nav-clean #routeBar .rb-instruction{
+  color:#ffffff;
+  font-size:16px;
+  font-weight:800;
+  line-height:1.25;
+  white-space:normal;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+body:not(.landscape-mode) #screen-navigasi.nav-clean #routeBar .rb-meta-row,
+body:not(.landscape-mode) #screen-navigasi.nav-clean #routeBar .rb-stop{
+  display:none!important;
+}
+.rb-chips-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  align-items:center;
+}
+.rb-chips-row:empty{display:none}
+body:not(.landscape-mode) #screen-navigasi.nav-clean #routeBar .rb-hill{
+  font-size:10px;
+  padding:2px 8px;
+  background:rgba(0,0,0,.25);
+  color:#fef3c7;
+  border-color:rgba(255,255,255,.28);
+}
+
+/* Speedometer compact di kiri bawah turn banner */
+body:not(.landscape-mode) #screen-navigasi.nav-clean #spdOverlay{
+  top:102px;
+  left:10px;
+  min-width:86px;
+  padding:7px 10px 8px;
+  border-radius:16px;
+  gap:3px;
+  background:rgba(10,18,26,.88);
+  border:1px solid rgba(148,163,184,.24);
+  box-shadow:0 6px 20px rgba(0,0,0,.35);
+}
+body:not(.landscape-mode) #screen-navigasi.nav-clean #spdOverlay .spd-main{font-size:28px}
+body:not(.landscape-mode) #screen-navigasi.nav-clean #spdOverlay .spd-unit{font-size:9.5px}
+body:not(.landscape-mode) #screen-navigasi.nav-clean #spdOverlay .spd-row{gap:5px}
+body:not(.landscape-mode) #screen-navigasi.nav-clean #spdOverlay .spd-chip{
+  font-size:10px;
+  padding:2px 6px;
+  border-radius:6px;
+}
+
+/* Tombol suara panduan (top-right di bawah turn banner) */
+.nav-sound-fab{
+  display:none;
+  position:absolute;
+  top:102px;
+  right:10px;
+  z-index:22;
+  width:46px;
+  height:46px;
+  border-radius:50%;
+  border:1px solid rgba(148,163,184,.26);
+  background:rgba(10,18,26,.90);
+  color:var(--text);
+  box-shadow:0 6px 18px rgba(0,0,0,.35);
+  backdrop-filter:blur(10px);
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  transition:transform .12s,border-color .15s,background .15s;
+}
+.nav-sound-fab:active{transform:scale(.94)}
+.nav-sound-fab.muted{color:var(--muted);border-color:rgba(255,82,82,.38)}
+.nav-sound-fab svg{width:20px;height:20px}
+body:not(.landscape-mode) #screen-navigasi.nav-clean .nav-sound-fab{display:flex}
+
+/* Kontrol kanan bawah saat navigasi aktif: 3 tombol bulat rapi (Lock, Preview Rute, Lokasi Saya) */
+body:not(.landscape-mode) #screen-navigasi.nav-clean #mapZoomCtrl{
+  top:auto!important;
+  bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;
+  right:10px!important;
+  gap:0!important;
+  z-index:22;
+}
+body:not(.landscape-mode) #screen-navigasi.nav-clean #mapZoomCtrl .side-zoom-grp,
+body:not(.landscape-mode) #screen-navigasi.nav-clean #mapZoomCtrl .side-ctrl-btn:not(#sideRecenterBtn){
+  display:none!important;
+}
+body:not(.landscape-mode) #screen-navigasi.nav-clean #sideRecenterBtn{
+  width:46px!important;
+  height:46px!important;
+  min-height:46px!important;
+  padding:0!important;
+  border-radius:50%!important;
+  justify-content:center;
+  align-items:center;
+  background:rgba(10,18,26,.92);
+  border:1px solid rgba(148,163,184,.26);
+  box-shadow:0 6px 18px rgba(0,0,0,.35);
+}
+body:not(.landscape-mode) #screen-navigasi.nav-clean #sideRecenterBtn span{display:none!important}
+body:not(.landscape-mode) #screen-navigasi.nav-clean #sideRecenterBtn svg{width:21px;height:21px}
+
+body:not(.landscape-mode) #screen-navigasi.nav-clean #mapPreviewBtn,
+body:not(.landscape-mode) #screen-navigasi.nav-clean #mapPreviewBtn.nav-active{
+  right:10px!important;
+  bottom:calc(142px + env(safe-area-inset-bottom,0px))!important;
+  width:46px!important;
+  height:46px!important;
+  border-radius:50%!important;
+  z-index:22;
+  background:rgba(10,18,26,.92);
+  border:1px solid rgba(148,163,184,.26);
+  box-shadow:0 6px 18px rgba(0,0,0,.35);
+}
+body:not(.landscape-mode) #screen-navigasi.nav-clean #rideLockFab,
+body:not(.landscape-mode) #screen-navigasi.nav-clean #rideLockFab.nav-active{
+  right:10px!important;
+  bottom:calc(196px + env(safe-area-inset-bottom,0px))!important;
+  width:46px!important;
+  height:46px!important;
+  border-radius:50%!important;
+  z-index:22;
+  background:rgba(10,18,26,.92);
+  border:1px solid rgba(148,163,184,.26);
+  box-shadow:0 6px 18px rgba(0,0,0,.35);
+}
+
+/* Radar hujan pill duduk rapi di atas bottom bar, sebelah kiri tombol kanan */
+body:not(.landscape-mode) #screen-navigasi.nav-clean .rain-radar-pill{
+  bottom:calc(88px + env(safe-area-inset-bottom,0px));
+  left:10px;
+  max-width:calc(100% - 68px);
+  z-index:21;
+}
+
+/* Free-drive: cegah #rideLockFab bertabrakan dengan #mapZoomCtrl di kanan */
+body:not(.landscape-mode) #screen-navigasi:not(.nav-clean) #rideLockFab{
+  bottom:68px;
+  left:10px;
+  right:auto;
+  width:46px;
+  height:46px;
+  border-radius:14px;
+}
+body:not(.landscape-mode) #screen-navigasi:not(.nav-clean) #mapPreviewBtn{
+  bottom:122px;
+  left:10px;
+  right:auto;
+  width:46px;
+  height:46px;
+  border-radius:14px;
+}
+
+/* Bottom ETA + Stop + Menu Bar (khusus navigasi aktif portrait) */
+.nav-clean-bottom-bar{
+  display:none;
+  position:absolute;
+  left:10px;
+  right:10px;
+  bottom:max(10px,env(safe-area-inset-bottom,10px));
+  z-index:25;
+  background:rgba(9,17,25,.94);
+  border:1px solid rgba(148,163,184,.24);
+  border-radius:22px;
+  padding:8px 10px;
+  min-height:66px;
+  align-items:center;
+  gap:10px;
+  backdrop-filter:blur(14px);
+  box-shadow:0 10px 30px rgba(0,0,0,.48);
+}
+body:not(.landscape-mode) #screen-navigasi.nav-clean .nav-clean-bottom-bar{display:flex}
+body.landscape-mode .nav-clean-bottom-bar,
+body.landscape-mode .nav-sound-fab{display:none!important}
+
+.ncb-stop-btn{
+  width:48px;
+  height:48px;
+  min-width:48px;
+  min-height:48px;
+  border-radius:50%;
+  border:1px solid rgba(255,82,82,.42);
+  background:rgba(239,68,68,.18);
+  color:#ff6b6b;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  flex-shrink:0;
+  transition:transform .12s,background .15s;
+}
+.ncb-stop-btn:active{transform:scale(.94);background:rgba(239,68,68,.3)}
+.ncb-stop-btn svg{width:20px;height:20px}
+
+.ncb-eta-col{
+  flex:1;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:2px;
+  cursor:pointer;
+  padding:2px 4px;
+}
+.ncb-eta-top{
+  display:flex;
+  align-items:baseline;
+  gap:6px;
+  min-width:0;
+}
+.ncb-eta-val{
+  font-family:'Rajdhani','Inter',sans-serif;
+  font-size:21px;
+  font-weight:800;
+  color:var(--green);
+  line-height:1.05;
+  white-space:nowrap;
+}
+.ncb-eta-dist{
+  font-size:13px;
+  font-weight:700;
+  color:var(--text);
+  white-space:nowrap;
+}
+.ncb-eta-sub{
+  font-size:11px;
+  font-weight:600;
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.ncb-menu-btn{
+  position:relative;
+  min-height:48px;
+  padding:0 15px;
+  border-radius:16px;
+  border:1px solid rgba(var(--green-rgb),.36);
+  background:rgba(var(--green-rgb),.14);
+  color:var(--text);
+  font-size:12.5px;
+  font-weight:800;
+  font-family:inherit;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  cursor:pointer;
+  flex-shrink:0;
+  transition:transform .12s,background .15s;
+}
+.ncb-menu-btn:active{transform:scale(.96);background:rgba(var(--green-rgb),.24)}
+.ncb-menu-btn svg{width:18px;height:18px;color:var(--green)}
+.ncb-menu-dot{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#38bdf8;
+  box-shadow:0 0 6px #38bdf8;
+  display:none;
+}
+.ncb-menu-dot.show{display:inline-block}
+
+/* ══ NAV MENU BOTTOM SHEET (#navMenuSheet) ══ */
+.nm-stat-strip{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:6px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:9px 8px;
+  margin-bottom:12px;
+}
+.nm-stat-cell{text-align:center;min-width:0}
+.nm-stat-lbl{font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.nm-stat-val{font-family:'Rajdhani',sans-serif;font-size:14.5px;font-weight:800;color:var(--text);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.nm-sec-lbl{
+  font-size:10px;
+  font-weight:800;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.6px;
+  margin:10px 0 7px;
+}
+.nm-quick-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+  margin-bottom:10px;
+}
+.nm-tile{
+  min-height:62px;
+  padding:8px 6px;
+  border-radius:13px;
+  border:1px solid var(--border);
+  background:var(--card);
+  color:var(--text);
+  font-family:inherit;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  cursor:pointer;
+  text-align:center;
+  transition:border-color .15s,background .15s,transform .1s;
+}
+.nm-tile:active{transform:scale(.97)}
+.nm-tile.active{
+  border-color:rgba(var(--green-rgb),.6);
+  background:rgba(var(--green-rgb),.12);
+}
+.nm-tile-ico{font-size:17px;line-height:1.1}
+.nm-tile-title{font-size:11px;font-weight:750;line-height:1.15}
+.nm-tile-sub{font-size:9.5px;font-weight:600;color:var(--muted);line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm-tile.active .nm-tile-sub{color:var(--green)}
+
+.nm-action-list{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  overflow:hidden;
+  margin-bottom:12px;
+}
+.nm-action-row{
+  width:100%;
+  min-height:48px;
+  padding:10px 12px;
+  border:0;
+  border-bottom:1px solid var(--border);
+  background:transparent;
+  color:var(--text);
+  font-family:inherit;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  cursor:pointer;
+  text-align:left;
+}
+.nm-action-row:last-child{border-bottom:none}
+.nm-action-row:active{background:var(--card2)}
+.nm-action-ico{
+  width:32px;
+  height:32px;
+  border-radius:9px;
+  background:var(--card2);
+  color:var(--green);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+.nm-action-ico svg{width:16px;height:16px}
+.nm-action-ico.warn{color:#ffa726}
+.nm-action-ico.danger{color:#ff5252}
+.nm-action-copy{flex:1;min-width:0}
+.nm-action-title{font-size:12.5px;font-weight:700;color:var(--text)}
+.nm-action-sub{font-size:10.5px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm-action-chev{font-size:16px;color:var(--muted);flex-shrink:0}
+
+.nm-nav-tabs{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:7px;
+  margin-top:4px;
+}
+.nm-nav-tab-btn{
+  min-height:48px;
+  padding:8px 4px;
+  border-radius:12px;
+  border:1px solid var(--border);
+  background:var(--card);
+  color:var(--text);
+  font-size:11px;
+  font-weight:700;
+  font-family:inherit;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  cursor:pointer;
+}
+.nm-nav-tab-btn svg{width:16px;height:16px;color:var(--green)}
+
+@media (min-width:600px){
+  body:not(.landscape-mode) #screen-navigasi.nav-clean #routeBar,
+  body:not(.landscape-mode) #screen-navigasi.nav-clean .nav-clean-bottom-bar{
+    max-width:540px;
+    margin:0 auto;
+  }
 }
 
 /* Landscape HUD & control dock: zero overlap di layar lebar pendek (360-450px tinggi) */
@@ -4387,7 +4828,7 @@ function motoImgFallback(img){
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
       <span>SPKLU</span>
     </button>
-    <button class="side-ctrl-btn" onclick="recenterMap()">
+    <button class="side-ctrl-btn" id="sideRecenterBtn" onclick="recenterMap()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
       <span>Lokasi Saya</span>
     </button>
@@ -4411,11 +4852,16 @@ function motoImgFallback(img){
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       <span>Darurat</span>
     </button>
-    <button class="side-ctrl-btn side-more-btn" id="sideMoreBtn" onclick="toggleMapSideMore()" aria-label="Menu lainnya">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg>
-      <span>Lainnya</span>
+    <button class="side-ctrl-btn side-more-btn" id="sideMoreBtn" onclick="openNavMenuSheet()" aria-label="Buka menu navigasi">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      <span>Menu</span>
     </button>
   </div>
+
+  <!-- Toggle suara panduan cepat saat navigasi aktif -->
+  <button type="button" class="nav-sound-fab" id="navSoundFab" onclick="toggleVoiceNavQuick()" title="Suara panduan navigasi" aria-label="Suara panduan navigasi">
+    <svg id="navSoundFabSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+  </button>
 
   <!-- Recenter (disembunyikan permanen — fungsinya sekarang "Lokasi Saya" di kolom kanan, id tetap ada biar kode lama yg toggle classList gak error) -->
   <button class="map-recenter-btn" id="mapRecenterBtn" style="display:none!important" onclick="recenterMap()">
@@ -4467,7 +4913,7 @@ function motoImgFallback(img){
     <button class="dest-go-btn" onclick="startNavigation()">▶ Mulai Navigasi</button>
   </div>
 
-  <!-- Route bar v2 -->
+  <!-- Route bar v2 (di atas bergaya Google Maps saat nav-clean) -->
   <div id="routeBar" class="route-bar" style="display:none">
     <!-- Kotak ikon panah (kiri) -->
     <div class="rb-arrow-box" id="rbArrowBox">
@@ -4486,16 +4932,37 @@ function motoImgFallback(img){
         <span class="rb-arrival" id="rbArrival">tiba —:—</span>
         <span class="rb-dist-left" id="rbDistLeft">— km tersisa</span>
       </div>
-      <div class="rb-hill" id="rbHill"></div>
-      <div class="rb-hill" id="rbSoc" onclick="onRbSocTap()" style="cursor:pointer"></div>
-      <div class="rb-hill" id="rbTherm" onclick="onThermChipTap()" style="cursor:pointer"></div>
-      <div class="rb-hill" id="rbRain" onclick="onRbRainTap()" style="cursor:pointer"></div>
-      <div class="rb-hill" id="rbHazard" onclick="onRbHazardTap()" style="cursor:pointer"></div>
+      <div class="rb-chips-row">
+        <div class="rb-hill" id="rbHill"></div>
+        <div class="rb-hill" id="rbSoc" onclick="onRbSocTap()" style="cursor:pointer"></div>
+        <div class="rb-hill" id="rbTherm" onclick="onThermChipTap()" style="cursor:pointer"></div>
+        <div class="rb-hill" id="rbRain" onclick="onRbRainTap()" style="cursor:pointer"></div>
+        <div class="rb-hill" id="rbHazard" onclick="onRbHazardTap()" style="cursor:pointer"></div>
+      </div>
     </div>
     <!-- Stop -->
     <button class="rb-stop" onclick="stopNavigation()">
       <span style="font-size:16px">■</span>
       <span>Stop</span>
+    </button>
+  </div>
+
+  <!-- Google Maps-style Bottom Bar (ETA + Stop + Menu) saat nav-clean -->
+  <div id="navCleanBottomBar" class="nav-clean-bottom-bar" aria-label="Ringkasan dan menu navigasi">
+    <button type="button" class="ncb-stop-btn" onclick="stopNavigation()" aria-label="Hentikan navigasi" title="Hentikan navigasi">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <div class="ncb-eta-col" onclick="previewFullRoute()" title="Ketuk untuk lihat seluruh rute">
+      <div class="ncb-eta-top">
+        <span class="ncb-eta-val" id="ncbEta">— mnt</span>
+        <span class="ncb-eta-dist" id="ncbDist"></span>
+      </div>
+      <div class="ncb-eta-sub" id="ncbSub">tiba —:— · Ketuk lihat rute</div>
+    </div>
+    <button type="button" class="ncb-menu-btn" id="navCleanMenuBtn" onclick="openNavMenuSheet()" aria-label="Buka menu navigasi">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      <span>Menu</span>
+      <span class="ncb-menu-dot" id="navMenuDot"></span>
     </button>
   </div>
 
@@ -5136,6 +5603,135 @@ function motoImgFallback(img){
     <div class="np-sheet-body">
       <div id="navSettingsList"></div>
       <button class="np-reset-link" onclick="resetNavSettings()">Reset ke Default</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MENU NAVIGASI LENGKAP (Google Maps-style menu sheet) ══ -->
+<div class="np-sheet-bg" id="navMenuSheet" onclick="if(event.target===this)closeNpSheet('navMenuSheet')">
+  <div class="np-sheet">
+    <div class="np-sheet-hdr">
+      <div class="np-sheet-title">
+        <span style="display:inline-flex;width:18px;height:18px;color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></span>
+        <span>Menu Navigasi</span>
+      </div>
+      <button class="np-sheet-close" onclick="closeNpSheet('navMenuSheet')">✕</button>
+    </div>
+    <div class="np-sheet-body">
+      <div class="nm-stat-strip">
+        <div class="nm-stat-cell"><div class="nm-stat-lbl">ODO</div><div class="nm-stat-val" id="navMenuOdo">—</div></div>
+        <div class="nm-stat-cell"><div class="nm-stat-lbl">TRIP</div><div class="nm-stat-val" id="navMenuTrip">0.0 km</div></div>
+        <div class="nm-stat-cell"><div class="nm-stat-lbl">EFISIENSI</div><div class="nm-stat-val" id="navMenuEff">—</div></div>
+        <div class="nm-stat-cell"><div class="nm-stat-lbl">SOH</div><div class="nm-stat-val" id="navMenuSoh">—</div></div>
+      </div>
+
+      <div class="nm-sec-lbl">Pengaturan Cepat Peta &amp; Berkendara</div>
+      <div class="nm-quick-grid">
+        <button type="button" class="nm-tile" id="nmThemeTile" onclick="closeNpSheet('navMenuSheet');openModePetaModal()">
+          <span class="nm-tile-ico" id="nmThemeIco">☀️</span>
+          <span class="nm-tile-title">Mode Peta</span>
+          <span class="nm-tile-sub" id="nmThemeSub">Siang</span>
+        </button>
+        <button type="button" class="nm-tile" id="nmAngleTile" onclick="cycleNav3dAngle();_syncNavMenuSheetUi()">
+          <span class="nm-tile-ico">📐</span>
+          <span class="nm-tile-title">Kamera 3D</span>
+          <span class="nm-tile-sub" id="nmAngleSub">Belakang</span>
+        </button>
+        <button type="button" class="nm-tile" id="nmCargoTile" onclick="setMotoCargoMode(!isMotoCargoMode(),true);_syncNavMenuSheetUi()">
+          <span class="nm-tile-ico" id="nmCargoIco">🏍️</span>
+          <span class="nm-tile-title">Muatan</span>
+          <span class="nm-tile-sub" id="nmCargoSub">Kosong</span>
+        </button>
+        <button type="button" class="nm-tile" id="nmRadarTile" onclick="toggleRainRadar();_syncNavMenuSheetUi()">
+          <span class="nm-tile-ico">🌧️</span>
+          <span class="nm-tile-title">Radar Hujan</span>
+          <span class="nm-tile-sub" id="nmRadarSub">Nonaktif</span>
+        </button>
+        <button type="button" class="nm-tile" id="nmAvasTile" onclick="toggleAvasQuick();_syncNavMenuSheetUi()">
+          <span class="nm-tile-ico" id="nmAvasIco">🔇</span>
+          <span class="nm-tile-title">Suara AVAS</span>
+          <span class="nm-tile-sub" id="nmAvasSub">Nonaktif</span>
+        </button>
+        <button type="button" class="nm-tile" id="nmVoiceTile" onclick="toggleVoiceNavQuick();_syncNavMenuSheetUi()">
+          <span class="nm-tile-ico" id="nmVoiceIco">🔊</span>
+          <span class="nm-tile-title">Suara Rute</span>
+          <span class="nm-tile-sub" id="nmVoiceSub">Aktif</span>
+        </button>
+      </div>
+
+      <div class="nm-sec-lbl">Alat &amp; Fitur Navigasi</div>
+      <div class="nm-action-list">
+        <button type="button" class="nm-action-row" id="nmPreviewRouteRow" onclick="closeNpSheet('navMenuSheet');previewFullRoute()" style="display:none">
+          <span class="nm-action-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19c-2.2 0-3.5-1.6-3.5-3.7S5.8 12 8 12s4.5-1.4 4.5-3.5S11 5 8.8 5"/><circle cx="7" cy="19" r="1.8" fill="currentColor" stroke="none"/><circle cx="8.8" cy="5" r="1.8" fill="currentColor" stroke="none"/></svg></span>
+          <div class="nm-action-copy"><div class="nm-action-title">Lihat Seluruh Rute</div><div class="nm-action-sub">Zoom keluar untuk cek jalur perjalanan</div></div>
+          <span class="nm-action-chev">›</span>
+        </button>
+        <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');openSpkluModal()">
+          <span class="nm-action-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+          <div class="nm-action-copy"><div class="nm-action-title">SPKLU &amp; Molis Terdekat</div><div class="nm-action-sub">Cari titik cas terdekat &amp; status komunitas</div></div>
+          <span class="nm-action-chev">›</span>
+        </button>
+        <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');openKonvoiSheet()">
+          <span class="nm-action-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+          <div class="nm-action-copy"><div class="nm-action-title">Konvoi Live</div><div class="nm-action-sub" id="nmKonvoiSub">Touring bareng &amp; pantau posisi rider</div></div>
+          <span class="nm-action-chev">›</span>
+        </button>
+        <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');openHazardReportSheet()">
+          <span class="nm-action-ico warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></span>
+          <div class="nm-action-copy"><div class="nm-action-title">Lapor Kondisi Jalan</div><div class="nm-action-sub">Laporkan macet, banjir, jalan rusak, atau polisi tidur</div></div>
+          <span class="nm-action-chev">›</span>
+        </button>
+        <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');openTripPlanner()">
+          <span class="nm-action-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span>
+          <div class="nm-action-copy"><div class="nm-action-title">Trip Planner</div><div class="nm-action-sub">Rencanakan rute multi-tujuan &amp; titik cas otomatis</div></div>
+          <span class="nm-action-chev">›</span>
+        </button>
+        <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');openFavPanel()">
+          <span class="nm-action-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+          <div class="nm-action-copy"><div class="nm-action-title">Lokasi Favorit</div><div class="nm-action-sub">Akses cepat tujuan tersimpan</div></div>
+          <span class="nm-action-chev">›</span>
+        </button>
+        <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');openAvasSheet()">
+          <span class="nm-action-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></span>
+          <div class="nm-action-copy"><div class="nm-action-title">Atur Suara Mesin AVAS</div><div class="nm-action-sub">Pilih karakter suara &amp; volume</div></div>
+          <span class="nm-action-chev">›</span>
+        </button>
+        <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');openNavSettingsModal()">
+          <span class="nm-action-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          <div class="nm-action-copy"><div class="nm-action-title">Setelan Navigasi</div><div class="nm-action-sub">Preferensi rute, elevasi, alert suhu &amp; baterai</div></div>
+          <span class="nm-action-chev">›</span>
+        </button>
+        <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');activateRideLock()">
+          <span class="nm-action-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+          <div class="nm-action-copy"><div class="nm-action-title">Kunci Layar Berkendara</div><div class="nm-action-sub">Cegah sentuhan tidak sengaja di setang</div></div>
+          <span class="nm-action-chev">›</span>
+        </button>
+        <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');openEmergencyModal()">
+          <span class="nm-action-ico danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+          <div class="nm-action-copy"><div class="nm-action-title" style="color:#ff6b6b">Darurat / SOS Touring</div><div class="nm-action-sub">Kirim koordinat &amp; baterai ke kontak darurat</div></div>
+          <span class="nm-action-chev">›</span>
+        </button>
+      </div>
+
+      <div class="nm-sec-lbl">Pindah Halaman Aplikasi</div>
+      <div class="nm-nav-tabs">
+        <button type="button" class="nm-nav-tab-btn" onclick="closeNpSheet('navMenuSheet');switchTab('home',document.querySelectorAll('.tab')[0])">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Home</span>
+        </button>
+        <button type="button" class="nm-nav-tab-btn" onclick="closeNpSheet('navMenuSheet');switchTab('diagnosis',document.querySelectorAll('.tab')[1])">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <span>Diagnosis</span>
+        </button>
+        <button type="button" class="nm-nav-tab-btn" onclick="closeNpSheet('navMenuSheet');switchTab('stats',document.querySelectorAll('.tab')[4])">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Stats</span>
+        </button>
+        <button type="button" class="nm-nav-tab-btn" onclick="closeNpSheet('navMenuSheet');switchTab('akun',document.querySelectorAll('.tab')[3])">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Akun</span>
+        </button>
+      </div>
     </div>
   </div>
 </div>
@@ -13187,6 +13783,7 @@ function applyLandscapeMode(){
   const isLandscape = window.innerWidth > window.innerHeight;
   document.body.classList.toggle('landscape-mode', isLandscape);
   if(isLandscape){
+    document.body.classList.remove('nav-fullscreen');
     // Aktifkan tab navigasi supaya peta kelihatan
     const navScreen = document.getElementById('screen-navigasi');
     if(!(navScreen&&navScreen.classList.contains('active'))){
@@ -13209,6 +13806,8 @@ function applyLandscapeMode(){
     // Stop clock ticker — tidak perlu saat portrait
     if(hudClockTimer){ clearInterval(hudClockTimer); hudClockTimer=null; }
   }
+  if(typeof syncNavFullscreenState==='function') syncNavFullscreenState();
+  if(typeof _syncNavCleanHudPositions==='function') setTimeout(_syncNavCleanHudPositions, 60);
 }
 
 let lastActiveTab = 'home';
@@ -13248,6 +13847,7 @@ function forceLandscapeMode(){
   updateHudClock();
   if(!hudClockTimer) hudClockTimer = setInterval(updateHudClock, 30000);
   setTimeout(updateDashOverlay, 100);
+  if(typeof syncNavFullscreenState==='function') syncNavFullscreenState();
 }
 
 function exitLandscapeMode(){
@@ -13262,6 +13862,7 @@ function exitLandscapeMode(){
     if(m) t.classList.toggle('active', m[1] === restoreTab);
   });
   if(hudClockTimer){ clearInterval(hudClockTimer); hudClockTimer = null; }
+  if(typeof syncNavFullscreenState==='function') syncNavFullscreenState();
   if(mapInstance) setTimeout(()=>mapInstance.resize(), 200);
 }
 
@@ -20148,6 +20749,14 @@ function toggleConnStripExpanded(force){
   renderConnStrip();
 }
 function toggleMapSideMore(force){
+  if(force === false){
+    const el = document.getElementById('mapZoomCtrl');
+    const btn = document.getElementById('sideMoreBtn');
+    if(el) el.classList.remove('expanded');
+    if(btn) btn.classList.remove('active');
+    return;
+  }
+  if(typeof openNavMenuSheet === 'function'){ openNavMenuSheet(); return; }
   const el = document.getElementById('mapZoomCtrl');
   const btn = document.getElementById('sideMoreBtn');
   if(!el) return;
@@ -24472,6 +25081,10 @@ function onNavSettingToggle(key,val){
     const rc=document.getElementById('npTogRangeCircle'); if(rc) rc.checked=val;
     if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(true);
   }
+  if(key==='voiceNav'){
+    if(typeof _syncNavSoundFab==='function') _syncNavSoundFab();
+    if(typeof _syncNavMenuSheetUi==='function') _syncNavMenuSheetUi();
+  }
   if(['avoidToll','avoidBadRoad','avoidFerry','preferMain'].includes(key)){
     showToast('💾 Tersimpan — preferensi rute ini masih terbatas di server rute gratis yang dipakai app');
   }
@@ -24483,6 +25096,8 @@ function resetNavSettings(){
   if(typeof setMotoCargoMode==='function') setMotoCargoMode(false, false);
   renderNavSettingsList();
   if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(true);
+  if(typeof _syncNavSoundFab==='function') _syncNavSoundFab();
+  if(typeof _syncNavMenuSheetUi==='function') _syncNavMenuSheetUi();
   showToast('↺ Setelan navigasi dikembalikan ke default');
 }
 
@@ -26739,6 +27354,7 @@ function _startNavigationNow(){
   document.getElementById('navSearchBar').style.display='none';
   document.getElementById('navQuickBtns').style.display='none';
   toggleMapSideMore(false);
+  if(typeof syncNavFullscreenState==='function') syncNavFullscreenState();
   // Init route bar v2 dengan state "menghitung"
   const instr=document.getElementById('rbInstruction');
   if(instr){ instr.textContent='Menghitung rute...'; instr.classList.remove('rerouting'); }
@@ -26753,43 +27369,46 @@ function _startNavigationNow(){
   // Ganti marker ke mode 3D motor/arrow saat navigasi aktif
   rebuildUserMarker('nav');
   if(typeof _syncNavActiveQuickBar==='function') _syncNavActiveQuickBar();
-  if(typeof _syncExtraHudDockPos==='function') _syncExtraHudDockPos();
+  if(typeof _syncNavSoundFab==='function') _syncNavSoundFab();
+  if(typeof _syncNavCleanBottomBar==='function') _syncNavCleanBottomBar();
+  if(typeof _syncNavCleanHudPositions==='function') requestAnimationFrame(_syncNavCleanHudPositions);
   if(typeof _rainRouteTick==='function') _rainRouteTick(true);
   // AT+MAPS sudah jalan via mapsStreamTimer
 }
 
 function _syncNavActiveQuickBar(){
   const bar=document.getElementById('navActiveQuickBar');
-  if(!bar) return;
-  bar.classList.toggle('show', !!navActive);
-  if(!navActive) return;
-  const angBtn=document.getElementById('navQaAngleBtn');
-  if(angBtn){
-    const p=(typeof get3dCamAnglePreset==='function') ? get3dCamAnglePreset() : 'rear';
-    const lbl=(typeof get3dCamPoseConfig==='function') ? get3dCamPoseConfig(p).label : 'Belakang';
-    angBtn.textContent='📐 '+lbl;
-    angBtn.classList.toggle('active', p!=='rear');
+  if(bar) bar.classList.toggle('show', !!navActive);
+  if(navActive){
+    const angBtn=document.getElementById('navQaAngleBtn');
+    if(angBtn){
+      const p=(typeof get3dCamAnglePreset==='function') ? get3dCamAnglePreset() : 'rear';
+      const lbl=(typeof get3dCamPoseConfig==='function') ? get3dCamPoseConfig(p).label : 'Belakang';
+      angBtn.textContent='📐 '+lbl;
+      angBtn.classList.toggle('active', p!=='rear');
+    }
+    const cargoBtn=document.getElementById('navQaCargoBtn');
+    if(cargoBtn){
+      const hasCargo=(typeof isMotoCargoMode==='function') && isMotoCargoMode();
+      cargoBtn.textContent=hasCargo ? '📦 Muatan' : '🏍️ Kosong';
+      cargoBtn.classList.toggle('active', hasCargo);
+    }
+    const thBtn=document.getElementById('navQaThemeBtn');
+    if(thBtn){
+      const isNight=currentStyle==='night', isSat=currentStyle==='satellite', isHyb=currentStyle==='hybrid';
+      thBtn.textContent=isNight ? '🌙 Gelap' : (isSat ? '🛰️ Satelit' : (isHyb ? '🛰️ Hybrid' : '☀️ Siang'));
+      thBtn.classList.toggle('active', currentStyle!=='day');
+    }
+    const radBtn=document.getElementById('navQaRadarBtn');
+    if(radBtn){
+      const on = typeof isRainRadarEnabled==='function' && isRainRadarEnabled();
+      radBtn.textContent = on ? '🌧️ Radar ON' : '🌧️ Radar';
+      radBtn.classList.toggle('active', on);
+    }
+    if(typeof _syncAvasUi==='function') _syncAvasUi();
+    if(typeof _syncKonvoiUi==='function') _syncKonvoiUi();
   }
-  const cargoBtn=document.getElementById('navQaCargoBtn');
-  if(cargoBtn){
-    const hasCargo=(typeof isMotoCargoMode==='function') && isMotoCargoMode();
-    cargoBtn.textContent=hasCargo ? '📦 Muatan' : '🏍️ Kosong';
-    cargoBtn.classList.toggle('active', hasCargo);
-  }
-  const thBtn=document.getElementById('navQaThemeBtn');
-  if(thBtn){
-    const isNight=currentStyle==='night', isSat=currentStyle==='satellite', isHyb=currentStyle==='hybrid';
-    thBtn.textContent=isNight ? '🌙 Gelap' : (isSat ? '🛰️ Satelit' : (isHyb ? '🛰️ Hybrid' : '☀️ Siang'));
-    thBtn.classList.toggle('active', currentStyle!=='day');
-  }
-  const radBtn=document.getElementById('navQaRadarBtn');
-  if(radBtn){
-    const on = typeof isRainRadarEnabled==='function' && isRainRadarEnabled();
-    radBtn.textContent = on ? '🌧️ Radar ON' : '🌧️ Radar';
-    radBtn.classList.toggle('active', on);
-  }
-  if(typeof _syncAvasUi==='function') _syncAvasUi();
-  if(typeof _syncKonvoiUi==='function') _syncKonvoiUi();
+  if(typeof _syncNavMenuSheetUi==='function') _syncNavMenuSheetUi();
 }
 function cycleNav3dAngle(){
   const order=['rear','side34','side90'];
@@ -26828,8 +27447,10 @@ function stopNavigation(keepMultiStops){
   document.getElementById('navSearchBar').style.display='';
   document.getElementById('navQuickBtns').style.display='flex';
   document.getElementById('overlayWeatherRow').style.display='none';
+  if(typeof syncNavFullscreenState==='function') syncNavFullscreenState();
   _syncNavActiveQuickBar();
-  if(typeof _syncExtraHudDockPos==='function') _syncExtraHudDockPos();
+  if(typeof _syncNavCleanHudPositions==='function') _syncNavCleanHudPositions();
+  else if(typeof _syncExtraHudDockPos==='function') _syncExtraHudDockPos();
   // Hapus arrival banner jika ada
   const ab=document.getElementById('arrivalBanner');
   if(ab) ab.remove();
@@ -26984,6 +27605,7 @@ function updateEtaDisplay(){
   const hh = arr.getHours().toString().padStart(2,'0');
   const mm = arr.getMinutes().toString().padStart(2,'0');
   arrEl.textContent = 'tiba ' + hh + ':' + mm;
+  if(typeof _syncNavCleanBottomBar==='function') _syncNavCleanBottomBar();
 }
 
 function startEtaTicker(){
@@ -27117,7 +27739,10 @@ function updateRouteBarV2(distToNext, step){
   // Ikon panah
   const shape = arrowShapeFor(step);
   poly.setAttribute('points', shape.replace('points="','').replace('"',''));
-  const color = (step && step.maneuver.type === 'arrive') ? '#ffd740' : getComputedStyle(document.documentElement).getPropertyValue('--green').trim();
+  const isCleanTop = !document.body.classList.contains('landscape-mode') && document.getElementById('screen-navigasi')?.classList.contains('nav-clean');
+  const color = (step && step.maneuver.type === 'arrive')
+    ? '#ffd740'
+    : (isCleanTop ? '#ffffff' : getComputedStyle(document.documentElement).getPropertyValue('--green').trim());
   poly.setAttribute('fill', color);
   document.getElementById('rbArrowSvg').style.filter = `drop-shadow(0 0 8px ${color}80)`;
 
@@ -27128,8 +27753,9 @@ function updateRouteBarV2(distToNext, step){
 
   // Instruksi
   const action = maneuverActionID(step);
-  const distStr = distToNext != null ? (distToNext >= 1000 ? (distToNext/1000).toFixed(1)+'km' : Math.round(distToNext)+'m') : '';
-  instr.textContent = action.charAt(0).toUpperCase() + action.slice(1);
+  const street = (step && step.name) ? String(step.name).trim() : '';
+  const instrTxt = action.charAt(0).toUpperCase() + action.slice(1) + (street && (!step.maneuver || step.maneuver.type !== 'arrive') ? ' ke ' + street : '');
+  instr.textContent = instrTxt;
   instr.classList.remove('rerouting');
 
   // Sisa jarak — simpan ke lastRemM untuk dipakai ETA ticker real-time
@@ -27140,6 +27766,8 @@ function updateRouteBarV2(distToNext, step){
     // Update ETA sekali langsung (supaya tidak nunggu tick pertama)
     updateEtaDisplay();
   }
+  if(typeof _syncNavCleanBottomBar==='function') _syncNavCleanBottomBar();
+  if(typeof _syncNavCleanHudPositions==='function') _syncNavCleanHudPositions();
 }
 
 function updateStepDisplay(){
@@ -28766,17 +29394,21 @@ function openTariffBenchmarkSettings(){
 // ═══════════════════════════════════════════
 // TABS & MODAL
 // ═══════════════════════════════════════════
+function syncNavFullscreenState(){
+  const navScreen = document.getElementById('screen-navigasi');
+  const isNavFull = !!(navScreen && navScreen.classList.contains('active') && !document.body.classList.contains('landscape-mode'));
+  document.body.classList.toggle('nav-fullscreen', isNavFull);
+  const backBtn = document.getElementById('navBackBtn');
+  if(backBtn) backBtn.style.display = isNavFull ? 'flex' : 'none';
+}
 function switchTab(name,el){
   lastActiveTab = name;
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   document.getElementById('screen-'+name).classList.add('active');
   if(el) el.classList.add('active');
-  // Portrait: sembunyikan topbar & tabs saat di tab Navigasi untuk peta lebih luas
-  const isNavFull = name==='navigasi' && !document.body.classList.contains('landscape-mode');
-  document.body.classList.toggle('nav-fullscreen', isNavFull);
-  const backBtn = document.getElementById('navBackBtn');
-  if(backBtn) backBtn.style.display = isNavFull ? 'flex' : 'none';
+  // Portrait: sembunyikan topbar, strip koneksi & tabs saat di tab Navigasi untuk peta lebih luas
+  syncNavFullscreenState();
   if(name==='diagnosis') setTimeout(drawChart,60);
   if(name==='home'){ fetchHomeWeather(); refreshHomeDashboard(); setTimeout(drawHeroConnLines,80); }
   if(name==='navigasi'){
@@ -28786,6 +29418,7 @@ function switchTab(name,el){
     if(typeof isRainRadarEnabled==='function' && isRainRadarEnabled() && typeof updateRainRadarMapLayer==='function'){
       updateRainRadarMapLayer({ force:false });
     }
+    if(typeof _syncNavCleanHudPositions==='function') setTimeout(_syncNavCleanHudPositions, 60);
   }
   if(name==='stats') {
     renderStatsPage();
@@ -38866,6 +39499,140 @@ function _syncExtraHudDockPos(){
   }
 }
 
+function _syncNavCleanHudPositions(){
+  const scr = document.getElementById('screen-navigasi');
+  const spdEl = document.getElementById('spdOverlay');
+  const togEl = document.getElementById('spdOverlayToggle');
+  const sndEl = document.getElementById('navSoundFab');
+  const rb = document.getElementById('routeBar');
+  const isPortraitClean = !!(scr && scr.classList.contains('nav-clean') && !document.body.classList.contains('landscape-mode'));
+  if(!isPortraitClean || !rb || rb.style.display === 'none'){
+    if(spdEl) spdEl.style.top = '';
+    if(togEl) togEl.style.top = '';
+    if(sndEl) sndEl.style.top = '';
+    _syncExtraHudDockPos();
+    return;
+  }
+  const topPx = (rb.offsetHeight > 0 ? (rb.offsetTop + rb.offsetHeight + 10) : 96) + 'px';
+  if(spdEl) spdEl.style.top = topPx;
+  if(togEl) togEl.style.top = topPx;
+  if(sndEl) sndEl.style.top = topPx;
+  _syncExtraHudDockPos();
+}
+
+function _syncNavCleanBottomBar(){
+  const etaVal = document.getElementById('ncbEta');
+  const distVal = document.getElementById('ncbDist');
+  const subVal = document.getElementById('ncbSub');
+  if(!etaVal || !subVal) return;
+  const rbEta = (document.getElementById('rbEta')?.textContent || '— mnt').trim();
+  const rbArr = (document.getElementById('rbArrival')?.textContent || 'tiba —:—').trim();
+  const rbDistRaw = (document.getElementById('rbDistLeft')?.textContent || '').replace(/\s*tersisa\s*/i, '').trim();
+  etaVal.textContent = rbEta || '— mnt';
+  if(distVal) distVal.textContent = rbDistRaw ? ('· ' + rbDistRaw) : '';
+  const dest = (typeof destLabel === 'string' && destLabel.trim()) ? destLabel.trim() : '';
+  subVal.textContent = dest ? `${rbArr} · ${dest}` : `${rbArr} · Ketuk lihat rute`;
+  const dot = document.getElementById('navMenuDot');
+  if(dot){
+    const hasLiveExtra = (typeof _konvoiCfg !== 'undefined' && !!_konvoiCfg.active)
+      || (typeof isRainRadarEnabled === 'function' && isRainRadarEnabled());
+    dot.classList.toggle('show', hasLiveExtra);
+  }
+}
+
+function _syncNavSoundFab(){
+  const btn = document.getElementById('navSoundFab');
+  const svg = document.getElementById('navSoundFabSvg');
+  if(!btn || !svg) return;
+  const st = (typeof getNavSettings === 'function') ? getNavSettings() : { voiceNav: true };
+  const on = st.voiceNav !== false;
+  btn.classList.toggle('muted', !on);
+  btn.title = on ? 'Suara panduan aktif (ketuk untuk bisukan)' : 'Suara panduan dibisukan (ketuk untuk aktifkan)';
+  svg.innerHTML = on
+    ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>'
+    : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>';
+}
+
+function toggleVoiceNavQuick(){
+  if(typeof getNavSettings !== 'function' || typeof saveNavSettings !== 'function') return;
+  const s = getNavSettings();
+  s.voiceNav = (s.voiceNav === false);
+  saveNavSettings(s);
+  _syncNavSoundFab();
+  _syncNavMenuSheetUi();
+  if(!s.voiceNav && typeof stopSpeak === 'function') stopSpeak();
+  showToast(s.voiceNav ? '🔊 Suara panduan navigasi aktif' : '🔇 Suara panduan navigasi dibisukan');
+}
+
+function _syncNavMenuSheetUi(){
+  const setTxt = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+  setTxt('navMenuOdo', document.getElementById('navStatOdo')?.textContent || '—');
+  setTxt('navMenuTrip', document.getElementById('navStatTrip')?.textContent || '0.0 km');
+  setTxt('navMenuEff', document.getElementById('navStatEff')?.textContent || '—');
+  setTxt('navMenuSoh', document.getElementById('navStatSoh')?.textContent || '—');
+
+  const isNight = currentStyle === 'night', isSat = currentStyle === 'satellite', isHyb = currentStyle === 'hybrid';
+  setTxt('nmThemeIco', isNight ? '🌙' : (isSat || isHyb ? '🛰️' : '☀️'));
+  setTxt('nmThemeSub', isNight ? 'Gelap' : (isSat ? 'Satelit' : (isHyb ? 'Hybrid' : 'Siang')));
+  document.getElementById('nmThemeTile')?.classList.toggle('active', currentStyle !== 'day');
+
+  const camP = (typeof get3dCamAnglePreset === 'function') ? get3dCamAnglePreset() : 'rear';
+  const camLbl = (typeof get3dCamPoseConfig === 'function') ? get3dCamPoseConfig(camP).label : 'Belakang';
+  setTxt('nmAngleSub', camLbl);
+  document.getElementById('nmAngleTile')?.classList.toggle('active', camP !== 'rear');
+
+  const hasCargo = (typeof isMotoCargoMode === 'function') && isMotoCargoMode();
+  setTxt('nmCargoIco', hasCargo ? '📦' : '🏍️');
+  setTxt('nmCargoSub', hasCargo ? 'Muatan' : 'Kosong');
+  document.getElementById('nmCargoTile')?.classList.toggle('active', hasCargo);
+
+  const radarOn = (typeof isRainRadarEnabled === 'function') && isRainRadarEnabled();
+  setTxt('nmRadarSub', radarOn ? 'Aktif' : 'Nonaktif');
+  document.getElementById('nmRadarTile')?.classList.toggle('active', radarOn);
+
+  const avasOn = (typeof _avasCfg !== 'undefined') && !!_avasCfg.enabled;
+  setTxt('nmAvasIco', avasOn ? '🔊' : '🔇');
+  setTxt('nmAvasSub', avasOn ? 'Aktif' : 'Nonaktif');
+  document.getElementById('nmAvasTile')?.classList.toggle('active', avasOn);
+
+  const st = (typeof getNavSettings === 'function') ? getNavSettings() : { voiceNav: true };
+  const voiceOn = st.voiceNav !== false;
+  setTxt('nmVoiceIco', voiceOn ? '🔊' : '🔇');
+  setTxt('nmVoiceSub', voiceOn ? 'Aktif' : 'Bisukan');
+  document.getElementById('nmVoiceTile')?.classList.toggle('active', voiceOn);
+
+  const kSub = document.getElementById('nmKonvoiSub');
+  if(kSub && typeof _konvoiCfg !== 'undefined'){
+    const cnt = (_konvoiCfg.active ? 1 : 0) + (_konvoiState?.members ? _konvoiState.members.size : 0);
+    kSub.textContent = _konvoiCfg.active ? `Aktif · Kode ${_konvoiCfg.code} (${cnt} rider)` : 'Touring bareng & pantau posisi rider';
+  }
+  const prevRow = document.getElementById('nmPreviewRouteRow');
+  if(prevRow) prevRow.style.display = (typeof routeActive !== 'undefined' && (routeActive || navActive)) ? 'flex' : 'none';
+  _syncNavCleanBottomBar();
+}
+
+function openNavMenuSheet(){
+  _syncNavMenuSheetUi();
+  openNpSheet('navMenuSheet');
+}
+
+(function _initNavCleanHudObservers(){
+  const bind = ()=>{
+    const rb = document.getElementById('routeBar');
+    const spd = document.getElementById('spdOverlay');
+    if(typeof ResizeObserver === 'function'){
+      const ro = new ResizeObserver(()=>{ _syncNavCleanHudPositions(); });
+      if(rb) ro.observe(rb);
+      if(spd) ro.observe(spd);
+    }
+    window.addEventListener('resize', _syncNavCleanHudPositions, { passive:true });
+    _syncNavSoundFab();
+    syncNavFullscreenState();
+  };
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, { once:true });
+  else bind();
+})();
+
 function _encodeGeoHash4(lat, lng){
   const b32 = '0123456789bcdefghjkmnpqrstuvwxyz';
   let minLat = -90, maxLat = 90, minLng = -180, maxLng = 180;
@@ -41389,4 +42156,63 @@ body.light .hazard-pick-btn.active{
 body.light .konvoi-map-tag{background:rgba(255,255,255,.95);color:#0f172a;border-color:#0284c7}
 body.light .konvoi-map-tag.warn{background:#fffbeb;color:#92400e;border-color:#d97706}
 body.light .konvoi-map-tag.crit{background:#fef2f2;color:#b91c1c;border-color:#dc2626}
+
+/* Light theme overrides for Google Maps-style clean active nav & Menu drawer */
+body.light:not(.landscape-mode) #screen-navigasi.nav-clean #routeBar{
+  background:linear-gradient(135deg,#065f46 0%,#059669 100%)!important;
+  border-color:rgba(16,185,129,.5)!important;
+  box-shadow:0 8px 24px rgba(15,23,42,.22)!important;
+}
+body.light:not(.landscape-mode) #screen-navigasi.nav-clean #routeBar .rb-arrow-box{
+  background:rgba(0,0,0,.16)!important;
+  border-color:rgba(255,255,255,.2)!important;
+}
+body.light:not(.landscape-mode) #screen-navigasi.nav-clean #routeBar .rb-instruction,
+body.light:not(.landscape-mode) #screen-navigasi.nav-clean #routeBar .rb-arrow-dist{
+  color:#ffffff!important;
+}
+body.light #screen-navigasi .nav-clean-bottom-bar,
+body.light #screen-navigasi .nav-sound-fab,
+body.light #screen-navigasi.nav-clean #sideRecenterBtn{
+  background:rgba(255,255,255,.97)!important;
+  border-color:#b9c4d0!important;
+  color:#17202b!important;
+  box-shadow:0 4px 18px rgba(25,35,45,.18)!important;
+}
+body.light #screen-navigasi .nav-sound-fab svg,
+body.light #screen-navigasi.nav-clean #sideRecenterBtn svg{
+  color:#17202b!important;
+}
+body.light #screen-navigasi .ncb-eta-val{color:#059669!important}
+body.light #screen-navigasi .ncb-eta-dist{color:#17202b!important}
+body.light #screen-navigasi .ncb-eta-sub{color:#4d5a68!important}
+body.light #screen-navigasi .ncb-stop-btn{
+  background:#fee2e2!important;
+  border-color:#fca5a5!important;
+  color:#dc2626!important;
+}
+body.light #screen-navigasi .ncb-menu-btn{
+  background:#ecfdf5!important;
+  border-color:#6ee7b7!important;
+  color:#065f46!important;
+}
+body.light #screen-navigasi .ncb-menu-btn svg{color:#059669!important}
+body.light #navMenuSheet .nm-stat-strip,
+body.light #navMenuSheet .nm-tile,
+body.light #navMenuSheet .nm-action-list,
+body.light #navMenuSheet .nm-nav-tab-btn{
+  background:#ffffff!important;
+  border-color:#cbd5e1!important;
+  color:#17202b!important;
+}
+body.light #navMenuSheet .nm-tile.active{
+  background:#ecfdf5!important;
+  border-color:#16a34a!important;
+}
+body.light #navMenuSheet .nm-action-row{border-color:#e2e8f0!important}
+body.light #navMenuSheet .nm-action-ico{background:#f1f5f9!important}
+body.light #navMenuSheet .nm-action-sub,
+body.light #navMenuSheet .nm-stat-lbl,
+body.light #navMenuSheet .nm-tile-sub{color:#475569!important}
+body.light #navMenuSheet .nm-tile.active .nm-tile-sub{color:#15803d!important}
 </style>
