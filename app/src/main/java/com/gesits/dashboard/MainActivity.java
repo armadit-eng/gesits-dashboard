@@ -24,6 +24,7 @@ import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.AudioTrack;
 import android.media.MediaRecorder;
+import android.media.MediaScannerConnection;
 import android.util.Base64;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -145,8 +146,11 @@ public class MainActivity extends Activity {
     // ditulis potong-potong, ditutup di finalizeVideoWrite(). Ini gantiin cara
     // lama yang kirim SATU string base64 raksasa lewat JS-bridge, yang batas
     // ukuran panggilannya beda-beda tiap device & bisa gagal silent.
-    private java.io.OutputStream videoWriteStream = null;
-    private Uri                  videoWriteUri    = null;
+    private final Object           videoWriteLock       = new Object();
+    private java.io.OutputStream videoWriteStream     = null;
+    private Uri                  videoWriteUri        = null;
+    private File                 videoWriteLegacyFile = null;
+    private String               videoWriteMime       = "video/mp4";
 
     // TTS
     private TextToSpeech tts;
@@ -1202,23 +1206,52 @@ public class MainActivity extends Activity {
             }).start();
         }
 
-        // Simpan gambar PNG (base64) langsung ke galeri via MediaStore
+        // Simpan gambar PNG (base64) langsung ke galeri (DCIM/GESITS) via MediaStore
         // Tidak butuh permission WRITE_EXTERNAL_STORAGE di Android 10+ (Scoped Storage)
         @JavascriptInterface
         public void savePng(String base64Data, String filename) {
             new Thread(() -> {
                 try {
-                    byte[] bytes = android.util.Base64.decode(base64Data,
+                    String cleanB64 = base64Data != null ? base64Data : "";
+                    int comma = cleanB64.indexOf(',');
+                    if (comma >= 0) cleanB64 = cleanB64.substring(comma + 1);
+                    byte[] bytes = android.util.Base64.decode(cleanB64,
                         android.util.Base64.DEFAULT);
+
+                    long nowMs = System.currentTimeMillis();
+                    long nowSec = nowMs / 1000L;
+
+                    if (Build.VERSION.SDK_INT < 29 && ContextCompat.checkSelfPermission(
+                            MainActivity.this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                            == PackageManager.PERMISSION_GRANTED) {
+                        File dcimDir = new File(Environment.getExternalStoragePublicDirectory(
+                            Environment.DIRECTORY_DCIM), "GESITS");
+                        if (!dcimDir.exists()) dcimDir.mkdirs();
+                        if (dcimDir.exists() && dcimDir.canWrite()) {
+                            File outFile = new File(dcimDir, filename);
+                            try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                                fos.write(bytes);
+                            }
+                            MediaScannerConnection.scanFile(MainActivity.this,
+                                new String[]{ outFile.getAbsolutePath() },
+                                new String[]{ "image/png" }, null);
+                            runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                                "Foto tersimpan ke DCIM/GESITS", Toast.LENGTH_SHORT).show());
+                            return;
+                        }
+                    }
 
                     android.content.ContentValues values = new android.content.ContentValues();
                     values.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, filename);
                     values.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png");
+                    values.put(android.provider.MediaStore.Images.Media.DATE_TAKEN, nowMs);
+                    values.put(android.provider.MediaStore.Images.Media.DATE_ADDED, nowSec);
+                    values.put(android.provider.MediaStore.Images.Media.DATE_MODIFIED, nowSec);
 
                     if (Build.VERSION.SDK_INT >= 29) {
-                        // Android 10+ — Scoped Storage, simpan ke Pictures/GESITS
+                        // Android 10+ — Scoped Storage, simpan ke DCIM/GESITS agar langsung muncul di Galeri
                         values.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH,
-                            "Pictures/GESITS");
+                            Environment.DIRECTORY_DCIM + "/GESITS");
                         values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 1);
                     }
 
@@ -1241,11 +1274,13 @@ public class MainActivity extends Activity {
                     if (Build.VERSION.SDK_INT >= 29) {
                         values.clear();
                         values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0);
+                        values.put(android.provider.MediaStore.Images.Media.DATE_MODIFIED,
+                            System.currentTimeMillis() / 1000L);
                         getContentResolver().update(itemUri, values, null, null);
                     }
 
                     runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                        "Tersimpan ke galeri", Toast.LENGTH_SHORT).show());
+                        "Foto tersimpan ke DCIM/GESITS", Toast.LENGTH_SHORT).show());
 
                 } catch (Exception e) {
                     android.util.Log.e("savePng", "Error: " + e.getMessage());
@@ -1256,34 +1291,60 @@ public class MainActivity extends Activity {
             }).start();
         }
 
-        // Simpan video Motovlog Cam (base64 dari MediaRecorder) ke galeri
+        private String sanitizeMediaMime(String mimeType, String fallback) {
+            String m = (mimeType != null && !mimeType.trim().isEmpty())
+                ? mimeType.trim() : fallback;
+            int semi = m.indexOf(';');
+            if (semi > 0) m = m.substring(0, semi).trim();
+            return m.isEmpty() ? fallback : m;
+        }
+
+        // Simpan video Motovlog Cam (base64 dari MediaRecorder) ke galeri (DCIM/GESITS)
         // via MediaStore — pola identik savePng() di atas.
-        // CATATAN: base64 nambah ukuran ~33% dari file asli, dan buat video
-        // durasi panjang (beberapa menit) ini bisa jadi lumayan besar & agak
-        // lambat pas encode/decode base64-nya. Cukup OK buat klip motovlog
-        // pendek-menengah (di bawah beberapa menit); kalau nanti mau dukung
-        // rekaman lebih panjang, perlu direfactor pakai chunked write biar
-        // gak sekali kirim base64 raksasa lewat JS bridge.
         @JavascriptInterface
         public void saveVideo(String base64Data, String filename, String mimeType) {
-            // JS sekarang prioritaskan MP4 (H.264/AAC) karena WhatsApp &
-            // banyak app lain gak bisa play/terima .webm sebagai video —
-            // MIME_TYPE MediaStore WAJIB ikut file aslinya, bukan hardcode,
-            // supaya galeri & app lain kenali formatnya dengan benar.
-            final String mime = (mimeType != null && !mimeType.isEmpty())
-                ? mimeType : "video/webm";
+            final String mime = sanitizeMediaMime(mimeType, "video/mp4");
             new Thread(() -> {
                 try {
-                    byte[] bytes = android.util.Base64.decode(base64Data,
+                    String cleanB64 = base64Data != null ? base64Data : "";
+                    int comma = cleanB64.indexOf(',');
+                    if (comma >= 0) cleanB64 = cleanB64.substring(comma + 1);
+                    byte[] bytes = android.util.Base64.decode(cleanB64,
                         android.util.Base64.DEFAULT);
+
+                    long nowMs = System.currentTimeMillis();
+                    long nowSec = nowMs / 1000L;
+
+                    if (Build.VERSION.SDK_INT < 29 && ContextCompat.checkSelfPermission(
+                            MainActivity.this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                            == PackageManager.PERMISSION_GRANTED) {
+                        File dcimDir = new File(Environment.getExternalStoragePublicDirectory(
+                            Environment.DIRECTORY_DCIM), "GESITS");
+                        if (!dcimDir.exists()) dcimDir.mkdirs();
+                        if (dcimDir.exists() && dcimDir.canWrite()) {
+                            File outFile = new File(dcimDir, filename);
+                            try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                                fos.write(bytes);
+                            }
+                            MediaScannerConnection.scanFile(MainActivity.this,
+                                new String[]{ outFile.getAbsolutePath() },
+                                new String[]{ mime }, null);
+                            runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                                "Video motovlog tersimpan ke DCIM/GESITS", Toast.LENGTH_SHORT).show());
+                            return;
+                        }
+                    }
 
                     android.content.ContentValues values = new android.content.ContentValues();
                     values.put(android.provider.MediaStore.Video.Media.DISPLAY_NAME, filename);
                     values.put(android.provider.MediaStore.Video.Media.MIME_TYPE, mime);
+                    values.put(android.provider.MediaStore.Video.Media.DATE_TAKEN, nowMs);
+                    values.put(android.provider.MediaStore.Video.Media.DATE_ADDED, nowSec);
+                    values.put(android.provider.MediaStore.Video.Media.DATE_MODIFIED, nowSec);
 
                     if (Build.VERSION.SDK_INT >= 29) {
                         values.put(android.provider.MediaStore.Video.Media.RELATIVE_PATH,
-                            "Movies/GESITS Motovlog");
+                            Environment.DIRECTORY_DCIM + "/GESITS");
                         values.put(android.provider.MediaStore.Video.Media.IS_PENDING, 1);
                     }
 
@@ -1306,11 +1367,13 @@ public class MainActivity extends Activity {
                     if (Build.VERSION.SDK_INT >= 29) {
                         values.clear();
                         values.put(android.provider.MediaStore.Video.Media.IS_PENDING, 0);
+                        values.put(android.provider.MediaStore.Video.Media.DATE_MODIFIED,
+                            System.currentTimeMillis() / 1000L);
                         getContentResolver().update(itemUri, values, null, null);
                     }
 
                     runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                        "Video motovlog tersimpan ke galeri", Toast.LENGTH_SHORT).show());
+                        "Video motovlog tersimpan ke DCIM/GESITS", Toast.LENGTH_SHORT).show());
 
                 } catch (Exception e) {
                     android.util.Log.e("saveVideo", "Error: " + e.getMessage());
@@ -1321,99 +1384,139 @@ public class MainActivity extends Activity {
             }).start();
         }
 
-        // ── Simpan video PER-CHUNK (dipanggil dari mvSaveViaChunkedBridge di
-        // JS) — gantiin saveVideo() sekali-kirim di atas. saveVideo() lama
-        // kirim SELURUH video sebagai satu string base64 raksasa lewat
-        // @JavascriptInterface; panggilan JS-bridge punya batas ukuran yang
-        // beda-beda tiap device/versi WebView (~1MB, gak resmi
-        // didokumentasikan) — klip pendek lolos, klip lebih panjang di
-        // sebagian device GAGAL TOTAL tanpa exception di kedua sisi (gak ada
-        // toast error, video-nya cuma gak pernah sampai). Solusinya: native
-        // buka OutputStream sekali di awal, JS kirim per-potongan kecil
-        // (~300KB) yang langsung ditulis & dibuang dari memori, baru
-        // di-finalize di akhir. saveVideo() lama TETAP DIPERTAHANKAN sebagai
-        // fallback kalau ada build JS lama yang belum ke-update.
+        // ── Simpan video PER-CHUNK ke DCIM/GESITS (dipanggil dari mvSaveViaChunkedBridge di JS) ──
         @JavascriptInterface
         public void startVideoWrite(String filename, String mimeType) {
-            final String mime = (mimeType != null && !mimeType.isEmpty())
-                ? mimeType : "video/mp4";
-            try {
-                android.content.ContentValues values = new android.content.ContentValues();
-                values.put(android.provider.MediaStore.Video.Media.DISPLAY_NAME, filename);
-                values.put(android.provider.MediaStore.Video.Media.MIME_TYPE, mime);
-                if (Build.VERSION.SDK_INT >= 29) {
-                    values.put(android.provider.MediaStore.Video.Media.RELATIVE_PATH,
-                        "Movies/GESITS Motovlog");
-                    values.put(android.provider.MediaStore.Video.Media.IS_PENDING, 1);
-                }
+            final String mime = sanitizeMediaMime(mimeType, "video/mp4");
+            synchronized (videoWriteLock) {
+                try {
+                    if (videoWriteStream != null) {
+                        try { videoWriteStream.close(); } catch (Exception ignored) {}
+                        videoWriteStream = null;
+                    }
+                    if (videoWriteUri != null) {
+                        try { getContentResolver().delete(videoWriteUri, null, null); } catch (Exception ignored) {}
+                        videoWriteUri = null;
+                    }
+                    if (videoWriteLegacyFile != null) {
+                        try { videoWriteLegacyFile.delete(); } catch (Exception ignored) {}
+                        videoWriteLegacyFile = null;
+                    }
+                    videoWriteMime = mime;
 
-                Uri collection = android.provider.MediaStore.Video.Media
-                    .EXTERNAL_CONTENT_URI;
-                videoWriteUri = getContentResolver().insert(collection, values);
+                    long nowMs = System.currentTimeMillis();
+                    long nowSec = nowMs / 1000L;
 
-                if (videoWriteUri == null) {
+                    if (Build.VERSION.SDK_INT < 29 && ContextCompat.checkSelfPermission(
+                            MainActivity.this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                            == PackageManager.PERMISSION_GRANTED) {
+                        File dcimDir = new File(Environment.getExternalStoragePublicDirectory(
+                            Environment.DIRECTORY_DCIM), "GESITS");
+                        if (!dcimDir.exists()) dcimDir.mkdirs();
+                        if (dcimDir.exists() && dcimDir.canWrite()) {
+                            File outFile = new File(dcimDir, filename);
+                            videoWriteLegacyFile = outFile;
+                            videoWriteStream = new FileOutputStream(outFile);
+                            return;
+                        }
+                    }
+
+                    android.content.ContentValues values = new android.content.ContentValues();
+                    values.put(android.provider.MediaStore.Video.Media.DISPLAY_NAME, filename);
+                    values.put(android.provider.MediaStore.Video.Media.MIME_TYPE, mime);
+                    values.put(android.provider.MediaStore.Video.Media.DATE_TAKEN, nowMs);
+                    values.put(android.provider.MediaStore.Video.Media.DATE_ADDED, nowSec);
+                    values.put(android.provider.MediaStore.Video.Media.DATE_MODIFIED, nowSec);
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        values.put(android.provider.MediaStore.Video.Media.RELATIVE_PATH,
+                            Environment.DIRECTORY_DCIM + "/GESITS");
+                        values.put(android.provider.MediaStore.Video.Media.IS_PENDING, 1);
+                    }
+
+                    Uri collection = android.provider.MediaStore.Video.Media
+                        .EXTERNAL_CONTENT_URI;
+                    videoWriteUri = getContentResolver().insert(collection, values);
+
+                    if (videoWriteUri == null) {
+                        runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                            "Gagal membuat file video", Toast.LENGTH_LONG).show());
+                        return;
+                    }
+                    videoWriteStream = getContentResolver().openOutputStream(videoWriteUri);
+                } catch (Exception e) {
+                    android.util.Log.e("saveVideo", "startVideoWrite error: " + e.getMessage());
                     runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                        "Gagal membuat file video", Toast.LENGTH_LONG).show());
-                    return;
+                        "Gagal mulai simpan video: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+                    videoWriteStream = null;
+                    videoWriteUri = null;
+                    videoWriteLegacyFile = null;
                 }
-                videoWriteStream = getContentResolver().openOutputStream(videoWriteUri);
-            } catch (Exception e) {
-                android.util.Log.e("saveVideo", "startVideoWrite error: " + e.getMessage());
-                runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                    "Gagal mulai simpan video: " + e.getMessage(),
-                    Toast.LENGTH_LONG).show());
-                videoWriteStream = null;
-                videoWriteUri = null;
             }
         }
 
         @JavascriptInterface
         public void appendVideoChunk(String base64Chunk) {
-            // Kalau startVideoWrite() gagal (stream null), diamkan di sini —
-            // toast error udah ditampilkan di startVideoWrite(), gak perlu
-            // spam toast lagi tiap chunk yang kebuang.
-            if (videoWriteStream == null) return;
-            try {
-                byte[] bytes = android.util.Base64.decode(base64Chunk,
-                    android.util.Base64.DEFAULT);
-                videoWriteStream.write(bytes);
-            } catch (Exception e) {
-                android.util.Log.e("saveVideo", "appendVideoChunk error: " + e.getMessage());
-                try { videoWriteStream.close(); } catch (Exception ignored) {}
-                videoWriteStream = null;
-                if (videoWriteUri != null) {
-                    // Buang file setengah-jadi biar gak nyampah entry rusak di galeri.
-                    try { getContentResolver().delete(videoWriteUri, null, null); } catch (Exception ignored) {}
-                    videoWriteUri = null;
+            synchronized (videoWriteLock) {
+                if (videoWriteStream == null) return;
+                try {
+                    byte[] bytes = android.util.Base64.decode(base64Chunk,
+                        android.util.Base64.DEFAULT);
+                    videoWriteStream.write(bytes);
+                } catch (Exception e) {
+                    android.util.Log.e("saveVideo", "appendVideoChunk error: " + e.getMessage());
+                    try { videoWriteStream.close(); } catch (Exception ignored) {}
+                    videoWriteStream = null;
+                    if (videoWriteUri != null) {
+                        try { getContentResolver().delete(videoWriteUri, null, null); } catch (Exception ignored) {}
+                        videoWriteUri = null;
+                    }
+                    if (videoWriteLegacyFile != null) {
+                        try { videoWriteLegacyFile.delete(); } catch (Exception ignored) {}
+                        videoWriteLegacyFile = null;
+                    }
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                        "Gagal simpan video: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
                 }
-                runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                    "Gagal simpan video: " + e.getMessage(),
-                    Toast.LENGTH_LONG).show());
             }
         }
 
         @JavascriptInterface
         public void finalizeVideoWrite() {
-            try {
-                if (videoWriteStream != null) {
-                    videoWriteStream.close();
-                    videoWriteStream = null;
-                }
-                if (videoWriteUri != null) {
-                    if (Build.VERSION.SDK_INT >= 29) {
-                        android.content.ContentValues values = new android.content.ContentValues();
-                        values.put(android.provider.MediaStore.Video.Media.IS_PENDING, 0);
-                        getContentResolver().update(videoWriteUri, values, null, null);
+            synchronized (videoWriteLock) {
+                try {
+                    if (videoWriteStream != null) {
+                        videoWriteStream.flush();
+                        videoWriteStream.close();
+                        videoWriteStream = null;
                     }
+                    if (videoWriteLegacyFile != null) {
+                        final String path = videoWriteLegacyFile.getAbsolutePath();
+                        final String mime = videoWriteMime;
+                        videoWriteLegacyFile = null;
+                        MediaScannerConnection.scanFile(MainActivity.this,
+                            new String[]{ path }, new String[]{ mime }, null);
+                        runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                            "Video motovlog tersimpan ke DCIM/GESITS", Toast.LENGTH_SHORT).show());
+                    } else if (videoWriteUri != null) {
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            android.content.ContentValues values = new android.content.ContentValues();
+                            values.put(android.provider.MediaStore.Video.Media.IS_PENDING, 0);
+                            values.put(android.provider.MediaStore.Video.Media.DATE_MODIFIED,
+                                System.currentTimeMillis() / 1000L);
+                            getContentResolver().update(videoWriteUri, values, null, null);
+                        }
+                        runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                            "Video motovlog tersimpan ke DCIM/GESITS", Toast.LENGTH_SHORT).show());
+                        videoWriteUri = null;
+                    }
+                } catch (Exception e) {
+                    android.util.Log.e("saveVideo", "finalizeVideoWrite error: " + e.getMessage());
                     runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                        "Video motovlog tersimpan ke galeri", Toast.LENGTH_SHORT).show());
-                    videoWriteUri = null;
+                        "Gagal menyelesaikan simpan video: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
                 }
-            } catch (Exception e) {
-                android.util.Log.e("saveVideo", "finalizeVideoWrite error: " + e.getMessage());
-                runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                    "Gagal menyelesaikan simpan video: " + e.getMessage(),
-                    Toast.LENGTH_LONG).show());
             }
         }
 
@@ -3252,15 +3355,21 @@ public class MainActivity extends Activity {
         fetchedPayloads.clear();
         stopApkProgressPolling();
         stopNativeMicCaptureInternal(); // pastikan AudioRecord ke-release, jangan sampe mic "kekunci"
-        if (videoWriteStream != null) {
-            try { videoWriteStream.close(); } catch (Exception ignored) {}
-            videoWriteStream = null;
-        }
-        if (videoWriteUri != null) {
-            // App ke-kill/ditutup di tengah proses simpan — buang entry MediaStore
-            // yang setengah-jadi (masih IS_PENDING) biar gak nyampah di galeri.
-            try { getContentResolver().delete(videoWriteUri, null, null); } catch (Exception ignored) {}
-            videoWriteUri = null;
+        synchronized (videoWriteLock) {
+            if (videoWriteStream != null) {
+                try { videoWriteStream.close(); } catch (Exception ignored) {}
+                videoWriteStream = null;
+            }
+            if (videoWriteUri != null) {
+                // App ke-kill/ditutup di tengah proses simpan — buang entry MediaStore
+                // yang setengah-jadi (masih IS_PENDING) biar gak nyampah di galeri.
+                try { getContentResolver().delete(videoWriteUri, null, null); } catch (Exception ignored) {}
+                videoWriteUri = null;
+            }
+            if (videoWriteLegacyFile != null) {
+                try { videoWriteLegacyFile.delete(); } catch (Exception ignored) {}
+                videoWriteLegacyFile = null;
+            }
         }
         if (apkDownloadReceiver != null) {
             try { unregisterReceiver(apkDownloadReceiver); } catch (Exception ignored) {}
