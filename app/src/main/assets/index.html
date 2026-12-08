@@ -22829,9 +22829,10 @@ function initMap(){
       if(userLng != null && mapInstance){
         if(navActive){
           const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
-          mapInstance.easeTo({center:[userLng,userLat], bearing:cam.bearing, pitch:cam.pitch, duration:700});
+          const off = (typeof getNavCamOffset==='function') ? getNavCamOffset() : [0,0];
+          mapInstance.easeTo({center:[userLng,userLat], bearing:cam.bearing, pitch:cam.pitch, offset:off, duration:700});
         } else {
-          mapInstance.easeTo({center:[userLng,userLat], bearing:userHeading, duration:700});
+          mapInstance.easeTo({center:[userLng,userLat], bearing:userHeading, offset:[0,0], duration:700});
         }
       }
     }, delay);
@@ -22894,9 +22895,10 @@ function initMap(){
       updateStepDisplay();
       updateOverlayWeatherElev();
       if(!userPannedMap){
-        // Follow user sesuai sudut kamera 3D (Belakang / Samping 3/4 / Horizontal)
+        // Follow user sesuai sudut kamera 3D (Belakang / Samping 3/4 / Horizontal) + posisi rider agak ke bawah ala Google Maps
         const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
-        mapInstance.easeTo({center:[userLng,userLat],bearing:cam.bearing,pitch:cam.pitch,duration:400});
+        const off = (typeof getNavCamOffset==='function') ? getNavCamOffset() : [0,0];
+        mapInstance.easeTo({center:[userLng,userLat],bearing:cam.bearing,pitch:cam.pitch,offset:off,duration:400});
       }
       // Marker selalu update koordinat — dan di-render ulang 3D sesuai bearing/pitch peta
     } else if(!userPannedMap){
@@ -25161,9 +25163,10 @@ function recenterMap(){
   clearTimeout(panResetTimer);
   if(navActive){
     const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
-    mapInstance.easeTo({center:[userLng,userLat],zoom:17,bearing:cam.bearing,pitch:cam.pitch,duration:600});
+    const off = (typeof getNavCamOffset==='function') ? getNavCamOffset() : [0,0];
+    mapInstance.easeTo({center:[userLng,userLat],zoom:17,bearing:cam.bearing,pitch:cam.pitch,offset:off,duration:600});
   } else {
-    mapInstance.easeTo({center:[userLng,userLat],zoom:16,bearing:userHeading,pitch:0,duration:600});
+    mapInstance.easeTo({center:[userLng,userLat],zoom:16,bearing:userHeading,pitch:0,offset:[0,0],duration:600});
   }
 }
 
@@ -27364,7 +27367,8 @@ function _startNavigationNow(){
   startEtaTicker();
   updateOverlayWeatherElev();
   const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
-  mapInstance.flyTo({center:[userLng,userLat],zoom:17,pitch:cam.pitch,bearing:cam.bearing,duration:800});
+  const off = (typeof getNavCamOffset==='function') ? getNavCamOffset() : [0,0];
+  mapInstance.easeTo({center:[userLng,userLat],zoom:17,pitch:cam.pitch,bearing:cam.bearing,offset:off,duration:800});
   log('Navigasi dimulai ke: '+destLabel,'sys');
   // Ganti marker ke mode 3D motor/arrow saat navigasi aktif
   rebuildUserMarker('nav');
@@ -27455,7 +27459,8 @@ function stopNavigation(keepMultiStops){
   const ab=document.getElementById('arrivalBanner');
   if(ab) ab.remove();
   clearRouteLayer(); clearDestination();
-  mapInstance.flyTo({pitch:0,bearing:0,zoom:15,duration:600});
+  if(userLng != null) mapInstance.easeTo({center:[userLng,userLat],pitch:0,bearing:0,zoom:15,offset:[0,0],duration:600});
+  else mapInstance.flyTo({pitch:0,bearing:0,zoom:15,duration:600});
   log('Navigasi dihentikan.','sys');
   // Kembalikan marker ke dot bulat saat free drive
   rebuildUserMarker('freedrive');
@@ -31222,6 +31227,22 @@ function getNav3dCamera(headingDeg){
   const h = Number(headingDeg)||0;
   return { bearing: ((h + cfg.offsetDeg) % 360 + 360) % 360, pitch: cfg.pitch };
 }
+function getNavCamOffset(){
+  if(!navActive) return [0, 0];
+  let mapH = 0;
+  try{
+    const c = mapInstance && typeof mapInstance.getContainer === 'function' ? mapInstance.getContainer() : null;
+    mapH = c ? c.clientHeight : 0;
+  }catch(_){}
+  if(!mapH || mapH < 100) mapH = window.innerHeight || 720;
+  if(document.body.classList.contains('landscape-mode')){
+    const dyLand = Math.max(24, Math.min(68, Math.round(mapH * 0.13)));
+    return [0, dyLand];
+  }
+  // Google Maps style: rider di sepertiga bawah (~71% dari atas / ~29% dari bawah) agar jalan di depan lebih luas
+  const dy = Math.max(90, Math.min(230, Math.round(mapH * 0.21)));
+  return [0, dy];
+}
 
 function _shade3dHex(hex, mul){
   const h = String(hex||'#cccccc').replace('#','');
@@ -33171,9 +33192,10 @@ async function reCenterMap(){
   if(userLng==null||!mapInstance) return;
   if(navActive){
     const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
-    mapInstance.flyTo({center:[userLng,userLat],zoom:17,bearing:cam.bearing,pitch:cam.pitch,duration:600});
+    const off = (typeof getNavCamOffset==='function') ? getNavCamOffset() : [0,0];
+    mapInstance.easeTo({center:[userLng,userLat],zoom:17,bearing:cam.bearing,pitch:cam.pitch,offset:off,duration:600});
   } else {
-    mapInstance.flyTo({center:[userLng,userLat],zoom:15,bearing:userHeading,pitch:0,duration:600});
+    mapInstance.flyTo({center:[userLng,userLat],zoom:15,bearing:userHeading,pitch:0,offset:[0,0],duration:600});
   }
 }
 
@@ -34085,6 +34107,7 @@ function toggleRainRadarAreaView(){
         zoom: cam.zoom || 15,
         bearing: cam.bearing || 0,
         pitch: cam.pitch || 0,
+        offset: (navActive && typeof getNavCamOffset==='function') ? getNavCamOffset() : [0,0],
         duration: 650
       });
     }catch(e){}
@@ -36114,7 +36137,8 @@ function set3dCamAnglePreset(preset, showMsg){
   }
   if(navActive && mapInstance && typeof userLng==='number' && typeof userLat==='number'){
     const cam = getNav3dCamera(userHeading);
-    mapInstance.easeTo({center:[userLng,userLat], bearing:cam.bearing, pitch:cam.pitch, duration:550});
+    const off = (typeof getNavCamOffset==='function') ? getNavCamOffset() : [0,0];
+    mapInstance.easeTo({center:[userLng,userLat], bearing:cam.bearing, pitch:cam.pitch, offset:off, duration:550});
   }
   if(typeof _refreshNav3dMarkerPose==='function') _refreshNav3dMarkerPose();
   if(typeof _syncNavActiveQuickBar==='function') _syncNavActiveQuickBar();
