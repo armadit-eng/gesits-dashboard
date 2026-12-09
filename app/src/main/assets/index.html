@@ -1914,6 +1914,11 @@ body.nav-fullscreen .nav-searchbar{left:56px}
 .wiz-conn-btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg2);color:var(--green);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}
 .wiz-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
 .wiz-actions .modal-btn{min-height:48px}
+.wiz-perm-badge{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px;margin-top:3px}
+.wiz-perm-badge.ok{background:rgba(var(--green-rgb),.16);color:var(--green)}
+.wiz-perm-badge.miss{background:rgba(255,179,0,.16);color:#ffb300}
+.demo-mode-banner{display:none;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,179,0,.14);border:1px solid rgba(255,179,0,.45);border-radius:12px;padding:9px 12px;margin:0 0 10px;font-size:12px;color:var(--text)}
+.demo-mode-banner.show{display:flex}
 
 /* ── CUSTOM MARKER ── */
 .marker-preview{width:56px;height:56px;border-radius:50%;object-fit:cover;border:3px solid var(--green);box-shadow:0 0 12px rgba(var(--green-rgb),0.4)}
@@ -3708,6 +3713,15 @@ function motoImgFallback(img){
     </div>
   </div>
 
+  <!-- ── BANNER MODE DEMO (hanya tampil saat simulasi aktif) ── -->
+  <div id="demoModeBanner" class="demo-mode-banner">
+    <div>
+      <b style="color:#ffb300">Mode Demo Aktif</b>
+      <div style="font-size:11px;color:var(--muted)">Menampilkan simulasi data berkendara</div>
+    </div>
+    <button type="button" class="btn-std-sm" style="min-height:38px;padding:0 12px;border-color:rgba(255,179,0,.5);color:#ffb300" onclick="stopDemoMode()">Matikan</button>
+  </div>
+
   <!-- ── HERO CARD BARU: motor + baterai + cuaca/voltase ── -->
   <div class="hero-card-new">
     <div class="hero-moto-wrap">
@@ -4042,6 +4056,11 @@ function motoImgFallback(img){
         <div class="pintasan-item" onclick="openSetupWizard(0)">
           <div class="pintasan-ico" style="background:rgba(var(--green-rgb),.16);color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg></div>
           <div><div class="pintasan-title">Wizard Pengaturan</div><div class="pintasan-sub">Panduan motor, baterai, peta &amp; izin</div></div>
+          <div class="pintasan-chev">›</div>
+        </div>
+        <div class="pintasan-item" onclick="toggleDemoMode()">
+          <div class="pintasan-ico" style="background:rgba(255,179,0,.16);color:#ffb300"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+          <div><div class="pintasan-title">Mode Demo (Simulasi)</div><div class="pintasan-sub" id="pintasanDemoSub">Simulasi data motor tanpa koneksi</div></div>
           <div class="pintasan-chev">›</div>
         </div>
         <div class="pintasan-item" onclick="openHelpModal()">
@@ -6602,8 +6621,9 @@ window.uiSvg=function(name,size=14){
     </div>
     <div id="motovlogSnapBtn" onclick="mvTakeSnapshot()" style="width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.15);border:2px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-size:23px;cursor:pointer" title="Snapshot / Foto">📷</div>
     <!-- Muncul singkat setelah rekaman disimpan — share langsung ke WA/app lain
-         lewat Android share sheet, gak perlu buka Galeri manual dulu. -->
-    <div id="motovlogShareBtn" onclick="mvShareLastVideo()" style="display:none;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.15);border:2px solid #fff;align-items:center;justify-content:center;color:#fff;font-size:22px;cursor:pointer">↗</div>
+         lewat Android share sheet, atau buka hasil langsung di Galeri. -->
+    <div id="motovlogShareBtn" onclick="mvShareLastVideo()" style="display:none;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.15);border:2px solid #fff;align-items:center;justify-content:center;color:#fff;font-size:22px;cursor:pointer" title="Bagikan Video">↗</div>
+    <div id="motovlogGalleryBtn" onclick="mvOpenGallery()" style="display:none;width:52px;height:52px;border-radius:50%;background:rgba(0,230,118,.22);border:2px solid #00e676;align-items:center;justify-content:center;color:#fff;cursor:pointer" title="Lihat di Galeri"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
   </div>
 
   <div id="motovlogStatus" style="position:absolute;top:50%;left:0;right:0;text-align:center;color:#fff;font-size:13px;display:none"></div>
@@ -10472,6 +10492,7 @@ function handleInvalidMotorOdo(motorOdo){
 }
 
 function handleOdoResponse(motorOdo){
+  if(typeof _demoModeActive !== 'undefined' && _demoModeActive){ motoData.odo = motorOdo; return; }
   if(odoIsInvalid(motorOdo)){ handleInvalidMotorOdo(motorOdo); return; }   // pengecualian: angka maksimal
   _odoForceTries = 0;                                                       // MID sudah memberi odo yang valid
   if(!odoCheckedThisSession){
@@ -11516,6 +11537,8 @@ function mvChooseOrientation(mode){
 function openMotovlogScreen(){
   document.getElementById('motovlogScreen').style.display = 'flex';
   document.getElementById('motovlogShareBtn').style.display = 'none';
+  const galBtn = document.getElementById('motovlogGalleryBtn');
+  if(galBtn) galBtn.style.display = 'none';
   const markBtn = document.getElementById('motovlogMarkBtn');
   if(markBtn) markBtn.style.display = 'none';
   mvLastBlob = null;
@@ -13728,6 +13751,8 @@ function mvSaveOrShareBlob(blob, ext){
       mvSetStatus('Video tersimpan di DCIM/GESITS', true);
       setTimeout(() => mvSetStatus('', false), 2200);
       document.getElementById('motovlogShareBtn').style.display = 'flex';
+      const galBtn = document.getElementById('motovlogGalleryBtn');
+      if(galBtn) galBtn.style.display = 'flex';
     };
     reader.readAsDataURL(blob);
   } else {
@@ -13765,6 +13790,8 @@ async function mvSaveViaChunkedBridge(blob, filename, mimeType){
     mvSetStatus('Video tersimpan di Galeri (DCIM/GESITS)', true);
     setTimeout(() => mvSetStatus('', false), 2200);
     document.getElementById('motovlogShareBtn').style.display = 'flex';
+    const galBtn = document.getElementById('motovlogGalleryBtn');
+    if(galBtn) galBtn.style.display = 'flex';
   }catch(e){
     console.error('Simpan video (chunked) gagal:', e);
     mvSetStatus('Gagal menyimpan video: ' + (e.message || e), true);
@@ -13816,6 +13843,8 @@ async function mvTakeSnapshot(){
         try{
           Android.savePng(base64,filename);
           mvSetStatus('Foto tersimpan di Galeri (DCIM/GESITS)', true);
+          const galBtn = document.getElementById('motovlogGalleryBtn');
+          if(galBtn) galBtn.style.display = 'flex';
           setTimeout(()=>mvSetStatus('',false),2200);
         }catch(e){
           console.warn('Native savePng gagal:',e);
@@ -13889,6 +13918,14 @@ function mvShareLastVideo(){
     mvSetStatus('', false);
   };
   reader.readAsDataURL(mvLastBlob);
+}
+
+function mvOpenGallery(){
+  if(window.Android && typeof Android.openLastMediaInGallery === 'function'){
+    Android.openLastMediaInGallery();
+    return;
+  }
+  showToast('Buka Galeri HP → folder DCIM/GESITS untuk melihat foto & video.');
 }
 
 
@@ -14643,10 +14680,12 @@ function openSetupWizard(startStep){
   wizPickProvider(_wizProvider);
   wizToggleB2();
   wizRefreshConnStatus();
+  wizRefreshPermStatuses();
+  wizRefreshDemoUi();
   wizGoStep(_wizStep);
   modal.classList.add('show');
   if(_wizTimer) clearInterval(_wizTimer);
-  _wizTimer = setInterval(wizRefreshConnStatus, 1200);
+  _wizTimer = setInterval(()=>{ wizRefreshConnStatus(); wizRefreshPermStatuses(); }, 1500);
 }
 
 function closeSetupWizard(markDone){
@@ -14690,6 +14729,7 @@ function wizGoStep(idx){
   if(nextBtn) nextBtn.textContent = (_wizStep === 3) ? 'Simpan & Mulai' : 'Lanjut';
   const body = document.getElementById('wizScrollBody');
   if(body) body.scrollTop = 0;
+  if(_wizStep === 3) wizRefreshPermStatuses();
 }
 
 function wizStepBack(){
@@ -14775,6 +14815,173 @@ function wizRefreshConnStatus(){
     eEl.textContent = eOn ? ('Terhubung · ' + (esp32Data.deviceName || 'ESP32')) : 'Belum terhubung';
     eEl.style.color = eOn ? 'var(--green)' : 'var(--muted)';
   }
+}
+
+function wizRefreshPermStatuses(){
+  let st = null;
+  try{
+    if(window.Android && typeof Android.getPermissionStatuses === 'function'){
+      st = JSON.parse(Android.getPermissionStatuses());
+    }
+  }catch(e){}
+  const applyRow = (badgeId, btnId, granted, actionLabel)=>{
+    const badge = document.getElementById(badgeId);
+    const btn = document.getElementById(btnId);
+    if(badge){
+      if(!st){
+        badge.className = 'wiz-perm-badge miss';
+        badge.textContent = 'Cek di Android';
+      } else {
+        badge.className = 'wiz-perm-badge ' + (granted ? 'ok' : 'miss');
+        badge.textContent = granted ? 'Aktif' : 'Belum Aktif';
+      }
+    }
+    if(btn){
+      btn.textContent = granted ? 'Aktif' : (actionLabel || 'Minta Izin');
+      btn.style.opacity = granted ? '0.65' : '1';
+    }
+  };
+  applyRow('wizPermBtBadge', 'wizPermBtBtn', st ? !!st.bt : false, 'Minta Izin');
+  applyRow('wizPermLocBadge', 'wizPermLocBtn', st ? !!st.loc : false, 'Minta Izin');
+  applyRow('wizPermCamMicBadge', 'wizPermCamMicBtn', st ? (!!st.cam && !!st.mic) : false, 'Minta Izin');
+  applyRow('wizPermNotifBadge', 'wizPermNotifBtn', st ? !!st.notif : false, 'Buka Izin');
+}
+
+function wizRequestPerm(kind){
+  if(window.Android && typeof Android.requestSinglePermission === 'function'){
+    Android.requestSinglePermission(kind);
+    return;
+  }
+  if(kind === 'notif' && window.Android && typeof Android.openNotifListenerSettings === 'function'){
+    Android.openNotifListenerSettings();
+    return;
+  }
+  showToast('Buka Pengaturan HP → Aplikasi → GESITS untuk mengatur izin.');
+}
+
+window.onNativePermissionsUpdated = function(){
+  try{ wizRefreshPermStatuses(); }catch(e){}
+};
+
+// ── MODE DEMO (SIMULASI UNTUK PENGGUNA BARU) ──
+let _demoModeActive = false;
+let _demoTimer = null;
+let _demoTick = 0;
+let _demoSnapshot = null;
+const _DEMO_LS_KEYS = [
+  'trip_start_odo','trip_moving_ms','trip_max_speed','trip_speed_sum',
+  'trip_speed_count','trip_stop_count','trip_max_tbat','trip_max_vbat',
+  'app_odo','app_odo_good','last_known_odo'
+];
+
+function wizRefreshDemoUi(){
+  const wizBtn = document.getElementById('wizDemoBtn');
+  if(wizBtn) wizBtn.textContent = _demoModeActive ? 'Matikan Mode Demo' : 'Coba Mode Demo';
+  const ban = document.getElementById('demoModeBanner');
+  if(ban) ban.classList.toggle('show', _demoModeActive);
+  const sub = document.getElementById('pintasanDemoSub');
+  if(sub) sub.textContent = _demoModeActive ? 'Aktif · Ketuk untuk hentikan simulasi' : 'Simulasi data motor tanpa koneksi';
+}
+
+function toggleDemoMode(){
+  if(_demoModeActive) stopDemoMode();
+  else startDemoMode();
+}
+
+function startDemoMode(){
+  if(typeof isConnected !== 'undefined' && isConnected){
+    showToast('Motor sedang terhubung. Putuskan koneksi dulu untuk Mode Demo.');
+    return;
+  }
+  if(_demoModeActive) return;
+  const lsSnap = {};
+  _DEMO_LS_KEYS.forEach(k=>{ try{ lsSnap[k] = localStorage.getItem(k); }catch(e){} });
+  const baseOdo = (Number(motoData.odo) > 0) ? Number(motoData.odo) : 12450.0;
+  _demoSnapshot = {
+    motoData: { ...motoData },
+    socEverReceived: typeof socEverReceived !== 'undefined' ? socEverReceived : false,
+    tripStartOdo, tripMovingMs, tripMaxSpeed, tripSpeedSum, tripSpeedCount,
+    tripStopCount, tripMaxTbat, tripMaxVbat, lsSnap
+  };
+  _demoModeActive = true;
+  _demoTick = 0;
+  wizRefreshDemoUi();
+
+  const runTick = ()=>{
+    if(!_demoModeActive) return;
+    _demoTick++;
+    const phase = _demoTick % 36;
+    const spd = phase < 12 ? Math.round(phase * 4.5)
+      : (phase < 24 ? Math.round(50 + Math.sin(phase) * 7)
+      : Math.max(0, Math.round((34 - phase) * 5)));
+    const ibat = spd > 35 ? (18 + Math.round(Math.sin(_demoTick * 0.5) * 8))
+      : (phase >= 24 && spd > 5 ? -7 : Math.max(2, Math.round(spd * 0.4)));
+    const vbat = +(76.4 - Math.max(0, ibat) * 0.045).toFixed(1);
+    const soc = Math.max(76, 84 - Math.floor(_demoTick / 18));
+    const odo = +(baseOdo + _demoTick * 0.02).toFixed(1);
+    const tmot = Math.min(54, 42 + Math.floor(_demoTick / 6));
+    const tinv = Math.min(47, 37 + Math.floor(_demoTick / 8));
+    const tbat = 31;
+
+    parseResponse('AT+PARK=' + (spd <= 0 ? 1 : 0), 'demo');
+    parseResponse('AT+MODE=2', 'demo');
+    parseResponse('AT+ODO=' + odo, 'demo');
+    parseResponse('AT+SPD=' + spd, 'demo');
+    parseResponse('AT+RPM=' + Math.round(spd * 51.45), 'demo');
+    parseResponse('AT+SOC=' + soc, 'demo');
+    parseResponse('AT+SOH=98', 'demo');
+    parseResponse('AT+VBAT=' + vbat, 'demo');
+    parseResponse('AT+IBAT=' + ibat, 'demo');
+    parseResponse('AT+TMOT=' + tmot, 'demo');
+    parseResponse('AT+TINV=' + tinv, 'demo');
+    parseResponse('AT+TBAT=' + tbat, 'demo');
+  };
+
+  runTick();
+  _demoTimer = setInterval(runTick, 700);
+  showToast('Mode Demo aktif — data simulasi ditampilkan');
+}
+
+function stopDemoMode(silent){
+  if(!_demoModeActive) return;
+  _demoModeActive = false;
+  if(_demoTimer){ clearInterval(_demoTimer); _demoTimer = null; }
+  if(_demoSnapshot){
+    Object.assign(motoData, _demoSnapshot.motoData);
+    socEverReceived = _demoSnapshot.socEverReceived;
+    tripStartOdo = _demoSnapshot.tripStartOdo;
+    tripMovingMs = _demoSnapshot.tripMovingMs;
+    tripMaxSpeed = _demoSnapshot.tripMaxSpeed;
+    tripSpeedSum = _demoSnapshot.tripSpeedSum;
+    tripSpeedCount = _demoSnapshot.tripSpeedCount;
+    tripStopCount = _demoSnapshot.tripStopCount;
+    tripMaxTbat = _demoSnapshot.tripMaxTbat;
+    tripMaxVbat = _demoSnapshot.tripMaxVbat;
+    _DEMO_LS_KEYS.forEach(k=>{
+      try{
+        const v = _demoSnapshot.lsSnap[k];
+        if(v === null || v === undefined) localStorage.removeItem(k);
+        else localStorage.setItem(k, v);
+      }catch(e){}
+    });
+    _demoSnapshot = null;
+  }
+  if(motoData.soc == null){
+    const s1 = document.getElementById('socVal'); if(s1) s1.textContent = '—%';
+    const s2 = document.getElementById('socVal2'); if(s2) s2.textContent = '— %';
+    const sb = document.getElementById('sohSub'); if(sb) sb.textContent = 'SOH —%';
+  }
+  if(motoData.tinv == null){ const ti = document.getElementById('tInvVal'); if(ti) ti.textContent = '— °C'; }
+  if(motoData.tmot == null){ const tm = document.getElementById('tMotVal'); if(tm) tm.textContent = '— °C'; }
+  try{ updateSpeedo(motoData.spd || 0); }catch(e){}
+  try{ updateTripVal(); }catch(e){}
+  try{ updateSpdSub(); }catch(e){}
+  try{ updateRangeEstimate(); }catch(e){}
+  try{ refreshBatteryHero(); }catch(e){}
+  try{ refreshBattRealtimeCards(); }catch(e){}
+  try{ updateDashOverlay(); }catch(e){}
+  wizRefreshDemoUi();
+  if(!silent) showToast('Mode Demo dimatikan');
 }
 
 function wizSaveAndFinish(){
@@ -21265,6 +21472,9 @@ function setBtState(state){
     if(akunMotorDot) akunMotorDot.className='dot off';
     if(akunStripMotor){ akunStripMotor.textContent='Menunggu'; akunStripMotor.style.color='var(--warning)'; }
   } else if(state==='connected'){
+    if(typeof _demoModeActive !== 'undefined' && _demoModeActive && typeof stopDemoMode === 'function'){
+      stopDemoMode(true);
+    }
     btn.classList.add('connected');
     let portName;
     if(IS_NATIVE_ANDROID){
@@ -38988,6 +39198,10 @@ function renderFuelSavings(){
               <button type="button" class="wiz-conn-btn" onclick="openEsp32PairModal()">Pilih ESP32</button>
             </div>
           </div>
+          <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px">
+            <div style="font-size:11.5px;color:var(--muted)">Belum dekat motor? Jalankan data simulasi sementara.</div>
+            <button type="button" id="wizDemoBtn" class="wiz-conn-btn" style="color:#ffb300" onclick="toggleDemoMode()">Coba Mode Demo</button>
+          </div>
         </div>
       </div>
 
@@ -39028,16 +39242,38 @@ function renderFuelSavings(){
           <div class="wiz-card-sub">Semua rekaman video MP4 dan foto snapshot dari mode Motovlog disimpan otomatis ke folder <code>DCIM/GESITS</code> agar langsung tampil di Galeri HP Anda.</div>
         </div>
         <div class="wiz-card">
-          <div class="wiz-card-title">Izin Android yang Disarankan</div>
-          <div class="wiz-card-sub" style="margin-bottom:8px">Pastikan izin berikut aktif agar fitur Bluetooth, navigasi GPS, perekaman Motovlog, dan mirror notifikasi berjalan lancar:</div>
-          <div style="font-size:12px;line-height:1.7;color:var(--text);margin-bottom:10px">
-            • <b>Bluetooth &amp; Lokasi</b> — cari motor/BMS &amp; navigasi peta<br>
-            • <b>Kamera &amp; Mikrofon</b> — rekam video + audio Motovlog<br>
-            • <b>Akses Notifikasi</b> — kirim notifikasi HP ke layar motor (opsional)
+          <div class="wiz-card-title">Status Izin Android</div>
+          <div class="wiz-card-sub" style="margin-bottom:6px">Ketuk <b>Minta Izin</b> untuk mengaktifkan fitur yang masih belum aktif:</div>
+          <div class="wiz-conn-row">
+            <div>
+              <div style="font-size:13px;font-weight:700">Bluetooth Motor &amp; BMS</div>
+              <span id="wizPermBtBadge" class="wiz-perm-badge miss">Mengecek…</span>
+            </div>
+            <button type="button" id="wizPermBtBtn" class="wiz-conn-btn" onclick="wizRequestPerm('bt')">Minta Izin</button>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-            <button type="button" class="btn-std" style="min-height:44px" onclick="if(typeof Android!=='undefined'&&Android.openAppDetailsSettings)Android.openAppDetailsSettings();else showToast('Buka Pengaturan HP → Aplikasi → GESITS');">Izin Aplikasi</button>
-            <button type="button" class="btn-std" style="min-height:44px" onclick="if(typeof Android!=='undefined'&&Android.openNotifListenerSettings)Android.openNotifListenerSettings();else showToast('Khusus aplikasi Android');">Izin Notifikasi</button>
+          <div class="wiz-conn-row">
+            <div>
+              <div style="font-size:13px;font-weight:700">Lokasi (GPS &amp; Navigasi)</div>
+              <span id="wizPermLocBadge" class="wiz-perm-badge miss">Mengecek…</span>
+            </div>
+            <button type="button" id="wizPermLocBtn" class="wiz-conn-btn" onclick="wizRequestPerm('loc')">Minta Izin</button>
+          </div>
+          <div class="wiz-conn-row">
+            <div>
+              <div style="font-size:13px;font-weight:700">Kamera &amp; Mikrofon (Motovlog)</div>
+              <span id="wizPermCamMicBadge" class="wiz-perm-badge miss">Mengecek…</span>
+            </div>
+            <button type="button" id="wizPermCamMicBtn" class="wiz-conn-btn" onclick="wizRequestPerm('cam_mic')">Minta Izin</button>
+          </div>
+          <div class="wiz-conn-row">
+            <div>
+              <div style="font-size:13px;font-weight:700">Akses Notifikasi (Opsional)</div>
+              <span id="wizPermNotifBadge" class="wiz-perm-badge miss">Mengecek…</span>
+            </div>
+            <button type="button" id="wizPermNotifBtn" class="wiz-conn-btn" onclick="wizRequestPerm('notif')">Buka Izin</button>
+          </div>
+          <div style="margin-top:8px">
+            <button type="button" class="btn-std" style="width:100%;min-height:44px" onclick="if(typeof Android!=='undefined'&&Android.openAppDetailsSettings)Android.openAppDetailsSettings();else showToast('Buka Pengaturan HP → Aplikasi → GESITS');">Buka Info Aplikasi Android</button>
           </div>
         </div>
       </div>

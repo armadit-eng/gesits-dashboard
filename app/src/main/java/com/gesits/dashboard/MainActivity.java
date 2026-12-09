@@ -122,6 +122,7 @@ public class MainActivity extends Activity {
     private static final int REQUEST_CODE_FILE_CHOOSER = 51;
     private static final int REQUEST_CODE_MIC_PERMISSION = 52;
     private static final int REQUEST_CODE_SCREEN_CAPTURE = 53;
+    private static final int REQUEST_CODE_WIZARD_PERM = 54;
     private float[] mirrorCrop = {0f, 0.10f, 1f, 0.78f};
     /** True kalau toggle Matrix "Notifikasi Google Maps" aktif: WebView tetap jalan saat Maps di depan. */
     public static volatile boolean keepAliveMatrixMaps = false;
@@ -151,6 +152,8 @@ public class MainActivity extends Activity {
     private Uri                  videoWriteUri        = null;
     private File                 videoWriteLegacyFile = null;
     private String               videoWriteMime       = "video/mp4";
+    private volatile Uri         lastSavedMediaUri    = null;
+    private volatile String      lastSavedMediaMime   = null;
 
     // TTS
     private TextToSpeech tts;
@@ -744,6 +747,88 @@ public class MainActivity extends Activity {
             });
         }
 
+        @JavascriptInterface
+        public String getPermissionStatuses() {
+            boolean btOk = hasConnectedDevicePermission();
+            boolean locOk = hasAnyLocationPermission();
+            boolean camOk = ContextCompat.checkSelfPermission(MainActivity.this,
+                Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+            boolean micOk = ContextCompat.checkSelfPermission(MainActivity.this,
+                Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+            boolean notifOk = isNotifListenerEnabled();
+            boolean postNotifOk = Build.VERSION.SDK_INT < 33 ||
+                ContextCompat.checkSelfPermission(MainActivity.this,
+                    "android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
+            return "{\"bt\":" + btOk
+                + ",\"loc\":" + locOk
+                + ",\"cam\":" + camOk
+                + ",\"mic\":" + micOk
+                + ",\"notif\":" + notifOk
+                + ",\"postNotif\":" + postNotifOk + "}";
+        }
+
+        @JavascriptInterface
+        public void requestSinglePermission(String kind) {
+            if (kind == null) return;
+            if ("notif".equals(kind)) {
+                openNotifListenerSettings();
+                return;
+            }
+            runOnUiThread(() -> {
+                List<String> req = new ArrayList<>();
+                if ("bt".equals(kind)) {
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        if (ContextCompat.checkSelfPermission(MainActivity.this,
+                                "android.permission.BLUETOOTH_CONNECT") != PackageManager.PERMISSION_GRANTED)
+                            req.add("android.permission.BLUETOOTH_CONNECT");
+                        if (ContextCompat.checkSelfPermission(MainActivity.this,
+                                "android.permission.BLUETOOTH_SCAN") != PackageManager.PERMISSION_GRANTED)
+                            req.add("android.permission.BLUETOOTH_SCAN");
+                    } else if (!hasAnyLocationPermission()) {
+                        req.add(Manifest.permission.ACCESS_FINE_LOCATION);
+                        req.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+                    }
+                } else if ("loc".equals(kind)) {
+                    if (ContextCompat.checkSelfPermission(MainActivity.this,
+                            Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                        req.add(Manifest.permission.ACCESS_FINE_LOCATION);
+                        if (ContextCompat.checkSelfPermission(MainActivity.this,
+                                Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                            req.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+                        }
+                    }
+                } else if ("cam".equals(kind)) {
+                    if (ContextCompat.checkSelfPermission(MainActivity.this,
+                            Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
+                        req.add(Manifest.permission.CAMERA);
+                } else if ("mic".equals(kind)) {
+                    if (ContextCompat.checkSelfPermission(MainActivity.this,
+                            Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+                        req.add(Manifest.permission.RECORD_AUDIO);
+                } else if ("cam_mic".equals(kind)) {
+                    if (ContextCompat.checkSelfPermission(MainActivity.this,
+                            Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
+                        req.add(Manifest.permission.CAMERA);
+                    if (ContextCompat.checkSelfPermission(MainActivity.this,
+                            Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+                        req.add(Manifest.permission.RECORD_AUDIO);
+                } else if ("post_notif".equals(kind)) {
+                    if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(MainActivity.this,
+                            "android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+                        req.add("android.permission.POST_NOTIFICATIONS");
+                }
+                if (req.isEmpty()) {
+                    if (webView != null) {
+                        webView.evaluateJavascript(
+                            "window.onNativePermissionsUpdated && window.onNativePermissionsUpdated()", null);
+                    }
+                    return;
+                }
+                ActivityCompat.requestPermissions(MainActivity.this,
+                    req.toArray(new String[0]), REQUEST_CODE_WIZARD_PERM);
+            });
+        }
+
         // ── Mirror layar HP ke MID (screen capture → AT+MAPS) ──
         @JavascriptInterface
         public void startScreenMirror(double l, double t, double r, double b) {
@@ -1237,6 +1322,11 @@ public class MainActivity extends Activity {
                             MediaScannerConnection.scanFile(MainActivity.this,
                                 new String[]{ outFile.getAbsolutePath() },
                                 new String[]{ "image/png" }, null);
+                            try {
+                                lastSavedMediaUri = FileProvider.getUriForFile(
+                                    MainActivity.this, getPackageName() + ".fileprovider", outFile);
+                                lastSavedMediaMime = "image/png";
+                            } catch (Exception ignored) {}
                             runOnUiThread(() -> Toast.makeText(MainActivity.this,
                                 "Foto tersimpan di DCIM/GESITS", Toast.LENGTH_SHORT).show());
                             return;
@@ -1296,6 +1386,8 @@ public class MainActivity extends Activity {
                         getContentResolver().update(itemUri, values, null, null);
                     }
                     scanMediaStoreUri(itemUri, "image/png");
+                    lastSavedMediaUri = itemUri;
+                    lastSavedMediaMime = "image/png";
 
                     runOnUiThread(() -> Toast.makeText(MainActivity.this,
                         "Foto tersimpan di DCIM/GESITS", Toast.LENGTH_SHORT).show());
@@ -1348,6 +1440,11 @@ public class MainActivity extends Activity {
                             MediaScannerConnection.scanFile(MainActivity.this,
                                 new String[]{ outFile.getAbsolutePath() },
                                 new String[]{ mime }, null);
+                            try {
+                                lastSavedMediaUri = FileProvider.getUriForFile(
+                                    MainActivity.this, getPackageName() + ".fileprovider", outFile);
+                                lastSavedMediaMime = mime;
+                            } catch (Exception ignored) {}
                             runOnUiThread(() -> Toast.makeText(MainActivity.this,
                                 "Video tersimpan di DCIM/GESITS", Toast.LENGTH_SHORT).show());
                             return;
@@ -1406,6 +1503,8 @@ public class MainActivity extends Activity {
                         getContentResolver().update(itemUri, values, null, null);
                     }
                     scanMediaStoreUri(itemUri, mime);
+                    lastSavedMediaUri = itemUri;
+                    lastSavedMediaMime = mime;
 
                     runOnUiThread(() -> Toast.makeText(MainActivity.this,
                         "Video tersimpan di DCIM/GESITS", Toast.LENGTH_SHORT).show());
@@ -1552,6 +1651,11 @@ public class MainActivity extends Activity {
                         videoWriteLegacyFile = null;
                         MediaScannerConnection.scanFile(MainActivity.this,
                             new String[]{ path }, new String[]{ mime }, null);
+                        try {
+                            lastSavedMediaUri = FileProvider.getUriForFile(
+                                MainActivity.this, getPackageName() + ".fileprovider", new File(path));
+                            lastSavedMediaMime = mime;
+                        } catch (Exception ignored) {}
                         runOnUiThread(() -> Toast.makeText(MainActivity.this,
                             "Video motovlog tersimpan di DCIM/GESITS", Toast.LENGTH_SHORT).show());
                         return path;
@@ -1566,6 +1670,8 @@ public class MainActivity extends Activity {
                             getContentResolver().update(doneUri, values, null, null);
                         }
                         scanMediaStoreUri(doneUri, videoWriteMime);
+                        lastSavedMediaUri = doneUri;
+                        lastSavedMediaMime = videoWriteMime;
                         runOnUiThread(() -> Toast.makeText(MainActivity.this,
                             "Video motovlog tersimpan di DCIM/GESITS", Toast.LENGTH_SHORT).show());
                         return "DCIM/GESITS";
@@ -1578,6 +1684,40 @@ public class MainActivity extends Activity {
                 }
                 return "";
             }
+        }
+
+        @JavascriptInterface
+        public boolean openLastMediaInGallery() {
+            final Uri targetUri = lastSavedMediaUri;
+            final String targetMime = lastSavedMediaMime;
+            runOnUiThread(() -> {
+                if (targetUri != null && targetMime != null) {
+                    try {
+                        Intent viewIntent = new Intent(Intent.ACTION_VIEW);
+                        viewIntent.setDataAndType(targetUri, targetMime);
+                        viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(viewIntent);
+                        return;
+                    } catch (Exception ignored) {}
+                }
+                try {
+                    Intent galleryIntent = Intent.makeMainSelectorActivity(
+                        Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY);
+                    galleryIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(galleryIntent);
+                } catch (Exception e) {
+                    try {
+                        Intent fallback = new Intent(Intent.ACTION_VIEW,
+                            android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+                        fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(fallback);
+                    } catch (Exception e2) {
+                        Toast.makeText(MainActivity.this,
+                            "Tidak ada aplikasi Galeri. Cek folder DCIM/GESITS", Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
+            return true;
         }
 
         // Minta ulang izin RECORD_AUDIO secara eksplisit — dipanggil dari JS
@@ -3272,7 +3412,7 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions,
             int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQUEST_CODE_INIT_PERMS) {
+        if (requestCode == REQUEST_CODE_INIT_PERMS || requestCode == REQUEST_CODE_WIZARD_PERM) {
             if (!serviceBound && !serviceBinding && hasConnectedDevicePermission()) {
                 startBluetoothServiceSafely();
             }
@@ -3284,6 +3424,11 @@ public class MainActivity extends Activity {
                         null);
                 }
             }
+            if (webView != null) {
+                webView.evaluateJavascript(
+                    "window.onNativePermissionsUpdated && window.onNativePermissionsUpdated()",
+                    null);
+            }
             return;
         }
         if (requestCode == REQUEST_CODE_MIC_PERMISSION) {
@@ -3292,7 +3437,9 @@ public class MainActivity extends Activity {
             if (webView != null) {
                 webView.evaluateJavascript(
                     "window.onMicPermissionResult && window.onMicPermissionResult("
-                        + granted + ")", null);
+                        + granted + ");"
+                        + "window.onNativePermissionsUpdated && window.onNativePermissionsUpdated();",
+                    null);
             }
         }
     }
@@ -3417,7 +3564,10 @@ public class MainActivity extends Activity {
             webView.onResume();
             webView.postDelayed(() -> {
                 if (webView != null) {
-                    webView.evaluateJavascript("window.nativeMapSync && window.nativeMapSync()", null);
+                    webView.evaluateJavascript(
+                        "window.nativeMapSync && window.nativeMapSync();"
+                        + "window.onNativePermissionsUpdated && window.onNativePermissionsUpdated();",
+                        null);
                 }
             }, 150);
         }
