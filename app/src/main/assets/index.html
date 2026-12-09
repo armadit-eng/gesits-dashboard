@@ -5122,7 +5122,7 @@ function motoImgFallback(img){
             <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px" id="offlineRegionPresets"></div>
             <div id="offlineRegionSearchResults" style="margin-bottom:8px"></div>
             <script>
-              document.getElementById('offlineRegionPresets').innerHTML = OFFLINE_ROUTE_PRESETS.map(p=>
+              document.getElementById('offlineRegionPresets').innerHTML = ['Sragen','Karanganyar','Wonogiri','Ngawi'].map(p=>
                 `<button class="dash-link-btn" style="padding:4px 9px;font-size:9.5px" onclick="document.getElementById('offlineRegionSearchInput').value='${p}';rtRunRegionSearch();">${p}</button>`
               ).join('');
             </script>
@@ -13134,7 +13134,7 @@ function mvEncodeCanvasFrame(){
     // sini nyamain "bahasa" timestamp video & audio, jadi selalu sinkron
     // walau ada frame yg telat/ke-drop.
     const timestampUs = Math.round((performance.now() - mvRecordStartPerfMs) * 1000);
-    const frame = new VideoFrame(mvCanvasEl, { timestamp: timestampUs });
+    const frame = new VideoFrame(mvCanvasEl, { timestamp: timestampUs, duration: Math.round(1e6 / mvCaptureFps) });
     // Keyframe tiap ~2 detik — cukup buat seek/kompatibilitas player, tanpa
     // bikin ukuran file bengkak kayak all-keyframe.
     const keyFrame = (mvEncodeFrameCount % (mvCaptureFps*2)) === 0;
@@ -13248,8 +13248,15 @@ async function mvStartRecordingWebCodecs(){
       if(!fixedMeta.decoderConfig.colorSpace){
         fixedMeta.decoderConfig.colorSpace = { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false };
       }
-      mvVideoChunksCache.push({ chunk, meta: fixedMeta }); // cadangan buat fallback video-only kalau finalize() gagal
-      mvMuxer.addVideoChunk(chunk, fixedMeta);
+      // FIX: sebagian encoder HP mengirim chunk.duration = null, sedangkan mp4-muxer
+      // mewajibkan angka >= 0 -> semua frame video ditolak (video hitam, audio jalan).
+      const dur = (typeof chunk.duration === 'number' && chunk.duration >= 0)
+        ? chunk.duration : Math.round(1e6 / mvCaptureFps);
+      const data = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(data);
+      // cadangan buat fallback video-only kalau finalize() gagal
+      mvVideoChunksCache.push({ data, type: chunk.type, timestamp: chunk.timestamp, duration: dur, meta: fixedMeta });
+      mvMuxer.addVideoChunkRaw(data, chunk.type, chunk.timestamp, dur, fixedMeta);
     },
     error: e => console.error('VideoEncoder error:', e)
   });
@@ -13539,7 +13546,7 @@ async function mvStopRecordingWebCodecs(){
         firstTimestampBehavior: 'offset' // sama kayak muxer utama, lihat komentar di atas
       });
       for(const item of mvVideoChunksCache){
-        fallbackMuxer.addVideoChunk(item.chunk, item.meta);
+        fallbackMuxer.addVideoChunkRaw(item.data, item.type, item.timestamp, item.duration, item.meta);
       }
       fallbackMuxer.finalize();
       const fbBuffer = fallbackMuxer.target.buffer;
