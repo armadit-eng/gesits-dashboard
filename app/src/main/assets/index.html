@@ -7710,7 +7710,7 @@ window.uiSvg=function(name,size=14){
       </div>
       <button type="button" class="preset-btn" id="customMapsRemoveBtn" style="display:none;margin-top:8px" onclick="removeCustomMapsImage()"><span style="display:inline-flex;width:12px;height:12px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>Hapus Gambar</button>
     </div>
-    <div class="uuid-tip" id="customMapsHint" style="display:none">💡 Kalau aktif, layar <code>Maps</code> motor akan menampilkan gambar ini terus-menerus (statis) menggantikan live map — cocok buat logo/wallpaper. Gambar otomatis di-crop & dikompres sesuai resolusi di atas (independen dari resolusi Maps), maks 7000 karakter. Ganti ukuran <b>sebelum</b> upload — kalau ukuran diubah setelah gambar keupload, upload ulang biar ke-crop ulang. Live map di layar HP tetap jalan normal.</div>
+    <div class="uuid-tip" id="customMapsHint" style="display:none">💡 Kalau aktif, layar <code>Maps</code> motor akan menampilkan gambar ini terus-menerus (statis) menggantikan live map — cocok buat logo/wallpaper. <b>Saat navigasi aktif, live map tetap dikirim</b>; gambar ini kembali tampil otomatis setelah tiba di tujuan atau navigasi dihentikan. Gambar otomatis di-crop & dikompres sesuai resolusi di atas (independen dari resolusi Maps), maks 7000 karakter. Ganti ukuran <b>sebelum</b> upload — kalau ukuran diubah setelah gambar keupload, upload ulang biar ke-crop ulang. Live map di layar HP tetap jalan normal.</div>
     <hr class="modal-sep">
     <div style="font-size:13px;font-weight:600;margin-bottom:8px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>Tampilan Layar Dashboard (Navigasi)</div>
     <div class="uuid-tip" style="margin-bottom:10px">💡 Data yang di-toggle aktif akan ditampilkan bergantian di layar motor lewat <code>Navigasi</code>, sesuai interval di bawah. Saat navigasi aktif, nama jalan ikut masuk ke giliran yang sama.</div>
@@ -8040,8 +8040,8 @@ const IS_NATIVE_ANDROID = (typeof Android !== 'undefined');
 //    "https://drive.google.com/uc?export=download&id=FILE_ID" (bukan link
 //    /view biasa) — ini skip 1 langkah tapi TETAP bisa kena halaman
 //    konfirmasi kalau ukuran filenya di atas ambang scan Google (~25MB).
-const APP_VERSION = '1.0.1.81';
-const APP_VERSION_CODE = 62;
+const APP_VERSION = '1.0.1.80';
+const APP_VERSION_CODE = 61;
 const PWA_WEB_URL = 'https://gesits.pages.dev';
 const PWA_VERSION_URL = 'https://gesits.pages.dev/version.json';
 const APK_DOWNLOAD_URL = 'https://github.com/armadit-eng/gesits-dashboard/releases/latest';
@@ -9152,6 +9152,14 @@ let SNAP_H = parseInt(localStorage.getItem('snap_h')) || 220;
 // Gambar custom pengganti live map di AT+MAPS (mis. logo/wallpaper statis)
 let CUSTOM_MAPS_ENABLED = localStorage.getItem('custom_maps_enabled') === '1';
 let CUSTOM_MAPS_B64 = localStorage.getItem('custom_maps_b64') || '';
+// Gambar custom menggantikan live map HANYA selama TIDAK ada navigasi aktif.
+// Begitu navigasi dimulai, live map (AT+MAPS) dikirim lagi; setelah tiba di tujuan /
+// navigasi dihentikan (navActive=false), gambar custom otomatis dikirim lagi.
+function customMapsImageActive(){
+  let nav = false;
+  try{ nav = !!navActive; }catch(e){}
+  return CUSTOM_MAPS_ENABLED && !nav;
+}
 // Profil pengendara — dipakai di header Trip Summary PNG (nama + avatar).
 // Sengaja opsional/lokal-only (bukan akun beneran), cuma personalisasi ringan.
 let PROFIL_NAMA = localStorage.getItem('profil_nama') || '';
@@ -18958,7 +18966,7 @@ function shouldYieldNativeMapToWebView(){
   if(!NATIVE_MAP_ENABLED || !nativeMapBridgeOk()) return false;
   if(localStorage.getItem('map_force_raster') === '1') return false;
   if(MAP_PROVIDER !== 'osm') return false;
-  if(CUSTOM_MAPS_ENABLED || _mirrorOn) return false;
+  if(customMapsImageActive() || _mirrorOn) return false;
   if(document.hidden) return false;
   if(typeof lastActiveTab !== 'undefined' && lastActiveTab !== 'navigasi') return false;
   if(typeof dashModeActive !== 'undefined' && dashModeActive) return false;
@@ -18995,7 +19003,7 @@ function nativeMapStop(){
 // Layar boleh mati selama peta native jalan (hemat baterai). Mode Dashboard tetap memaksa layar nyala.
 let NATIVE_SCREEN_OFF_OK = localStorage.getItem('native_screen_off') !== '0';
 function _dashOn(){ try{ return !!dashModeActive; }catch(e){ return false; } }
-function nativeMapWanted(){ return NATIVE_MAP_ENABLED && nativeMapBridgeOk() && MAP_PROVIDER==='osm' && !CUSTOM_MAPS_ENABLED && !_mirrorOn && !!nativeMapTiles(); }
+function nativeMapWanted(){ return NATIVE_MAP_ENABLED && nativeMapBridgeOk() && MAP_PROVIDER==='osm' && !customMapsImageActive() && !_mirrorOn && !!nativeMapTiles(); }
 function nativeScreenMayOff(){ return nativeMapWanted() && NATIVE_SCREEN_OFF_OK && !_dashOn(); }
 function nativeMapScreenPolicy(){
   if(!(_nativeMapOn && NATIVE_SCREEN_OFF_OK && !_dashOn())) return;
@@ -19319,7 +19327,7 @@ function startMapsStream(){
       }
       if(_mirrorOn){
         // Mirror layar aktif: frame AT+MAPS dikirim oleh ScreenCaptureService (window.onMirrorFrame), live map dilewati.
-      } else if(CUSTOM_MAPS_ENABLED && CUSTOM_MAPS_B64){
+      } else if(customMapsImageActive() && CUSTOM_MAPS_B64){
         mapsStreamBusy = true;
         try { await sendCustomMapsImage(); }
         catch(e){ log('AT+MAPS error: '+e.message,'err'); }
@@ -36362,14 +36370,13 @@ function buildUserMarkerEl(mode){
     el.className = 'custom-map-marker';
     el.innerHTML = `
       <div style="position:absolute;top:0;left:0;width:${PHOTO}px;height:${PHOTO}px;
-        border-radius:18px;overflow:hidden;background:#0d1117;
-        border:3px solid var(--green);
-        box-shadow:0 4px 16px rgba(0,0,0,.55),0 0 18px rgba(var(--green-rgb),.5)">
-        <img src="${saved}" style="width:100%;height:100%;object-fit:cover;display:block">
+        border-radius:50%;overflow:hidden;background:transparent;
+        filter:drop-shadow(0 3px 6px rgba(0,0,0,.55)) drop-shadow(0 0 8px rgba(0,230,118,.45))">
+        <img src="${saved}" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%">
       </div>
       <svg width="${PHOTO}" height="${TAIL+3}" viewBox="0 0 ${PHOTO} ${TAIL+3}"
         style="position:absolute;top:${PHOTO-3}px;left:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))">
-        <polygon points="${PHOTO/2-12},0 ${PHOTO/2+12},0 ${PHOTO/2},${TAIL}" style="fill:var(--green)"/>
+        <polygon points="${PHOTO/2-12},0 ${PHOTO/2+12},0 ${PHOTO/2},${TAIL}" style="fill:#00e676"/>
       </svg>`;
 
   } else if(mode === 'nav' && getNavCursorStyle() === 'rider3d' && typeof _renderGesits3dInto === 'function'){
