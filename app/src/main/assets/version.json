@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.80",
-  "versionCode": 61,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.80/GesitsDashboard-v1.0.1.80-vc61-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.80",
-  "notes": "- feat: improve video and image storage handling"
+  "version": "1.0.1.81",
+  "versionCode": 62,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.81/GesitsDashboard-v1.0.1.81-vc62-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.81",
+  "notes": "- Add files via upload"
 }
