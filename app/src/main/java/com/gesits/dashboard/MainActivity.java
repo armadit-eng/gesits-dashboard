@@ -1207,6 +1207,7 @@ public class MainActivity extends Activity {
         }
 
         // Simpan gambar PNG (base64) langsung ke galeri (DCIM/GESITS) via MediaStore
+        // Simpan gambar PNG (base64) ke Galeri (/storage/emulated/0/DCIM/GESITS)
         // Tidak butuh permission WRITE_EXTERNAL_STORAGE di Android 10+ (Scoped Storage)
         @JavascriptInterface
         public void savePng(String base64Data, String filename) {
@@ -1231,12 +1232,13 @@ public class MainActivity extends Activity {
                             File outFile = new File(dcimDir, filename);
                             try (FileOutputStream fos = new FileOutputStream(outFile)) {
                                 fos.write(bytes);
+                                fos.flush();
                             }
                             MediaScannerConnection.scanFile(MainActivity.this,
                                 new String[]{ outFile.getAbsolutePath() },
                                 new String[]{ "image/png" }, null);
                             runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                                "Foto tersimpan ke DCIM/GESITS", Toast.LENGTH_SHORT).show());
+                                "Foto tersimpan di DCIM/GESITS", Toast.LENGTH_SHORT).show());
                             return;
                         }
                     }
@@ -1249,26 +1251,41 @@ public class MainActivity extends Activity {
                     values.put(android.provider.MediaStore.Images.Media.DATE_MODIFIED, nowSec);
 
                     if (Build.VERSION.SDK_INT >= 29) {
-                        // Android 10+ — Scoped Storage, simpan ke DCIM/GESITS agar langsung muncul di Galeri
+                        // Android 10+ — Scoped Storage, simpan ke /storage/emulated/0/DCIM/GESITS agar langsung muncul di Galeri
                         values.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH,
                             Environment.DIRECTORY_DCIM + "/GESITS");
                         values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 1);
                     }
 
-                    Uri collection = android.provider.MediaStore.Images.Media
-                        .EXTERNAL_CONTENT_URI;
-                    Uri itemUri = getContentResolver().insert(collection, values);
+                    Uri collection = android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+                    Uri itemUri = null;
+                    try {
+                        itemUri = getContentResolver().insert(collection, values);
+                    } catch (IllegalArgumentException oemEx) {
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            values.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH,
+                                Environment.DIRECTORY_DCIM);
+                            itemUri = getContentResolver().insert(collection, values);
+                        } else {
+                            throw oemEx;
+                        }
+                    }
 
                     if (itemUri == null) {
                         runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                            "Gagal membuat file gambar", Toast.LENGTH_LONG).show());
+                            "Gagal membuat file gambar di DCIM/GESITS", Toast.LENGTH_LONG).show());
                         return;
                     }
 
-                    java.io.OutputStream os = getContentResolver().openOutputStream(itemUri);
-                    if (os != null) {
+                    try (java.io.OutputStream os = getContentResolver().openOutputStream(itemUri)) {
+                        if (os == null) {
+                            throw new java.io.IOException("OutputStream MediaStore kosong");
+                        }
                         os.write(bytes);
-                        os.close();
+                        os.flush();
+                    } catch (Exception writeEx) {
+                        try { getContentResolver().delete(itemUri, null, null); } catch (Exception ignored) {}
+                        throw writeEx;
                     }
 
                     if (Build.VERSION.SDK_INT >= 29) {
@@ -1278,9 +1295,10 @@ public class MainActivity extends Activity {
                             System.currentTimeMillis() / 1000L);
                         getContentResolver().update(itemUri, values, null, null);
                     }
+                    scanMediaStoreUri(itemUri, "image/png");
 
                     runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                        "Foto tersimpan ke DCIM/GESITS", Toast.LENGTH_SHORT).show());
+                        "Foto tersimpan di DCIM/GESITS", Toast.LENGTH_SHORT).show());
 
                 } catch (Exception e) {
                     android.util.Log.e("savePng", "Error: " + e.getMessage());
@@ -1299,7 +1317,7 @@ public class MainActivity extends Activity {
             return m.isEmpty() ? fallback : m;
         }
 
-        // Simpan video Motovlog Cam (base64 dari MediaRecorder) ke galeri (DCIM/GESITS)
+        // Simpan video Motovlog Cam (base64 dari MediaRecorder) ke galeri (/storage/emulated/0/DCIM/GESITS)
         // via MediaStore — pola identik savePng() di atas.
         @JavascriptInterface
         public void saveVideo(String base64Data, String filename, String mimeType) {
@@ -1325,12 +1343,13 @@ public class MainActivity extends Activity {
                             File outFile = new File(dcimDir, filename);
                             try (FileOutputStream fos = new FileOutputStream(outFile)) {
                                 fos.write(bytes);
+                                fos.flush();
                             }
                             MediaScannerConnection.scanFile(MainActivity.this,
                                 new String[]{ outFile.getAbsolutePath() },
                                 new String[]{ mime }, null);
                             runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                                "Video motovlog tersimpan ke DCIM/GESITS", Toast.LENGTH_SHORT).show());
+                                "Video tersimpan di DCIM/GESITS", Toast.LENGTH_SHORT).show());
                             return;
                         }
                     }
@@ -1348,20 +1367,35 @@ public class MainActivity extends Activity {
                         values.put(android.provider.MediaStore.Video.Media.IS_PENDING, 1);
                     }
 
-                    Uri collection = android.provider.MediaStore.Video.Media
-                        .EXTERNAL_CONTENT_URI;
-                    Uri itemUri = getContentResolver().insert(collection, values);
+                    Uri collection = android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
+                    Uri itemUri = null;
+                    try {
+                        itemUri = getContentResolver().insert(collection, values);
+                    } catch (IllegalArgumentException oemEx) {
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            values.put(android.provider.MediaStore.Video.Media.RELATIVE_PATH,
+                                Environment.DIRECTORY_DCIM);
+                            itemUri = getContentResolver().insert(collection, values);
+                        } else {
+                            throw oemEx;
+                        }
+                    }
 
                     if (itemUri == null) {
                         runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                            "Gagal membuat file video", Toast.LENGTH_LONG).show());
+                            "Gagal membuat file video di DCIM/GESITS", Toast.LENGTH_LONG).show());
                         return;
                     }
 
-                    java.io.OutputStream os = getContentResolver().openOutputStream(itemUri);
-                    if (os != null) {
+                    try (java.io.OutputStream os = getContentResolver().openOutputStream(itemUri)) {
+                        if (os == null) {
+                            throw new java.io.IOException("OutputStream MediaStore video kosong");
+                        }
                         os.write(bytes);
-                        os.close();
+                        os.flush();
+                    } catch (Exception writeEx) {
+                        try { getContentResolver().delete(itemUri, null, null); } catch (Exception ignored) {}
+                        throw writeEx;
                     }
 
                     if (Build.VERSION.SDK_INT >= 29) {
@@ -1371,9 +1405,10 @@ public class MainActivity extends Activity {
                             System.currentTimeMillis() / 1000L);
                         getContentResolver().update(itemUri, values, null, null);
                     }
+                    scanMediaStoreUri(itemUri, mime);
 
                     runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                        "Video motovlog tersimpan ke DCIM/GESITS", Toast.LENGTH_SHORT).show());
+                        "Video tersimpan di DCIM/GESITS", Toast.LENGTH_SHORT).show());
 
                 } catch (Exception e) {
                     android.util.Log.e("saveVideo", "Error: " + e.getMessage());
@@ -1384,9 +1419,9 @@ public class MainActivity extends Activity {
             }).start();
         }
 
-        // ── Simpan video PER-CHUNK ke DCIM/GESITS (dipanggil dari mvSaveViaChunkedBridge di JS) ──
+        // ── Simpan video PER-CHUNK ke /storage/emulated/0/DCIM/GESITS (dipanggil dari mvSaveViaChunkedBridge di JS) ──
         @JavascriptInterface
-        public void startVideoWrite(String filename, String mimeType) {
+        public boolean startVideoWrite(String filename, String mimeType) {
             final String mime = sanitizeMediaMime(mimeType, "video/mp4");
             synchronized (videoWriteLock) {
                 try {
@@ -1417,7 +1452,7 @@ public class MainActivity extends Activity {
                             File outFile = new File(dcimDir, filename);
                             videoWriteLegacyFile = outFile;
                             videoWriteStream = new FileOutputStream(outFile);
-                            return;
+                            return true;
                         }
                     }
 
@@ -1433,16 +1468,33 @@ public class MainActivity extends Activity {
                         values.put(android.provider.MediaStore.Video.Media.IS_PENDING, 1);
                     }
 
-                    Uri collection = android.provider.MediaStore.Video.Media
-                        .EXTERNAL_CONTENT_URI;
-                    videoWriteUri = getContentResolver().insert(collection, values);
+                    Uri collection = android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
+                    try {
+                        videoWriteUri = getContentResolver().insert(collection, values);
+                    } catch (IllegalArgumentException oemEx) {
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            values.put(android.provider.MediaStore.Video.Media.RELATIVE_PATH,
+                                Environment.DIRECTORY_DCIM);
+                            videoWriteUri = getContentResolver().insert(collection, values);
+                        } else {
+                            throw oemEx;
+                        }
+                    }
 
                     if (videoWriteUri == null) {
                         runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                            "Gagal membuat file video", Toast.LENGTH_LONG).show());
-                        return;
+                            "Gagal membuat file video di DCIM/GESITS", Toast.LENGTH_LONG).show());
+                        return false;
                     }
                     videoWriteStream = getContentResolver().openOutputStream(videoWriteUri);
+                    if (videoWriteStream == null) {
+                        try { getContentResolver().delete(videoWriteUri, null, null); } catch (Exception ignored) {}
+                        videoWriteUri = null;
+                        runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                            "Gagal membuka stream penyimpanan DCIM/GESITS", Toast.LENGTH_LONG).show());
+                        return false;
+                    }
+                    return true;
                 } catch (Exception e) {
                     android.util.Log.e("saveVideo", "startVideoWrite error: " + e.getMessage());
                     runOnUiThread(() -> Toast.makeText(MainActivity.this,
@@ -1451,18 +1503,20 @@ public class MainActivity extends Activity {
                     videoWriteStream = null;
                     videoWriteUri = null;
                     videoWriteLegacyFile = null;
+                    return false;
                 }
             }
         }
 
         @JavascriptInterface
-        public void appendVideoChunk(String base64Chunk) {
+        public boolean appendVideoChunk(String base64Chunk) {
             synchronized (videoWriteLock) {
-                if (videoWriteStream == null) return;
+                if (videoWriteStream == null) return false;
                 try {
                     byte[] bytes = android.util.Base64.decode(base64Chunk,
                         android.util.Base64.DEFAULT);
                     videoWriteStream.write(bytes);
+                    return true;
                 } catch (Exception e) {
                     android.util.Log.e("saveVideo", "appendVideoChunk error: " + e.getMessage());
                     try { videoWriteStream.close(); } catch (Exception ignored) {}
@@ -1478,12 +1532,13 @@ public class MainActivity extends Activity {
                     runOnUiThread(() -> Toast.makeText(MainActivity.this,
                         "Gagal simpan video: " + e.getMessage(),
                         Toast.LENGTH_LONG).show());
+                    return false;
                 }
             }
         }
 
         @JavascriptInterface
-        public void finalizeVideoWrite() {
+        public String finalizeVideoWrite() {
             synchronized (videoWriteLock) {
                 try {
                     if (videoWriteStream != null) {
@@ -1498,18 +1553,22 @@ public class MainActivity extends Activity {
                         MediaScannerConnection.scanFile(MainActivity.this,
                             new String[]{ path }, new String[]{ mime }, null);
                         runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                            "Video motovlog tersimpan ke DCIM/GESITS", Toast.LENGTH_SHORT).show());
+                            "Video motovlog tersimpan di DCIM/GESITS", Toast.LENGTH_SHORT).show());
+                        return path;
                     } else if (videoWriteUri != null) {
+                        Uri doneUri = videoWriteUri;
+                        videoWriteUri = null;
                         if (Build.VERSION.SDK_INT >= 29) {
                             android.content.ContentValues values = new android.content.ContentValues();
                             values.put(android.provider.MediaStore.Video.Media.IS_PENDING, 0);
                             values.put(android.provider.MediaStore.Video.Media.DATE_MODIFIED,
                                 System.currentTimeMillis() / 1000L);
-                            getContentResolver().update(videoWriteUri, values, null, null);
+                            getContentResolver().update(doneUri, values, null, null);
                         }
+                        scanMediaStoreUri(doneUri, videoWriteMime);
                         runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                            "Video motovlog tersimpan ke DCIM/GESITS", Toast.LENGTH_SHORT).show());
-                        videoWriteUri = null;
+                            "Video motovlog tersimpan di DCIM/GESITS", Toast.LENGTH_SHORT).show());
+                        return "DCIM/GESITS";
                     }
                 } catch (Exception e) {
                     android.util.Log.e("saveVideo", "finalizeVideoWrite error: " + e.getMessage());
@@ -1517,6 +1576,7 @@ public class MainActivity extends Activity {
                         "Gagal menyelesaikan simpan video: " + e.getMessage(),
                         Toast.LENGTH_LONG).show());
                 }
+                return "";
             }
         }
 
@@ -2105,6 +2165,24 @@ public class MainActivity extends Activity {
         }
 
     } // ← TUTUP JsBridge
+
+    @SuppressWarnings("deprecation")
+    private void scanMediaStoreUri(Uri itemUri, String mime) {
+        if (itemUri == null) return;
+        try (Cursor c = getContentResolver().query(
+                itemUri, new String[]{ android.provider.MediaStore.MediaColumns.DATA }, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(android.provider.MediaStore.MediaColumns.DATA);
+                if (idx >= 0) {
+                    String path = c.getString(idx);
+                    if (path != null && !path.isEmpty()) {
+                        MediaScannerConnection.scanFile(MainActivity.this,
+                            new String[]{ path }, new String[]{ mime }, null);
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+    }
 
     private Network findActiveWifiNetwork() {
         try {
@@ -3131,6 +3209,13 @@ public class MainActivity extends Activity {
                 Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED)
             needed.add(Manifest.permission.RECORD_AUDIO);
+
+        // Android 9 ke bawah (SDK <= 28): butuh WRITE_EXTERNAL_STORAGE agar foto/video Motovlog
+        // bisa masuk langsung ke /storage/emulated/0/DCIM/GESITS dan muncul di Galeri.
+        if (Build.VERSION.SDK_INT < 29 && ContextCompat.checkSelfPermission(this,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                != PackageManager.PERMISSION_GRANTED)
+            needed.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
 
         if (!needed.isEmpty())
             ActivityCompat.requestPermissions(this,

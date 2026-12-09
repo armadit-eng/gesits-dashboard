@@ -1892,6 +1892,29 @@ body.nav-fullscreen .nav-searchbar{left:56px}
 .dash-switch input:checked + .dash-switch-track{background:var(--green)}
 .dash-switch input:checked + .dash-switch-track::before{transform:translateX(18px)}
 
+/* ── SETUP WIZARD ── */
+.wiz-modal{max-height:88vh;display:flex;flex-direction:column;padding:16px 18px 20px}
+.wiz-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;padding-right:34px}
+.wiz-badge{font-size:10.5px;font-weight:800;letter-spacing:.4px;color:var(--green);background:rgba(var(--green-rgb),.14);padding:4px 9px;border-radius:99px;white-space:nowrap}
+.wiz-step-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.wiz-step-seg{height:5px;border-radius:99px;background:var(--border);transition:background .2s ease}
+.wiz-step-seg.done{background:rgba(var(--green-rgb),.55)}
+.wiz-step-seg.active{background:var(--green)}
+.wiz-body{overflow-y:auto;flex:1;padding-right:2px}
+.wiz-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 13px;margin-bottom:10px}
+.wiz-card-title{font-size:12.5px;font-weight:700;color:var(--text);margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.wiz-card-sub{font-size:11.5px;color:var(--muted);line-height:1.45}
+.wiz-opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.wiz-opt-btn{min-height:48px;background:var(--bg2);border:1.5px solid var(--border);border-radius:12px;padding:9px 10px;text-align:left;color:var(--text);cursor:pointer;font-family:inherit;transition:all .15s}
+.wiz-opt-btn.active{border-color:var(--green);background:rgba(var(--green-rgb),.13)}
+.wiz-opt-btn b{display:block;font-size:12.5px;margin-bottom:2px}
+.wiz-opt-btn span{display:block;font-size:10.5px;color:var(--muted);line-height:1.3}
+.wiz-conn-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.wiz-conn-row:last-child{border-bottom:none;padding-bottom:2px}
+.wiz-conn-btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg2);color:var(--green);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}
+.wiz-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.wiz-actions .modal-btn{min-height:48px}
+
 /* ── CUSTOM MARKER ── */
 .marker-preview{width:56px;height:56px;border-radius:50%;object-fit:cover;border:3px solid var(--green);box-shadow:0 0 12px rgba(var(--green-rgb),0.4)}
 .marker-upload-btn{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;cursor:pointer;width:100%;transition:background .15s}
@@ -4016,6 +4039,11 @@ function motoImgFallback(img){
           <div><div class="pintasan-title">Kalkulator Jarak</div><div class="pintasan-sub">Estimasi jarak &amp; eco speed</div></div>
           <div class="pintasan-chev">›</div>
         </div>
+        <div class="pintasan-item" onclick="openSetupWizard(0)">
+          <div class="pintasan-ico" style="background:rgba(var(--green-rgb),.16);color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg></div>
+          <div><div class="pintasan-title">Wizard Pengaturan</div><div class="pintasan-sub">Panduan motor, baterai, peta &amp; izin</div></div>
+          <div class="pintasan-chev">›</div>
+        </div>
         <div class="pintasan-item" onclick="openHelpModal()">
           <div class="pintasan-ico" style="background:rgba(120,144,156,.16);color:#90a4ae"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
           <div><div class="pintasan-title">Bantuan</div><div class="pintasan-sub">Panduan cepat &amp; fitur</div></div>
@@ -6043,6 +6071,11 @@ function motoImgFallback(img){
   <div class="akun-section">
     <div class="akun-section-title">TENTANG</div>
     <div class="akun-footer-links">
+      <div class="akun-footer-link" onclick="openSetupWizard(0)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>
+        <span>Wizard Pengaturan Awal</span>
+        <span class="chev">›</span>
+      </div>
       <div class="akun-footer-link" onclick="openHelpModal()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         <span>Bantuan</span>
@@ -8012,7 +8045,17 @@ function showDonationModal(){
   const origForceSplash = window._forceSplash;
   window._forceSplash = function(){
     origForceSplash();
-    setTimeout(showDonationModal, 900);
+    let needsWizard = false;
+    try{
+      needsWizard = localStorage.getItem('gesits_wizard_done') !== '1' && localStorage.getItem('onboarding_done') !== '1';
+    }catch(e){}
+    setTimeout(function(){
+      if(needsWizard && typeof openSetupWizard === 'function'){
+        openSetupWizard(0);
+      } else {
+        showDonationModal();
+      }
+    }, 900);
   };
 })();
 </script>
@@ -8229,8 +8272,8 @@ async function hydratePwaApkBannerInfo(){
     if(badge) badge.textContent = '· v' + release.tag;
     const sub = document.getElementById('apkBannerSub');
     if(sub && release.notes){
-      const firstBullet = release.notes.split('\n').map(l=>l.trim()).find(l=>/^[-*•]\s+/.test(l));
-      if(firstBullet) sub.textContent = 'Terbaru: ' + firstBullet.replace(/^[-*•]\s+/, '');
+      const clean = _humanizeChangelogLines(release.notes);
+      if(clean.length) sub.textContent = 'Terbaru: ' + clean[0];
     }
   }catch(e){}
 }
@@ -8245,36 +8288,83 @@ document.addEventListener('DOMContentLoaded', ()=>{
   }, 2200);
 });
 
+// ── Sederhanakan catatan rilis teknis agar mudah dipahami pengguna ──
+function _humanizeChangelogLines(md){
+  if(!md || !md.trim()) return [];
+  const rawLines = md.replace(/\r\n/g,'\n').split('\n').map(s=>s.trim()).filter(Boolean);
+  const out = [];
+  const seen = new Set();
+  const pushUnique = (txt)=>{
+    const key = txt.toLowerCase().replace(/[^a-z0-9]/g,'');
+    if(!key || seen.has(key)) return;
+    seen.add(key);
+    out.push(txt);
+  };
+  rawLines.forEach(line=>{
+    if(/^\*\*Full Changelog\*\*/i.test(line)) return;
+    if(/^#{1,6}\s+/.test(line)) return;
+    let txt = line.replace(/^[-*•]\s+/, '').trim();
+    if(!txt) return;
+    if(/^(chore|ci|build|wip|lint|debug|refactor|merge|style|test)(\(.+?\))?:/i.test(txt)) return;
+    if(/\b(bump version|update version\.json|skip ci)\b/i.test(txt)) return;
+    const low = txt.toLowerCase();
+    if(/mp4[- ]?muxer|videoencoder|audioencoder|audiorecord|videowrite|mediarecorder|rekam video|video recording/.test(low)){
+      pushUnique('Peningkatan kestabilan & kualitas perekaman video Motovlog');
+      return;
+    }
+    if(/dcim|mediastore|savepng|savevideo|galeri|snapshot/.test(low) && /motovlog|video|foto|png|galeri|dcim/.test(low)){
+      pushUnique('Foto & video Motovlog tersimpan otomatis ke Galeri (DCIM/GESITS)');
+      return;
+    }
+    if(/wizard|onboarding|panduan awal/.test(low)){
+      pushUnique('Penambahan Wizard Pengaturan untuk pengguna baru & lama');
+      return;
+    }
+    if(/fardriver|pole pair|gear ratio/.test(low)){
+      pushUnique('Penyempurnaan pembacaan data & kecepatan kontroler Fardriver');
+      return;
+    }
+    if(/bms|jikong|greenway|cell|tegangan/.test(low)){
+      pushUnique('Peningkatan pembacaan status & kesehatan baterai (BMS)');
+      return;
+    }
+    if(/esp32|can bus|matrix|oled|tft/.test(low)){
+      pushUnique('Pembaruan sinkronisasi layar & perangkat ESP32');
+      return;
+    }
+    if(/spklu|openchargemap|rute|navigasi|maplibre|osm|maptiler|mapbox|custom marker/.test(low)){
+      if(/marker/.test(low)) pushUnique('Perbaikan tampilan ikon pengendara & marker pada peta');
+      else pushUnique('Penyempurnaan tampilan peta, rute, dan panduan navigasi');
+      return;
+    }
+    if(/webview|okhttp|proguard|gradle|sdk|manifest/.test(low)){
+      pushUnique('Optimalisasi performa dan kompatibilitas aplikasi Android');
+      return;
+    }
+    txt = txt
+      .replace(/^(feat|fix|perf|ui|ux)(\([^)]*\))?:\s*/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if(txt.length < 4) return;
+    txt = txt.charAt(0).toUpperCase() + txt.slice(1);
+    pushUnique(txt);
+  });
+  return out;
+}
+
 // ── Dialog "Update Tersedia" ──
 function _formatChangelogMd(md){
-  if(!md || !md.trim()){
+  const cleanLines = _humanizeChangelogLines(md);
+  if(!cleanLines.length){
     return '<div style="color:var(--muted)">Pembaruan stabilitas, perbaikan bug, dan peningkatan fitur.</div>';
   }
   const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const inlineFmt = s => esc(s)
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/`([^`]+)`/g, '<code style="background:rgba(128,128,128,.18);padding:1px 4px;border-radius:4px;font-size:11px">$1</code>');
-  const lines = md.replace(/\r\n/g,'\n').split('\n');
-  let html = '', inList = false;
-  lines.forEach(raw=>{
-    const line = raw.trim();
-    if(!line){ if(inList){ html += '</ul>'; inList = false; } return; }
-    if(/^\*\*Full Changelog\*\*/i.test(line)) return;
-    const bullet = line.match(/^[-*•]\s+(.*)/);
-    const heading = line.match(/^#{1,6}\s+(.*)/);
-    if(bullet){
-      if(!inList){ html += '<ul style="margin:0 0 8px;padding-left:18px">'; inList = true; }
-      html += '<li style="margin-bottom:4px">'+inlineFmt(bullet[1])+'</li>';
-    } else if(heading){
-      if(inList){ html += '</ul>'; inList = false; }
-      html += '<div style="font-weight:700;margin:6px 0 4px;color:var(--green)">'+inlineFmt(heading[1])+'</div>';
-    } else {
-      if(inList){ html += '</ul>'; inList = false; }
-      html += '<div style="margin-bottom:6px">'+inlineFmt(line)+'</div>';
-    }
-  });
-  if(inList) html += '</ul>';
-  return html || '<div style="color:var(--muted)">Pembaruan stabilitas dan peningkatan fitur.</div>';
+  return '<ul style="margin:0 0 4px;padding-left:18px">'
+    + cleanLines.slice(0, 12).map(item => '<li style="margin-bottom:5px">' + inlineFmt(item) + '</li>').join('')
+    + '</ul>';
 }
 
 function showUpdateDialog(force){
@@ -13635,8 +13725,8 @@ function mvSaveOrShareBlob(blob, ext){
       }
       const base64 = reader.result.split(',')[1];
       window.Android.saveVideo(base64, filename, mvMimeType);
-      mvSetStatus('Tersimpan ke galeri', true);
-      setTimeout(() => mvSetStatus('', false), 1800);
+      mvSetStatus('Video tersimpan di DCIM/GESITS', true);
+      setTimeout(() => mvSetStatus('', false), 2200);
       document.getElementById('motovlogShareBtn').style.display = 'flex';
     };
     reader.readAsDataURL(blob);
@@ -13659,18 +13749,21 @@ function mvSaveOrShareBlob(blob, ext){
 async function mvSaveViaChunkedBridge(blob, filename, mimeType){
   const CHUNK_BYTES = 300000; // ~300KB mentah -> ~400KB base64, aman di bawah limit bridge manapun
   try{
-    window.Android.startVideoWrite(filename, mimeType || 'video/mp4');
+    const started = window.Android.startVideoWrite(filename, mimeType || 'video/mp4');
+    if(started === false) throw new Error('Gagal membuka folder Galeri (DCIM/GESITS)');
     let offset = 0;
     while(offset < blob.size){
       const slice = blob.slice(offset, offset + CHUNK_BYTES);
       const buf = await slice.arrayBuffer();
       const base64Chunk = mvArrayBufferToBase64(buf);
-      window.Android.appendVideoChunk(base64Chunk);
+      const appended = window.Android.appendVideoChunk(base64Chunk);
+      if(appended === false) throw new Error('Gagal menulis potongan video ke Galeri');
       offset += CHUNK_BYTES;
     }
-    window.Android.finalizeVideoWrite();
-    mvSetStatus('Tersimpan ke galeri', true);
-    setTimeout(() => mvSetStatus('', false), 1800);
+    const savedUri = window.Android.finalizeVideoWrite();
+    if(savedUri === '') throw new Error('Gagal menyelesaikan simpan video ke DCIM/GESITS');
+    mvSetStatus('Video tersimpan di Galeri (DCIM/GESITS)', true);
+    setTimeout(() => mvSetStatus('', false), 2200);
     document.getElementById('motovlogShareBtn').style.display = 'flex';
   }catch(e){
     console.error('Simpan video (chunked) gagal:', e);
@@ -13707,7 +13800,7 @@ async function mvTakeSnapshot(){
     // snapshot benar-benar mengambil kondisi paling baru (speed/HUD/map).
     mvDrawCameraFrame(mvCtx, mvVideoEl, MV_W, MV_H);
     try{ mvDrawHUD(mvCtx); }catch(e){ console.warn('Snapshot HUD error:',e); }
-    mvSetStatus('Menyimpan foto...', true);
+    mvSetStatus('Menyimpan foto ke DCIM/GESITS...', true);
 
     // Android native bridge yang tersedia di MainActivity saat ini adalah
     // savePng(), dan fungsi tersebut memang menulis langsung ke MediaStore /
@@ -13722,8 +13815,8 @@ async function mvTakeSnapshot(){
         const base64=reader.result.split(',')[1];
         try{
           Android.savePng(base64,filename);
-          mvSetStatus('Snapshot tersimpan ke Galeri', true);
-          setTimeout(()=>mvSetStatus('',false),1800);
+          mvSetStatus('Foto tersimpan di Galeri (DCIM/GESITS)', true);
+          setTimeout(()=>mvSetStatus('',false),2200);
         }catch(e){
           console.warn('Native savePng gagal:',e);
           mvDownloadSnapshot(pngBlob,filename);
@@ -14504,39 +14597,239 @@ function getCurrentPredictedRange(){
 // ============================================================
 
 // ============================================================
-// ONBOARDING
+// SETUP WIZARD (Pengguna Baru & Lama)
 // ============================================================
-function showOnboarding(){
-  const _oo=document.getElementById('onboardingOverlay'); if(_oo) _oo.style.display='flex';
+let _wizStep = 0;
+let _wizCtrl = 'gesits';
+let _wizProvider = 'osm';
+let _wizTimer = null;
+
+function isSetupWizardNeeded(){
+  try{
+    return localStorage.getItem('gesits_wizard_done') !== '1' && localStorage.getItem('onboarding_done') !== '1';
+  }catch(e){ return false; }
 }
-function closeOnboarding(){
-  const _oo2=document.getElementById('onboardingOverlay'); if(_oo2) _oo2.style.display='none';
-  localStorage.setItem('onboarding_done','1');
-  onboardingDone=true;
-}
-let onboardStep=0;
-function onboardNext(){
-  onboardStep++;
-  const steps=document.querySelectorAll('.onboard-step');
-  steps.forEach((s,i)=>s.style.display=i===onboardStep?'flex':'none');
-  const btn=document.getElementById('onboardBtn');
-  if(onboardStep>=steps.length-1){
-    btn.textContent='Mulai!';
-    btn.onclick=()=>{
-      // Simpan nilai input onboarding ke settings
-      const _obNomV=document.getElementById('ob_nomV'); const v=_obNomV?parseFloat(_obNomV.value)||72:72;
-      const _obCap=document.getElementById('ob_capAh'); const a=_obCap?parseFloat(_obCap.value)||20:20;
-      const _obWhkm=document.getElementById('ob_whKm'); const w=_obWhkm?parseFloat(_obWhkm.value)||28:28;
-      BATTERY_NOMINAL_V=v; BATTERY_CAPACITY_AH=a; REF_WHKM=w;
-      localStorage.setItem('batt_nominal_v',v);
-      localStorage.setItem('batt_capacity_ah',a);
-      localStorage.setItem('ref_wh_km',w);
-      closeOnboarding();
-    };
+
+function openSetupWizard(startStep){
+  const modal = document.getElementById('setupWizardModal');
+  if(!modal) return;
+  _wizStep = Math.max(0, Math.min(3, parseInt(startStep, 10) || 0));
+  _wizCtrl = (typeof CONTROLLER_TYPE !== 'undefined' && CONTROLLER_TYPE === 'fardriver') ? 'fardriver' : 'gesits';
+  _wizProvider = (typeof MAP_PROVIDER !== 'undefined' && MAP_PROVIDER) ? MAP_PROVIDER : 'osm';
+
+  const nameIn = document.getElementById('wizProfilNama');
+  if(nameIn) nameIn.value = (typeof PROFIL_NAMA !== 'undefined' ? PROFIL_NAMA : '') || '';
+
+  const v1 = document.getElementById('wizBatt1V');
+  const a1 = document.getElementById('wizBatt1Ah');
+  const b2En = document.getElementById('wizBatt2Parallel');
+  const v2 = document.getElementById('wizBatt2V');
+  const a2 = document.getElementById('wizBatt2Ah');
+  const whEl = document.getElementById('wizRefWhKm');
+  if(v1) v1.value = typeof BATTERY1_NOMINAL_V !== 'undefined' ? BATTERY1_NOMINAL_V : 72;
+  if(a1) a1.value = typeof BATTERY1_CAPACITY_AH !== 'undefined' ? BATTERY1_CAPACITY_AH : 20;
+  if(b2En) b2En.checked = typeof BATT2_PARALLEL_NO_SENSOR !== 'undefined' ? !!BATT2_PARALLEL_NO_SENSOR : false;
+  if(v2) v2.value = typeof BATTERY2_NOMINAL_V !== 'undefined' ? BATTERY2_NOMINAL_V : 72;
+  if(a2) a2.value = typeof BATTERY2_CAPACITY_AH !== 'undefined' ? BATTERY2_CAPACITY_AH : 20;
+  if(whEl) whEl.value = typeof REF_WHKM !== 'undefined' ? REF_WHKM : 28;
+
+  const voiceEl = document.getElementById('wizVoiceNav');
+  if(voiceEl){
+    const navCfg = (typeof getNavSettings === 'function') ? getNavSettings() : { voiceNav: true };
+    voiceEl.checked = navCfg.voiceNav !== false;
   }
-  const _od=document.getElementById('onboardDots'); if(_od) _od.innerHTML=
-    Array.from(steps).map((_,i)=>`<div style="width:8px;height:8px;border-radius:50%;background:${i===onboardStep?'var(--accent)':'var(--border)'}"></div>`).join('');
+
+  wizPickCtrl(_wizCtrl);
+  wizPickProvider(_wizProvider);
+  wizToggleB2();
+  wizRefreshConnStatus();
+  wizGoStep(_wizStep);
+  modal.classList.add('show');
+  if(_wizTimer) clearInterval(_wizTimer);
+  _wizTimer = setInterval(wizRefreshConnStatus, 1200);
 }
+
+function closeSetupWizard(markDone){
+  const modal = document.getElementById('setupWizardModal');
+  if(modal) modal.classList.remove('show');
+  if(_wizTimer){ clearInterval(_wizTimer); _wizTimer = null; }
+  if(markDone){
+    try{
+      localStorage.setItem('gesits_wizard_done', '1');
+      localStorage.setItem('onboarding_done', '1');
+      onboardingDone = true;
+    }catch(e){}
+  }
+}
+
+function wizGoStep(idx){
+  _wizStep = Math.max(0, Math.min(3, idx));
+  const titles = [
+    '1. Profil & Baterai',
+    '2. Koneksi Bluetooth',
+    '3. Peta & Navigasi',
+    '4. Izin & Galeri Motovlog'
+  ];
+  const badge = document.getElementById('wizStepBadge');
+  const titleEl = document.getElementById('wizStepTitle');
+  if(badge) badge.textContent = (_wizStep + 1) + ' / 4';
+  if(titleEl) titleEl.textContent = titles[_wizStep];
+
+  for(let i = 0; i < 4; i++){
+    const pane = document.getElementById('wizPane' + i);
+    const seg = document.getElementById('wizSeg' + i);
+    if(pane) pane.style.display = (i === _wizStep) ? 'block' : 'none';
+    if(seg){
+      seg.classList.toggle('active', i === _wizStep);
+      seg.classList.toggle('done', i < _wizStep);
+    }
+  }
+  const backBtn = document.getElementById('wizBackBtn');
+  const nextBtn = document.getElementById('wizNextBtn');
+  if(backBtn) backBtn.textContent = (_wizStep === 0) ? 'Lewati' : 'Kembali';
+  if(nextBtn) nextBtn.textContent = (_wizStep === 3) ? 'Simpan & Mulai' : 'Lanjut';
+  const body = document.getElementById('wizScrollBody');
+  if(body) body.scrollTop = 0;
+}
+
+function wizStepBack(){
+  if(_wizStep === 0) closeSetupWizard(true);
+  else wizGoStep(_wizStep - 1);
+}
+
+function wizStepNext(){
+  if(_wizStep < 3) wizGoStep(_wizStep + 1);
+  else wizSaveAndFinish();
+}
+
+function wizPickCtrl(c){
+  _wizCtrl = (c === 'fardriver') ? 'fardriver' : 'gesits';
+  const gBtn = document.getElementById('wizCtrlGesits');
+  const fBtn = document.getElementById('wizCtrlFardriver');
+  if(gBtn) gBtn.classList.toggle('active', _wizCtrl === 'gesits');
+  if(fBtn) fBtn.classList.toggle('active', _wizCtrl === 'fardriver');
+}
+
+function wizPickBattPreset(kind){
+  const v1 = document.getElementById('wizBatt1V');
+  const a1 = document.getElementById('wizBatt1Ah');
+  const b2En = document.getElementById('wizBatt2Parallel');
+  const v2 = document.getElementById('wizBatt2V');
+  const a2 = document.getElementById('wizBatt2Ah');
+  const whEl = document.getElementById('wizRefWhKm');
+  if(kind === 'ori'){
+    if(v1) v1.value = 72; if(a1) a1.value = 20;
+    if(b2En) b2En.checked = false;
+    if(whEl) whEl.value = 28;
+  } else if(kind === 'dual'){
+    if(v1) v1.value = 72; if(a1) a1.value = 20;
+    if(b2En) b2En.checked = true;
+    if(v2) v2.value = 72; if(a2) a2.value = 20;
+    if(whEl) whEl.value = 30;
+  }
+  ['wizPresetOri','wizPresetDual'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.classList.toggle('active', (kind==='ori'&&id==='wizPresetOri') || (kind==='dual'&&id==='wizPresetDual'));
+  });
+  wizToggleB2();
+}
+
+function wizToggleB2(){
+  const b2En = document.getElementById('wizBatt2Parallel');
+  const wrap = document.getElementById('wizBatt2Wrap');
+  if(wrap) wrap.style.display = (b2En && b2En.checked) ? 'grid' : 'none';
+}
+
+function wizPickProvider(p){
+  _wizProvider = (p === 'mapbox' || p === 'maptiler') ? p : 'osm';
+  ['osm','maptiler','mapbox'].forEach(key=>{
+    const btn = document.getElementById('wizProv_' + key);
+    if(btn) btn.classList.toggle('active', _wizProvider === key);
+  });
+  const hint = document.getElementById('wizProvHint');
+  if(hint){
+    hint.textContent = _wizProvider === 'osm'
+      ? 'OSM gratis langsung jalan tanpa API key. Bisa diganti kapan saja di Pengaturan.'
+      : (_wizProvider === 'maptiler'
+        ? 'Pastikan API key MapTiler sudah diisi di Pengaturan jika memilih MapTiler.'
+        : 'Pastikan Token Mapbox sudah diisi di Pengaturan jika memilih Mapbox.');
+  }
+}
+
+function wizRefreshConnStatus(){
+  const mEl = document.getElementById('wizMotorStatus');
+  const bEl = document.getElementById('wizBmsStatus');
+  const eEl = document.getElementById('wizEspStatus');
+  if(mEl){
+    const mOn = (typeof isConnected !== 'undefined' && isConnected) || (typeof fardriverData !== 'undefined' && fardriverData.connected);
+    mEl.textContent = mOn ? 'Terhubung' : 'Belum terhubung';
+    mEl.style.color = mOn ? 'var(--green)' : 'var(--muted)';
+  }
+  if(bEl){
+    const bOn = typeof bmsData !== 'undefined' && bmsData.connected;
+    bEl.textContent = bOn ? ('Terhubung · ' + (bmsData.deviceName || 'BMS')) : 'Belum terhubung';
+    bEl.style.color = bOn ? 'var(--green)' : 'var(--muted)';
+  }
+  if(eEl){
+    const eOn = typeof esp32Data !== 'undefined' && esp32Data.connected;
+    eEl.textContent = eOn ? ('Terhubung · ' + (esp32Data.deviceName || 'ESP32')) : 'Belum terhubung';
+    eEl.style.color = eOn ? 'var(--green)' : 'var(--muted)';
+  }
+}
+
+function wizSaveAndFinish(){
+  const nameVal = (document.getElementById('wizProfilNama')?.value || '').trim();
+  const v1 = Math.max(12, parseFloat(document.getElementById('wizBatt1V')?.value) || 72);
+  const a1 = Math.max(1, parseFloat(document.getElementById('wizBatt1Ah')?.value) || 20);
+  const b2On = !!document.getElementById('wizBatt2Parallel')?.checked;
+  const v2 = Math.max(12, parseFloat(document.getElementById('wizBatt2V')?.value) || v1);
+  const a2 = Math.max(1, parseFloat(document.getElementById('wizBatt2Ah')?.value) || a1);
+  const refWh = Math.max(5, parseFloat(document.getElementById('wizRefWhKm')?.value) || 28);
+  const voiceOn = !!document.getElementById('wizVoiceNav')?.checked;
+
+  PROFIL_NAMA = nameVal;
+  localStorage.setItem('profil_nama', PROFIL_NAMA);
+  CONTROLLER_TYPE = _wizCtrl;
+  localStorage.setItem('controller_type', CONTROLLER_TYPE);
+  BATTERY1_NOMINAL_V = v1; BATTERY1_CAPACITY_AH = a1;
+  BATTERY2_NOMINAL_V = v2; BATTERY2_CAPACITY_AH = a2;
+  BATTERY_NOMINAL_V = v1; BATTERY_CAPACITY_AH = a1;
+  BATT2_PARALLEL_NO_SENSOR = b2On;
+  REF_WHKM = refWh;
+  localStorage.setItem('batt1_nominal_v', v1);
+  localStorage.setItem('batt1_capacity_ah', a1);
+  localStorage.setItem('batt2_nominal_v', v2);
+  localStorage.setItem('batt2_capacity_ah', a2);
+  localStorage.setItem('batt_nominal_v', v1);
+  localStorage.setItem('batt_capacity_ah', a1);
+  localStorage.setItem('batt2_parallel_nosensor', b2On ? '1' : '0');
+  localStorage.setItem('ref_wh_km', refWh);
+
+  const prevProv = MAP_PROVIDER;
+  MAP_PROVIDER = _wizProvider;
+  localStorage.setItem('map_provider', MAP_PROVIDER);
+
+  if(typeof getNavSettings === 'function' && typeof saveNavSettings === 'function'){
+    const ns = getNavSettings();
+    ns.voiceNav = voiceOn;
+    saveNavSettings(ns);
+  }
+
+  closeSetupWizard(true);
+  try{ if(typeof updateGreetingCard === 'function') updateGreetingCard(); }catch(e){}
+  try{ if(typeof updateAkunPage === 'function') updateAkunPage(); }catch(e){}
+  try{ if(typeof renderConnStrip === 'function') renderConnStrip(); }catch(e){}
+  try{ if(typeof updateRangeEstimate === 'function') updateRangeEstimate(); }catch(e){}
+  try{
+    if(prevProv !== MAP_PROVIDER && typeof mapInitialized !== 'undefined' && mapInitialized && typeof setMapStyle === 'function'){
+      setMapStyle(currentStyle);
+    }
+  }catch(e){}
+  showToast('Pengaturan awal tersimpan. Selamat berkendara!');
+}
+
+function showOnboarding(){ openSetupWizard(0); }
+function closeOnboarding(){ closeSetupWizard(true); }
 
 // ============================================================
 // MINI NAV WIDGET
@@ -38593,8 +38886,166 @@ function renderFuelSavings(){
         <div style="color:var(--muted)">Buka <b>Mode Dashboard</b> untuk tampilan kokpit layar penuh. Ketuk tombol tampilan di kanan atas untuk berganti antara <b>HORIZON</b>, <b>FOKUS</b>, <b>RINGKAS</b>, dan <b>LENGKAP</b>.</div>
       </div>
     </div>
-    <div class="modal-actions">
+    <div class="modal-actions" style="justify-content:space-between">
+      <button class="modal-btn cancel" onclick="closeModal('helpModal');openSetupWizard(0)">Buka Wizard Pengaturan</button>
       <button class="modal-btn primary" onclick="closeModal('helpModal')">Mengerti</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ WIZARD PENGATURAN AWAL (PENGGUNA BARU & LAMA) ══ -->
+<div class="modal-overlay" id="setupWizardModal" style="z-index:190" onclick="if(event.target===this)closeSetupWizard(false)">
+  <div class="modal wiz-modal">
+    <button type="button" class="modal-close-x" aria-label="Tutup Wizard" onclick="closeSetupWizard(false)">✕</button>
+    <div class="wiz-head">
+      <div>
+        <div style="font-size:16px;font-weight:800;color:var(--text)" id="wizStepTitle">1. Profil &amp; Baterai</div>
+        <div style="font-size:11px;color:var(--muted)">Panduan singkat agar aplikasi langsung akurat</div>
+      </div>
+      <span class="wiz-badge" id="wizStepBadge">1 / 4</span>
+    </div>
+    <div class="wiz-step-bar">
+      <div class="wiz-step-seg active" id="wizSeg0"></div>
+      <div class="wiz-step-seg" id="wizSeg1"></div>
+      <div class="wiz-step-seg" id="wizSeg2"></div>
+      <div class="wiz-step-seg" id="wizSeg3"></div>
+    </div>
+
+    <div class="wiz-body" id="wizScrollBody">
+      <!-- STEP 1: PROFIL & BATERAI -->
+      <div id="wizPane0">
+        <div class="wiz-card">
+          <div class="uuid-field" style="margin-bottom:10px">
+            <label>Nama Pengendara (Opsional)</label>
+            <input id="wizProfilNama" type="text" placeholder="mis. Budi / Rider GESITS" maxlength="40">
+          </div>
+          <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px">Tipe Kontroler Motor</div>
+          <div class="wiz-opt-grid">
+            <button type="button" class="wiz-opt-btn active" id="wizCtrlGesits" onclick="wizPickCtrl('gesits')">
+              <b>GESITS Ori</b>
+              <span>Dashboard bawaan / OBD</span>
+            </button>
+            <button type="button" class="wiz-opt-btn" id="wizCtrlFardriver" onclick="wizPickCtrl('fardriver')">
+              <b>Fardriver</b>
+              <span>Kontroler custom BLE</span>
+            </button>
+          </div>
+        </div>
+        <div class="wiz-card">
+          <div class="wiz-card-title">Konfigurasi Baterai</div>
+          <div class="wiz-card-sub">Pilih paket baterai agar estimasi sisa jarak &amp; konsumsi Wh/km sesuai motor Anda.</div>
+          <div class="wiz-opt-grid" style="margin-bottom:10px">
+            <button type="button" class="wiz-opt-btn" id="wizPresetOri" onclick="wizPickBattPreset('ori')">
+              <b>1 Baterai ORI</b>
+              <span>72V · 20Ah (1440 Wh)</span>
+            </button>
+            <button type="button" class="wiz-opt-btn" id="wizPresetDual" onclick="wizPickBattPreset('dual')">
+              <b>Dual Paralel</b>
+              <span>2× 72V 20Ah (2880 Wh)</span>
+            </button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+            <div class="uuid-field"><label>Volt B1 (V)</label><input id="wizBatt1V" type="number" step="0.1" inputmode="decimal" value="72"></div>
+            <div class="uuid-field"><label>Kapasitas B1 (Ah)</label><input id="wizBatt1Ah" type="number" step="0.1" inputmode="decimal" value="20"></div>
+            <div class="uuid-field"><label>Ref Wh/km</label><input id="wizRefWhKm" type="number" step="0.5" inputmode="decimal" value="28"></div>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text);cursor:pointer;margin-top:4px">
+            <input type="checkbox" id="wizBatt2Parallel" onchange="wizToggleB2()" style="width:18px;height:18px;flex:none">
+            <span>Pakai Baterai 2 paralel (tanpa sensor CAN/BLE)</span>
+          </label>
+          <div id="wizBatt2Wrap" style="display:none;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+            <div class="uuid-field"><label>Volt B2 (V)</label><input id="wizBatt2V" type="number" step="0.1" inputmode="decimal" value="72"></div>
+            <div class="uuid-field"><label>Kapasitas B2 (Ah)</label><input id="wizBatt2Ah" type="number" step="0.1" inputmode="decimal" value="20"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: KONEKSI BLUETOOTH -->
+      <div id="wizPane1" style="display:none">
+        <div class="wiz-card">
+          <div class="wiz-card-title">Hubungkan Perangkat Motor</div>
+          <div class="wiz-card-sub">Nyalakan motor lalu pilih perangkat di bawah. Jika sedang jauh dari motor, Anda bisa langsung tekan <b>Lanjut</b> untuk mode offline.</div>
+          <div style="margin-top:6px">
+            <div class="wiz-conn-row">
+              <div>
+                <div style="font-size:13px;font-weight:700">Motor / Kontroler</div>
+                <div id="wizMotorStatus" style="font-size:11.5px;color:var(--muted)">Belum terhubung</div>
+              </div>
+              <button type="button" class="wiz-conn-btn" onclick="openConnectChooserModal()">Hubungkan</button>
+            </div>
+            <div class="wiz-conn-row">
+              <div>
+                <div style="font-size:13px;font-weight:700">BMS Baterai (BLE)</div>
+                <div id="wizBmsStatus" style="font-size:11.5px;color:var(--muted)">Belum terhubung</div>
+              </div>
+              <button type="button" class="wiz-conn-btn" onclick="openBmsPairModal()">Pilih BMS</button>
+            </div>
+            <div class="wiz-conn-row">
+              <div>
+                <div style="font-size:13px;font-weight:700">ESP32 CAN / Layar</div>
+                <div id="wizEspStatus" style="font-size:11.5px;color:var(--muted)">Belum terhubung</div>
+              </div>
+              <button type="button" class="wiz-conn-btn" onclick="openEsp32PairModal()">Pilih ESP32</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: PETA & NAVIGASI -->
+      <div id="wizPane2" style="display:none">
+        <div class="wiz-card">
+          <div class="wiz-card-title">Sumber Peta Utama</div>
+          <div class="wiz-card-sub">Pilih peta yang paling cocok. OSM langsung siap pakai gratis tanpa API key.</div>
+          <div class="wiz-opt-grid" style="grid-template-columns:repeat(3,1fr)">
+            <button type="button" class="wiz-opt-btn active" id="wizProv_osm" onclick="wizPickProvider('osm')">
+              <b>OSM</b>
+              <span>Gratis &amp; cepat</span>
+            </button>
+            <button type="button" class="wiz-opt-btn" id="wizProv_maptiler" onclick="wizPickProvider('maptiler')">
+              <b>MapTiler</b>
+              <span>Vektor jernih</span>
+            </button>
+            <button type="button" class="wiz-opt-btn" id="wizProv_mapbox" onclick="wizPickProvider('mapbox')">
+              <b>Mapbox</b>
+              <span>Butuh token</span>
+            </button>
+          </div>
+          <div id="wizProvHint" class="uuid-tip" style="margin-top:10px">OSM gratis langsung jalan tanpa API key.</div>
+        </div>
+        <div class="wiz-card">
+          <div class="dash-toggle-row" style="padding:2px 0;border:none">
+            <span class="dash-toggle-label" style="font-weight:600">Panduan Suara Navigasi (Voice)</span>
+            <label class="dash-switch"><input type="checkbox" id="wizVoiceNav" checked><span class="dash-switch-track"></span></label>
+          </div>
+          <div class="wiz-card-sub" style="margin-top:6px">Tips: Anda bisa langsung klik <b>Bagikan (Share)</b> dari Google Maps ke aplikasi GESITS untuk langsung menavigasi tujuan.</div>
+        </div>
+      </div>
+
+      <!-- STEP 4: IZIN & GALERI MOTOVLOG -->
+      <div id="wizPane3" style="display:none">
+        <div class="wiz-card">
+          <div class="wiz-card-title">Penyimpanan Foto &amp; Video Motovlog</div>
+          <div class="wiz-card-sub">Semua rekaman video MP4 dan foto snapshot dari mode Motovlog disimpan otomatis ke folder <code>DCIM/GESITS</code> agar langsung tampil di Galeri HP Anda.</div>
+        </div>
+        <div class="wiz-card">
+          <div class="wiz-card-title">Izin Android yang Disarankan</div>
+          <div class="wiz-card-sub" style="margin-bottom:8px">Pastikan izin berikut aktif agar fitur Bluetooth, navigasi GPS, perekaman Motovlog, dan mirror notifikasi berjalan lancar:</div>
+          <div style="font-size:12px;line-height:1.7;color:var(--text);margin-bottom:10px">
+            • <b>Bluetooth &amp; Lokasi</b> — cari motor/BMS &amp; navigasi peta<br>
+            • <b>Kamera &amp; Mikrofon</b> — rekam video + audio Motovlog<br>
+            • <b>Akses Notifikasi</b> — kirim notifikasi HP ke layar motor (opsional)
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <button type="button" class="btn-std" style="min-height:44px" onclick="if(typeof Android!=='undefined'&&Android.openAppDetailsSettings)Android.openAppDetailsSettings();else showToast('Buka Pengaturan HP → Aplikasi → GESITS');">Izin Aplikasi</button>
+            <button type="button" class="btn-std" style="min-height:44px" onclick="if(typeof Android!=='undefined'&&Android.openNotifListenerSettings)Android.openNotifListenerSettings();else showToast('Khusus aplikasi Android');">Izin Notifikasi</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wiz-actions">
+      <button type="button" class="modal-btn cancel" id="wizBackBtn" onclick="wizStepBack()">Lewati</button>
+      <button type="button" class="modal-btn primary" id="wizNextBtn" onclick="wizStepNext()">Lanjut</button>
     </div>
   </div>
 </div>

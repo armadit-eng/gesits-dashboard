@@ -2,6 +2,8 @@
 <paths>
     <!-- Download folder -->
     <external-path name="downloads" path="Download/"/>
+    <!-- Galeri DCIM/GESITS (foto & video Motovlog) -->
+    <external-path name="dcim_gesits" path="DCIM/GESITS/"/>
     <!-- Internal app files -->
     <files-path name="files" path="."/>
     <!-- Cache -->

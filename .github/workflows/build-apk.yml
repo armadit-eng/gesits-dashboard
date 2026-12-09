@@ -199,13 +199,49 @@ jobs:
               log_range = "-n10"
 
           raw_logs = git("log", log_range, "--pretty=format:%s")
-          lines = [
-              ln.strip() for ln in raw_logs.splitlines()
-              if ln.strip()
-              and not ln.strip().startswith("chore: bump version")
-              and not ln.strip().startswith("chore: update version.json")
-              and "[skip ci]" not in ln
-          ]
+          import re
+          raw_lines = [ln.strip() for ln in raw_logs.splitlines() if ln.strip()]
+
+          def humanize_commit(msg):
+              low = msg.lower()
+              if re.match(r'^(chore|ci|build|wip|lint|debug|refactor|merge|style|test)(\(.+?\))?:', low):
+                  return None
+              if any(x in low for x in ("bump version", "update version.json", "[skip ci]")):
+                  return None
+              if re.search(r'mp4[- ]?muxer|videoencoder|audioencoder|audiorecord|videowrite|mediarecorder|rekam video|video recording', low):
+                  return "Peningkatan kestabilan & kualitas perekaman video Motovlog"
+              if re.search(r'dcim|mediastore|savepng|savevideo|galeri|snapshot', low) and re.search(r'motovlog|video|foto|png|galeri|dcim', low):
+                  return "Foto & video Motovlog tersimpan otomatis ke Galeri (DCIM/GESITS)"
+              if re.search(r'wizard|onboarding|panduan awal', low):
+                  return "Penambahan Wizard Pengaturan untuk pengguna baru & lama"
+              if re.search(r'fardriver|pole pair|gear ratio', low):
+                  return "Penyempurnaan pembacaan data & kecepatan kontroler Fardriver"
+              if re.search(r'bms|jikong|greenway|cell|tegangan', low):
+                  return "Peningkatan pembacaan status & kesehatan baterai (BMS)"
+              if re.search(r'esp32|can bus|matrix|oled|tft', low):
+                  return "Pembaruan sinkronisasi layar & perangkat ESP32"
+              if re.search(r'spklu|openchargemap|rute|navigasi|maplibre|osm|maptiler|mapbox|custom marker', low):
+                  if "marker" in low:
+                      return "Perbaikan tampilan ikon pengendara & marker pada peta"
+                  return "Penyempurnaan tampilan peta, rute, dan panduan navigasi"
+              if re.search(r'webview|okhttp|proguard|gradle|sdk|manifest', low):
+                  return "Optimalisasi performa dan kompatibilitas aplikasi Android"
+              clean = re.sub(r'^(feat|fix|perf|ui|ux)(\([^)]*\))?:\s*', '', msg, flags=re.I)
+              clean = re.sub(r'\s+', ' ', clean).strip()
+              if len(clean) < 4:
+                  return None
+              return clean[0].upper() + clean[1:]
+
+          seen_keys = set()
+          lines = []
+          for raw in raw_lines:
+              h = humanize_commit(raw)
+              if not h:
+                  continue
+              k = re.sub(r'[^a-z0-9]', '', h.lower())
+              if k and k not in seen_keys:
+                  seen_keys.add(k)
+                  lines.append(h)
 
           v_name = os.environ.get("VERSION_NAME", "")
           v_code = int(os.environ.get("VERSION_CODE", "0") or 0)
@@ -213,7 +249,7 @@ jobs:
           apk_name = f"GesitsDashboard-v{v_name}-vc{v_code}-debug.apk"
           esp32_fw = os.environ.get("ESP32_FW", "").strip()
           esp32_bin = os.environ.get("ESP32_BIN", "").strip()
-          notes_lines = [f"- {ln}" for ln in lines[:20]] if lines else ["- Pembaruan stabilitas, perbaikan bug, dan peningkatan performa aplikasi."]
+          notes_lines = [f"- {ln}" for ln in lines[:12]] if lines else ["- Pembaruan stabilitas, perbaikan bug, dan peningkatan performa aplikasi."]
 
           release_md = "\n".join([f"### Perubahan di v{v_name} (Build {v_code})", *notes_lines]) + "\n"
           Path("release_notes.md").write_text(release_md, encoding="utf-8")
