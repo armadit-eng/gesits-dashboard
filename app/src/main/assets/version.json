@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.82",
-  "versionCode": 63,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.82/GesitsDashboard-v1.0.1.82-vc63-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.82",
-  "notes": "- Foto & video Motovlog kini tersimpan langsung di Galeri (DCIM/GESITS)\n- Penambahan Wizard Pengaturan untuk pengguna baru maupun pengguna lama\n- Penyederhanaan catatan pembaruan aplikasi agar lebih mudah dipahami"
+  "version": "1.0.1.83",
+  "versionCode": 64,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.83/GesitsDashboard-v1.0.1.83-vc64-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.83",
+  "notes": "- Penambahan Wizard Pengaturan untuk pengguna baru & lama"
 }
