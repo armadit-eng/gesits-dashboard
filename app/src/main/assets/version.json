@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.83",
-  "versionCode": 64,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.83/GesitsDashboard-v1.0.1.83-vc64-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.83",
-  "notes": "- Penambahan Wizard Pengaturan untuk pengguna baru & lama"
+  "version": "1.0.1.84",
+  "versionCode": 65,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.84/GesitsDashboard-v1.0.1.84-vc65-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.84",
+  "notes": "- Add dashboard UI and native permission handlers"
 }
