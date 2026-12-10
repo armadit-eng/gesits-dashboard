@@ -5863,7 +5863,7 @@ function motoImgFallback(img){
         <label class="dash-switch"><input type="checkbox" id="avasEnabledChk" onchange="setAvasEnabled(this.checked)"><span class="dash-switch-track"></span></label>
       </div>
 
-      <div class="avas-sec-lbl">Karakter Suara</div>
+      <div class="avas-sec-lbl">Karakter Suara Listrik (EV)</div>
       <div class="avas-preset-grid" id="avasPresetGrid">
         <button type="button" class="avas-preset-btn active" data-preset="cyber" onclick="setAvasPreset('cyber')">
           <b style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg><span>Cyber EV</span></b><span>Harmonik futuristik bersih</span>
@@ -5873,6 +5873,20 @@ function motoImgFallback(img){
         </button>
         <button type="button" class="avas-preset-btn" data-preset="chime" onclick="setAvasPreset('chime')">
           <b style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Halus Komplek</span></b><span>Nada lembut aman gang sempit</span>
+        </button>
+
+        <div class="avas-sec-lbl" style="margin:6px 0 2px">Karakter Mesin Bensin</div>
+        <button type="button" class="avas-preset-btn" data-preset="matic_bensin" onclick="setAvasPreset('matic_bensin')">
+          <b style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83"/></svg><span>Skuter Matic 150cc</span></b><span>Dengung CVT bensin halus &amp; ngebass stabil</span>
+        </button>
+        <button type="button" class="avas-preset-btn" data-preset="sport_1cyl" onclick="setAvasPreset('sport_1cyl')">
+          <b style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c2 4 6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 4-7 6-11z"/></svg><span>Sport 1-Silinder 250cc</span></b><span>Hentakan knalpot racing &amp; perpindahan gigi</span>
+        </button>
+        <button type="button" class="avas-preset-btn" data-preset="inline4" onclick="setAvasPreset('inline4')">
+          <b style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l2.5-6 4 12 3-8 2.5 2H22"/></svg><span>Moge 4-Silinder (Inline-4)</span></b><span>Raungan tinggi halus khas superbike</span>
+        </button>
+        <button type="button" class="avas-preset-btn" data-preset="vtwin" onclick="setAvasPreset('vtwin')">
+          <b style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg><span>Cruiser V-Twin</span></b><span>Dentuman berat berkarakter torsi rendah</span>
         </button>
       </div>
 
@@ -5888,7 +5902,7 @@ function motoImgFallback(img){
       </div>
 
       <div class="avas-live-stat" id="avasLiveStat">Kecepatan: 0 km/j · Siaga</div>
-      <button type="button" class="modal-btn primary" id="avasTestBtn" style="width:100%;min-height:46px;margin-top:8px" onclick="avasPlayTest()"><span class="ui-ico" style="width:15px;height:15px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></span><span>Tes Suara (0 → 40 km/j)</span></button>
+      <button type="button" class="modal-btn primary" id="avasTestBtn" style="width:100%;min-height:46px;margin-top:8px" onclick="avasPlayTest()"><span class="ui-ico" style="width:15px;height:15px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></span><span>Tes Suara (0 → 55 km/j)</span></button>
     </div>
   </div>
 </div>
@@ -11321,6 +11335,14 @@ function renderWeatherCardLocation(){
   let txt='';
   if(typeof _currentRoadName!=='undefined' && _currentRoadName) txt=_currentRoadName+((typeof _currentAreaName!=='undefined' && _currentAreaName)?', '+_currentAreaName:'');
   else if(typeof _currentLocationName!=='undefined' && _currentLocationName) txt=_currentLocationName;
+  if(!txt && userLat && userLng){
+    const cached = (typeof geonameCacheLookup==='function') ? geonameCacheLookup(userLat, userLng) : '';
+    if(cached) txt = cached;
+    if(typeof updateCurrentLocationName==='function' && !window._locGeocodeInFlight && Date.now()-(_lastGeocodeTime||0)>15000){
+      _lastGeocodeTime = Date.now(); _lastGeocodeLat = userLat; _lastGeocodeLng = userLng;
+      updateCurrentLocationName(userLat, userLng);
+    }
+  }
   if(!txt) txt = (userLat && userLng) ? 'Mencari lokasi…' : 'Menunggu GPS…';
   const box=document.getElementById('hwwLoc'); if(box) box.title=txt;
   if(el.dataset.txt===txt) return;          // teks sama: jangan restart animasi
@@ -20088,6 +20110,8 @@ async function downloadOfflineLocationNames(){
 }
 
 async function updateCurrentLocationName(lat, lng){
+  if(window._locGeocodeInFlight) return;
+  window._locGeocodeInFlight = true;
   try{
     // zoom=17 supaya nama JALAN ikut terambil (zoom=14 hanya mengembalikan area).
     // _currentLocationName tetap berisi AREA saja (stabil, dipakai HUD); jalan + area
@@ -20111,6 +20135,9 @@ async function updateCurrentLocationName(lat, lng){
     // Fetch gagal (kemungkinan offline): jalan tidak ada di cache, pakai nama area/koordinat seperti dulu.
     _currentRoadName = ''; _currentAreaName = '';
     _currentLocationName = geonameCacheLookup(lat, lng) || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+  } finally {
+    window._locGeocodeInFlight = false;
+    try{ if(typeof renderWeatherCardLocation==='function') renderWeatherCardLocation(); }catch(_){}
   }
 }
 
@@ -23498,12 +23525,16 @@ function initMap(){
     if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(false);
     if(typeof _gesitsLiveFeaturesOnGeo==='function') _gesitsLiveFeaturesOnGeo();
     fetchHomeWeather(); // update cuaca Home kalau TTL sudah lewat
-    // HUD Motovlog: kalau kamera lagi kebuka & GPS ini fix PERTAMA yg
-    // didapat (nama lokasi masih kosong), langsung coba reverse-geocode
-    // sekali — biar gak nunggu 60 detik pertama kalau GPS-nya telat fix
-    // (misal indoor/baru buka app) pas user udah buka Motovlog Cam duluan.
-    if(mvLocationPollTimer && !_currentLocationName){
-      updateCurrentLocationName(userLat, userLng);
+    // Pastikan nama lokasi Home & HUD langsung di-resolve saat GPS sudah fix (tidak bergantung pada toggle AT+NAV)
+    {
+      const _gAge = Date.now() - (_lastGeocodeTime || 0);
+      const _gMoved = (_lastGeocodeLat == null) ? 1e9 : haversine(_lastGeocodeLat, _lastGeocodeLng, userLat, userLng);
+      if((!_currentLocationName && _gAge > 15000) || _gAge > 60000 || (_gAge > 20000 && _gMoved > 150)){
+        _lastGeocodeTime = Date.now(); _lastGeocodeLat = userLat; _lastGeocodeLng = userLng;
+        updateCurrentLocationName(userLat, userLng);
+      } else if(typeof renderWeatherCardLocation === 'function'){
+        renderWeatherCardLocation();
+      }
     }
     // Arrow selalu pointing up — map bearing yang berputar
     if(navActive){
@@ -23522,15 +23553,6 @@ function initMap(){
       // north-up/statis) — biar AT+MAPS yg dikirim ke MID nunjukin arah
       // jalan yg sebenernya, bukan cuma pas navigasi aktif doang.
       mapInstance.easeTo({center:[userLng,userLat],bearing:userHeading,duration:600});
-      // Update nama lokasi tiap 60 detik saat free ride (hemat quota Nominatim).
-      // Nama jalan cepat berganti saat melaju: refresh tiap >=20 dtk kalau sudah bergeser >150 m, selain itu tiap 60 dtk
-      // (tetap jauh di bawah batas 1 req/dtk Nominatim).
-      const _gAge = Date.now()-_lastGeocodeTime;
-      const _gMoved = (_lastGeocodeLat==null) ? 1e9 : haversine(_lastGeocodeLat,_lastGeocodeLng,userLat,userLng);
-      if(DASH_TOGGLES.lokasi && (_gAge > 60000 || (_gAge > 20000 && _gMoved > 150))){
-        _lastGeocodeTime = Date.now(); _lastGeocodeLat = userLat; _lastGeocodeLng = userLng;
-        updateCurrentLocationName(userLat, userLng);
-      }
     }
   };
   // Fix dari GPS native (MainActivity initial seed & NativeMapStreamer saat layar mati).
@@ -40945,20 +40967,49 @@ const _avasCfg = (()=>{
   catch(e){ return def; }
 })();
 
+const AVAS_PRESET_LABELS = {
+  cyber: 'Cyber EV',
+  sport: 'Sport Turbine',
+  chime: 'Halus Komplek',
+  matic_bensin: 'Skuter Matic 150cc',
+  sport_1cyl: 'Sport 1-Silinder 250cc',
+  inline4: 'Moge 4-Silinder (Inline-4)',
+  vtwin: 'Cruiser V-Twin'
+};
+
 const _avasEngine = {
   ctx: null,
   osc1: null,
   osc2: null,
   osc3: null,
+  osc4: null,
+  lfo: null,
+  lfoGain: null,
   g1: null,
   g2: null,
   g3: null,
+  g4: null,
+  shaper: null,
   filter: null,
   master: null,
   loopTimer: null,
   testActive: false,
   testStartTs: 0
 };
+
+function _makeAvasSaturationCurve(amount){
+  const n = 256, curve = new Float32Array(n);
+  if(!amount || amount <= 0){
+    for(let i = 0; i < n; i++) curve[i] = (i * 2) / n - 1;
+    return curve;
+  }
+  const k = amount;
+  for(let i = 0; i < n; i++){
+    const x = (i * 2) / n - 1;
+    curve[i] = ((1 + k) * x) / (1 + k * Math.abs(x));
+  }
+  return curve;
+}
 
 function _saveAvasCfg(){
   localStorage.setItem(AVAS_STORAGE_KEY, JSON.stringify(_avasCfg));
@@ -40967,11 +41018,11 @@ function _saveAvasCfg(){
 function _avasGetSpeedAndThrottle(){
   if(_avasEngine.testActive){
     const elapsed = (Date.now() - _avasEngine.testStartTs) / 1000;
-    if(elapsed >= 4.2){
+    if(elapsed >= 4.6){
       _avasEngine.testActive = false;
     } else {
-      const p = elapsed < 2.2 ? (elapsed / 2.2) : Math.max(0, 1 - (elapsed - 2.2) / 2.0);
-      return { spd: p * 40, thr: p * 0.85, isTest: true };
+      const p = elapsed < 2.5 ? (elapsed / 2.5) : Math.max(0, 1 - (elapsed - 2.5) / 2.1);
+      return { spd: p * 55, thr: Math.min(1, p * 0.92), isTest: true };
     }
   }
   const hasMotorSpd = (typeof isConnected !== 'undefined' && isConnected && motoData && motoData.spd != null && Number.isFinite(Number(motoData.spd)));
@@ -40990,15 +41041,26 @@ function _ensureAvasAudio(){
     const osc1 = ctx.createOscillator();
     const osc2 = ctx.createOscillator();
     const osc3 = ctx.createOscillator();
+    const osc4 = ctx.createOscillator();
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
     const g1 = ctx.createGain();
     const g2 = ctx.createGain();
     const g3 = ctx.createGain();
+    const g4 = ctx.createGain();
+    const shaper = ctx.createWaveShaper();
     const filter = ctx.createBiquadFilter();
     const master = ctx.createGain();
 
     g1.gain.value = 0.5;
     g2.gain.value = 0.3;
     g3.gain.value = 0.2;
+    g4.gain.value = 0;
+    lfo.type = 'sine';
+    lfo.frequency.value = 12;
+    lfoGain.gain.value = 0;
+    shaper.curve = _makeAvasSaturationCurve(0);
+    shaper.oversample = '2x';
     filter.type = 'lowpass';
     filter.frequency.value = 420;
     master.gain.value = 0;
@@ -41006,14 +41068,19 @@ function _ensureAvasAudio(){
     osc1.connect(g1); g1.connect(filter);
     osc2.connect(g2); g2.connect(filter);
     osc3.connect(g3); g3.connect(filter);
-    filter.connect(master);
+    osc4.connect(g4); g4.connect(filter);
+    lfo.connect(lfoGain); lfoGain.connect(filter.frequency);
+    filter.connect(shaper);
+    shaper.connect(master);
     master.connect(ctx.destination);
 
     osc1.start();
     osc2.start();
     osc3.start();
+    osc4.start();
+    lfo.start();
 
-    Object.assign(_avasEngine, { ctx, osc1, osc2, osc3, g1, g2, g3, filter, master });
+    Object.assign(_avasEngine, { ctx, osc1, osc2, osc3, osc4, lfo, lfoGain, g1, g2, g3, g4, shaper, filter, master });
     _applyAvasPresetWaveforms();
   }
   if(_avasEngine.ctx.state === 'suspended'){
@@ -41029,20 +41096,65 @@ function _applyAvasPresetWaveforms(){
     _avasEngine.osc1.type = 'sawtooth';
     _avasEngine.osc2.type = 'triangle';
     _avasEngine.osc3.type = 'sine';
+    _avasEngine.osc4.type = 'sine';
     _avasEngine.filter.type = 'bandpass';
     _avasEngine.filter.Q.value = 1.9;
+    _avasEngine.shaper.curve = _makeAvasSaturationCurve(0);
+    _avasEngine.lfoGain.gain.value = 0;
   } else if(p === 'chime'){
     _avasEngine.osc1.type = 'sine';
     _avasEngine.osc2.type = 'sine';
     _avasEngine.osc3.type = 'sine';
+    _avasEngine.osc4.type = 'sine';
     _avasEngine.filter.type = 'lowpass';
     _avasEngine.filter.Q.value = 0.7;
+    _avasEngine.shaper.curve = _makeAvasSaturationCurve(0);
+    _avasEngine.lfoGain.gain.value = 0;
+  } else if(p === 'matic_bensin'){
+    _avasEngine.osc1.type = 'sawtooth';
+    _avasEngine.osc2.type = 'triangle';
+    _avasEngine.osc3.type = 'sine';
+    _avasEngine.osc4.type = 'sawtooth';
+    _avasEngine.filter.type = 'lowpass';
+    _avasEngine.filter.Q.value = 1.4;
+    _avasEngine.shaper.curve = _makeAvasSaturationCurve(1.8);
+    _avasEngine.lfo.type = 'sine';
+  } else if(p === 'sport_1cyl'){
+    _avasEngine.osc1.type = 'sawtooth';
+    _avasEngine.osc2.type = 'square';
+    _avasEngine.osc3.type = 'sine';
+    _avasEngine.osc4.type = 'sawtooth';
+    _avasEngine.filter.type = 'lowpass';
+    _avasEngine.filter.Q.value = 2.2;
+    _avasEngine.shaper.curve = _makeAvasSaturationCurve(3.4);
+    _avasEngine.lfo.type = 'triangle';
+  } else if(p === 'inline4'){
+    _avasEngine.osc1.type = 'sawtooth';
+    _avasEngine.osc2.type = 'sawtooth';
+    _avasEngine.osc3.type = 'triangle';
+    _avasEngine.osc4.type = 'sine';
+    _avasEngine.filter.type = 'lowpass';
+    _avasEngine.filter.Q.value = 2.6;
+    _avasEngine.shaper.curve = _makeAvasSaturationCurve(2.4);
+    _avasEngine.lfo.type = 'sine';
+  } else if(p === 'vtwin'){
+    _avasEngine.osc1.type = 'sawtooth';
+    _avasEngine.osc2.type = 'triangle';
+    _avasEngine.osc3.type = 'sine';
+    _avasEngine.osc4.type = 'square';
+    _avasEngine.filter.type = 'lowpass';
+    _avasEngine.filter.Q.value = 1.8;
+    _avasEngine.shaper.curve = _makeAvasSaturationCurve(4.2);
+    _avasEngine.lfo.type = 'sawtooth';
   } else {
     _avasEngine.osc1.type = 'sine';
     _avasEngine.osc2.type = 'triangle';
     _avasEngine.osc3.type = 'sine';
+    _avasEngine.osc4.type = 'sine';
     _avasEngine.filter.type = 'lowpass';
     _avasEngine.filter.Q.value = 1.1;
+    _avasEngine.shaper.curve = _makeAvasSaturationCurve(0);
+    _avasEngine.lfoGain.gain.value = 0;
   }
 }
 
@@ -41062,7 +41174,7 @@ function _avasStep(){
   const active = isTest || (_avasCfg.enabled && (spd >= 0.5 || thr >= 0.04));
   let speedGainFactor = 0;
   if(active){
-    const rampIn = (spd < 0.5 && thr >= 0.04) ? 0.35 : Math.min(1, Math.max(0.25, spd / 5));
+    const rampIn = (spd < 0.5 && thr >= 0.04) ? 0.35 : Math.min(1, Math.max(0.28, spd / 5));
     if(!isTest && _avasCfg.speedMode === 'auto28'){
       const fadeOut = spd <= 25 ? 1 : Math.max(0, 1 - (spd - 25) / 6);
       speedGainFactor = rampIn * fadeOut;
@@ -41084,6 +41196,8 @@ function _avasStep(){
     _avasEngine.g1.gain.setTargetAtTime(0.45, now, tc);
     _avasEngine.g2.gain.setTargetAtTime(0.32 + thr * 0.15, now, tc);
     _avasEngine.g3.gain.setTargetAtTime(0.25, now, tc);
+    _avasEngine.g4.gain.setTargetAtTime(0, now, tc);
+    _avasEngine.lfoGain.gain.setTargetAtTime(0, now, tc);
     _avasEngine.filter.frequency.setTargetAtTime(260 + spd * 34 + thr * 180, now, tc);
   } else if(p === 'chime'){
     const f1 = 112 + spd * 3.1 + thr * 8;
@@ -41093,7 +41207,67 @@ function _avasStep(){
     _avasEngine.g1.gain.setTargetAtTime(0.45, now, tc);
     _avasEngine.g2.gain.setTargetAtTime(0.28, now, tc);
     _avasEngine.g3.gain.setTargetAtTime(0.18, now, tc);
+    _avasEngine.g4.gain.setTargetAtTime(0, now, tc);
+    _avasEngine.lfoGain.gain.setTargetAtTime(0, now, tc);
     _avasEngine.filter.frequency.setTargetAtTime(580 + spd * 14, now, tc);
+  } else if(p === 'matic_bensin'){
+    const f1 = 36 + spd * 1.65 + thr * 16;
+    _avasEngine.osc1.frequency.setTargetAtTime(f1, now, tc);
+    _avasEngine.osc2.frequency.setTargetAtTime(f1 * 2.0, now, tc);
+    _avasEngine.osc3.frequency.setTargetAtTime(f1 * 0.5, now, tc);
+    _avasEngine.osc4.frequency.setTargetAtTime(f1 * 1.5, now, tc);
+    _avasEngine.g1.gain.setTargetAtTime(0.42, now, tc);
+    _avasEngine.g2.gain.setTargetAtTime(0.26 + thr * 0.12, now, tc);
+    _avasEngine.g3.gain.setTargetAtTime(0.32, now, tc);
+    _avasEngine.g4.gain.setTargetAtTime(0.16 + thr * 0.1, now, tc);
+    _avasEngine.lfo.frequency.setTargetAtTime(9 + spd * 0.25, now, tc);
+    _avasEngine.lfoGain.gain.setTargetAtTime(38 + thr * 28, now, tc);
+    _avasEngine.filter.frequency.setTargetAtTime(190 + spd * 10 + thr * 140, now, tc);
+  } else if(p === 'sport_1cyl'){
+    // Simulasi 4-speed gear shift agar hentakan knalpot terdengar hidup
+    const gearRatio = spd < 18 ? 1.0 : (spd < 35 ? 0.72 : (spd < 55 ? 0.56 : 0.46));
+    const rpmNorm = Math.min(1, Math.max(0.12, (spd * gearRatio) / 24 + thr * 0.22));
+    const f1 = 34 + rpmNorm * 64;
+    _avasEngine.osc1.frequency.setTargetAtTime(f1, now, tc);
+    _avasEngine.osc2.frequency.setTargetAtTime(f1 * 2.0, now, tc);
+    _avasEngine.osc3.frequency.setTargetAtTime(f1 * 0.5, now, tc);
+    _avasEngine.osc4.frequency.setTargetAtTime(f1 * 3.0, now, tc);
+    _avasEngine.g1.gain.setTargetAtTime(0.46, now, tc);
+    _avasEngine.g2.gain.setTargetAtTime(0.28 + thr * 0.14, now, tc);
+    _avasEngine.g3.gain.setTargetAtTime(0.38, now, tc);
+    _avasEngine.g4.gain.setTargetAtTime(0.14 + thr * 0.12, now, tc);
+    _avasEngine.lfo.frequency.setTargetAtTime(11 + rpmNorm * 22, now, tc);
+    _avasEngine.lfoGain.gain.setTargetAtTime(65 + thr * 55, now, tc);
+    _avasEngine.filter.frequency.setTargetAtTime(220 + rpmNorm * 540 + thr * 220, now, tc);
+  } else if(p === 'inline4'){
+    // Simulasi 5-speed superbike: frekuensi firing 4-silinder lebih rapat & melengking halus
+    const gearRatio = spd < 16 ? 1.0 : (spd < 30 ? 0.76 : (spd < 48 ? 0.6 : 0.48));
+    const rpmNorm = Math.min(1, Math.max(0.15, (spd * gearRatio) / 22 + thr * 0.25));
+    const f1 = 74 + rpmNorm * 168;
+    _avasEngine.osc1.frequency.setTargetAtTime(f1, now, tc);
+    _avasEngine.osc2.frequency.setTargetAtTime(f1 * 1.5, now, tc);
+    _avasEngine.osc3.frequency.setTargetAtTime(f1 * 2.0, now, tc);
+    _avasEngine.osc4.frequency.setTargetAtTime(f1 * 0.5, now, tc);
+    _avasEngine.g1.gain.setTargetAtTime(0.44, now, tc);
+    _avasEngine.g2.gain.setTargetAtTime(0.32 + thr * 0.14, now, tc);
+    _avasEngine.g3.gain.setTargetAtTime(0.26, now, tc);
+    _avasEngine.g4.gain.setTargetAtTime(0.22, now, tc);
+    _avasEngine.lfo.frequency.setTargetAtTime(18 + rpmNorm * 30, now, tc);
+    _avasEngine.lfoGain.gain.setTargetAtTime(45 + thr * 35, now, tc);
+    _avasEngine.filter.frequency.setTargetAtTime(340 + rpmNorm * 1100 + thr * 300, now, tc);
+  } else if(p === 'vtwin'){
+    const f1 = 27 + spd * 1.15 + thr * 14;
+    _avasEngine.osc1.frequency.setTargetAtTime(f1, now, tc);
+    _avasEngine.osc2.frequency.setTargetAtTime(f1 * 1.485, now, tc); // beat V-twin tidak simetris
+    _avasEngine.osc3.frequency.setTargetAtTime(f1 * 0.5, now, tc);
+    _avasEngine.osc4.frequency.setTargetAtTime(f1 * 0.75, now, tc);
+    _avasEngine.g1.gain.setTargetAtTime(0.48, now, tc);
+    _avasEngine.g2.gain.setTargetAtTime(0.3 + thr * 0.12, now, tc);
+    _avasEngine.g3.gain.setTargetAtTime(0.42, now, tc);
+    _avasEngine.g4.gain.setTargetAtTime(0.22, now, tc);
+    _avasEngine.lfo.frequency.setTargetAtTime(7.5 + spd * 0.22, now, tc);
+    _avasEngine.lfoGain.gain.setTargetAtTime(72 + thr * 45, now, tc);
+    _avasEngine.filter.frequency.setTargetAtTime(155 + spd * 8 + thr * 135, now, tc);
   } else {
     const f1 = 74 + spd * 4.7 + thr * 18;
     _avasEngine.osc1.frequency.setTargetAtTime(f1, now, tc);
@@ -41102,6 +41276,8 @@ function _avasStep(){
     _avasEngine.g1.gain.setTargetAtTime(0.5, now, tc);
     _avasEngine.g2.gain.setTargetAtTime(0.26 + thr * 0.12, now, tc);
     _avasEngine.g3.gain.setTargetAtTime(0.22, now, tc);
+    _avasEngine.g4.gain.setTargetAtTime(0, now, tc);
+    _avasEngine.lfoGain.gain.setTargetAtTime(0, now, tc);
     _avasEngine.filter.frequency.setTargetAtTime(380 + spd * 26 + thr * 120, now, tc);
   }
 }
@@ -41145,7 +41321,7 @@ function _syncAvasUi(){
 
   const pSub = document.getElementById('pintasanAvasSub');
   if(pSub){
-    const lbl = _avasCfg.preset === 'sport' ? 'Sport Turbine' : (_avasCfg.preset === 'chime' ? 'Halus Komplek' : 'Cyber EV');
+    const lbl = AVAS_PRESET_LABELS[_avasCfg.preset] || 'Cyber EV';
     pSub.textContent = _avasCfg.enabled ? `Aktif · ${lbl}` : 'Nonaktif · Ketuk atur suara';
   }
 }
@@ -41197,7 +41373,7 @@ function avasPlayTest(){
   _avasEngine.testStartTs = Date.now();
   _startAvasLoop();
   _avasStep();
-  setTimeout(()=>{ if(!_avasCfg.enabled) _stopAvasLoopIfIdle(); }, 4500);
+  setTimeout(()=>{ if(!_avasCfg.enabled) _stopAvasLoopIfIdle(); }, 4900);
 }
 if(_avasCfg.enabled){
   const _unlockSavedAvas = ()=>{
