@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.88",
-  "versionCode": 69,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.88/GesitsDashboard-v1.0.1.88-vc69-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.88",
-  "notes": "- Add complete GESITS dashboard single-page interface"
+  "version": "1.0.1.89",
+  "versionCode": 70,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.89/GesitsDashboard-v1.0.1.89-vc70-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.89",
+  "notes": "- Update dashboard assets and increase remote fetch buffer limit"
 }
