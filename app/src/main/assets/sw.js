@@ -11,6 +11,7 @@
 const VERSION     = 'v1.0.1.91';
 const SHELL_CACHE = `gesits-shell-${VERSION}`;
 const TILE_CACHE  = 'gesits-tiles-v2.7.0';
+const STATIC_CDN_CACHE = 'gesits-cdn-v1';
 const TILE_CACHE_MAX = 600; // batas jumlah tile tersimpan, biar storage HP nggak penuh
 
 const SHELL_FILES = [
@@ -23,9 +24,14 @@ const SHELL_FILES = [
   './icon-512.png',
 ];
 
+const STATIC_CDN_HOSTS = [
+  'unpkg.com',
+  'cdn.jsdelivr.net',
+];
+
 // Host tile peta — di-cache cache-first (Mapbox + basemap raster statis).
-// OpenFreeMap (tiles.openfreemap.org) sengaja tidak di-cache di SW karena
-// TileJSON /planet merujuk folder mingguan yang berotasi.
+// OpenFreeMap (tiles.openfreemap.org) /planet tidak di-cache di SW, tetapi /fonts & /sprites
+// di-cache agar label peta PMTiles tetap muncul saat offline.
 const TILE_HOSTS = [
   'api.mapbox.com',
   'tile.openstreetmap.org',
@@ -68,7 +74,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((names) =>
       Promise.all(
-        names.filter((n) => n !== SHELL_CACHE && n !== TILE_CACHE && n !== 'gesits-map-tiles-v1')
+        names.filter((n) => n !== SHELL_CACHE && n !== TILE_CACHE && n !== STATIC_CDN_CACHE && n !== 'gesits-map-tiles-v1')
              .map((n) => caches.delete(n))
       )
     )
@@ -96,8 +102,31 @@ self.addEventListener('fetch', (event) => {
   let url;
   try { url = new URL(req.url); } catch (e) { return; }
 
+  if (url.pathname === '/pmtiles-file') return;
+
   // Data dinamis (rute/geocode/cuaca/elevasi/version.json) → selalu network langsung
   if (hostMatches(url.hostname, NO_CACHE_HOSTS) || url.pathname.endsWith('/version.json')) return;
+
+  // Library peta CDN (MapLibre GL JS/CSS) & font/sprite peta statis → cache-first
+  if (hostMatches(url.hostname, STATIC_CDN_HOSTS) ||
+      (url.hostname === 'tiles.openfreemap.org' && (url.pathname.startsWith('/fonts/') || url.pathname.startsWith('/sprites/')))) {
+    event.respondWith(
+      caches.open(STATIC_CDN_CACHE).then(async (cache) => {
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        try {
+          const res = await fetch(req);
+          if (res && (res.ok || res.type === 'opaque')) {
+            cache.put(req, res.clone());
+          }
+          return res;
+        } catch (e) {
+          return cached || Response.error();
+        }
+      })
+    );
+    return;
+  }
 
   // Tile peta → cache-first, simpan hasil baru ke tile cache (dengan batas ukuran)
   if (hostMatches(url.hostname, TILE_HOSTS)) {

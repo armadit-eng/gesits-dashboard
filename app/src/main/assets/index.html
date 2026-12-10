@@ -5117,6 +5117,23 @@ function motoImgFallback(img){
           Peta offline cuma didukung di mode peta <b>OSM (Gratis)</b>. Ganti sumber peta di Pengaturan dulu, ya.
         </div>
         <div id="offlineDownloadUi">
+          <div id="pmtilesOfflineCard" style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 11px;margin-bottom:12px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
+              <div style="font-size:11.5px;font-weight:700">📦 Peta Offline File (.pmtiles)</div>
+              <label class="dash-switch" title="Aktifkan peta .pmtiles">
+                <input type="checkbox" id="pmtilesEnabledTog" onchange="togglePmtilesOffline(this.checked)">
+                <span class="dash-switch-track"></span>
+              </label>
+            </div>
+            <div id="pmtilesStatusText" style="font-size:10px;color:var(--muted);line-height:1.4;margin-bottom:8px">
+              Belum ada file .pmtiles dipilih. Cocok untuk peta pulau Jawa / Indonesia dalam 1 file tanpa unduh ratusan ribu tile.
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="dash-primary-btn" id="pmtilesPickBtn" type="button" style="flex:1;min-width:120px;padding:8px 10px" onclick="pickPmtilesSource()">Pilih File .pmtiles</button>
+              <button class="dash-link-btn" id="pmtilesClearBtn" type="button" style="flex:0 0 auto;padding:8px 11px;display:none" onclick="clearPmtilesSource()">Lepas</button>
+            </div>
+            <input id="pmtilesWebFileInput" type="file" accept=".pmtiles,application/octet-stream" style="display:none" onchange="handleWebPmtilesFile(this.files[0]);this.value='';">
+          </div>
           <div style="font-size:10.5px;color:var(--muted);margin-bottom:6px">Area download tile</div>
           <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
             <button class="np-radius-chip active" data-km="2" onclick="pickOfflineRadius(2,this)">2 km</button>
@@ -22665,10 +22682,803 @@ async function _fetchOsmTileBufferCached(realUrl){
   return await res.arrayBuffer();
 }
 
+// ═══════════════════ PMTILES v3 LOCAL READER & PROTOCOL ═══════════════════
+const PMTILES_ENABLED_KEY = 'offline_pmtiles_enabled';
+const PMTILES_META_CACHE_KEY = 'pmtiles_cached_header_v1';
+const _PM_EMPTY_PNG = new Uint8Array([
+  137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1,0,0,0,1,8,6,0,0,0,31,21,196,137,
+  0,0,0,13,73,68,65,84,120,156,99,96,0,0,0,2,0,1,226,33,188,51,0,0,0,0,73,69,78,68,174,66,96,130
+]);
+const _pmState = {
+  enabled: (()=>{ try{ return localStorage.getItem(PMTILES_ENABLED_KEY)==='1'; }catch(_){ return false; } })(),
+  webFile: null,
+  info: null,
+  header: null,
+  metadata: null,
+  rootEntries: null,
+  leafCache: new Map(),
+  initPromise: null,
+  cacheBust: Date.now(),
+  error: ''
+};
+
+function _pmFormatBytes(n){
+  const b = Number(n) || 0;
+  if(b >= 1024*1024*1024) return (b / (1024*1024*1024)).toFixed(2) + ' GB';
+  if(b >= 1024*1024) return (b / (1024*1024)).toFixed(1) + ' MB';
+  if(b >= 1024) return (b / 1024).toFixed(0) + ' KB';
+  return b + ' B';
+}
+
+function _pmLoadNativeInfoSync(){
+  if(_pmState.webFile){
+    return {
+      configured: true,
+      readable: true,
+      name: _pmState.webFile.name || 'peta.pmtiles',
+      sizeBytes: _pmState.webFile.size || 0
+    };
+  }
+  if(IS_NATIVE_ANDROID && window.Android && typeof Android.getPmtilesInfo === 'function'){
+    try{
+      const parsed = JSON.parse(Android.getPmtilesInfo() || '{}');
+      _pmState.info = parsed;
+      return parsed;
+    }catch(_){}
+  }
+  return _pmState.info || { configured: false, readable: false };
+}
+
+function _pmRestoreCachedHeaderSync(){
+  if(_pmState.header) return true;
+  const info = _pmLoadNativeInfoSync();
+  if(!info || !info.configured || !info.readable) return false;
+  try{
+    const raw = localStorage.getItem(PMTILES_META_CACHE_KEY);
+    if(!raw) return false;
+    const cached = JSON.parse(raw);
+    const sig = (info.name || '') + ':' + (info.sizeBytes || 0);
+    if(cached && cached.sig === sig && cached.header){
+      _pmState.header = cached.header;
+      _pmState.metadata = cached.metadata || {};
+      return true;
+    }
+  }catch(_){}
+  return false;
+}
+
+function _pmSaveCachedHeader(info, header, metadata){
+  try{
+    const sig = ((info && info.name) || '') + ':' + ((info && info.sizeBytes) || 0);
+    localStorage.setItem(PMTILES_META_CACHE_KEY, JSON.stringify({ sig, header, metadata }));
+  }catch(_){}
+}
+
+function _isPmtilesReadyAndActive(){
+  if(!_pmState.enabled) return false;
+  const info = _pmLoadNativeInfoSync();
+  if(!info || !info.configured || !info.readable) return false;
+  if(!_pmState.header) _pmRestoreCachedHeaderSync();
+  return !!_pmState.header;
+}
+
+async function _pmReadRange(offset, length){
+  if(length <= 0) return new Uint8Array(0);
+  if(_pmState.webFile){
+    const ab = await _pmState.webFile.slice(offset, offset + length).arrayBuffer();
+    return new Uint8Array(ab);
+  }
+  const url = `https://appassets.androidplatform.net/pmtiles-file?v=${_pmState.cacheBust}`;
+  const res = await fetch(url, {
+    headers: { 'Range': `bytes=${offset}-${offset + length - 1}` },
+    cache: 'no-store'
+  });
+  if(!res.ok && res.status !== 206){
+    throw new Error('Gagal baca byte PMTiles (HTTP ' + res.status + ')');
+  }
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+async function _pmDecompress(u8, compression){
+  if(!u8 || !u8.length) return new Uint8Array(0);
+  if(compression === 1 || compression === 0) return u8;
+  if(compression === 2){
+    if(typeof DecompressionStream === 'undefined'){
+      throw new Error('WebView tidak mendukung DecompressionStream gzip');
+    }
+    const ds = new DecompressionStream('gzip');
+    const writer = ds.writable.getWriter();
+    const readPromise = new Response(ds.readable).arrayBuffer();
+    await writer.write(u8);
+    await writer.close();
+    return new Uint8Array(await readPromise);
+  }
+  throw new Error('Kompresi PMTiles tidak didukung (kode ' + compression + ', gunakan gzip)');
+}
+
+function _pmGetUint64(dv, off){
+  return dv.getUint32(off, true) + dv.getUint32(off + 4, true) * 4294967296;
+}
+
+function _pmParseHeader(u8){
+  if(!u8 || u8.length < 127) throw new Error('Header PMTiles kurang dari 127 byte');
+  const magic = String.fromCharCode(u8[0],u8[1],u8[2],u8[3],u8[4],u8[5],u8[6]);
+  if(magic !== 'PMTiles' || u8[7] !== 3){
+    throw new Error('File bukan PMTiles v3 yang valid');
+  }
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  return {
+    specVersion: u8[7],
+    rootDirOffset: _pmGetUint64(dv, 8),
+    rootDirLength: _pmGetUint64(dv, 16),
+    jsonMetadataOffset: _pmGetUint64(dv, 24),
+    jsonMetadataLength: _pmGetUint64(dv, 32),
+    leafDirsOffset: _pmGetUint64(dv, 40),
+    leafDirsLength: _pmGetUint64(dv, 48),
+    tileDataOffset: _pmGetUint64(dv, 56),
+    tileDataLength: _pmGetUint64(dv, 64),
+    numAddressedTiles: _pmGetUint64(dv, 72),
+    numTileEntries: _pmGetUint64(dv, 80),
+    numTileContents: _pmGetUint64(dv, 88),
+    clustered: u8[96] === 1,
+    internalCompression: u8[97],
+    tileCompression: u8[98],
+    tileType: u8[99], // 1=MVT, 2=PNG, 3=JPG, 4=WebP
+    minZoom: u8[100],
+    maxZoom: u8[101],
+    minLon: dv.getInt32(102, true) / 1e7,
+    minLat: dv.getInt32(106, true) / 1e7,
+    maxLon: dv.getInt32(110, true) / 1e7,
+    maxLat: dv.getInt32(114, true) / 1e7,
+    centerZoom: u8[118],
+    centerLon: dv.getInt32(119, true) / 1e7,
+    centerLat: dv.getInt32(123, true) / 1e7
+  };
+}
+
+function _pmDecodeDirectory(u8){
+  let pos = 0;
+  function readVarint(){
+    let val = 0, mul = 1;
+    while(pos < u8.length){
+      const b = u8[pos++];
+      val += (b & 0x7f) * mul;
+      if(b < 0x80) return val;
+      mul *= 128;
+    }
+    return val;
+  }
+  const numEntries = readVarint();
+  const entries = new Array(numEntries);
+  let lastId = 0;
+  for(let i = 0; i < numEntries; i++){
+    lastId += readVarint();
+    entries[i] = { tileId: lastId, offset: 0, length: 0, runLength: 0 };
+  }
+  for(let i = 0; i < numEntries; i++) entries[i].runLength = readVarint();
+  for(let i = 0; i < numEntries; i++) entries[i].length = readVarint();
+  for(let i = 0; i < numEntries; i++){
+    const tmp = readVarint();
+    if(tmp === 0 && i > 0){
+      entries[i].offset = entries[i - 1].offset + entries[i - 1].length;
+    } else {
+      entries[i].offset = tmp - 1;
+    }
+  }
+  return entries;
+}
+
+function _pmZxyToTileId(z, x, y){
+  if(z === 0) return 0;
+  const n = BigInt(1) << BigInt(z);
+  const acc = ((BigInt(1) << BigInt(2 * z)) - BigInt(1)) / BigInt(3);
+  let bx = BigInt(x), by = BigInt(y), d = BigInt(0);
+  for(let s = z - 1; s >= 0; s--){
+    const bs = BigInt(1) << BigInt(s);
+    const rx = (bx & bs) > BigInt(0) ? BigInt(1) : BigInt(0);
+    const ry = (by & bs) > BigInt(0) ? BigInt(1) : BigInt(0);
+    d += bs * bs * ((BigInt(3) * rx) ^ ry);
+    if(ry === BigInt(0)){
+      if(rx === BigInt(1)){
+        bx = n - BigInt(1) - bx;
+        by = n - BigInt(1) - by;
+      }
+      const t = bx; bx = by; by = t;
+    }
+  }
+  return Number(acc + d);
+}
+
+function _pmFindEntry(entries, tileId){
+  let lo = 0, hi = entries.length - 1;
+  while(lo <= hi){
+    const mid = (lo + hi) >>> 1;
+    const midId = entries[mid].tileId;
+    if(midId === tileId) return entries[mid];
+    if(midId < tileId) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  if(hi >= 0){
+    const cand = entries[hi];
+    if(cand.runLength === 0 || (tileId - cand.tileId) < cand.runLength){
+      return cand;
+    }
+  }
+  return null;
+}
+
+async function _pmEnsureLoaded(forceReload){
+  if(forceReload){
+    _pmState.initPromise = null;
+    _pmState.rootEntries = null;
+    _pmState.leafCache.clear();
+    _pmState.error = '';
+  }
+  if(_pmState.header && _pmState.rootEntries) return _pmState;
+  if(_pmState.initPromise) return _pmState.initPromise;
+  _pmState.initPromise = (async ()=>{
+    const info = _pmLoadNativeInfoSync();
+    if(!info || !info.configured || !info.readable){
+      throw new Error('File .pmtiles belum dipilih atau tidak dapat dibaca');
+    }
+    const initSlice = await _pmReadRange(0, 16384);
+    const header = _pmParseHeader(initSlice);
+    let rootRaw;
+    if(header.rootDirOffset + header.rootDirLength <= initSlice.length){
+      rootRaw = initSlice.subarray(header.rootDirOffset, header.rootDirOffset + header.rootDirLength);
+    } else {
+      rootRaw = await _pmReadRange(header.rootDirOffset, header.rootDirLength);
+    }
+    const rootBytes = await _pmDecompress(rootRaw, header.internalCompression);
+    const rootEntries = _pmDecodeDirectory(rootBytes);
+
+    let metadata = {};
+    if(header.jsonMetadataLength > 0){
+      try{
+        let metaRaw;
+        if(header.jsonMetadataOffset + header.jsonMetadataLength <= initSlice.length){
+          metaRaw = initSlice.subarray(header.jsonMetadataOffset, header.jsonMetadataOffset + header.jsonMetadataLength);
+        } else {
+          metaRaw = await _pmReadRange(header.jsonMetadataOffset, header.jsonMetadataLength);
+        }
+        const metaBytes = await _pmDecompress(metaRaw, header.internalCompression);
+        metadata = JSON.parse(new TextDecoder().decode(metaBytes)) || {};
+      }catch(_){}
+    }
+
+    _pmState.header = header;
+    _pmState.metadata = metadata;
+    _pmState.rootEntries = rootEntries;
+    _pmState.error = '';
+    _pmSaveCachedHeader(info, header, metadata);
+    return _pmState;
+  })().catch(err=>{
+    _pmState.initPromise = null;
+    _pmState.error = (err && err.message) || String(err);
+    throw err;
+  });
+  return _pmState.initPromise;
+}
+
+async function _pmGetLeafDir(offset, length, internalCompression){
+  const key = offset + ':' + length;
+  if(_pmState.leafCache.has(key)){
+    const val = _pmState.leafCache.get(key);
+    _pmState.leafCache.delete(key);
+    _pmState.leafCache.set(key, val);
+    return val;
+  }
+  const raw = await _pmReadRange(offset, length);
+  const decompressed = await _pmDecompress(raw, internalCompression);
+  const entries = _pmDecodeDirectory(decompressed);
+  _pmState.leafCache.set(key, entries);
+  if(_pmState.leafCache.size > 32){
+    const oldest = _pmState.leafCache.keys().next().value;
+    if(oldest !== undefined) _pmState.leafCache.delete(oldest);
+  }
+  return entries;
+}
+
+async function _pmGetTile(z, x, y){
+  const st = await _pmEnsureLoaded(false);
+  const h = st.header;
+  if(z < h.minZoom || z > h.maxZoom) return { buffer: null, empty: true, tileType: h.tileType };
+  const tileId = _pmZxyToTileId(z, x, y);
+  let entries = st.rootEntries;
+  for(let depth = 0; depth < 4; depth++){
+    const entry = _pmFindEntry(entries, tileId);
+    if(!entry) return { buffer: null, empty: true, tileType: h.tileType };
+    if(entry.runLength === 0){
+      entries = await _pmGetLeafDir(h.leafDirsOffset + entry.offset, entry.length, h.internalCompression);
+      continue;
+    }
+    const raw = await _pmReadRange(h.tileDataOffset + entry.offset, entry.length);
+    const bytes = await _pmDecompress(raw, h.tileCompression);
+    return { buffer: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), empty: false, tileType: h.tileType };
+  }
+  return { buffer: null, empty: true, tileType: h.tileType };
+}
+
+function _buildPmtilesStyle(styleName, headerOverride, metaOverride){
+  const h = headerOverride || _pmState.header;
+  const meta = metaOverride || _pmState.metadata || {};
+  if(!h) return null;
+  const isNight = styleName === 'night';
+  const bounds = [h.minLon, h.minLat, h.maxLon, h.maxLat];
+  const commonSrc = {
+    tiles: ['pmtiles://local/{z}/{x}/{y}'],
+    minzoom: h.minZoom,
+    maxzoom: h.maxZoom,
+    bounds
+  };
+  const info = _pmLoadNativeInfoSync();
+  const labelTitle = (info && info.name) ? info.name : 'PMTiles';
+
+  // Raster PMTiles (PNG / JPEG / WebP)
+  if(h.tileType >= 2){
+    return {
+      version: 8,
+      _isPmtiles: true,
+      name: `PMTiles Raster (${labelTitle})`,
+      sources: { pmtiles_raster: Object.assign({ type: 'raster', tileSize: 256 }, commonSrc) },
+      layers: [{
+        id: 'pmtiles-raster',
+        type: 'raster',
+        source: 'pmtiles_raster',
+        paint: isNight ? { 'raster-brightness-max': 0.52, 'raster-contrast': 0.25, 'raster-saturation': -0.35 } : {}
+      }],
+      attribution: `📦 ${labelTitle} · © OpenStreetMap contributors`
+    };
+  }
+
+  const vLayers = Array.isArray(meta.vector_layers) ? meta.vector_layers : [];
+  const layerIds = new Set(vLayers.map(v => String(v && v.id || '').toLowerCase()));
+  const hasProtomaps = layerIds.has('roads') || layerIds.has('buildings') || layerIds.has('places');
+  const hasOmt = layerIds.has('transportation') || layerIds.has('building') || layerIds.has('place') || !hasProtomaps;
+  const glyphs = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
+
+  if(hasProtomaps && !layerIds.has('transportation')){
+    const layers = [
+      { id: 'background', type: 'background', paint: { 'background-color': isNight ? '#161a23' : '#eae7df' } }
+    ];
+    if(layerIds.has('earth')){
+      layers.push({ id: 'pm_earth', type: 'fill', source: 'pmtiles_vec', 'source-layer': 'earth',
+        paint: { 'fill-color': isNight ? '#171c26' : '#f2efe9' } });
+    }
+    if(layerIds.has('landuse')){
+      layers.push({ id: 'pm_landuse_res', type: 'fill', source: 'pmtiles_vec', 'source-layer': 'landuse',
+        filter: ['in', ['coalesce', ['get', 'pmap:kind'], ['get', 'kind']], ['literal', ['residential', 'industrial', 'commercial', 'retail', 'school', 'university', 'hospital']]],
+        paint: { 'fill-color': isNight ? '#1c212c' : '#e6e4de', 'fill-opacity': 0.78 } });
+      layers.push({ id: 'pm_landuse_green', type: 'fill', source: 'pmtiles_vec', 'source-layer': 'landuse',
+        filter: ['in', ['coalesce', ['get', 'pmap:kind'], ['get', 'kind']], ['literal', ['park', 'forest', 'wood', 'grass', 'meadow', 'farmland', 'recreation_ground', 'garden', 'national_park', 'nature_reserve']]],
+        paint: { 'fill-color': isNight ? '#172520' : '#cde6c7', 'fill-opacity': 0.82 } });
+    }
+    if(layerIds.has('water')){
+      layers.push({ id: 'pm_water_fill', type: 'fill', source: 'pmtiles_vec', 'source-layer': 'water',
+        filter: ['==', ['geometry-type'], 'Polygon'],
+        paint: { 'fill-color': isNight ? '#13243b' : '#9ed0ee' } });
+      layers.push({ id: 'pm_water_line', type: 'line', source: 'pmtiles_vec', 'source-layer': 'water',
+        filter: ['==', ['geometry-type'], 'LineString'],
+        paint: { 'line-color': isNight ? '#193252' : '#8ec3e8', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.7, 15, 2.5] } });
+    }
+    if(layerIds.has('buildings')){
+      layers.push({ id: 'pm_buildings', type: 'fill', source: 'pmtiles_vec', 'source-layer': 'buildings', minzoom: 12.5,
+        paint: { 'fill-color': isNight ? '#262d3c' : '#dcd8d0', 'fill-outline-color': isNight ? '#3a4459' : '#c7c2b8', 'fill-opacity': 0.94 } });
+      layers.push({ id: 'pm_buildings_3d', type: 'fill-extrusion', source: 'pmtiles_vec', 'source-layer': 'buildings', minzoom: 14.2,
+        paint: {
+          'fill-extrusion-color': isNight ? '#2c3447' : '#d5dde7',
+          'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14.2, 0, 15.2, ['coalesce', ['get', 'height'], 11]],
+          'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], 14.2, 0, 15.2, ['coalesce', ['get', 'min_height'], 0]],
+          'fill-extrusion-opacity': isNight ? 0.8 : 0.65
+        } });
+    }
+    if(layerIds.has('roads')){
+      const kExpr = ['coalesce', ['get', 'pmap:kind'], ['get', 'kind']];
+      layers.push(
+        { id: 'pm_road_path', type: 'line', source: 'pmtiles_vec', 'source-layer': 'roads', minzoom: 13,
+          filter: ['in', kExpr, ['literal', ['path', 'other']]],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#343c4b' : '#dfe3e8', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 0.7, 17, 2.2] } },
+        { id: 'pm_road_minor_casing', type: 'line', source: 'pmtiles_vec', 'source-layer': 'roads', minzoom: 11.5,
+          filter: ['==', kExpr, 'minor_road'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#0b0e14' : '#cbd2da', 'line-width': ['interpolate', ['linear'], ['zoom'], 11.5, 1.2, 15, 5, 18, 11] } },
+        { id: 'pm_road_minor', type: 'line', source: 'pmtiles_vec', 'source-layer': 'roads', minzoom: 11.5,
+          filter: ['==', kExpr, 'minor_road'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#4d5668' : '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 11.5, 0.7, 15, 3.4, 18, 8.2] } },
+        { id: 'pm_road_med_casing', type: 'line', source: 'pmtiles_vec', 'source-layer': 'roads', minzoom: 9,
+          filter: ['==', kExpr, 'medium_road'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#0b0e14' : '#c0c8d2', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.4, 14, 6.2, 18, 13] } },
+        { id: 'pm_road_med', type: 'line', source: 'pmtiles_vec', 'source-layer': 'roads', minzoom: 9,
+          filter: ['==', kExpr, 'medium_road'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#626c80' : '#fef9c3', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 14, 4.2, 18, 9.6] } },
+        { id: 'pm_road_major_casing', type: 'line', source: 'pmtiles_vec', 'source-layer': 'roads', minzoom: 7,
+          filter: ['==', kExpr, 'major_road'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#0b0e14' : '#d1a852', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 1.5, 13, 6.8, 18, 15] } },
+        { id: 'pm_road_major', type: 'line', source: 'pmtiles_vec', 'source-layer': 'roads', minzoom: 7,
+          filter: ['==', kExpr, 'major_road'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#7e899e' : '#fde68a', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.9, 13, 4.6, 18, 11.2] } },
+        { id: 'pm_road_highway_casing', type: 'line', source: 'pmtiles_vec', 'source-layer': 'roads', minzoom: 5,
+          filter: ['==', kExpr, 'highway'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#0b0e14' : '#b45309', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1.4, 13, 7.6, 18, 17] } },
+        { id: 'pm_road_highway', type: 'line', source: 'pmtiles_vec', 'source-layer': 'roads', minzoom: 5,
+          filter: ['==', kExpr, 'highway'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#a38249' : '#f59e0b', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.9, 13, 5.2, 18, 13] } },
+        { id: 'pm_road_rail', type: 'line', source: 'pmtiles_vec', 'source-layer': 'roads', minzoom: 11,
+          filter: ['==', kExpr, 'rail'],
+          paint: { 'line-color': isNight ? '#323c4e' : '#94a3b8', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 16, 1.8], 'line-dasharray': [3, 2] } },
+        { id: 'pm_road_label', type: 'symbol', source: 'pmtiles_vec', 'source-layer': 'roads', minzoom: 13,
+          filter: ['has', 'name'],
+          layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10, 17, 12.5] },
+          paint: { 'text-color': isNight ? '#d3dbe8' : '#334155', 'text-halo-color': isNight ? '#0b0e14' : '#ffffff', 'text-halo-width': 1.6 } }
+      );
+    }
+    if(layerIds.has('boundaries')){
+      layers.push({ id: 'pm_boundaries', type: 'line', source: 'pmtiles_vec', 'source-layer': 'boundaries',
+        paint: { 'line-color': isNight ? '#3d485e' : '#94a3b8', 'line-opacity': 0.7, 'line-width': 1, 'line-dasharray': [3, 2] } });
+    }
+    if(layerIds.has('places')){
+      const pkExpr = ['coalesce', ['get', 'pmap:kind'], ['get', 'kind']];
+      layers.push(
+        { id: 'pm_place_minor', type: 'symbol', source: 'pmtiles_vec', 'source-layer': 'places', minzoom: 10.5,
+          filter: ['in', pkExpr, ['literal', ['neighbourhood', 'suburb', 'village', 'locality', 'macrohood']]],
+          layout: { 'text-field': ['coalesce', ['get', 'name:id'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 11, 11, 15, 13.5] },
+          paint: { 'text-color': isNight ? '#e6ebf4' : '#1e293b', 'text-halo-color': isNight ? '#0b0e14' : '#ffffff', 'text-halo-width': 1.8 } },
+        { id: 'pm_place_major', type: 'symbol', source: 'pmtiles_vec', 'source-layer': 'places',
+          filter: ['in', pkExpr, ['literal', ['city', 'town', 'region', 'country']]],
+          layout: { 'text-field': ['coalesce', ['get', 'name:id'], ['get', 'name']], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 6, 11, 12, 15, 16, 18] },
+          paint: { 'text-color': isNight ? '#f2f5fa' : '#0f172a', 'text-halo-color': isNight ? '#0b0e14' : '#ffffff', 'text-halo-width': 2 } }
+      );
+    }
+    return {
+      version: 8,
+      _isPmtiles: true,
+      name: `PMTiles Protomaps (${isNight ? 'Gelap' : 'Terang'})`,
+      sources: { pmtiles_vec: Object.assign({ type: 'vector' }, commonSrc) },
+      glyphs,
+      layers,
+      attribution: `📦 ${labelTitle} · © OpenStreetMap contributors`
+    };
+  }
+
+  if(hasOmt){
+    if(isNight){
+      const darkBase = JSON.parse(JSON.stringify(_buildBuiltinOfmDarkStyle()));
+      darkBase._isPmtiles = true;
+      darkBase.name = `PMTiles Dark (${labelTitle})`;
+      delete darkBase.sprite;
+      darkBase.sources = { openmaptiles: Object.assign({ type: 'vector' }, commonSrc) };
+      darkBase.attribution = `📦 ${labelTitle} · © OpenStreetMap contributors · Dark`;
+      return darkBase;
+    }
+    return {
+      version: 8,
+      _isPmtiles: true,
+      name: `PMTiles Day (${labelTitle})`,
+      sources: { openmaptiles: Object.assign({ type: 'vector' }, commonSrc) },
+      glyphs,
+      attribution: `📦 ${labelTitle} · © OpenStreetMap contributors`,
+      layers: [
+        { id: 'background', type: 'background', paint: { 'background-color': '#eef1f4' } },
+        { id: 'landuse_res', type: 'fill', source: 'openmaptiles', 'source-layer': 'landuse',
+          filter: ['in', ['get', 'class'], ['literal', ['residential', 'suburb', 'neighbourhood', 'commercial', 'industrial']]],
+          paint: { 'fill-color': '#e6e8ec', 'fill-opacity': 0.78 } },
+        { id: 'park_area', type: 'fill', source: 'openmaptiles', 'source-layer': 'park',
+          paint: { 'fill-color': '#cfe8cc', 'fill-opacity': 0.85 } },
+        { id: 'landcover_wood', type: 'fill', source: 'openmaptiles', 'source-layer': 'landcover',
+          filter: ['in', ['get', 'class'], ['literal', ['wood', 'grass', 'wetland', 'farmland']]],
+          paint: { 'fill-color': '#d6ebd2', 'fill-opacity': 0.75 } },
+        { id: 'water', type: 'fill', source: 'openmaptiles', 'source-layer': 'water',
+          paint: { 'fill-color': '#a8d4f0', 'fill-opacity': 1 } },
+        { id: 'waterway', type: 'line', source: 'openmaptiles', 'source-layer': 'waterway',
+          paint: { 'line-color': '#8ec3e8', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.7, 14, 2.2, 18, 5] } },
+        { id: 'aeroway_fill', type: 'fill', source: 'openmaptiles', 'source-layer': 'aeroway',
+          filter: ['==', ['geometry-type'], 'Polygon'],
+          paint: { 'fill-color': '#dfe3e8', 'fill-opacity': 0.88 } },
+        { id: 'building', type: 'fill', source: 'openmaptiles', 'source-layer': 'building', minzoom: 12,
+          paint: { 'fill-color': '#dcd8d0', 'fill-outline-color': '#c7c2b8', 'fill-opacity': 0.94 } },
+        { id: 'building-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
+          paint: {
+            'fill-extrusion-color': '#d5dde7',
+            'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.2, ['coalesce', ['get', 'render_height'], ['get', 'height'], 11]],
+            'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.2, ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0]],
+            'fill-extrusion-opacity': 0.65
+          } },
+        { id: 'road_path', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 13,
+          filter: ['in', ['get', 'class'], ['literal', ['path', 'track', 'footway', 'cycleway', 'pedestrian']]],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#dfe3e8', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 0.7, 16, 1.8, 19, 3.2] } },
+        { id: 'road_service_casing', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 13,
+          filter: ['==', ['get', 'class'], 'service'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#d2d8e0', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 1.5, 16, 4.2, 19, 7] } },
+        { id: 'road_service', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 13,
+          filter: ['==', ['get', 'class'], 'service'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#f8fafc', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 0.8, 16, 2.6, 19, 4.8] } },
+        { id: 'road_minor_casing', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 11.5,
+          filter: ['in', ['get', 'class'], ['literal', ['minor', 'unclassified', 'residential', 'living_street']]],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#cbd2da', 'line-width': ['interpolate', ['linear'], ['zoom'], 11.5, 1.2, 14, 4.2, 17, 9, 20, 15] } },
+        { id: 'road_minor', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 11.5,
+          filter: ['in', ['get', 'class'], ['literal', ['minor', 'unclassified', 'residential', 'living_street']]],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 11.5, 0.7, 14, 2.6, 17, 6.2, 20, 11.5] } },
+        { id: 'road_sec_ter_casing', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 9,
+          filter: ['in', ['get', 'class'], ['literal', ['secondary', 'tertiary']]],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#c0c8d2', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.4, 13, 4.8, 17, 11.5, 20, 19] } },
+        { id: 'road_sec_ter', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 9,
+          filter: ['in', ['get', 'class'], ['literal', ['secondary', 'tertiary']]],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#fef9c3', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 13, 3.1, 17, 8.2, 20, 14.5] } },
+        { id: 'road_primary_trunk_casing', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 7,
+          filter: ['in', ['get', 'class'], ['literal', ['primary', 'trunk']]],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#d1a852', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 1.4, 12, 5.2, 17, 13.5, 20, 22] } },
+        { id: 'road_primary_trunk', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 7,
+          filter: ['in', ['get', 'class'], ['literal', ['primary', 'trunk']]],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#fde68a', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.9, 12, 3.4, 17, 9.8, 20, 17] } },
+        { id: 'road_motorway_casing', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 5,
+          filter: ['==', ['get', 'class'], 'motorway'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#b45309', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1.4, 12, 6.2, 17, 15, 20, 24] } },
+        { id: 'road_motorway', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 5,
+          filter: ['==', ['get', 'class'], 'motorway'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#f59e0b', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.9, 12, 4.2, 17, 11.2, 20, 19] } },
+        { id: 'rail', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 11,
+          filter: ['in', ['get', 'class'], ['literal', ['rail', 'transit']]],
+          paint: { 'line-color': '#94a3b8', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 16, 1.8], 'line-dasharray': [3, 2] } },
+        { id: 'boundary_admin', type: 'line', source: 'openmaptiles', 'source-layer': 'boundary',
+          paint: { 'line-color': '#94a3b8', 'line-opacity': 0.7, 'line-width': 1, 'line-dasharray': [3, 2] } },
+        { id: 'water_name_lbl', type: 'symbol', source: 'openmaptiles', 'source-layer': 'water_name',
+          layout: { 'text-field': ['coalesce', ['get', 'name:id'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11.5 },
+          paint: { 'text-color': '#2563eb', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 } },
+        { id: 'road_name_lbl', type: 'symbol', source: 'openmaptiles', 'source-layer': 'transportation_name', minzoom: 13,
+          layout: { 'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'name'], ['get', 'ref']], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10, 17, 12.5] },
+          paint: { 'text-color': '#334155', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 } },
+        { id: 'place_village', type: 'symbol', source: 'openmaptiles', 'source-layer': 'place', minzoom: 10.5,
+          filter: ['in', ['get', 'class'], ['literal', ['village', 'suburb', 'neighbourhood', 'hamlet', 'quarter']]],
+          layout: { 'text-field': ['coalesce', ['get', 'name:id'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 11, 11, 15, 13.5] },
+          paint: { 'text-color': '#1e293b', 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 } },
+        { id: 'place_city_town', type: 'symbol', source: 'openmaptiles', 'source-layer': 'place',
+          filter: ['in', ['get', 'class'], ['literal', ['city', 'town', 'state', 'country']]],
+          layout: { 'text-field': ['coalesce', ['get', 'name:id'], ['get', 'name']], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 6, 11, 12, 15, 16, 18] },
+          paint: { 'text-color': '#0f172a', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } }
+      ]
+    };
+  }
+
+  // Fallback untuk skema custom vector layer apa pun
+  const dynLayers = [{ id: 'background', type: 'background', paint: { 'background-color': isNight ? '#161a23' : '#eef1f4' } }];
+  vLayers.forEach((vl, i)=>{
+    if(!vl || !vl.id) return;
+    dynLayers.push({
+      id: 'pm_dyn_line_' + i,
+      type: 'line',
+      source: 'pmtiles_vec',
+      'source-layer': vl.id,
+      paint: { 'line-color': isNight ? '#64748b' : '#475569', 'line-width': 1.2 }
+    });
+  });
+  return {
+    version: 8,
+    _isPmtiles: true,
+    name: `PMTiles Custom (${labelTitle})`,
+    sources: { pmtiles_vec: Object.assign({ type: 'vector' }, commonSrc) },
+    glyphs,
+    layers: dynLayers,
+    attribution: `📦 ${labelTitle} · © OpenStreetMap contributors`
+  };
+}
+
+function _pmRefreshUi(){
+  const tog = document.getElementById('pmtilesEnabledTog');
+  const txt = document.getElementById('pmtilesStatusText');
+  const clearBtn = document.getElementById('pmtilesClearBtn');
+  if(!tog && !txt) return;
+  const info = _pmLoadNativeInfoSync();
+  if(tog) tog.checked = !!_pmState.enabled;
+  if(clearBtn) clearBtn.style.display = (info && info.configured) ? 'inline-flex' : 'none';
+  if(!txt) return;
+  if(!info || !info.configured){
+    txt.innerHTML = 'Belum ada file <b>.pmtiles</b> dipilih. Cocok untuk peta pulau Jawa / Indonesia dalam 1 file tanpa unduh ratusan ribu tile.';
+    return;
+  }
+  if(!info.readable){
+    txt.innerHTML = `<span style="color:#f59e0b">⚠️ File <b>${escapeHtml(info.name||'peta.pmtiles')}</b> tidak lagi terbaca atau dipindahkan. Pilih ulang file .pmtiles.</span>`;
+    return;
+  }
+  const h = _pmState.header;
+  const typeLbl = h ? (h.tileType >= 2 ? 'Raster' : 'Vektor') : 'PMTiles v3';
+  const zoomLbl = h ? ` · Zoom ${h.minZoom}–${h.maxZoom}` : '';
+  const sizeLbl = info.sizeBytes ? ` (${_pmFormatBytes(info.sizeBytes)})` : '';
+  const stateLbl = _pmState.enabled ? '<span style="color:var(--green);font-weight:700">Aktif</span>' : 'Nonaktif';
+  txt.innerHTML = `${stateLbl} · <b>${escapeHtml(info.name||'peta.pmtiles')}</b>${sizeLbl} · ${typeLbl}${zoomLbl}` + (_pmState.error ? `<div style="color:#f87171;margin-top:3px">⚠️ ${escapeHtml(_pmState.error)}</div>` : '');
+}
+
+async function _pmActivateAndRefreshMap(resetFirst){
+  try{
+    if(resetFirst){
+      _pmState.header = null;
+      _pmState.metadata = null;
+      _pmState.cacheBust = Date.now();
+    }
+    await _pmEnsureLoaded(true);
+    _pmRefreshUi();
+    if(MAP_PROVIDER === 'osm' && typeof mapInstance !== 'undefined' && mapInstance && typeof setMapStyle === 'function'){
+      setMapStyle(currentStyle || 'day');
+    }
+    try{ if(typeof nativeMapSync === 'function') nativeMapSync(); }catch(_){}
+    if(typeof refreshOfflineMapStatus === 'function') refreshOfflineMapStatus();
+    return true;
+  }catch(e){
+    _pmState.error = (e && e.message) || String(e);
+    _pmRefreshUi();
+    showToast('❌ PMTiles gagal dibaca: ' + _pmState.error);
+    return false;
+  }
+}
+
+function pickPmtilesSource(){
+  if(IS_NATIVE_ANDROID && window.Android && typeof Android.pickPmtilesFile === 'function'){
+    Android.pickPmtilesFile();
+    return;
+  }
+  const inp = document.getElementById('pmtilesWebFileInput');
+  if(inp) inp.click();
+}
+
+async function handleWebPmtilesFile(file){
+  if(!file) return;
+  _pmState.webFile = file;
+  _pmState.enabled = true;
+  try{ localStorage.setItem(PMTILES_ENABLED_KEY, '1'); }catch(_){}
+  const ok = await _pmActivateAndRefreshMap(true);
+  if(ok && _pmState.header){
+    showToast(`✅ Peta .pmtiles aktif: ${file.name} (Zoom ${_pmState.header.minZoom}–${_pmState.header.maxZoom})`);
+  }
+}
+
+window.onNativePmtilesPicked = async function(rawJson){
+  let obj = {};
+  try{ obj = typeof rawJson === 'string' ? JSON.parse(rawJson) : (rawJson || {}); }catch(_){}
+  if(obj.error){
+    _pmState.error = obj.error;
+    _pmRefreshUi();
+    showToast('❌ ' + obj.error);
+    return;
+  }
+  _pmState.info = obj;
+  _pmState.webFile = null;
+  _pmState.enabled = true;
+  try{ localStorage.setItem(PMTILES_ENABLED_KEY, '1'); }catch(_){}
+  const ok = await _pmActivateAndRefreshMap(true);
+  if(ok && _pmState.header){
+    showToast(`✅ Peta .pmtiles aktif: ${obj.name || 'peta.pmtiles'} (Zoom ${_pmState.header.minZoom}–${_pmState.header.maxZoom})`);
+  }
+};
+
+function togglePmtilesOffline(checked){
+  if(checked){
+    const info = _pmLoadNativeInfoSync();
+    if(!info || !info.configured || !info.readable){
+      const tog = document.getElementById('pmtilesEnabledTog');
+      if(tog) tog.checked = false;
+      pickPmtilesSource();
+      return;
+    }
+    _pmState.enabled = true;
+    try{ localStorage.setItem(PMTILES_ENABLED_KEY, '1'); }catch(_){}
+    _pmActivateAndRefreshMap(false);
+    showToast('📦 Mode peta offline .pmtiles diaktifkan');
+  } else {
+    _pmState.enabled = false;
+    try{ localStorage.setItem(PMTILES_ENABLED_KEY, '0'); }catch(_){}
+    _pmRefreshUi();
+    if(MAP_PROVIDER === 'osm' && typeof mapInstance !== 'undefined' && mapInstance && typeof setMapStyle === 'function'){
+      setMapStyle(currentStyle || 'day');
+    }
+    try{ if(typeof nativeMapSync === 'function') nativeMapSync(); }catch(_){}
+    showToast('🌐 Peta .pmtiles dinonaktifkan');
+  }
+}
+
+function clearPmtilesSource(){
+  if(IS_NATIVE_ANDROID && window.Android && typeof Android.clearPmtilesFile === 'function'){
+    try{ Android.clearPmtilesFile(); }catch(_){}
+  }
+  _pmState.webFile = null;
+  _pmState.info = { configured: false, readable: false };
+  _pmState.header = null;
+  _pmState.metadata = null;
+  _pmState.rootEntries = null;
+  _pmState.leafCache.clear();
+  _pmState.initPromise = null;
+  _pmState.error = '';
+  _pmState.enabled = false;
+  try{
+    localStorage.setItem(PMTILES_ENABLED_KEY, '0');
+    localStorage.removeItem(PMTILES_META_CACHE_KEY);
+  }catch(_){}
+  _pmRefreshUi();
+  if(MAP_PROVIDER === 'osm' && typeof mapInstance !== 'undefined' && mapInstance && typeof setMapStyle === 'function'){
+    setMapStyle(currentStyle || 'day');
+  }
+  showToast('🗑️ File peta .pmtiles dilepas');
+}
+
+(function _pmAutoBoot(){
+  const info = _pmLoadNativeInfoSync();
+  if(_pmState.enabled && info && info.configured && info.readable){
+    const hadCached = _pmRestoreCachedHeaderSync();
+    setTimeout(()=>{
+      _pmEnsureLoaded(false).then(()=>{
+        _pmRefreshUi();
+        if(!hadCached && MAP_PROVIDER === 'osm' && typeof mapInstance !== 'undefined' && mapInstance && typeof setMapStyle === 'function'){
+          setMapStyle(currentStyle || 'day');
+        }
+      }).catch(()=>{ _pmRefreshUi(); });
+    }, 0);
+  }
+})();
+
 function _registerMapProtocols(){
   if(window._mapProtocolsRegistered) return;
   if(typeof maplibregl !== 'undefined' && maplibregl.addProtocol){
     window._mapProtocolsRegistered = true;
+    maplibregl.addProtocol('pmtiles', (params, callback) => {
+      (async () => {
+        try{
+          if(/\/tiles\.json(?:\?.*)?$/i.test(params.url)){
+            const st = await _pmEnsureLoaded(false);
+            const h = st.header;
+            const m = st.metadata || {};
+            const tj = JSON.stringify({
+              tilejson: '3.0.0',
+              name: m.name || 'PMTiles',
+              scheme: 'xyz',
+              tiles: ['pmtiles://local/{z}/{x}/{y}'],
+              minzoom: h.minZoom,
+              maxzoom: h.maxZoom,
+              bounds: [h.minLon, h.minLat, h.maxLon, h.maxLat],
+              center: [h.centerLon, h.centerLat, h.centerZoom],
+              vector_layers: m.vector_layers || []
+            });
+            callback(null, new TextEncoder().encode(tj).buffer, null, null);
+            return;
+          }
+          const match = params.url.match(/pmtiles:\/\/[^/]+\/(\d+)\/(\d+)\/(\d+)/);
+          if(!match){
+            callback(new Error('URL PMTiles tidak valid: ' + params.url));
+            return;
+          }
+          const z = parseInt(match[1], 10);
+          const x = parseInt(match[2], 10);
+          const y = parseInt(match[3], 10);
+          const tile = await _pmGetTile(z, x, y);
+          if(tile && !tile.empty && tile.buffer){
+            callback(null, tile.buffer, null, null);
+          } else if(tile && tile.tileType >= 2){
+            callback(null, _PM_EMPTY_PNG.slice().buffer, null, null);
+          } else {
+            callback(null, new ArrayBuffer(0), null, null);
+          }
+        }catch(e){
+          callback(e instanceof Error ? e : new Error(String(e)));
+        }
+      })();
+      return { cancel: () => {} };
+    });
     maplibregl.addProtocol('gcache', (params, callback) => {
       const realUrl = params.url.replace(/^gcache:\/\//,'');
       (async () => {
@@ -23112,6 +23922,21 @@ function _preloadSatelliteHybridStyle(onReady){
 function getOsmStyle(name){
   const forceRaster = localStorage.getItem('map_force_raster')==='1';
   const offlineNow = (typeof navigator !== 'undefined' && navigator.onLine === false);
+  if(_isPmtilesReadyAndActive()){
+    if(name === 'satellite'){
+      return MAP_STYLES_OSM.satellite;
+    }
+    if(name === 'hybrid'){
+      const baseVec = _buildPmtilesStyle('night');
+      if(baseVec && !offlineNow && baseVec.sources && !baseVec.sources.pmtiles_raster){
+        const hyb = _buildSatelliteHybridStyleFromVector(baseVec);
+        if(hyb){ hyb._isPmtiles = true; return hyb; }
+      }
+      return baseVec || MAP_STYLES_OSM.hybrid;
+    }
+    const pmStyle = _buildPmtilesStyle(name === 'night' ? 'night' : 'day');
+    if(pmStyle) return pmStyle;
+  }
   if(!forceRaster && !offlineNow){
     if(name==='hybrid'){
       if(_ofmHybridStyleObj) return _ofmHybridStyleObj;
@@ -23158,6 +23983,15 @@ function _attachVectorFallback(map, getStyleNameFn, onLoadedFn, opts){
   let vecLoaded = false;
   let vecWatchdogTimer = null;
 
+  const isPmtilesStyleNow = ()=>{
+    try{
+      const ls = map.getStyle && map.getStyle();
+      if(ls && ls._isPmtiles) return true;
+      const srcs = (ls && ls.sources) || {};
+      return Object.values(srcs).some(s=>s && Array.isArray(s.tiles) && typeof s.tiles[0]==='string' && s.tiles[0].startsWith('pmtiles://'));
+    }catch(_){ return false; }
+  };
+
   const clearWatchdog = ()=>{
     if(vecWatchdogTimer){ clearTimeout(vecWatchdogTimer); vecWatchdogTimer = null; }
   };
@@ -23165,6 +23999,7 @@ function _attachVectorFallback(map, getStyleNameFn, onLoadedFn, opts){
   const triggerFallback = (reason)=>{
     clearWatchdog();
     if(MAP_PROVIDER!=='osm') return;
+    if(isPmtilesStyleNow()) return;
     const stName = (typeof getStyleNameFn==='function' ? getStyleNameFn() : currentStyle) || 'day';
     const fallbackStyle = MAP_STYLES_OSM[stName] || MAP_STYLES_OSM.day;
     let liveHasVector = false;
@@ -23190,9 +24025,11 @@ function _attachVectorFallback(map, getStyleNameFn, onLoadedFn, opts){
   const scheduleWatchdog = ()=>{
     clearWatchdog();
     if(MAP_PROVIDER!=='osm') return;
+    if(isPmtilesStyleNow()) return;
     const stName = (typeof getStyleNameFn==='function' ? getStyleNameFn() : currentStyle) || 'day';
     if(stName==='satellite') return;
     const curTarget = typeof getOsmStyle==='function' ? getOsmStyle(stName) : '';
+    if(curTarget && curTarget._isPmtiles) return;
     const looksVector = (typeof curTarget === 'string') || (curTarget && curTarget.sources && curTarget.sources.openmaptiles);
     if(!looksVector) return;
     vecWatchdogTimer = setTimeout(()=>{
@@ -23201,7 +24038,7 @@ function _attachVectorFallback(map, getStyleNameFn, onLoadedFn, opts){
   };
 
   map.on('sourcedata', (ev)=>{
-    if(ev && ev.sourceId === 'openmaptiles' && ev.isSourceLoaded){
+    if(ev && (ev.sourceId === 'openmaptiles' || ev.sourceId === 'pmtiles_vec') && ev.isSourceLoaded){
       basemapErrCount = 0;
       vecLoaded = true;
       clearWatchdog();
@@ -23223,6 +24060,7 @@ function _attachVectorFallback(map, getStyleNameFn, onLoadedFn, opts){
       if(opts && typeof opts.onWebglFail==='function') opts.onWebglFail(msg);
       return;
     }
+    if(isPmtilesStyleNow()) return;
     const srcId = String((e && e.sourceId) || (err && err.sourceId) || '');
     const errUrl = String((err && err.url) || '');
     // Abaikan error dari overlay non-basemap (RainViewer radar, Esri satelit, charging icon, rute, ne2_shaded)
@@ -23268,11 +24106,15 @@ function updateMapAttribution(){
     const forceRaster = localStorage.getItem('map_force_raster')==='1';
     let st = getMapStyle(currentStyle);
     let actualHasOpenMapTiles = false;
+    let actualIsPmtiles = !!(st && st._isPmtiles);
     try{
       const liveStyle = mapInstance && mapInstance.getStyle && mapInstance.getStyle();
       actualHasOpenMapTiles = !!(liveStyle && liveStyle.sources && liveStyle.sources.openmaptiles);
+      if(liveStyle && liveStyle._isPmtiles) actualIsPmtiles = true;
     }catch(_){}
-    if(forceRaster){
+    if(actualIsPmtiles){
+      el.textContent = (st && st.attribution) ? st.attribution : '📦 PMTiles Offline · © OpenStreetMap contributors';
+    } else if(forceRaster){
       el.textContent = (st && st.attribution ? st.attribution : '© OpenStreetMap contributors') + ' (Hemat Data)';
     } else if(actualHasOpenMapTiles && currentStyle==='night'){
       el.textContent = '© OpenFreeMap · © OpenStreetMap contributors · Dark';
@@ -24024,6 +24866,7 @@ async function estimateCacheSizeMB(){
 }
 async function refreshOfflineMapStatus(){
   renderOfflineStorageState();
+  _pmRefreshUi();
   const statusEl = document.getElementById('offlineMapStatus');
   if(!statusEl) return;
   let meta = null;
@@ -24031,14 +24874,19 @@ async function refreshOfflineMapStatus(){
   const { count, sizeMB } = await estimateCacheSizeMB();
   const geonameCount = _geonameLoadCache().length;
   const geonameTxt = geonameCount ? ` · ${geonameCount} nama lokasi tersimpan` : '';
-  if(!count){
+  const pmActive = _isPmtilesReadyAndActive();
+  const pmInfo = pmActive ? _pmLoadNativeInfoSync() : null;
+  const pmTxt = pmActive ? ` · PMTiles: ${escapeHtml((pmInfo && pmInfo.name) || 'aktif')}` : '';
+  if(!count && !pmActive){
     statusEl.textContent = 'Belum ada peta tersimpan untuk offline'+geonameTxt;
+  } else if(!count && pmActive){
+    statusEl.innerHTML = `<b style="color:var(--green)">PMTiles Aktif</b> (${escapeHtml((pmInfo&&pmInfo.name)||'peta.pmtiles')}${pmInfo&&pmInfo.sizeBytes?' · '+_pmFormatBytes(pmInfo.sizeBytes):''})${geonameTxt}`;
   } else {
     const d = (meta&&meta.downloadedAt) ? new Date(meta.downloadedAt) : null;
     const dTxt = d ? d.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}) : '';
-    statusEl.innerHTML = `<b style="color:var(--green)">${sizeMB.toFixed(1)} MB</b> tersimpan (${count} tile)${dTxt?' · diunduh '+dTxt:''}${(meta&&meta.radiusKm)?' · radius '+meta.radiusKm+'km':''}${geonameTxt}`;
+    statusEl.innerHTML = `<b style="color:var(--green)">${sizeMB.toFixed(1)} MB</b> tersimpan (${count} tile)${dTxt?' · diunduh '+dTxt:''}${(meta&&meta.radiusKm)?' · radius '+meta.radiusKm+'km':''}${pmTxt}${geonameTxt}`;
   }
-  updateAkunOfflineMapStrip(count, sizeMB);
+  updateAkunOfflineMapStrip(count + (pmActive ? 1 : 0), sizeMB + (pmActive && pmInfo && pmInfo.sizeBytes ? pmInfo.sizeBytes/(1024*1024) : 0));
 }
 async function deleteOfflineCache(){
   await caches.delete(OFFLINE_TILE_CACHE);

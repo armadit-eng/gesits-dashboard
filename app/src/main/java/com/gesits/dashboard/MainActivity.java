@@ -38,6 +38,8 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.ParcelFileDescriptor;
+import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.view.View;
@@ -62,11 +64,15 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.nio.channels.FileChannel;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -92,6 +98,9 @@ public class MainActivity extends Activity {
     // sama sekali, makanya beda dgn B2: gak ada auto-reconnect pas app dibuka,
     // harus scan+pilih manual tiap kali putus. Disamakan pola-nya dgn KEY_BATT2_MAC.
     private static final String KEY_ESP32_MAC = "esp32_can_mac";
+    private static final String KEY_PMTILES_URI = "pmtiles_uri";
+    private static final String KEY_PMTILES_NAME = "pmtiles_name";
+    private static final String KEY_PMTILES_SIZE = "pmtiles_size";
 
     private WebView           webView;
     private BluetoothService  btService;
@@ -123,6 +132,7 @@ public class MainActivity extends Activity {
     private static final int REQUEST_CODE_MIC_PERMISSION = 52;
     private static final int REQUEST_CODE_SCREEN_CAPTURE = 53;
     private static final int REQUEST_CODE_WIZARD_PERM = 54;
+    private static final int REQUEST_CODE_PICK_PMTILES = 55;
     private float[] mirrorCrop = {0f, 0.10f, 1f, 0.78f};
     /** True kalau toggle Matrix "Notifikasi Google Maps" aktif: WebView tetap jalan saat Maps di depan. */
     public static volatile boolean keepAliveMatrixMaps = false;
@@ -1364,6 +1374,35 @@ public class MainActivity extends Activity {
             if (file != null && file.exists()) {
                 try { file.delete(); } catch (Exception ignored) {}
             }
+        }
+
+        @JavascriptInterface
+        public String getPmtilesInfo() {
+            return buildPmtilesInfoJson().toString();
+        }
+
+        @JavascriptInterface
+        public void pickPmtilesFile() {
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("*/*");
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                    startActivityForResult(
+                        Intent.createChooser(intent, "Pilih file peta .pmtiles"),
+                        REQUEST_CODE_PICK_PMTILES);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this,
+                        "Gagal membuka pemilih file: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean clearPmtilesFile() {
+            clearPersistedPmtiles();
+            return true;
         }
 
         // Simpan gambar PNG (base64) langsung ke galeri (DCIM/GESITS) via MediaStore
@@ -3206,6 +3245,9 @@ public class MainActivity extends Activity {
                         return new WebResourceResponse("text/plain", "UTF-8", 200, "OK",
                             null, new ByteArrayInputStream(data));
                     }
+                    if ("/pmtiles-file".equals(path)) {
+                        return servePmtilesRangeRequest(request);
+                    }
                 }
                 return assetLoader.shouldInterceptRequest(u);
             }
@@ -3467,6 +3509,10 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        if (requestCode == REQUEST_CODE_PICK_PMTILES) {
+            handlePmtilesPickerResult(resultCode, data);
+            return;
+        }
         if (requestCode != REQUEST_CODE_FILE_CHOOSER) return;
         if (filePathCallback == null) return;
 
@@ -3479,6 +3525,226 @@ public class MainActivity extends Activity {
         }
         filePathCallback.onReceiveValue(results);
         filePathCallback = null;
+    }
+
+    private void clearPersistedPmtiles() {
+        String oldUri = prefs != null ? prefs.getString(KEY_PMTILES_URI, "") : "";
+        if (!oldUri.isEmpty()) {
+            try {
+                getContentResolver().releasePersistableUriPermission(
+                    Uri.parse(oldUri), Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Exception ignored) {}
+        }
+        if (prefs != null) {
+            prefs.edit()
+                .remove(KEY_PMTILES_URI)
+                .remove(KEY_PMTILES_NAME)
+                .remove(KEY_PMTILES_SIZE)
+                .apply();
+        }
+    }
+
+    private JSONObject buildPmtilesInfoJson() {
+        JSONObject obj = new JSONObject();
+        try {
+            String uriStr = prefs != null ? prefs.getString(KEY_PMTILES_URI, "") : "";
+            String name = prefs != null ? prefs.getString(KEY_PMTILES_NAME, "") : "";
+            long sizeBytes = prefs != null ? prefs.getLong(KEY_PMTILES_SIZE, 0L) : 0L;
+            if (uriStr.isEmpty()) {
+                obj.put("configured", false);
+                obj.put("readable", false);
+                return obj;
+            }
+            boolean readable = false;
+            try (ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(Uri.parse(uriStr), "r")) {
+                if (pfd != null) {
+                    readable = true;
+                    long stat = pfd.getStatSize();
+                    if (stat > 0 && stat != sizeBytes) {
+                        sizeBytes = stat;
+                        prefs.edit().putLong(KEY_PMTILES_SIZE, sizeBytes).apply();
+                    }
+                }
+            } catch (Exception ignored) {}
+            obj.put("configured", true);
+            obj.put("name", name.isEmpty() ? "peta.pmtiles" : name);
+            obj.put("sizeBytes", sizeBytes);
+            obj.put("readable", readable);
+        } catch (Exception ignored) {}
+        return obj;
+    }
+
+    private void handlePmtilesPickerResult(int resultCode, Intent data) {
+        if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        Uri uri = data.getData();
+        int takeFlags = data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION;
+        if (takeFlags == 0) takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION;
+        try {
+            getContentResolver().takePersistableUriPermission(uri, takeFlags);
+        } catch (Exception ignored) {}
+
+        String displayName = "";
+        long sizeBytes = 0L;
+        try (Cursor c = getContentResolver().query(uri, null, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int nameIdx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                int sizeIdx = c.getColumnIndex(OpenableColumns.SIZE);
+                if (nameIdx >= 0) displayName = c.getString(nameIdx);
+                if (sizeIdx >= 0 && !c.isNull(sizeIdx)) sizeBytes = c.getLong(sizeIdx);
+            }
+        } catch (Exception ignored) {}
+
+        byte[] headerProbe = new byte[8];
+        int headerRead = 0;
+        try (ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(uri, "r")) {
+            if (pfd == null) throw new java.io.IOException("File tidak bisa dibuka");
+            if (sizeBytes <= 0) {
+                long stat = pfd.getStatSize();
+                if (stat > 0) sizeBytes = stat;
+            }
+            try (FileInputStream fis = new FileInputStream(pfd.getFileDescriptor())) {
+                while (headerRead < headerProbe.length) {
+                    int n = fis.read(headerProbe, headerRead, headerProbe.length - headerRead);
+                    if (n < 0) break;
+                    headerRead += n;
+                }
+            }
+        } catch (Exception e) {
+            final String errJs = "window.onNativePmtilesPicked && window.onNativePmtilesPicked("
+                + JSONObject.quote("{\"configured\":false,\"error\":" + JSONObject.quote("Gagal membuka file: " + e.getMessage()) + "}") + ")";
+            if (webView != null) runOnUiThread(() -> webView.evaluateJavascript(errJs, null));
+            return;
+        }
+
+        boolean validMagic = headerRead >= 8
+            && headerProbe[0] == 'P' && headerProbe[1] == 'M' && headerProbe[2] == 'T'
+            && headerProbe[3] == 'i' && headerProbe[4] == 'l' && headerProbe[5] == 'e'
+            && headerProbe[6] == 's' && headerProbe[7] == 3;
+        if (!validMagic) {
+            String errMsg = "File bukan PMTiles v3 yang valid (.pmtiles)";
+            final String errJs = "window.onNativePmtilesPicked && window.onNativePmtilesPicked("
+                + JSONObject.quote("{\"configured\":false,\"error\":" + JSONObject.quote(errMsg) + "}") + ")";
+            if (webView != null) runOnUiThread(() -> webView.evaluateJavascript(errJs, null));
+            return;
+        }
+
+        if (displayName == null || displayName.trim().isEmpty()) {
+            displayName = "peta.pmtiles";
+        }
+        prefs.edit()
+            .putString(KEY_PMTILES_URI, uri.toString())
+            .putString(KEY_PMTILES_NAME, displayName)
+            .putLong(KEY_PMTILES_SIZE, sizeBytes)
+            .apply();
+
+        final String infoStr = buildPmtilesInfoJson().toString();
+        if (webView != null) {
+            final String js = "window.onNativePmtilesPicked && window.onNativePmtilesPicked("
+                + JSONObject.quote(infoStr) + ")";
+            runOnUiThread(() -> webView.evaluateJavascript(js, null));
+        }
+    }
+
+    private WebResourceResponse servePmtilesRangeRequest(WebResourceRequest request) {
+        Map<String, String> baseHeaders = new HashMap<>();
+        baseHeaders.put("Access-Control-Allow-Origin", "*");
+        baseHeaders.put("Accept-Ranges", "bytes");
+        baseHeaders.put("Cache-Control", "no-store");
+
+        String uriStr = prefs != null ? prefs.getString(KEY_PMTILES_URI, "") : "";
+        if (uriStr.isEmpty()) {
+            return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found",
+                baseHeaders, new ByteArrayInputStream(new byte[0]));
+        }
+
+        String rangeHeader = null;
+        Map<String, String> reqHeaders = request != null ? request.getRequestHeaders() : null;
+        if (reqHeaders != null) {
+            for (Map.Entry<String, String> entry : reqHeaders.entrySet()) {
+                if ("range".equalsIgnoreCase(entry.getKey())) {
+                    rangeHeader = entry.getValue();
+                    break;
+                }
+            }
+        }
+
+        try (ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(Uri.parse(uriStr), "r")) {
+            if (pfd == null) {
+                return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found",
+                    baseHeaders, new ByteArrayInputStream(new byte[0]));
+            }
+            try (FileInputStream fis = new FileInputStream(pfd.getFileDescriptor())) {
+                FileChannel ch = fis.getChannel();
+                long totalSize = pfd.getStatSize();
+                if (totalSize <= 0) totalSize = ch.size();
+                if (totalSize <= 0) totalSize = prefs.getLong(KEY_PMTILES_SIZE, 0L);
+
+                long start = 0L;
+                long end = Math.min(totalSize - 1L, 16383L);
+                boolean isPartial = false;
+
+                if (rangeHeader != null) {
+                    Matcher m = Pattern.compile("bytes=(\\d+)-(\\d*)").matcher(rangeHeader.trim());
+                    if (m.find()) {
+                        isPartial = true;
+                        start = Long.parseLong(m.group(1));
+                        String endStr = m.group(2);
+                        end = (endStr != null && !endStr.isEmpty())
+                            ? Long.parseLong(endStr)
+                            : Math.min(totalSize - 1L, start + 1024L * 1024L - 1L);
+                    }
+                }
+
+                if (totalSize <= 0 || start < 0 || start >= totalSize) {
+                    baseHeaders.put("Content-Range", "bytes */" + Math.max(0L, totalSize));
+                    return new WebResourceResponse("text/plain", "UTF-8", 416, "Range Not Satisfiable",
+                        baseHeaders, new ByteArrayInputStream(new byte[0]));
+                }
+                if (end >= totalSize) end = totalSize - 1L;
+                if (end < start) {
+                    return new WebResourceResponse("text/plain", "UTF-8", 416, "Range Not Satisfiable",
+                        baseHeaders, new ByteArrayInputStream(new byte[0]));
+                }
+
+                long lenLong = end - start + 1L;
+                if (lenLong > 16L * 1024L * 1024L) {
+                    lenLong = 16L * 1024L * 1024L;
+                    end = start + lenLong - 1L;
+                }
+                int len = (int) lenLong;
+                byte[] buf = new byte[len];
+                ByteBuffer bb = ByteBuffer.wrap(buf);
+                long pos = start;
+                int totalRead = 0;
+                while (totalRead < len) {
+                    int n = ch.read(bb, pos);
+                    if (n < 0) break;
+                    if (n == 0) continue;
+                    pos += n;
+                    totalRead += n;
+                }
+                if (totalRead < len) {
+                    byte[] trimmed = new byte[totalRead];
+                    System.arraycopy(buf, 0, trimmed, 0, totalRead);
+                    buf = trimmed;
+                    end = start + Math.max(0, totalRead - 1);
+                }
+
+                baseHeaders.put("Content-Length", String.valueOf(buf.length));
+                if (isPartial) {
+                    baseHeaders.put("Content-Range", "bytes " + start + "-" + end + "/" + totalSize);
+                    return new WebResourceResponse("application/octet-stream", null, 206, "Partial Content",
+                        baseHeaders, new ByteArrayInputStream(buf));
+                }
+                return new WebResourceResponse("application/octet-stream", null, 200, "OK",
+                    baseHeaders, new ByteArrayInputStream(buf));
+            }
+        } catch (Exception e) {
+            return new WebResourceResponse("text/plain", "UTF-8", 500, "Read Error",
+                baseHeaders, new ByteArrayInputStream(new byte[0]));
+        }
     }
 
     // Hasil dari requestMicPermission() (dipanggil JS pas Motovlog Cam gagal
