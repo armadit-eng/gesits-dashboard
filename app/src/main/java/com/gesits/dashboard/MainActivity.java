@@ -1376,6 +1376,49 @@ public class MainActivity extends Activity {
             }
         }
 
+        // ── Salin tile "Unduh Area" ke cache peta native (dipakai saat layar mati & offline) ──
+        private java.io.File[] nativeTileFiles(String url) {
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("/(\\d+)/(\\d+)/(\\d+)(?:\\.png)?(?:\\?.*)?$").matcher(url == null ? "" : url);
+            if (!m.find()) return new java.io.File[0];
+            String a = m.group(1), b = m.group(2), c = m.group(3);
+            String[] names;
+            if (url.contains("openstreetmap.fr/hot/")) {
+                names = new String[] { "hot4_" + a + "_" + b + "_" + c, "dark4_" + a + "_" + b + "_" + c };
+            } else if (url.contains("tile.openstreetmap.org/")) {
+                names = new String[] { "osmstd4_" + a + "_" + b + "_" + c };
+            } else if (url.contains("arcgisonline.com/")) {
+                names = new String[] { "sat4_" + a + "_" + c + "_" + b };   // URL Esri: z/y/x
+            } else {
+                return new java.io.File[0];
+            }
+            java.io.File dir = new java.io.File(getApplicationContext().getCacheDir(), "ntiles");
+            dir.mkdirs();
+            java.io.File[] out = new java.io.File[names.length];
+            for (int i = 0; i < names.length; i++) out[i] = new java.io.File(dir, names[i] + ".png");
+            return out;
+        }
+
+        @JavascriptInterface
+        public boolean hasNativeTile(String url) {
+            java.io.File[] fs = nativeTileFiles(url);
+            for (java.io.File f : fs) if (!f.exists()) return false;
+            return true;   // URL yang tidak dikenali dianggap tidak perlu disalin
+        }
+
+        @JavascriptInterface
+        public boolean saveNativeTile(String url, String b64) {
+            try {
+                byte[] data = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                for (java.io.File f : nativeTileFiles(url)) {
+                    try (java.io.FileOutputStream fo = new java.io.FileOutputStream(f)) { fo.write(data); }
+                }
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
         @JavascriptInterface
         public String getPmtilesInfo() {
             return buildPmtilesInfoJson().toString();
