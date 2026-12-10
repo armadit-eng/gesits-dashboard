@@ -5888,7 +5888,82 @@ function motoImgFallback(img){
         <button type="button" class="avas-preset-btn" data-preset="vtwin" onclick="setAvasPreset('vtwin')">
           <b style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg><span>Cruiser V-Twin</span></b><span>Dentuman berat berkarakter torsi rendah</span>
         </button>
+
+        <div class="avas-sec-lbl" style="margin:6px 0 2px">Suara Mesin Custom (MP3)</div>
+        <div class="avas-preset-btn avas-custom-engine-card" data-preset="custom_mp3" onclick="setAvasPreset('custom_mp3')">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%">
+            <div style="min-width:0;flex:1">
+              <b style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Custom MP3 (Mesin)</span></b>
+              <span id="avasEngineCustomName" style="display:block;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Belum ada file · Pilih MP3 untuk suara mesin</span>
+            </div>
+            <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0" onclick="event.stopPropagation()">
+              <button type="button" class="avas-mini-btn" onclick="avasPickMp3('engine')">Pilih MP3</button>
+              <button type="button" class="avas-mini-btn danger" id="avasEngineDelBtn" style="display:none" onclick="avasClearMp3('engine')" aria-label="Hapus MP3 mesin">✕</button>
+            </div>
+          </div>
+        </div>
       </div>
+
+      <div class="avas-sec-lbl">Suara State &amp; Safety Standby</div>
+      <div class="avas-cue-card">
+        <div class="np-toggle-row" style="padding:4px 0 8px!important;border-bottom:1px solid var(--border)">
+          <div class="np-settings-row-copy">
+            <div class="np-settings-row-title" style="font-size:12.5px">Suara Perubahan State</div>
+            <div class="np-settings-row-sub" style="font-size:10.5px">Mode, Cruise, Park → Drive, dan Side Stand</div>
+          </div>
+          <label class="dash-switch"><input type="checkbox" id="avasStateSoundsChk" onchange="setAvasStateSounds(this.checked)"><span class="dash-switch-track"></span></label>
+        </div>
+        <div class="np-toggle-row" style="padding:8px 0!important;border-bottom:1px solid var(--border)">
+          <div class="np-settings-row-copy">
+            <div class="np-settings-row-title" style="font-size:12.5px">Safety Mesin Standby</div>
+            <div class="np-settings-row-sub" style="font-size:10.5px">Bunyi pengingat saat Stand Naik + Drive + 0 km/j</div>
+          </div>
+          <label class="dash-switch"><input type="checkbox" id="avasStandbySoundChk" onchange="setAvasStandbySound(this.checked)"><span class="dash-switch-track"></span></label>
+        </div>
+        <div class="avas-cue-list" id="avasCueList">
+          <div class="avas-cue-row">
+            <div class="avas-cue-info"><b>Mode Berkendara</b><span id="avasCueSub_mode">Bawaan (Eco / Urban / Sport)</span></div>
+            <div class="avas-cue-actions">
+              <button type="button" class="avas-mini-btn" onclick="avasPreviewCue('mode')" aria-label="Tes suara mode">▶</button>
+              <button type="button" class="avas-mini-btn" onclick="avasPickMp3('mode')">MP3</button>
+              <button type="button" class="avas-mini-btn danger" id="avasCueDel_mode" style="display:none" onclick="avasClearMp3('mode')" aria-label="Hapus MP3 mode">✕</button>
+            </div>
+          </div>
+          <div class="avas-cue-row">
+            <div class="avas-cue-info"><b>Cruise Control</b><span id="avasCueSub_cruise">Bawaan (Aktif / Nonaktif)</span></div>
+            <div class="avas-cue-actions">
+              <button type="button" class="avas-mini-btn" onclick="avasPreviewCue('cruise')" aria-label="Tes suara cruise">▶</button>
+              <button type="button" class="avas-mini-btn" onclick="avasPickMp3('cruise')">MP3</button>
+              <button type="button" class="avas-mini-btn danger" id="avasCueDel_cruise" style="display:none" onclick="avasClearMp3('cruise')" aria-label="Hapus MP3 cruise">✕</button>
+            </div>
+          </div>
+          <div class="avas-cue-row">
+            <div class="avas-cue-info"><b>Park → Drive</b><span id="avasCueSub_park_drive">Bawaan (Gigi Drive aktif)</span></div>
+            <div class="avas-cue-actions">
+              <button type="button" class="avas-mini-btn" onclick="avasPreviewCue('park_drive')" aria-label="Tes suara park ke drive">▶</button>
+              <button type="button" class="avas-mini-btn" onclick="avasPickMp3('park_drive')">MP3</button>
+              <button type="button" class="avas-mini-btn danger" id="avasCueDel_park_drive" style="display:none" onclick="avasClearMp3('park_drive')" aria-label="Hapus MP3 park ke drive">✕</button>
+            </div>
+          </div>
+          <div class="avas-cue-row">
+            <div class="avas-cue-info"><b>Side Stand</b><span id="avasCueSub_sidestand">Bawaan (Naik / Turun)</span></div>
+            <div class="avas-cue-actions">
+              <button type="button" class="avas-mini-btn" onclick="avasPreviewCue('sidestand')" aria-label="Tes suara side stand">▶</button>
+              <button type="button" class="avas-mini-btn" onclick="avasPickMp3('sidestand')">MP3</button>
+              <button type="button" class="avas-mini-btn danger" id="avasCueDel_sidestand" style="display:none" onclick="avasClearMp3('sidestand')" aria-label="Hapus MP3 side stand">✕</button>
+            </div>
+          </div>
+          <div class="avas-cue-row">
+            <div class="avas-cue-info"><b>Safety Standby (Drive · 0 km/j)</b><span id="avasCueSub_standby">Bawaan (Stand Naik + Drive + 0)</span></div>
+            <div class="avas-cue-actions">
+              <button type="button" class="avas-mini-btn" onclick="avasPreviewCue('standby')" aria-label="Tes suara safety standby">▶</button>
+              <button type="button" class="avas-mini-btn" onclick="avasPickMp3('standby')">MP3</button>
+              <button type="button" class="avas-mini-btn danger" id="avasCueDel_standby" style="display:none" onclick="avasClearMp3('standby')" aria-label="Hapus MP3 standby">✕</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="avasCustomMp3Input" accept="audio/*,.mp3" style="display:none" onchange="_onAvasMp3Picked(this)">
 
       <div class="avas-sec-lbl">Batas Kecepatan Aktif</div>
       <div class="avas-mode-row">
@@ -18648,6 +18723,7 @@ function parseResponse(raw, source='motor'){
       updateOverlay();
       updateDashOverlay();
       if(typeof _speedLimitEval==='function') _speedLimitEval();
+      if(typeof _avasRefreshStandbyLoop==='function') _avasRefreshStandbyLoop();
       // Akumulasi "waktu bergerak" — dihitung dari jarak antar sample SPD ini
       // vs sample sebelumnya, TAPI cuma ditambahin kalau motor kedeteksi
       // jalan (num>0). Kalau jeda antar sample kegedean (>15dtk — mis. abis
@@ -18847,8 +18923,12 @@ function parseResponse(raw, source='motor'){
       // terus, jadi AT+FWD kemungkinan besar bukan indikator mode).
       // Mapping terkonfirmasi: Eco=0, Urban=1, Sport=2.
       if(!isNaN(num)){
+        const prevDriveMode = motoData.driveMode;
         motoData.driveMode = num;
         updateDriveModeBadge();
+        if(prevDriveMode !== null && prevDriveMode !== num && typeof _onAvasVehicleStateChange === 'function'){
+          _onAvasVehicleStateChange('mode', num, prevDriveMode);
+        }
       }
       break;
     case 'PARK':
@@ -18861,6 +18941,9 @@ function parseResponse(raw, source='motor'){
         else if(v==='0' || v==='D' || v==='DRIVE') motoData.parkState = 'DRIVE';
         else motoData.parkState = v || null;
         updateDriveModeBadge();
+        if(prevParkState !== null && prevParkState !== motoData.parkState && typeof _onAvasVehicleStateChange === 'function'){
+          _onAvasVehicleStateChange('park', motoData.parkState, prevParkState);
+        }
         // Trip baseline sengaja ditunda (armed) sejak Reset ditekan pas
         // motor masih Park — begitu gigi beneran pindah ke DRIVE, ini momen
         // yg tepat buat mulai ngitung trip (odo/waktu/SOC awal SEKARANG,
@@ -18885,15 +18968,21 @@ function parseResponse(raw, source='motor'){
         throttleHistory.push(num);
         if(throttleHistory.length>40) throttleHistory.shift();
         if((document.getElementById('screen-diagnosis')&&document.getElementById('screen-diagnosis').classList.contains('active'))) drawChart();
+        if(typeof _avasRefreshStandbyLoop === 'function') _avasRefreshStandbyLoop();
       }
       break;
     case 'CRZ':
       // Cruise control status - 1=aktif, 0=nonaktif. Sumber: ESP32 CAN sniffer
       // (data ini tidak tersedia dari MID langsung).
       if(!isNaN(num)){
+        const prevCruise = motoData.cruise;
+        const nextCruise = num ? 1 : 0;
         motoData.cruise = num;
         const el = document.getElementById('cruiseBadge');
         if(el){ el.textContent = num ? 'Aktif' : 'Nonaktif'; el.style.color = num ? 'var(--green)' : ''; }
+        if(prevCruise !== null && (prevCruise ? 1 : 0) !== nextCruise && typeof _onAvasVehicleStateChange === 'function'){
+          _onAvasVehicleStateChange('cruise', nextCruise, prevCruise ? 1 : 0);
+        }
       }
       break;
     case 'REM':
@@ -18908,9 +18997,16 @@ function parseResponse(raw, source='motor'){
       // Side stand - 1=turun (deployed), 0=naik (raised/ready to ride).
       // Sumber: ESP32 CAN sniffer.
       if(!isNaN(num)){
+        const prevStand = motoData.sidestand;
+        const nextStand = num ? 1 : 0;
         motoData.sidestand = num;
         const el = document.getElementById('sidestandBadge');
         if(el){ el.textContent = num ? 'Turun' : 'Naik'; el.style.color = num ? 'var(--danger)' : 'var(--green)'; }
+        if(prevStand !== null && (prevStand ? 1 : 0) !== nextStand && typeof _onAvasVehicleStateChange === 'function'){
+          _onAvasVehicleStateChange('sidestand', nextStand, prevStand ? 1 : 0);
+        } else if(typeof _avasRefreshStandbyLoop === 'function'){
+          _avasRefreshStandbyLoop();
+        }
       }
       break;
     case 'MATRIX':
@@ -40962,8 +41058,19 @@ function onRbRainTap(){
 // ═══════════════════════════════════════════════════════════════════════════
 const AVAS_STORAGE_KEY = 'gesits_avas_cfg';
 const _avasCfg = (()=>{
-  const def = { enabled: false, preset: 'cyber', speedMode: 'auto28', volume: 0.65 };
-  try{ return { ...def, ...JSON.parse(localStorage.getItem(AVAS_STORAGE_KEY) || '{}') }; }
+  const def = {
+    enabled: false,
+    preset: 'cyber',
+    speedMode: 'auto28',
+    volume: 0.65,
+    stateSounds: true,
+    standbySound: true,
+    customNames: {}
+  };
+  try{
+    const raw = JSON.parse(localStorage.getItem(AVAS_STORAGE_KEY) || '{}');
+    return { ...def, ...raw, customNames: { ...(raw.customNames || {}) } };
+  }
   catch(e){ return def; }
 })();
 
@@ -40974,7 +41081,16 @@ const AVAS_PRESET_LABELS = {
   matic_bensin: 'Skuter Matic 150cc',
   sport_1cyl: 'Sport 1-Silinder 250cc',
   inline4: 'Moge 4-Silinder (Inline-4)',
-  vtwin: 'Cruiser V-Twin'
+  vtwin: 'Cruiser V-Twin',
+  custom_mp3: 'Custom MP3'
+};
+
+const AVAS_CUE_DEFAULT_LABELS = {
+  mode: 'Bawaan (Eco / Urban / Sport)',
+  cruise: 'Bawaan (Aktif / Nonaktif)',
+  park_drive: 'Bawaan (Gigi Drive aktif)',
+  sidestand: 'Bawaan (Naik / Turun)',
+  standby: 'Bawaan (Stand Naik + Drive + 0)'
 };
 
 const _avasEngine = {
@@ -40991,11 +41107,118 @@ const _avasEngine = {
   g4: null,
   shaper: null,
   filter: null,
+  synthGain: null,
+  customEngineGain: null,
+  customEngineSrc: null,
+  customStandbyGain: null,
+  customStandbySrc: null,
+  oneShotSrc: null,
   master: null,
   loopTimer: null,
   testActive: false,
-  testStartTs: 0
+  testStartTs: 0,
+  standbyTestUntil: 0,
+  lastStandbyPulseAt: 0,
+  lastCueAt: {}
 };
+
+// ── IndexedDB penyimpanan MP3 custom AVAS (offline & kapasitas besar) ──
+const AVAS_IDB_NAME = 'gesits_avas_audio_db';
+const AVAS_IDB_STORE = 'clips';
+const _avasCustomBuffers = {}; // { [slot]: { name, buffer, arrayBuffer } }
+let _avasPendingPickSlot = null;
+
+function _avasOpenIdb(){
+  return new Promise((resolve, reject)=>{
+    if(!window.indexedDB){ reject(new Error('IndexedDB tidak tersedia')); return; }
+    const req = indexedDB.open(AVAS_IDB_NAME, 1);
+    req.onupgradeneeded = ()=>{
+      const db = req.result;
+      if(!db.objectStoreNames.contains(AVAS_IDB_STORE)) db.createObjectStore(AVAS_IDB_STORE, { keyPath: 'key' });
+    };
+    req.onsuccess = ()=> resolve(req.result);
+    req.onerror = ()=> reject(req.error || new Error('Gagal membuka IndexedDB'));
+  });
+}
+
+async function _avasIdbPutClip(slot, name, mime, arrayBuffer){
+  const db = await _avasOpenIdb();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(AVAS_IDB_STORE, 'readwrite');
+    tx.objectStore(AVAS_IDB_STORE).put({ key: slot, name, mime: mime || 'audio/mpeg', buffer: arrayBuffer });
+    tx.oncomplete = ()=>{ try{ db.close(); }catch(_){} resolve(); };
+    tx.onerror = ()=>{ try{ db.close(); }catch(_){} reject(tx.error); };
+  });
+}
+
+async function _avasIdbDeleteClip(slot){
+  const db = await _avasOpenIdb();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(AVAS_IDB_STORE, 'readwrite');
+    tx.objectStore(AVAS_IDB_STORE).delete(slot);
+    tx.oncomplete = ()=>{ try{ db.close(); }catch(_){} resolve(); };
+    tx.onerror = ()=>{ try{ db.close(); }catch(_){} reject(tx.error); };
+  });
+}
+
+async function _avasIdbGetAllClips(){
+  const db = await _avasOpenIdb();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(AVAS_IDB_STORE, 'readonly');
+    const req = tx.objectStore(AVAS_IDB_STORE).getAll();
+    req.onsuccess = ()=>{ try{ db.close(); }catch(_){} resolve(req.result || []); };
+    req.onerror = ()=>{ try{ db.close(); }catch(_){} reject(req.error); };
+  });
+}
+
+async function _avasHydrateCustomBuffers(){
+  try{
+    const rows = await _avasIdbGetAllClips();
+    const names = {};
+    for(const r of rows){
+      if(!r || !r.key) continue;
+      names[r.key] = r.name || 'custom.mp3';
+      _avasCustomBuffers[r.key] = _avasCustomBuffers[r.key] || {};
+      _avasCustomBuffers[r.key].name = r.name || 'custom.mp3';
+      _avasCustomBuffers[r.key].arrayBuffer = r.buffer;
+      if(_avasEngine.ctx && r.buffer && !_avasCustomBuffers[r.key].buffer){
+        try{
+          _avasCustomBuffers[r.key].buffer = await _avasEngine.ctx.decodeAudioData(r.buffer.slice(0));
+        }catch(_){}
+      }
+    }
+    _avasCfg.customNames = names;
+    _saveAvasCfg();
+    _syncAvasUi();
+  }catch(_){}
+}
+
+async function _avasGetDecodedBuffer(slot){
+  const entry = _avasCustomBuffers[slot];
+  if(entry && entry.buffer) return entry.buffer;
+  const ctx = _ensureAvasAudio();
+  if(!ctx) return null;
+  if(entry && entry.arrayBuffer){
+    try{
+      entry.buffer = await ctx.decodeAudioData(entry.arrayBuffer.slice(0));
+      return entry.buffer;
+    }catch(_){ return null; }
+  }
+  try{
+    const rows = await _avasIdbGetAllClips();
+    for(const r of rows){
+      if(r && r.key === slot && r.buffer){
+        _avasCustomBuffers[slot] = {
+          name: r.name || 'custom.mp3',
+          arrayBuffer: r.buffer,
+          buffer: await ctx.decodeAudioData(r.buffer.slice(0))
+        };
+        return _avasCustomBuffers[slot].buffer;
+      }
+    }
+  }catch(_){}
+  return null;
+}
 
 function _makeAvasSaturationCurve(amount){
   const n = 256, curve = new Float32Array(n);
@@ -41033,6 +41256,12 @@ function _avasGetSpeedAndThrottle(){
   return { spd, thr, isTest: false };
 }
 
+function _avasIsStandbySafetyCondition(spd, thr){
+  const liveOrDemo = (typeof isConnected !== 'undefined' && isConnected) || (typeof _demoModeActive !== 'undefined' && _demoModeActive);
+  if(!liveOrDemo || typeof motoData === 'undefined' || !motoData) return false;
+  return motoData.sidestand === 0 && motoData.parkState === 'DRIVE' && spd < 0.5 && thr < 0.04;
+}
+
 function _ensureAvasAudio(){
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if(!AudioCtx) return null;
@@ -41050,6 +41279,9 @@ function _ensureAvasAudio(){
     const g4 = ctx.createGain();
     const shaper = ctx.createWaveShaper();
     const filter = ctx.createBiquadFilter();
+    const synthGain = ctx.createGain();
+    const customEngineGain = ctx.createGain();
+    const customStandbyGain = ctx.createGain();
     const master = ctx.createGain();
 
     g1.gain.value = 0.5;
@@ -41063,6 +41295,9 @@ function _ensureAvasAudio(){
     shaper.oversample = '2x';
     filter.type = 'lowpass';
     filter.frequency.value = 420;
+    synthGain.gain.value = 1;
+    customEngineGain.gain.value = 0;
+    customStandbyGain.gain.value = 0;
     master.gain.value = 0;
 
     osc1.connect(g1); g1.connect(filter);
@@ -41071,8 +41306,11 @@ function _ensureAvasAudio(){
     osc4.connect(g4); g4.connect(filter);
     lfo.connect(lfoGain); lfoGain.connect(filter.frequency);
     filter.connect(shaper);
-    shaper.connect(master);
+    shaper.connect(synthGain);
+    synthGain.connect(master);
+    customEngineGain.connect(master);
     master.connect(ctx.destination);
+    customStandbyGain.connect(ctx.destination);
 
     osc1.start();
     osc2.start();
@@ -41080,8 +41318,12 @@ function _ensureAvasAudio(){
     osc4.start();
     lfo.start();
 
-    Object.assign(_avasEngine, { ctx, osc1, osc2, osc3, osc4, lfo, lfoGain, g1, g2, g3, g4, shaper, filter, master });
+    Object.assign(_avasEngine, {
+      ctx, osc1, osc2, osc3, osc4, lfo, lfoGain, g1, g2, g3, g4,
+      shaper, filter, synthGain, customEngineGain, customStandbyGain, master
+    });
     _applyAvasPresetWaveforms();
+    _avasHydrateCustomBuffers();
   }
   if(_avasEngine.ctx.state === 'suspended'){
     _avasEngine.ctx.resume().catch(()=>{});
@@ -41158,12 +41400,188 @@ function _applyAvasPresetWaveforms(){
   }
 }
 
+function _avasStopCustomEngineLoop(){
+  if(_avasEngine.customEngineSrc){
+    try{ _avasEngine.customEngineSrc.stop(); }catch(_){}
+    try{ _avasEngine.customEngineSrc.disconnect(); }catch(_){}
+    _avasEngine.customEngineSrc = null;
+  }
+}
+
+function _avasStopCustomStandbyLoop(){
+  if(_avasEngine.customStandbySrc){
+    try{ _avasEngine.customStandbySrc.stop(); }catch(_){}
+    try{ _avasEngine.customStandbySrc.disconnect(); }catch(_){}
+    _avasEngine.customStandbySrc = null;
+  }
+}
+
+function _avasPlaySynthNotes(notes, volScale){
+  const ctx = _ensureAvasAudio();
+  if(!ctx) return;
+  const now = ctx.currentTime;
+  const baseVol = Math.max(0.05, Math.min(0.45, _avasCfg.volume * (volScale || 0.32)));
+  let t = now;
+  for(const n of notes){
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = n.type || 'sine';
+    osc.frequency.setValueAtTime(n.freq, t);
+    if(n.slideTo){
+      osc.frequency.exponentialRampToValueAtTime(Math.max(25, n.slideTo), t + n.dur);
+    }
+    const peak = baseVol * (n.gain || 1);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + n.dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + n.dur + 0.02);
+    t += (n.gap != null ? n.gap : n.dur * 0.88);
+  }
+}
+
+async function _avasPlayAudioCue(slot, detail){
+  const nowMs = Date.now();
+  if(_avasEngine.lastCueAt[slot] && nowMs - _avasEngine.lastCueAt[slot] < 240) return;
+  _avasEngine.lastCueAt[slot] = nowMs;
+
+  const ctx = _ensureAvasAudio();
+  if(!ctx) return;
+
+  // Cek apakah ada MP3 custom untuk slot ini
+  if(_avasCfg.customNames && _avasCfg.customNames[slot]){
+    const buf = await _avasGetDecodedBuffer(slot);
+    if(buf){
+      if(_avasEngine.oneShotSrc){
+        try{ _avasEngine.oneShotSrc.stop(); }catch(_){}
+        try{ _avasEngine.oneShotSrc.disconnect(); }catch(_){}
+        _avasEngine.oneShotSrc = null;
+      }
+      const src = ctx.createBufferSource();
+      const g = ctx.createGain();
+      src.buffer = buf;
+      g.gain.value = Math.max(0.08, Math.min(0.85, _avasCfg.volume * 0.72));
+      src.connect(g);
+      g.connect(ctx.destination);
+      _avasEngine.oneShotSrc = src;
+      src.onended = ()=>{
+        if(_avasEngine.oneShotSrc === src) _avasEngine.oneShotSrc = null;
+        try{ src.disconnect(); g.disconnect(); }catch(_){}
+      };
+      src.start();
+      return;
+    }
+  }
+
+  // Suara sintetis bawaan per state
+  if(slot === 'mode'){
+    if(detail === 2){
+      _avasPlaySynthNotes([
+        { freq: 523, dur: 0.09, type: 'triangle' },
+        { freq: 659, dur: 0.09, type: 'triangle' },
+        { freq: 784, dur: 0.14, type: 'sine' }
+      ], 0.30);
+    } else if(detail === 1){
+      _avasPlaySynthNotes([
+        { freq: 440, dur: 0.10, type: 'sine' },
+        { freq: 554, dur: 0.14, type: 'sine' }
+      ], 0.28);
+    } else {
+      _avasPlaySynthNotes([
+        { freq: 523, dur: 0.10, type: 'sine' },
+        { freq: 392, dur: 0.15, type: 'sine' }
+      ], 0.26);
+    }
+  } else if(slot === 'cruise'){
+    if(detail === 1){
+      _avasPlaySynthNotes([
+        { freq: 587, dur: 0.09, type: 'sine' },
+        { freq: 880, dur: 0.16, type: 'sine' }
+      ], 0.28);
+    } else {
+      _avasPlaySynthNotes([
+        { freq: 784, dur: 0.09, type: 'sine' },
+        { freq: 523, dur: 0.14, type: 'sine' }
+      ], 0.24);
+    }
+  } else if(slot === 'park_drive'){
+    if(detail === 'PARK'){
+      _avasPlaySynthNotes([
+        { freq: 440, dur: 0.10, type: 'triangle' },
+        { freq: 294, dur: 0.16, type: 'sine' }
+      ], 0.24);
+    } else {
+      _avasPlaySynthNotes([
+        { freq: 330, dur: 0.09, type: 'triangle' },
+        { freq: 440, dur: 0.09, type: 'triangle' },
+        { freq: 659, dur: 0.17, type: 'sine' }
+      ], 0.32);
+    }
+  } else if(slot === 'sidestand'){
+    if(detail === 1){
+      _avasPlaySynthNotes([
+        { freq: 440, dur: 0.11, type: 'triangle' },
+        { freq: 349, dur: 0.18, type: 'triangle' }
+      ], 0.28);
+    } else {
+      _avasPlaySynthNotes([
+        { freq: 494, dur: 0.08, type: 'sine' },
+        { freq: 659, dur: 0.13, type: 'sine' }
+      ], 0.28);
+    }
+  } else if(slot === 'standby'){
+    _avasPlaySynthNotes([
+      { freq: 220, dur: 0.14, type: 'sine', gain: 0.9 },
+      { freq: 277, dur: 0.18, type: 'triangle', gain: 0.75 }
+    ], 0.22);
+  }
+}
+
+function _onAvasVehicleStateChange(kind, nextVal, prevVal){
+  _avasRefreshStandbyLoop();
+  if(!_avasCfg.stateSounds) return;
+  const liveOrDemo = (typeof isConnected !== 'undefined' && isConnected) || (typeof _demoModeActive !== 'undefined' && _demoModeActive);
+  if(!liveOrDemo) return;
+
+  if(kind === 'mode'){
+    _avasPlayAudioCue('mode', nextVal);
+  } else if(kind === 'cruise'){
+    _avasPlayAudioCue('cruise', nextVal);
+  } else if(kind === 'park'){
+    if(prevVal === 'PARK' && nextVal === 'DRIVE') _avasPlayAudioCue('park_drive', 'DRIVE');
+    else if(prevVal === 'DRIVE' && nextVal === 'PARK') _avasPlayAudioCue('park_drive', 'PARK');
+  } else if(kind === 'sidestand'){
+    _avasPlayAudioCue('sidestand', nextVal);
+  }
+}
+
+function _avasRefreshStandbyLoop(){
+  const { spd, thr } = _avasGetSpeedAndThrottle();
+  const needStandby = _avasCfg.standbySound && _avasIsStandbySafetyCondition(spd, thr);
+  if(needStandby || _avasCfg.enabled || _avasEngine.testActive || Date.now() < _avasEngine.standbyTestUntil){
+    if(needStandby) _ensureAvasAudio();
+    _startAvasLoop();
+  } else {
+    _stopAvasLoopIfIdle();
+  }
+}
+
 function _avasStep(){
   const statEl = document.getElementById('avasLiveStat');
   const { spd, thr, isTest } = _avasGetSpeedAndThrottle();
+  const isStandbyTest = !isTest && (Date.now() < _avasEngine.standbyTestUntil);
+  const isStandbySafe = !isTest && ((_avasCfg.standbySound && _avasIsStandbySafetyCondition(spd, thr)) || isStandbyTest);
+
   if(statEl){
     const modeNote = (_avasCfg.speedMode === 'auto28' && !isTest) ? ' (Auto <28 km/j)' : ' (Aktif)';
-    const activeTxt = isTest ? 'Tes sapuan suara…' : (!_avasCfg.enabled ? 'Nonaktif' : (spd < 0.5 && thr < 0.04 ? 'Siaga' : 'Berbunyi' + modeNote));
+    let activeTxt;
+    if(isTest) activeTxt = 'Tes sapuan suara…';
+    else if(isStandbySafe) activeTxt = 'Safety Standby (Stand Naik · Drive · 0 km/j)';
+    else if(!_avasCfg.enabled) activeTxt = 'Nonaktif';
+    else if(spd < 0.5 && thr < 0.04) activeTxt = 'Siaga';
+    else activeTxt = 'Berbunyi' + modeNote;
     statEl.textContent = `Kecepatan: ${Math.round(spd)} km/j · ${activeTxt}`;
   }
   if(!_avasEngine.ctx || !_avasEngine.master) return;
@@ -41171,6 +41589,42 @@ function _avasStep(){
   const now = ctx.currentTime;
   const tc = 0.055;
 
+  // 1. Kelola suara Safety Mesin Standby (Side Stand naik + Drive + Speed 0)
+  if(isStandbySafe){
+    const hasCustomStandby = !!(_avasCfg.customNames && _avasCfg.customNames.standby);
+    if(hasCustomStandby){
+      _avasEngine.customStandbyGain.gain.setTargetAtTime(Math.max(0.05, Math.min(0.45, _avasCfg.volume * 0.35)), now, tc);
+      if(!_avasEngine.customStandbySrc){
+        _avasGetDecodedBuffer('standby').then(buf=>{
+          if(!buf || _avasEngine.customStandbySrc || !_avasEngine.ctx) return;
+          const { spd: s2, thr: t2, isTest: it2 } = _avasGetSpeedAndThrottle();
+          if(it2 || (!(_avasCfg.standbySound && _avasIsStandbySafetyCondition(s2, t2)) && Date.now() >= _avasEngine.standbyTestUntil)) return;
+          const src = _avasEngine.ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          src.connect(_avasEngine.customStandbyGain);
+          src.start();
+          _avasEngine.customStandbySrc = src;
+        });
+      }
+    } else {
+      _avasEngine.customStandbyGain.gain.setTargetAtTime(0, now, tc);
+      _avasStopCustomStandbyLoop();
+      const nowMs = Date.now();
+      if(nowMs - _avasEngine.lastStandbyPulseAt >= 2200){
+        _avasEngine.lastStandbyPulseAt = nowMs;
+        _avasPlaySynthNotes([
+          { freq: 220, dur: 0.14, type: 'sine', gain: 0.9 },
+          { freq: 277, dur: 0.18, type: 'triangle', gain: 0.75 }
+        ], 0.22);
+      }
+    }
+  } else {
+    if(_avasEngine.customStandbyGain) _avasEngine.customStandbyGain.gain.setTargetAtTime(0, now, tc);
+    _avasStopCustomStandbyLoop();
+  }
+
+  // 2. Kelola suara mesin utama (Sintesis atau Custom MP3)
   const active = isTest || (_avasCfg.enabled && (spd >= 0.5 || thr >= 0.04));
   let speedGainFactor = 0;
   if(active){
@@ -41185,9 +41639,40 @@ function _avasStep(){
 
   const masterVal = active ? Math.max(0, Math.min(0.45, _avasCfg.volume * 0.36 * speedGainFactor)) : 0;
   _avasEngine.master.gain.setTargetAtTime(masterVal, now, tc);
-  if(masterVal <= 0.001) return;
+  if(masterVal <= 0.001){
+    if(_avasEngine.customEngineGain) _avasEngine.customEngineGain.gain.setTargetAtTime(0, now, tc);
+    if(!active) _avasStopCustomEngineLoop();
+    if(!isStandbySafe && !_avasCfg.enabled && !isTest) _stopAvasLoopIfIdle();
+    return;
+  }
 
   const p = _avasCfg.preset;
+  if(p === 'custom_mp3'){
+    _avasEngine.synthGain.gain.setTargetAtTime(0, now, tc);
+    _avasEngine.customEngineGain.gain.setTargetAtTime(1.4, now, tc);
+    const rate = Math.max(0.65, Math.min(2.2, 0.75 + (spd / 55) * 0.95 + thr * 0.2));
+    if(_avasEngine.customEngineSrc){
+      _avasEngine.customEngineSrc.playbackRate.setTargetAtTime(rate, now, 0.06);
+    } else if(_avasCfg.customNames && _avasCfg.customNames.engine){
+      _avasGetDecodedBuffer('engine').then(buf=>{
+        if(!buf || _avasEngine.customEngineSrc || !_avasEngine.ctx || _avasCfg.preset !== 'custom_mp3') return;
+        const src = _avasEngine.ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.playbackRate.value = rate;
+        src.connect(_avasEngine.customEngineGain);
+        src.start();
+        _avasEngine.customEngineSrc = src;
+      });
+    }
+    return;
+  }
+
+  // Built-in synth presets
+  _avasEngine.synthGain.gain.setTargetAtTime(1, now, tc);
+  _avasEngine.customEngineGain.gain.setTargetAtTime(0, now, tc);
+  _avasStopCustomEngineLoop();
+
   if(p === 'sport'){
     const f1 = 68 + spd * 5.8 + thr * 28;
     _avasEngine.osc1.frequency.setTargetAtTime(f1, now, tc);
@@ -41224,7 +41709,6 @@ function _avasStep(){
     _avasEngine.lfoGain.gain.setTargetAtTime(38 + thr * 28, now, tc);
     _avasEngine.filter.frequency.setTargetAtTime(190 + spd * 10 + thr * 140, now, tc);
   } else if(p === 'sport_1cyl'){
-    // Simulasi 4-speed gear shift agar hentakan knalpot terdengar hidup
     const gearRatio = spd < 18 ? 1.0 : (spd < 35 ? 0.72 : (spd < 55 ? 0.56 : 0.46));
     const rpmNorm = Math.min(1, Math.max(0.12, (spd * gearRatio) / 24 + thr * 0.22));
     const f1 = 34 + rpmNorm * 64;
@@ -41240,7 +41724,6 @@ function _avasStep(){
     _avasEngine.lfoGain.gain.setTargetAtTime(65 + thr * 55, now, tc);
     _avasEngine.filter.frequency.setTargetAtTime(220 + rpmNorm * 540 + thr * 220, now, tc);
   } else if(p === 'inline4'){
-    // Simulasi 5-speed superbike: frekuensi firing 4-silinder lebih rapat & melengking halus
     const gearRatio = spd < 16 ? 1.0 : (spd < 30 ? 0.76 : (spd < 48 ? 0.6 : 0.48));
     const rpmNorm = Math.min(1, Math.max(0.15, (spd * gearRatio) / 22 + thr * 0.25));
     const f1 = 74 + rpmNorm * 168;
@@ -41258,7 +41741,7 @@ function _avasStep(){
   } else if(p === 'vtwin'){
     const f1 = 27 + spd * 1.15 + thr * 14;
     _avasEngine.osc1.frequency.setTargetAtTime(f1, now, tc);
-    _avasEngine.osc2.frequency.setTargetAtTime(f1 * 1.485, now, tc); // beat V-twin tidak simetris
+    _avasEngine.osc2.frequency.setTargetAtTime(f1 * 1.485, now, tc);
     _avasEngine.osc3.frequency.setTargetAtTime(f1 * 0.5, now, tc);
     _avasEngine.osc4.frequency.setTargetAtTime(f1 * 0.75, now, tc);
     _avasEngine.g1.gain.setTargetAtTime(0.48, now, tc);
@@ -41287,21 +41770,53 @@ function _startAvasLoop(){
   _avasEngine.loopTimer = setInterval(_avasStep, 60);
 }
 function _stopAvasLoopIfIdle(){
-  if(!_avasCfg.enabled && !_avasEngine.testActive && _avasEngine.loopTimer){
+  const { spd, thr } = _avasGetSpeedAndThrottle();
+  const needStandby = (_avasCfg.standbySound && _avasIsStandbySafetyCondition(spd, thr)) || Date.now() < _avasEngine.standbyTestUntil;
+  if(!_avasCfg.enabled && !_avasEngine.testActive && !needStandby && _avasEngine.loopTimer){
     clearInterval(_avasEngine.loopTimer);
     _avasEngine.loopTimer = null;
     if(_avasEngine.ctx && _avasEngine.master){
       _avasEngine.master.gain.setTargetAtTime(0, _avasEngine.ctx.currentTime, 0.04);
     }
+    if(_avasEngine.ctx && _avasEngine.customStandbyGain){
+      _avasEngine.customStandbyGain.gain.setTargetAtTime(0, _avasEngine.ctx.currentTime, 0.04);
+    }
+    _avasStopCustomEngineLoop();
+    _avasStopCustomStandbyLoop();
   }
 }
 
 function _syncAvasUi(){
   const chk = document.getElementById('avasEnabledChk');
   if(chk) chk.checked = !!_avasCfg.enabled;
+  const stChk = document.getElementById('avasStateSoundsChk');
+  if(stChk) stChk.checked = !!_avasCfg.stateSounds;
+  const sbChk = document.getElementById('avasStandbySoundChk');
+  if(sbChk) sbChk.checked = !!_avasCfg.standbySound;
+
   document.querySelectorAll('#avasPresetGrid .avas-preset-btn').forEach(btn=>{
     btn.classList.toggle('active', btn.dataset.preset === _avasCfg.preset);
   });
+
+  const names = _avasCfg.customNames || {};
+  const engLbl = document.getElementById('avasEngineCustomName');
+  const engDel = document.getElementById('avasEngineDelBtn');
+  if(engLbl){
+    engLbl.textContent = names.engine ? `Custom: ${names.engine}` : 'Belum ada file · Pilih MP3 untuk suara mesin';
+    engLbl.style.color = names.engine ? 'var(--green)' : '';
+  }
+  if(engDel) engDel.style.display = names.engine ? 'inline-flex' : 'none';
+
+  Object.keys(AVAS_CUE_DEFAULT_LABELS).forEach(slot=>{
+    const subEl = document.getElementById('avasCueSub_' + slot);
+    const delEl = document.getElementById('avasCueDel_' + slot);
+    if(subEl){
+      subEl.textContent = names[slot] ? `MP3: ${names[slot]}` : AVAS_CUE_DEFAULT_LABELS[slot];
+      subEl.style.color = names[slot] ? 'var(--green)' : '';
+    }
+    if(delEl) delEl.style.display = names[slot] ? 'inline-flex' : 'none';
+  });
+
   const aBtn = document.getElementById('avasModeAutoBtn');
   const allBtn = document.getElementById('avasModeAllBtn');
   if(aBtn) aBtn.classList.toggle('active', _avasCfg.speedMode === 'auto28');
@@ -41321,13 +41836,16 @@ function _syncAvasUi(){
 
   const pSub = document.getElementById('pintasanAvasSub');
   if(pSub){
-    const lbl = AVAS_PRESET_LABELS[_avasCfg.preset] || 'Cyber EV';
+    const lbl = (_avasCfg.preset === 'custom_mp3' && names.engine)
+      ? `MP3 (${names.engine})`
+      : (AVAS_PRESET_LABELS[_avasCfg.preset] || 'Cyber EV');
     pSub.textContent = _avasCfg.enabled ? `Aktif · ${lbl}` : 'Nonaktif · Ketuk atur suara';
   }
 }
 
 function openAvasSheet(){
   _syncAvasUi();
+  _avasHydrateCustomBuffers();
   openNpSheet('avasSheet');
   _avasStep();
 }
@@ -41335,9 +41853,13 @@ function setAvasEnabled(val){
   _avasCfg.enabled = !!val;
   _saveAvasCfg();
   if(_avasCfg.enabled){
+    if(_avasCfg.preset === 'custom_mp3' && !(_avasCfg.customNames && _avasCfg.customNames.engine)){
+      showToast('⚠️ Pilih file MP3 dulu untuk preset Custom MP3');
+    } else {
+      showToast('🔊 Suara Mesin AVAS aktif');
+    }
     _ensureAvasAudio();
     _startAvasLoop();
-    showToast('🔊 Suara Mesin AVAS aktif');
   } else {
     _avasEngine.testActive = false;
     _avasStep();
@@ -41346,10 +41868,29 @@ function setAvasEnabled(val){
   }
   _syncAvasUi();
 }
+function setAvasStateSounds(val){
+  _avasCfg.stateSounds = !!val;
+  _saveAvasCfg();
+  if(_avasCfg.stateSounds) _ensureAvasAudio();
+  _syncAvasUi();
+}
+function setAvasStandbySound(val){
+  _avasCfg.standbySound = !!val;
+  _saveAvasCfg();
+  _avasRefreshStandbyLoop();
+  _syncAvasUi();
+}
 function toggleAvasQuick(){
   setAvasEnabled(!_avasCfg.enabled);
 }
 function setAvasPreset(preset){
+  if(preset === 'custom_mp3' && !(_avasCfg.customNames && _avasCfg.customNames.engine)){
+    _avasCfg.preset = preset;
+    _saveAvasCfg();
+    _syncAvasUi();
+    avasPickMp3('engine');
+    return;
+  }
   _avasCfg.preset = preset;
   _saveAvasCfg();
   _applyAvasPresetWaveforms();
@@ -41368,6 +41909,11 @@ function setAvasVolume(pct){
   _syncAvasUi();
 }
 function avasPlayTest(){
+  if(_avasCfg.preset === 'custom_mp3' && !(_avasCfg.customNames && _avasCfg.customNames.engine)){
+    showToast('⚠️ Upload file MP3 untuk Suara Mesin Custom terlebih dahulu');
+    avasPickMp3('engine');
+    return;
+  }
   _ensureAvasAudio();
   _avasEngine.testActive = true;
   _avasEngine.testStartTs = Date.now();
@@ -41375,9 +41921,72 @@ function avasPlayTest(){
   _avasStep();
   setTimeout(()=>{ if(!_avasCfg.enabled) _stopAvasLoopIfIdle(); }, 4900);
 }
-if(_avasCfg.enabled){
+function avasPreviewCue(slot){
+  _ensureAvasAudio();
+  if(slot === 'standby'){
+    _avasEngine.standbyTestUntil = Date.now() + 2600;
+    _avasEngine.lastStandbyPulseAt = 0;
+    _startAvasLoop();
+    _avasStep();
+    setTimeout(()=>{ _avasStopCustomStandbyLoop(); _stopAvasLoopIfIdle(); }, 2750);
+    return;
+  }
+  const detailMap = { mode: 2, cruise: 1, park_drive: 'DRIVE', sidestand: 0 };
+  _avasPlayAudioCue(slot, detailMap[slot]);
+}
+function avasPickMp3(slot){
+  _avasPendingPickSlot = slot;
+  const inp = document.getElementById('avasCustomMp3Input');
+  if(!inp) return;
+  inp.value = '';
+  inp.click();
+}
+async function _onAvasMp3Picked(inp){
+  const file = inp && inp.files && inp.files[0];
+  const slot = _avasPendingPickSlot;
+  _avasPendingPickSlot = null;
+  if(!file || !slot) return;
+  if(file.size > 15 * 1024 * 1024){
+    showToast('⚠️ Ukuran file audio maksimal 15 MB');
+    return;
+  }
+  try{
+    const arrBuf = await file.arrayBuffer();
+    const ctx = _ensureAvasAudio();
+    if(!ctx) throw new Error('AudioContext tidak tersedia');
+    const decoded = await ctx.decodeAudioData(arrBuf.slice(0));
+    await _avasIdbPutClip(slot, file.name, file.type, arrBuf);
+    _avasCustomBuffers[slot] = { name: file.name, arrayBuffer: arrBuf, buffer: decoded };
+    _avasCfg.customNames = { ...(_avasCfg.customNames || {}), [slot]: file.name };
+    if(slot === 'engine') _avasCfg.preset = 'custom_mp3';
+    _saveAvasCfg();
+    _syncAvasUi();
+    showToast(`✅ Suara custom disimpan: ${file.name}`);
+  }catch(e){
+    showToast('⚠️ File audio gagal dibaca — pastikan format MP3/WAV/OGG valid');
+  }
+}
+async function avasClearMp3(slot){
+  try{ await _avasIdbDeleteClip(slot); }catch(_){}
+  delete _avasCustomBuffers[slot];
+  if(_avasCfg.customNames){
+    delete _avasCfg.customNames[slot];
+  }
+  if(slot === 'engine'){
+    _avasStopCustomEngineLoop();
+    if(_avasCfg.preset === 'custom_mp3') _avasCfg.preset = 'cyber';
+  }
+  if(slot === 'standby') _avasStopCustomStandbyLoop();
+  _saveAvasCfg();
+  _syncAvasUi();
+  showToast('Suara custom dihapus, kembali ke suara bawaan');
+}
+if(_avasCfg.enabled || _avasCfg.stateSounds || _avasCfg.standbySound){
   const _unlockSavedAvas = ()=>{
-    if(_avasCfg.enabled){ _ensureAvasAudio(); _startAvasLoop(); }
+    if(_avasCfg.enabled || _avasCfg.stateSounds || _avasCfg.standbySound){
+      _ensureAvasAudio();
+      if(_avasCfg.enabled) _startAvasLoop();
+    }
     document.removeEventListener('touchstart', _unlockSavedAvas);
     document.removeEventListener('click', _unlockSavedAvas);
   };
@@ -43278,6 +43887,24 @@ body.landscape-mode #navExtraHudDock{top:100px;left:12px}
 .avas-vol-row{display:flex;flex-direction:column;gap:6px;margin-top:12px;font-size:12px;color:var(--text)}
 .avas-vol-row input[type="range"]{width:100%;accent-color:var(--green);min-height:36px}
 .avas-live-stat{margin-top:8px;padding:8px 11px;border-radius:10px;background:var(--card);border:1px solid var(--border);font-size:11.5px;color:var(--muted);text-align:center}
+.avas-cue-card{border:1px solid var(--border);border-radius:12px;background:var(--card);padding:6px 11px}
+.avas-cue-list{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.avas-cue-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.05)}
+.avas-cue-row:first-child{border-top:none}
+.avas-cue-info{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+.avas-cue-info b{font-size:12px;color:var(--text)}
+.avas-cue-info span{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avas-cue-actions{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
+.avas-mini-btn{
+  min-height:36px;min-width:36px;padding:0 10px;border-radius:9px;border:1px solid var(--border);
+  background:var(--card2);color:var(--text);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+}
+.avas-mini-btn.danger{color:var(--danger);border-color:rgba(255,82,82,.35)}
+body.light .avas-cue-card{background:#ffffff!important;border-color:#cbd5e1!important}
+body.light .avas-cue-row{border-top-color:#e2e8f0!important}
+body.light .avas-mini-btn{background:#f8fafc!important;border-color:#cbd5e1!important;color:#0f172a!important}
+body.light .avas-mini-btn.danger{color:#dc2626!important;border-color:#fca5a5!important}
 
 .konvoi-status-pill{
   padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--border);
