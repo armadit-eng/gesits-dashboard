@@ -1291,6 +1291,81 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        private final ConcurrentHashMap<String, java.io.OutputStream> pendingExportStreams = new ConcurrentHashMap<>();
+        private final ConcurrentHashMap<String, File> pendingExportFiles = new ConcurrentHashMap<>();
+
+        @JavascriptInterface
+        public boolean beginExportFile(String exportId, String filename) {
+            if (exportId == null || exportId.trim().isEmpty()) return false;
+            try {
+                String safeName = (filename == null || filename.trim().isEmpty())
+                    ? "gesits_export.json"
+                    : filename.trim().replaceAll("[^a-zA-Z0-9._-]", "_");
+                File file = new File(getCacheDir(), safeName);
+                java.io.OutputStream os = new java.io.BufferedOutputStream(new FileOutputStream(file, false), 65536);
+                pendingExportStreams.put(exportId, os);
+                pendingExportFiles.put(exportId, file);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean appendExportFile(String exportId, String chunk) {
+            if (exportId == null || chunk == null) return false;
+            java.io.OutputStream os = pendingExportStreams.get(exportId);
+            if (os == null) return false;
+            try {
+                os.write(chunk.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void finishExportFile(String exportId, String mimeType) {
+            if (exportId == null) return;
+            java.io.OutputStream os = pendingExportStreams.remove(exportId);
+            File file = pendingExportFiles.remove(exportId);
+            if (os != null) {
+                try { os.flush(); } catch (Exception ignored) {}
+                try { os.close(); } catch (Exception ignored) {}
+            }
+            if (file == null || !file.exists()) return;
+            final String finalMime = (mimeType != null && !mimeType.isEmpty()) ? mimeType : "application/json";
+            final String labelName = file.getName();
+            try {
+                Uri uri = FileProvider.getUriForFile(
+                    MainActivity.this,
+                    "com.gesits.dashboard.fileprovider", file);
+                runOnUiThread(() -> {
+                    Intent intent = new Intent(Intent.ACTION_SEND);
+                    intent.setType(finalMime);
+                    intent.putExtra(Intent.EXTRA_STREAM, uri);
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(intent, "Export " + labelName));
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                    "Export gagal: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }
+
+        @JavascriptInterface
+        public void abortExportFile(String exportId) {
+            if (exportId == null) return;
+            java.io.OutputStream os = pendingExportStreams.remove(exportId);
+            File file = pendingExportFiles.remove(exportId);
+            if (os != null) {
+                try { os.close(); } catch (Exception ignored) {}
+            }
+            if (file != null && file.exists()) {
+                try { file.delete(); } catch (Exception ignored) {}
+            }
+        }
+
         // Simpan gambar PNG (base64) langsung ke galeri (DCIM/GESITS) via MediaStore
         // Simpan gambar PNG (base64) ke Galeri (/storage/emulated/0/DCIM/GESITS)
         // Tidak butuh permission WRITE_EXTERNAL_STORAGE di Android 10+ (Scoped Storage)

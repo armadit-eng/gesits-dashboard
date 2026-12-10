@@ -5147,7 +5147,12 @@ function motoImgFallback(img){
             <div style="height:6px;background:var(--card2);border-radius:3px;overflow:hidden"><div id="offlineProgBar" style="height:100%;width:0%;background:var(--green);transition:width .2s"></div></div>
             <div style="font-size:9.5px;color:var(--muted);margin-top:4px" id="offlineProgText">0 / 0 tile</div>
           </div>
-          <button class="dash-primary-btn" id="offlineDownloadBtn" onclick="downloadOfflineArea()" style="margin-bottom:8px">Unduh Area Sekitar Sini</button>
+          <button class="dash-primary-btn" id="offlineDownloadBtn" onclick="downloadOfflineArea()" style="margin-bottom:6px">Unduh Area Sekitar Sini</button>
+          <div style="display:flex;gap:6px;margin-bottom:10px">
+            <button class="dash-link-btn" type="button" style="flex:1;justify-content:center;padding:8px 10px" onclick="exportOfflineTileBundle()">Ekspor Tile</button>
+            <button class="dash-link-btn" type="button" style="flex:1;justify-content:center;padding:8px 10px" onclick="document.getElementById('offlineTileImportFile').click()">Import Tile</button>
+          </div>
+          <input id="offlineTileImportFile" type="file" accept=".json,application/json" style="display:none" onchange="importOfflineTileBundle(this.files[0]);this.value='';">
           <div id="geonameProgWrap" style="display:none;margin-bottom:10px">
             <div style="height:6px;background:var(--card2);border-radius:3px;overflow:hidden"><div id="geonameProgBar" style="height:100%;width:0%;background:var(--green);transition:width .2s"></div></div>
             <div style="font-size:9.5px;color:var(--muted);margin-top:4px" id="geonameProgText">0 / 0 titik</div>
@@ -5162,6 +5167,11 @@ function motoImgFallback(img){
                 <input id="offlineNameQuery" type="text" placeholder="mis. Alun-Alun Ngawi / Jalan Ahmad Yani" style="flex:1;min-width:0">
               </div>
               <button class="dash-primary-btn" type="button" onclick="downloadOfflineNamedData()" style="margin-bottom:7px">Cari & Simpan Nama</button>
+              <div style="display:flex;gap:6px;margin-bottom:7px">
+                <button class="dash-link-btn" type="button" style="flex:1;justify-content:center;padding:7px 8px" onclick="exportOfflineNamesBundle()">Ekspor Nama</button>
+                <button class="dash-link-btn" type="button" style="flex:1;justify-content:center;padding:7px 8px" onclick="document.getElementById('offlineNamesImportFile').click()">Import Nama</button>
+              </div>
+              <input id="offlineNamesImportFile" type="file" accept=".json,application/json" style="display:none" onchange="importOfflineNamesBundle(this.files[0]);this.value='';">
               <div id="offlineNamedDataStatus" style="font-size:10px;color:var(--muted)"></div>
             </div>
           </details>
@@ -5190,11 +5200,12 @@ function motoImgFallback(img){
               <div id="offlineRoutingProgText" style="font-size:9.5px;color:var(--muted);margin-top:4px">Menyiapkan…</div>
             </div>
             <div id="offlineRoutingRegions" style="margin-bottom:8px"></div>
-            <div style="display:flex;gap:6px">
-              <button class="dash-primary-btn" style="flex:1" onclick="document.getElementById('offlineRouteFile').click()">Import Data Jalan</button>
-              <button class="dash-primary-btn" style="flex:1" onclick="clearOfflineRoutingData()">Hapus Data</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="dash-primary-btn" style="flex:1;min-width:95px" onclick="document.getElementById('offlineRouteFile').click()">Import Jalan</button>
+              <button class="dash-primary-btn" style="flex:1;min-width:95px" onclick="exportAllOfflineRouting()">Ekspor Jalan</button>
+              <button class="dash-link-btn" style="flex:0 0 auto;justify-content:center;padding:9px 12px" onclick="clearOfflineRoutingData()">Hapus</button>
             </div>
-            <input id="offlineRouteFile" type="file" accept=".json,application/json" style="display:none" onchange="importOfflineRoutingFile(this.files[0])">
+            <input id="offlineRouteFile" type="file" accept=".json,application/json" style="display:none" onchange="importOfflineRoutingFile(this.files[0]);this.value='';">
             <div style="font-size:9px;color:var(--muted);margin-top:7px;line-height:1.4">Ketik nama kabupaten/kota apa pun di Indonesia, pilih hasil yg batas wilayahnya jelas, lalu unduh. Tombol pintas di atas cuma bantu ngisi cepat, bukan daftar tetap.</div>
           </div>
         </div>
@@ -20076,7 +20087,7 @@ function selectHudDest(lat, lng, label){
 // (rumah, rute harian/langganan, dst) nama lokasi tetap muncul walau pas
 // itu lagi di titik yg gak ada sinyal sama sekali.
 const GEONAME_CACHE_KEY    = 'geoname_cache_v1';
-const GEONAME_CACHE_MAX    = 400; // batas jumlah entri biar localStorage gak bengkak
+const GEONAME_CACHE_MAX    = 1500; // batas jumlah entri biar localStorage tetap hemat & muat hasil impor
 const GEONAME_CACHE_RADIUS = 350; // meter — radius pencarian fallback offline
 
 function _geonameLoadCache(){
@@ -24035,6 +24046,251 @@ async function deleteOfflineCache(){
   showToast('🗑️ Cache peta offline dihapus');
   refreshOfflineMapStatus();
 }
+
+function _makeExportWriter(filename, mimeType){
+  const hasStream = IS_NATIVE_ANDROID && window.Android
+    && typeof Android.beginExportFile === 'function'
+    && typeof Android.appendExportFile === 'function'
+    && typeof Android.finishExportFile === 'function';
+  const exportId = 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+  const buf = [];
+  let cur = '';
+  const FLUSH_LEN = 262144;
+  if(hasStream){
+    if(!Android.beginExportFile(exportId, filename)){
+      throw new Error('Gagal membuat file ekspor di perangkat');
+    }
+  }
+  return {
+    write(str){
+      if(!str) return;
+      if(!hasStream){ buf.push(str); return; }
+      cur += str;
+      if(cur.length >= FLUSH_LEN){
+        if(!Android.appendExportFile(exportId, cur)) throw new Error('Gagal menulis potongan data ekspor');
+        cur = '';
+      }
+    },
+    finish(){
+      if(hasStream){
+        if(cur.length){
+          if(!Android.appendExportFile(exportId, cur)) throw new Error('Gagal menulis akhir data ekspor');
+          cur = '';
+        }
+        Android.finishExportFile(exportId, mimeType || 'application/json');
+        return;
+      }
+      const blob = new Blob(buf, { type: mimeType || 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url), 4000);
+    },
+    abort(){
+      if(hasStream && typeof Android.abortExportFile === 'function'){
+        try{ Android.abortExportFile(exportId); }catch(_){}
+      }
+    }
+  };
+}
+
+function _blobToBase64(blob){
+  return new Promise((resolve, reject)=>{
+    const r = new FileReader();
+    r.onload = ()=>{
+      const s = String(r.result || '');
+      const idx = s.indexOf(',');
+      resolve(idx >= 0 ? s.slice(idx + 1) : s);
+    };
+    r.onerror = ()=>reject(r.error || new Error('Gagal membaca tile'));
+    r.readAsDataURL(blob);
+  });
+}
+
+function _b64ToBlob(b64, mime){
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime || 'image/png' });
+}
+
+async function exportOfflineTileBundle(){
+  if(offlineDownloadInProgress){ showToast('⏳ Tunggu proses peta offline selesai dulu'); return; }
+  const progWrap = document.getElementById('offlineProgWrap');
+  const progBar  = document.getElementById('offlineProgBar');
+  const progText = document.getElementById('offlineProgText');
+  let writer = null;
+  try{
+    const cache = await caches.open(OFFLINE_TILE_CACHE);
+    const keys = await cache.keys();
+    if(!keys.length){ showToast('Belum ada tile peta offline untuk diekspor'); return; }
+    offlineDownloadInProgress = true;
+    if(progWrap) progWrap.style.display = 'block';
+    let meta = null;
+    try{ meta = JSON.parse(localStorage.getItem('offline_map_meta') || 'null'); }catch(_){}
+    writer = _makeExportWriter('gesits_tile_peta.json', 'application/json');
+    writer.write(`{"format":"gesits-offline-tiles","version":1,"exportedAt":${Date.now()},"meta":${JSON.stringify(meta)},"tiles":[`);
+    let written = 0;
+    for(let i = 0; i < keys.length; i++){
+      const req = keys[i];
+      const res = await cache.match(req);
+      if(!res) continue;
+      const blob = await res.blob();
+      if(!blob || !blob.size) continue;
+      const b64 = await _blobToBase64(blob);
+      const mime = blob.type || 'image/png';
+      if(written > 0) writer.write(',');
+      writer.write(`{"url":${JSON.stringify(req.url)},"mime":${JSON.stringify(mime)},"b64":${JSON.stringify(b64)}}`);
+      written++;
+      if(i % 6 === 0 || i === keys.length - 1){
+        if(progBar) progBar.style.width = Math.round(((i + 1) / keys.length) * 100) + '%';
+        if(progText) progText.textContent = `Mengekspor ${i + 1} / ${keys.length} tile…`;
+        await new Promise(r=>setTimeout(r, 0));
+      }
+    }
+    writer.write(']}');
+    writer.finish();
+    writer = null;
+    showToast(`📤 ${written} tile peta offline siap disimpan/dibagikan`);
+  }catch(e){
+    if(writer) writer.abort();
+    showToast('❌ Ekspor tile gagal: ' + (e && e.message || e));
+  }finally{
+    offlineDownloadInProgress = false;
+    if(progWrap) progWrap.style.display = 'none';
+  }
+}
+
+async function importOfflineTileBundle(file){
+  if(!file) return;
+  if(offlineDownloadInProgress){ showToast('⏳ Tunggu proses peta offline selesai dulu'); return; }
+  const progWrap = document.getElementById('offlineProgWrap');
+  const progBar  = document.getElementById('offlineProgBar');
+  const progText = document.getElementById('offlineProgText');
+  offlineDownloadInProgress = true;
+  if(progWrap) progWrap.style.display = 'block';
+  try{
+    if(progText) progText.textContent = 'Membaca paket tile peta…';
+    const data = JSON.parse(await file.text());
+    if(!data || data.format !== 'gesits-offline-tiles' || !Array.isArray(data.tiles)){
+      throw new Error('Format file bukan paket tile peta GESITS');
+    }
+    const cache = await caches.open(OFFLINE_TILE_CACHE);
+    const total = data.tiles.length;
+    let imported = 0;
+    for(let i = 0; i < total; i++){
+      const t = data.tiles[i];
+      if(t && t.url && t.b64){
+        const mime = t.mime || 'image/png';
+        const blob = _b64ToBlob(t.b64, mime);
+        await cache.put(t.url, new Response(blob, { status: 200, headers: { 'Content-Type': mime } }));
+        imported++;
+      }
+      if(i % 8 === 0 || i === total - 1){
+        if(progBar) progBar.style.width = Math.round(((i + 1) / Math.max(1, total)) * 100) + '%';
+        if(progText) progText.textContent = `Mengimpor ${i + 1} / ${total} tile…`;
+        await new Promise(r=>setTimeout(r, 0));
+      }
+    }
+    if(data.meta && typeof data.meta === 'object'){
+      const prevMeta = JSON.parse(localStorage.getItem('offline_map_meta') || 'null');
+      if(!prevMeta) localStorage.setItem('offline_map_meta', JSON.stringify({ ...data.meta, importedAt: Date.now() }));
+    }
+    await refreshOfflineMapStatus();
+    showToast(`✅ ${imported} tile peta offline berhasil diimpor`);
+  }catch(e){
+    showToast('❌ Import tile gagal: ' + (e && e.message || e));
+  }finally{
+    offlineDownloadInProgress = false;
+    if(progWrap) progWrap.style.display = 'none';
+  }
+}
+
+function exportOfflineNamesBundle(){
+  try{
+    const namedData = _loadNamedData();
+    const geonameCache = _geonameLoadCache();
+    const customRegions = _loadCustomRegions();
+    if(!namedData.length && !geonameCache.length && !customRegions.length){
+      showToast('Belum ada data nama area/lokasi tersimpan untuk diekspor');
+      return;
+    }
+    const payload = {
+      format: 'gesits-offline-names',
+      version: 1,
+      exportedAt: Date.now(),
+      namedData,
+      geonameCache,
+      customRegions
+    };
+    const w = _makeExportWriter('gesits_nama_lokasi.json', 'application/json');
+    w.write(JSON.stringify(payload));
+    w.finish();
+    const st = document.getElementById('offlineNamedDataStatus');
+    if(st) st.textContent = `📤 Diekspor: ${namedData.length} tempat/jalan, ${geonameCache.length} titik lokasi, ${customRegions.length} wilayah custom.`;
+    showToast('📤 Data nama area & lokasi siap disimpan/dibagikan');
+  }catch(e){
+    showToast('❌ Ekspor nama gagal: ' + (e && e.message || e));
+  }
+}
+
+async function importOfflineNamesBundle(file){
+  if(!file) return;
+  try{
+    const obj = JSON.parse(await file.text());
+    if(!obj || obj.format !== 'gesits-offline-names'){
+      throw new Error('Format file bukan paket nama lokasi GESITS');
+    }
+    let addNamed = 0, addGeo = 0, addReg = 0;
+
+    if(Array.isArray(obj.namedData)){
+      const cur = _loadNamedData();
+      const seen = new Set(cur.map(x=>x.key || `${x.osmType||''}:${x.osmId||''}:${x.name||''}`));
+      for(const x of obj.namedData){
+        if(!x || !x.name) continue;
+        const k = x.key || `${x.osmType||''}:${x.osmId||''}:${x.name}`;
+        if(!seen.has(k)){ seen.add(k); cur.push({ ...x, key: k }); addNamed++; }
+      }
+      _saveNamedData(cur);
+    }
+
+    if(Array.isArray(obj.geonameCache)){
+      const curGeo = _geonameLoadCache();
+      const seenGeo = new Set(curGeo.map(g=>`${Number(g.lat).toFixed(4)},${Number(g.lng).toFixed(4)}:${g.name}`));
+      for(const g of obj.geonameCache){
+        if(!g || !g.name || !Number.isFinite(+g.lat) || !Number.isFinite(+g.lng)) continue;
+        const k = `${Number(g.lat).toFixed(4)},${Number(g.lng).toFixed(4)}:${g.name}`;
+        if(!seenGeo.has(k)){
+          seenGeo.add(k);
+          curGeo.push({ lat: Number(g.lat), lng: Number(g.lng), name: String(g.name), ts: g.ts || Date.now() });
+          addGeo++;
+        }
+      }
+      while(curGeo.length > GEONAME_CACHE_MAX) curGeo.shift();
+      _geonameSaveCache(curGeo);
+    }
+
+    if(Array.isArray(obj.customRegions)){
+      const curReg = _loadCustomRegions();
+      const seenReg = new Set(curReg.map(r=>String(r.name || '').toLowerCase()));
+      for(const r of obj.customRegions){
+        if(!r || !r.name || !Array.isArray(r.bbox) || r.bbox.length !== 4) continue;
+        const k = String(r.name).toLowerCase();
+        if(!seenReg.has(k)){ seenReg.add(k); curReg.push(r); addReg++; }
+      }
+      _saveCustomRegions(curReg);
+      renderCustomOfflineRegions();
+    }
+
+    await refreshOfflineMapStatus();
+    const st = document.getElementById('offlineNamedDataStatus');
+    if(st) st.textContent = `✓ Diimpor: ${addNamed} nama, ${addGeo} titik lokasi, ${addReg} wilayah custom baru.`;
+    showToast(`✅ Import nama selesai (+${addNamed} tempat/jalan, +${addGeo} lokasi)`);
+  }catch(e){
+    showToast('❌ Import nama gagal: ' + (e && e.message || e));
+  }
+}
 function updateAkunOfflineMapStrip(count, sizeMB){
   const el = document.getElementById('akunStripMap');
   if(!el) return;
@@ -27153,7 +27409,7 @@ function renderOfflineRouteRegionList(){
     try{
       const ids=await _rtStoredIds();
       const rows=await Promise.all(ids.map(async id=>({id,m:await _rtInfo(id)})));
-      wrap.innerHTML=rows.map(({id,m})=>`<div style="display:flex;align-items:center;gap:7px;padding:7px 9px;background:var(--card2);border-radius:8px;margin-bottom:5px"><span style="flex:1;font-size:10.5px"><b>${_rtEsc(m.name||id)}</b><span style="color:var(--muted)"> · ${m.nodes!=null?m.nodes.toLocaleString('id-ID')+' titik · '+(m.edges||0).toLocaleString('id-ID')+' ruas':'format lama'}</span></span><button class="dash-link-btn" style="padding:3px 5px;font-size:9px" onclick="activateOfflineRoutingRegion('${_rtEsc(id)}')">Pakai</button><button class="dash-link-btn" style="padding:3px 5px;font-size:9px" onclick="deleteOfflineRoutingRegion('${_rtEsc(id)}')">✕</button></div>`).join('')||'<div style="font-size:9.5px;color:var(--muted)">Belum ada wilayah tersimpan.</div>';
+      wrap.innerHTML=rows.map(({id,m})=>`<div style="display:flex;align-items:center;gap:6px;padding:7px 9px;background:var(--card2);border-radius:8px;margin-bottom:5px"><span style="flex:1;min-width:0;font-size:10.5px"><b>${_rtEsc(m.name||id)}</b><span style="color:var(--muted)"> · ${m.nodes!=null?m.nodes.toLocaleString('id-ID')+' titik · '+(m.edges||0).toLocaleString('id-ID')+' ruas':'format lama'}</span></span><button class="dash-link-btn" style="padding:3px 6px;font-size:9px" onclick="activateOfflineRoutingRegion('${_rtEsc(id)}')">Pakai</button><button class="dash-link-btn" style="padding:3px 6px;font-size:9px" onclick="exportOfflineRoutingRegion('${_rtEsc(id)}')">Ekspor</button><button class="dash-link-btn" style="padding:3px 6px;font-size:9px" onclick="deleteOfflineRoutingRegion('${_rtEsc(id)}')">✕</button></div>`).join('')||'<div style="font-size:9.5px;color:var(--muted)">Belum ada wilayah tersimpan.</div>';
     }catch(e){}
   })();
 }
@@ -27178,21 +27434,167 @@ function _setOfflineRoutingProgress(pct,text){
 }
 function _hideOfflineRoutingProgress(){const w=document.getElementById('offlineRoutingProgWrap');if(w)w.style.display='none'}
 
-async function importOfflineRoutingFile(file){
-  if(!file)return;
+function _writeTypedNumArrayJson(writer, arr, decimals){
+  writer.write('[');
+  const scale = decimals > 0 ? Math.pow(10, decimals) : 0;
+  const CHUNK = 4000;
+  for(let i = 0; i < arr.length; i += CHUNK){
+    const end = Math.min(arr.length, i + CHUNK);
+    const parts = new Array(end - i);
+    for(let j = i; j < end; j++){
+      const v = arr[j];
+      parts[j - i] = scale ? String(Math.round(v * scale) / scale) : String(v);
+    }
+    if(i > 0) writer.write(',');
+    writer.write(parts.join(','));
+  }
+  writer.write(']');
+}
+
+function _writePackedRoutingRegionJson(writer, packed){
+  writer.write('{"version":2');
+  writer.write(',"regionId":' + JSON.stringify(packed.regionId || 'offline'));
+  writer.write(',"name":' + JSON.stringify(packed.name || packed.regionId || 'Offline'));
+  writer.write(',"bbox":' + JSON.stringify(packed.bbox || null));
+  writer.write(',"createdAt":' + (Number(packed.createdAt) || Date.now()));
+  writer.write(',"source":' + JSON.stringify(packed.source || 'OpenStreetMap/Overpass'));
+  writer.write(',"edgesCount":' + (Number(packed.edgesCount) || 0));
+  writer.write(',"ids":'); _writeTypedNumArrayJson(writer, packed.ids || [], -1);
+  writer.write(',"lat":'); _writeTypedNumArrayJson(writer, packed.lat || [], 6);
+  writer.write(',"lon":'); _writeTypedNumArrayJson(writer, packed.lon || [], 6);
+  writer.write(',"adjStart":'); _writeTypedNumArrayJson(writer, packed.adjStart || [], -1);
+  writer.write(',"adjTo":'); _writeTypedNumArrayJson(writer, packed.adjTo || [], -1);
+  writer.write(',"adjDist":'); _writeTypedNumArrayJson(writer, packed.adjDist || [], 2);
+  writer.write(',"adjName":'); _writeTypedNumArrayJson(writer, packed.adjName || [], -1);
+  writer.write(',"names":' + JSON.stringify(packed.names || ['']));
+  writer.write('}');
+}
+
+async function exportOfflineRoutingRegion(id){
+  let writer = null;
   try{
-    const g=JSON.parse(await file.text());
-    if(g.version!==1||!Array.isArray(g.nodes)||!Array.isArray(g.edges))throw Error('Format harus version 1 + nodes + edges');
+    _setOfflineRoutingProgress(15, 'Memuat data jalan…');
+    const P = await rtLoadRegion(id);
+    if(!P){ _hideOfflineRoutingProgress(); _rtToast('Data wilayah tidak ditemukan'); return; }
+    const packed = _rtPack(P);
+    const slug = String(packed.name || id).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'wilayah';
+    const fname = `gesits_jalan_${slug}.json`;
+    _setOfflineRoutingProgress(55, 'Menyiapkan file ekspor…');
+    await new Promise(r=>setTimeout(r, 15));
+    writer = _makeExportWriter(fname, 'application/json');
+    _writePackedRoutingRegionJson(writer, packed);
+    _setOfflineRoutingProgress(95, 'Membuka dialog simpan/bagikan…');
+    writer.finish();
+    writer = null;
+    _setOfflineRoutingProgress(100, 'Selesai');
+    _rtToast(`📤 Data jalan ${packed.name || id} siap disimpan/dibagikan`);
+    setTimeout(_hideOfflineRoutingProgress, 700);
+  }catch(e){
+    if(writer) writer.abort();
+    _hideOfflineRoutingProgress();
+    _rtToast('❌ Ekspor jalan gagal: ' + (e && e.message || e));
+  }
+}
+
+async function exportAllOfflineRouting(){
+  let writer = null;
+  try{
+    const ids = await _rtStoredIds();
+    if(!ids.length){ _rtToast('Belum ada data jalan tersimpan untuk diekspor'); return; }
+    if(ids.length === 1){ await exportOfflineRoutingRegion(ids[0]); return; }
+    writer = _makeExportWriter('gesits_jalan_semua.json', 'application/json');
+    writer.write(`{"format":"gesits-routing-bundle","version":2,"exportedAt":${Date.now()},"regions":[`);
+    let count = 0;
+    for(let i = 0; i < ids.length; i++){
+      _setOfflineRoutingProgress(Math.round((i / ids.length) * 85) + 5, `Mengekspor wilayah ${i + 1} / ${ids.length}…`);
+      await new Promise(r=>setTimeout(r, 10));
+      const P = await rtLoadRegion(ids[i]);
+      if(!P) continue;
+      if(count > 0) writer.write(',');
+      _writePackedRoutingRegionJson(writer, _rtPack(P));
+      count++;
+    }
+    writer.write(']}');
+    if(!count) throw Error('Tidak ada data jalan valid untuk diekspor');
+    _setOfflineRoutingProgress(96, 'Membuka dialog simpan/bagikan…');
+    writer.finish();
+    writer = null;
+    _setOfflineRoutingProgress(100, 'Selesai');
+    _rtToast(`📤 ${count} wilayah data jalan siap disimpan/dibagikan`);
+    setTimeout(_hideOfflineRoutingProgress, 700);
+  }catch(e){
+    if(writer) writer.abort();
+    _hideOfflineRoutingProgress();
+    _rtToast('❌ Ekspor jalan gagal: ' + (e && e.message || e));
+  }
+}
+
+async function _importSingleRoutingObj(g){
+  if(!g || typeof g !== 'object') throw Error('Isi file routing tidak valid');
+  if(g.version === 2 && Array.isArray(g.ids) && Array.isArray(g.lat) && Array.isArray(g.lon) && Array.isArray(g.adjStart) && Array.isArray(g.adjTo) && Array.isArray(g.adjDist) && Array.isArray(g.adjName) && Array.isArray(g.names)){
+    if(g.ids.length < 2 || g.adjTo.length < 1) throw Error('Database jalan kosong');
+    const id = String(g.regionId || g.name || 'offline').toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'') || 'offline';
+    const P = _rtFinish({
+      v: 2,
+      regionId: id,
+      name: g.name || id,
+      bbox: Array.isArray(g.bbox) ? g.bbox : null,
+      createdAt: Number(g.createdAt) || Date.now(),
+      source: g.source || 'Import',
+      edgesCount: Number(g.edgesCount) || Math.round(g.adjTo.length / 2),
+      ids: Float64Array.from(g.ids),
+      lat: Float64Array.from(g.lat),
+      lon: Float64Array.from(g.lon),
+      adjStart: Int32Array.from(g.adjStart),
+      adjTo: Int32Array.from(g.adjTo),
+      adjDist: Float32Array.from(g.adjDist),
+      adjName: Int32Array.from(g.adjName),
+      names: g.names.map(s=>String(s || ''))
+    });
+    P.regionId = id;
+    await rtSave(P);
+    return P;
+  }
+  if(g.version===1&&Array.isArray(g.nodes)&&Array.isArray(g.edges)){
     g.nodes=g.nodes.map(n=>({id:String(n.id),lat:+n.lat,lon:+n.lon})).filter(n=>Number.isFinite(n.lat)&&Number.isFinite(n.lon));
     g.edges=g.edges.map(e=>({from:String(e.from),to:String(e.to),distance:+e.distance||0,oneway:!!e.oneway,name:e.name||'',speed:+e.speed||38})).filter(e=>e.distance>0);
     if(g.nodes.length<2||!g.edges.length)throw Error('Database jalan kosong');
     const id=String(g.regionId||g.name||'offline').toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'')||'offline';
     g.regionId=id;
     const P=_rtPrepareLegacy(g);P.regionId=id;
-    await rtSave(P); await routeDBPut(OFFLINE_ROUTE_ACTIVE,id); offlineRouteGraph=P;
+    await rtSave(P);
+    return P;
+  }
+  throw Error('Format harus file routing GESITS (v1/v2) atau nodes + edges');
+}
+
+async function importOfflineRoutingFile(file){
+  if(!file)return;
+  try{
+    _setOfflineRoutingProgress(15, 'Membaca file data jalan…');
+    await new Promise(r=>setTimeout(r, 15));
+    const g=JSON.parse(await file.text());
+    let lastP=null, count=0;
+    if(g && g.format==='gesits-routing-bundle' && Array.isArray(g.regions)){
+      if(!g.regions.length) throw Error('Bundle tidak berisi wilayah');
+      for(let i=0;i<g.regions.length;i++){
+        _setOfflineRoutingProgress(20+Math.round((i/g.regions.length)*70), `Mengimpor wilayah ${i+1} / ${g.regions.length}…`);
+        lastP=await _importSingleRoutingObj(g.regions[i]);
+        count++;
+      }
+    }else{
+      _setOfflineRoutingProgress(55, 'Memproses jaringan jalan…');
+      lastP=await _importSingleRoutingObj(g);
+      count=1;
+    }
+    if(lastP){
+      await routeDBPut(OFFLINE_ROUTE_ACTIVE,lastP.regionId); offlineRouteGraph=lastP;
+    }
     await updateOfflineRoutingStatus(); await renderOfflineRouteRegionList();
-    _rtToast('✅ Database routing '+(g.name||'')+' siap offline');
-  }catch(e){_rtToast('❌ Import routing gagal: '+e.message)}
+    _setOfflineRoutingProgress(100, 'Selesai');
+    _rtToast(count>1 ? `✅ ${count} wilayah routing berhasil diimpor` : ('✅ Database routing '+(lastP?.name||'')+' siap offline'));
+    setTimeout(_hideOfflineRoutingProgress, 700);
+  }catch(e){_hideOfflineRoutingProgress();_rtToast('❌ Import routing gagal: '+e.message)}
 }
 async function _rtDeleteKeysOf(id){for(const p of ['prep:','meta:','region:'])await routeDBDelete(p+id);_rtMem.delete(id);_rtInfoCache.delete(id);_rtInvalidate()}
 async function clearOfflineRoutingData(){
