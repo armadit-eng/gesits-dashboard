@@ -3670,6 +3670,17 @@ public class MainActivity extends Activity {
             }
         }
 
+        // Offset dikirim lewat query, bukan header Range: WebView bisa memotong
+        // lagi hasil intercept sesuai header Range (offset terlewati dua kali).
+        boolean fromQuery = false;
+        try {
+            Uri u = request.getUrl();
+            long qOff = Long.parseLong(u.getQueryParameter("offset"));
+            long qLen = Long.parseLong(u.getQueryParameter("length"));
+            rangeHeader = "bytes=" + qOff + "-" + (qOff + qLen - 1L);
+            fromQuery = true;
+        } catch (Exception ignored) {}
+
         try (ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(Uri.parse(uriStr), "r")) {
             if (pfd == null) {
                 return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found",
@@ -3733,7 +3744,7 @@ public class MainActivity extends Activity {
                 }
 
                 baseHeaders.put("Content-Length", String.valueOf(buf.length));
-                if (isPartial) {
+                if (isPartial && !fromQuery) {
                     baseHeaders.put("Content-Range", "bytes " + start + "-" + end + "/" + totalSize);
                     return new WebResourceResponse("application/octet-stream", null, 206, "Partial Content",
                         baseHeaders, new ByteArrayInputStream(buf));
