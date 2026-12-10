@@ -22768,9 +22768,8 @@ async function _pmReadRange(offset, length){
     const ab = await _pmState.webFile.slice(offset, offset + length).arrayBuffer();
     return new Uint8Array(ab);
   }
-  const url = `https://appassets.androidplatform.net/pmtiles-file?v=${_pmState.cacheBust}`;
+  const url = `https://appassets.androidplatform.net/pmtiles-file?v=${_pmState.cacheBust}&offset=${offset}&length=${length}`;
   const res = await fetch(url, {
-    headers: { 'Range': `bytes=${offset}-${offset + length - 1}` },
     cache: 'no-store'
   });
   if(!res.ok && res.status !== 206){
@@ -22923,6 +22922,10 @@ async function _pmEnsureLoaded(forceReload){
     }
     const initSlice = await _pmReadRange(0, 16384);
     const header = _pmParseHeader(initSlice);
+    try{
+      const t = await _pmReadRange(1, 6);
+      console.info('[PMTILES TEST] offset 1 =', JSON.stringify(String.fromCharCode.apply(null, t.subarray(0, 12))), 'panjang', t.length, '(benar: "MTiles", 6)');
+    }catch(e){ console.error('[PMTILES TEST] gagal:', e.message); }
     let rootRaw;
     if(header.rootDirOffset + header.rootDirLength <= initSlice.length){
       rootRaw = initSlice.subarray(header.rootDirOffset, header.rootDirOffset + header.rootDirLength);
@@ -23474,6 +23477,7 @@ function _registerMapProtocols(){
             callback(null, new ArrayBuffer(0), null, null);
           }
         }catch(e){
+          console.error('[PMTILES TILE]', params.url, (e && e.message) || String(e));
           callback(e instanceof Error ? e : new Error(String(e)));
         }
       })();
