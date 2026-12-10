@@ -26812,6 +26812,33 @@ function _rtFromOverpass(data,region){
   return _rtBuild(ids,lat,lon,each,{regionId:region.id,name:region.name,bbox:region.bbox,createdAt:Date.now(),source:'OpenStreetMap/Overpass'});
 }
 
+function _rtFromCollected(nodesMap,waysMap,region){
+  const ids=new Float64Array(nodesMap.size);
+  let q=0;
+  for(const id of nodesMap.keys())ids[q++]=id;
+  ids.sort();
+  const u=ids.length, lat=new Float64Array(u), lon=new Float64Array(u);
+  for(let i=0;i<u;i++){
+    const pt=nodesMap.get(ids[i]);
+    lat[i]=pt[0]; lon[i]=pt[1];
+  }
+  const each=cb=>{
+    for(const w of waysMap.values()){
+      const ow=w.ow, nm=w.nm, nd=w.nodes;
+      let prev=-1;
+      for(let i=0;i<nd.length;i++){
+        const cur=_rtBsearch(ids,nd[i]); if(cur<0)continue;
+        if(prev>=0&&prev!==cur){
+          const d=haversine(lat[prev],lon[prev],lat[cur],lon[cur]);
+          if(d>=1){ if(ow<0)cb(cur,prev,d,true,nm); else cb(prev,cur,d,ow===1,nm) }
+        }
+        prev=cur;
+      }
+    }
+  };
+  return _rtBuild(ids,lat,lon,each,{regionId:region.id,name:region.name,bbox:region.bbox,createdAt:Date.now(),source:'OpenStreetMap/Overpass'});
+}
+
 // Gabung beberapa graph tersiap (id node OSM global -> node yg sama dipersatukan).
 function _rtMerge(list){
   const k=list.length, ptr=new Int32Array(k); let total=0;for(const p of list)total+=p.n;
@@ -26962,9 +26989,54 @@ let offlineRouteGraph=null, offlineRouteDB=null;   // offlineRouteGraph = graph 
 const OFFLINE_ROUTE_PRESETS=['Sragen','Karanganyar','Wonogiri','Ngawi'];
 const OVERPASS_SERVERS=[
   'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
-  'https://overpass.private.coffee/api/interpreter'
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter'
 ];
+
+function _parseOverpassXmlElements(xmlStr){
+  if(typeof DOMParser==='undefined')return null;
+  const doc=new DOMParser().parseFromString(xmlStr,'text/xml');
+  if(!doc||doc.getElementsByTagName('parsererror').length)return null;
+  const elements=[];
+  const nodes=doc.getElementsByTagName('node');
+  for(let i=0;i<nodes.length;i++){
+    const n=nodes[i];
+    const id=Number(n.getAttribute('id')), lat=Number(n.getAttribute('lat')), lon=Number(n.getAttribute('lon'));
+    if(Number.isFinite(id)&&Number.isFinite(lat)&&Number.isFinite(lon))elements.push({type:'node',id,lat,lon});
+  }
+  const ways=doc.getElementsByTagName('way');
+  for(let i=0;i<ways.length;i++){
+    const w=ways[i], id=Number(w.getAttribute('id'));
+    const nds=[], ndEls=w.getElementsByTagName('nd');
+    for(let j=0;j<ndEls.length;j++){const ref=Number(ndEls[j].getAttribute('ref')); if(Number.isFinite(ref))nds.push(ref);}
+    const tags={}, tagEls=w.getElementsByTagName('tag');
+    for(let j=0;j<tagEls.length;j++){const k=tagEls[j].getAttribute('k'), v=tagEls[j].getAttribute('v'); if(k)tags[k]=v||'';}
+    if(Number.isFinite(id)&&nds.length)elements.push({type:'way',id,nodes:nds,tags});
+  }
+  return {elements};
+}
+
+function _parseOverpassPayload(txt){
+  const clean=String(txt||'').replace(/^\uFEFF/,'').trim();
+  if(!clean)throw Error('Respon server OSM kosong');
+  if(clean[0]==='<'){
+    if(/<osm\b/i.test(clean)&&(/<node\b/i.test(clean)||/<way\b/i.test(clean))&&!/<remark\b/i.test(clean)){
+      const parsed=_parseOverpassXmlElements(clean);
+      if(parsed&&Array.isArray(parsed.elements)&&parsed.elements.length)return parsed;
+    }
+    const rem=clean.match(/<remark[^>]*>([\s\S]*?)<\/remark>/i);
+    if(rem&&rem[1])throw Error('Server OSM: '+rem[1].replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim());
+    const tit=clean.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||clean.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+    if(tit&&tit[1])throw Error('Server OSM sibuk ('+tit[1].replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()+')');
+    throw Error('Server OSM mengembalikan XML/HTML, bukan data JSON');
+  }
+  const data=JSON.parse(clean);
+  if(data&&data.remark&&(!Array.isArray(data.elements)||!data.elements.length)){
+    throw Error('Server OSM: '+String(data.remark).trim());
+  }
+  return data;
+}
 const _rtMem=new Map(), _rtLoading=new Map(), _rtMerged=new Map(), _rtInfoCache=new Map();
 let _rtIdsCache=null;
 const RT_MEM_MAX=2;   // maksimal wilayah yg ditahan di memori (HP terbatas RAM)
@@ -27152,23 +27224,82 @@ async function rtRunRegionSearch(){
 async function downloadOfflineRoutingRegion(region){
   if(!region||!region.bbox){_rtToast('Pilih wilayah hasil pencarian dulu');return}
   try{
-    const [s,w,n,e]=region.bbox;   // [selatan, barat, utara, timur]
-    // Hanya jalan bermotor: jalur setapak/pejalan kaki dikeluarkan LANGSUNG di query (hasil graph sama seperti
-    // dulu karena jenis ini memang dibuang saat membangun graph, tapi unduhannya jauh lebih kecil & cepat).
+    const [s,w,n,e]=region.bbox.map(Number);   // [selatan, barat, utara, timur]
+    if(![s,w,n,e].every(Number.isFinite)||n<=s||e<=w)throw Error('Batas wilayah tidak valid');
     const excl='footway|path|cycleway|bridleway|steps|pedestrian|construction|proposed|raceway|corridor';
-    const q=`[out:json][timeout:120];(way["highway"]["highway"!~"^(${excl})$"](${s},${w},${n},${e}););out body;>;out skel qt;`;
-    let data=null,lastErr=null;
-    for(const base of OVERPASS_SERVERS){
-      try{
-        _setOfflineRoutingProgress(8,'Mengunduh data jalan '+region.name+'…');
-        const txt=await _nativeFetchPostForm(base,'data='+encodeURIComponent(q),130000);
-        data=JSON.parse(txt); if(data?.elements?.length)break;
-      }catch(e2){lastErr=e2}
+    const excludedSet=new Set(excl.split('|'));
+    const nodesMap=new Map(), waysMap=new Map();
+    const collectEls=els=>{
+      for(let i=0;i<els.length;i++){
+        const el=els[i]; if(!el)continue;
+        if(el.type==='node'){
+          if(!nodesMap.has(el.id)&&Number.isFinite(+el.lat)&&Number.isFinite(+el.lon)){
+            nodesMap.set(el.id,[+el.lat,+el.lon]);
+          }
+        }else if(el.type==='way'&&Array.isArray(el.nodes)){
+          if(!waysMap.has(el.id)){
+            const hw=String(el.tags&&el.tags.highway||'');
+            if(hw&&!excludedSet.has(hw)){
+              waysMap.set(el.id,{ow:_parseOneway(el.tags),nm:(el.tags&&el.tags.name)||'',nodes:el.nodes});
+            }
+          }
+        }
+      }
+    };
+
+    const MAX_TILE_DEG=0.16;
+    const latSpan=n-s, lonSpan=e-w;
+    const rows=Math.max(1,Math.min(5,Math.ceil(latSpan/MAX_TILE_DEG)));
+    const cols=Math.max(1,Math.min(5,Math.ceil(lonSpan/MAX_TILE_DEG)));
+    const tiles=[];
+    for(let r=0;r<rows;r++){
+      const ts=s+(latSpan*r)/rows, tn=s+(latSpan*(r+1))/rows;
+      for(let c=0;c<cols;c++){
+        const tw=w+(lonSpan*c)/cols, te=w+(lonSpan*(c+1))/cols;
+        tiles.push([ts,tw,tn,te]);
+      }
     }
-    if(!data)throw lastErr||Error('Server OSM tidak merespons');
-    _setOfflineRoutingProgress(55,'Membangun jaringan jalan…');
+
+    let preferredIdx=0;
+    const fetchTile=async(ts,tw,tn,te,depth)=>{
+      const q=`[out:json][timeout:65];(way["highway"]["highway"!~"^(${excl})$"](${ts.toFixed(5)},${tw.toFixed(5)},${tn.toFixed(5)},${te.toFixed(5)}););out body qt;>;out skel qt;`;
+      let lastErr=null;
+      for(let k=0;k<OVERPASS_SERVERS.length;k++){
+        const idx=(preferredIdx+k)%OVERPASS_SERVERS.length;
+        try{
+          const txt=await _nativeFetchPostForm(OVERPASS_SERVERS[idx],'data='+encodeURIComponent(q),85000);
+          const data=_parseOverpassPayload(txt);
+          if(data&&Array.isArray(data.elements)){
+            preferredIdx=idx;
+            collectEls(data.elements);
+            return;
+          }
+        }catch(e2){lastErr=e2}
+      }
+      if(depth<2&&(tn-ts>0.045||te-tw>0.045)){
+        const ml=(ts+tn)/2, mo=(tw+te)/2;
+        await fetchTile(ts,tw,ml,mo,depth+1);
+        await fetchTile(ts,mo,ml,te,depth+1);
+        await fetchTile(ml,tw,tn,mo,depth+1);
+        await fetchTile(ml,mo,tn,te,depth+1);
+        return;
+      }
+      throw lastErr||Error('Server OSM tidak merespons');
+    };
+
+    for(let i=0;i<tiles.length;i++){
+      const pct=8+Math.round((i/tiles.length)*52);
+      const partTxt=tiles.length>1?` (${i+1}/${tiles.length})`:'';
+      _setOfflineRoutingProgress(pct,`Mengunduh data jalan ${region.name}${partTxt}…`);
+      const [ts,tw,tn,te]=tiles[i];
+      await fetchTile(ts,tw,tn,te,0);
+    }
+
+    if(nodesMap.size<2||waysMap.size<1)throw Error('Tidak ada data jalan bermotor di wilayah ini');
+    _setOfflineRoutingProgress(68,'Membangun jaringan jalan…');
     await new Promise(r=>setTimeout(r,20));
-    const P=_rtFromOverpass(data,region); data=null;
+    const P=_rtFromCollected(nodesMap,waysMap,region);
+    nodesMap.clear(); waysMap.clear();
     if(P.n<2||P.adjTo.length<1)throw Error('Tidak ada jalan yang berhasil diproses');
     _setOfflineRoutingProgress(90,`Menyimpan ${P.n.toLocaleString('id-ID')} titik / ${(P.edgesCount||0).toLocaleString('id-ID')} ruas…`);
     await rtSave(P); await routeDBPut(OFFLINE_ROUTE_ACTIVE,region.id); offlineRouteGraph=P;
@@ -34014,7 +34145,7 @@ function fetchOsmSpklu(lat,lng){
     OVERPASS_SERVERS.forEach((srv,idx)=>setTimeout(()=>{
       if(done){ return; }
       _nativeFetchPostForm(srv,'data='+encodeURIComponent(q),15000)
-        .then(txt=>{ const j=JSON.parse(txt); if(done) return; done=true;
+        .then(txt=>{ const j=_parseOverpassPayload(txt); if(done) return; done=true;
           const data=(j.elements||[]).map(_osmToSpklu).filter(Boolean);
           _osmSpkluCache[key]={ts:Date.now(),data:data}; resolve(data); })
         .catch(e=>{ console.warn('Overpass SPKLU gagal ('+srv+'):',e); fail(); });
@@ -39688,7 +39819,7 @@ async function gmapFetchOverpass(lat,lng,rM,svc,onProg){
     try{
       if(onProg) onProg('Mengunduh data OSM dari '+new URL(srv).host+' ...');
       const txt=await _nativeFetchPostForm(srv,'data='+encodeURIComponent(q),100000);
-      const j=JSON.parse(txt);
+      const j=_parseOverpassPayload(txt);
       return j.elements||[];
     }catch(e){ lastErr=e; }
   }
@@ -42049,7 +42180,7 @@ async function _fetchOverpassJson(query){
         signal: ac.signal
       });
       clearTimeout(tm);
-      if(res.ok) return await res.json();
+      if(res.ok) return _parseOverpassPayload(await res.text());
     }catch(e){}
   }
   return null;

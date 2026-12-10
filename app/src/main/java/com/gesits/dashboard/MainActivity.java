@@ -169,7 +169,7 @@ public class MainActivity extends Activity {
     private Runnable         apkProgressRunnable = null;
 
     // ── Background sync / remote fetch (bebas CORS untuk data SPKLU/Molis/Nominatim/Overpass/Tile) ──
-    private static final int MAX_REMOTE_FETCH_BYTES = 15 * 1024 * 1024;
+    private static final int MAX_REMOTE_FETCH_BYTES = 40 * 1024 * 1024;
     private static final int MAX_PENDING_FETCH_PAYLOADS = 64;
     private final ConcurrentHashMap<String, byte[]> fetchedPayloads = new ConcurrentHashMap<>();
     private final ConcurrentLinkedQueue<String> fetchedPayloadOrder = new ConcurrentLinkedQueue<>();
@@ -2148,8 +2148,9 @@ public class MainActivity extends Activity {
                 Response response = null;
                 try {
                     OkHttpClient client = syncHttpClient.newBuilder().readTimeout(readMs, TimeUnit.MILLISECONDS).build();
-                    MediaType formType = MediaType.parse("application/x-www-form-urlencoded; charset=utf-8");
-                    RequestBody reqBody = RequestBody.create(formBody != null ? formBody : "", formType);
+                    MediaType formType = MediaType.parse("application/x-www-form-urlencoded");
+                    byte[] formBytes = (formBody != null ? formBody : "").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    RequestBody reqBody = RequestBody.create(formBytes, formType);
                     Request req = new Request.Builder()
                         .url(cleanUrl)
                         .header("User-Agent", "GesitsDashboard/1.0 (Android; +https://gesits.pages.dev)")
@@ -2175,7 +2176,7 @@ public class MainActivity extends Activity {
                     while ((read = is.read(buf)) != -1) {
                         total += read;
                         if (total > MAX_REMOTE_FETCH_BYTES) {
-                            deliverNativeFetchResult(requestId, false, code, "", "File terlalu besar (>15 MB)");
+                            deliverNativeFetchResult(requestId, false, code, "", "File terlalu besar (>40 MB)");
                             return;
                         }
                         baos.write(buf, 0, read);
