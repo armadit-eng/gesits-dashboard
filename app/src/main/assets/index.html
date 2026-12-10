@@ -3722,51 +3722,63 @@ function motoImgFallback(img){
     <button type="button" class="btn-std-sm" style="min-height:38px;padding:0 12px;border-color:rgba(255,179,0,.5);color:#ffb300" onclick="stopDemoMode()">Matikan</button>
   </div>
 
-  <!-- ── HERO CARD BARU: motor + baterai + cuaca/voltase ── -->
+  <!-- ── HERO CARD BARU: gauge speedometer + baterai ── -->
   <div class="hero-card-new">
-    <div class="hero-moto-wrap">
-      <div class="hero-moto-glow"></div>
-      <img class="moto-img" src="gesits-motor.png" alt="GESITS" onerror="motoImgFallback(this)" style="position:relative;z-index:1;object-fit:contain;width:100%;height:100%">
-      <!-- Charging overlay: kabel + steker + animasi flow arus masuk ke motor.
-           Muncul otomatis pas isCharging aktif (lihat updateChargingEstimate()). -->
-      <div id="heroChargeOverlay" class="hero-charge-overlay" style="display:none">
-        <svg viewBox="0 0 100 60" class="hero-charge-cable">
-          <path id="heroChargeCablePath" d="M50,60 Q50,35 50,20" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2.5" stroke-linecap="round"/>
-          <circle class="hero-charge-dot" r="2.6" fill="var(--info)">
-            <animateMotion dur="1.4s" repeatCount="indefinite"
-              path="M50,60 Q50,35 50,20" keyPoints="0;1" keyTimes="0;1" calcMode="linear"/>
-            <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.85;1" dur="1.4s" repeatCount="indefinite"/>
-          </circle>
-          <!-- Steker -->
-          <g transform="translate(45,52)">
-            <rect x="0" y="0" width="10" height="12" rx="2" fill="#2a2f3a" stroke="rgba(255,255,255,.5)" stroke-width="1"/>
-            <rect x="2.5" y="-3" width="1.6" height="4" fill="rgba(255,255,255,.7)"/>
-            <rect x="6" y="-3" width="1.6" height="4" fill="rgba(255,255,255,.7)"/>
-          </g>
-        </svg>
+    <div class="hero-moto-wrap hero-gauge-pane">
+      <div id="heroChargeOverlay" class="hero-charge-badge" style="display:none" aria-label="Sedang mengisi daya">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span>Charging</span>
       </div>
-      <svg class="hero-conn-lines" id="heroConnLines"></svg>
-      <div class="hero-bubble hero-bubble-tl"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg> Baterai</span><b id="bubTbat">—°C</b></div>
-      <div class="hero-conn-dot hero-conn-dot-tl" style="top:32%;left:42%"></div>
-      <div class="hero-bubble hero-bubble-tr"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> GPS</span><b id="bubGps">—</b></div>
-      <div class="hero-conn-dot hero-conn-dot-tr" style="top:28%;right:38%"></div>
-      <div class="hero-bubble hero-bubble-bl"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Tegangan</span><b id="bubVbat">—V</b></div>
-      <div class="hero-conn-dot hero-conn-dot-bl" style="bottom:22%;left:44%"></div>
-      <div class="hero-bubble hero-bubble-br"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg> Suhu Motor</span><b id="bubTmot">—°C</b></div>
-      <div class="hero-conn-dot hero-conn-dot-br" style="bottom:26%;right:40%"></div>
+      <div class="hero-gauge-box">
+        <svg class="hero-gauge-svg" viewBox="0 0 160 124" aria-hidden="true">
+          <defs>
+            <linearGradient id="heroSpdGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="var(--teal)"/>
+              <stop offset="55%" stop-color="var(--green)"/>
+              <stop offset="100%" stop-color="#00e5ff"/>
+            </linearGradient>
+          </defs>
+          <!-- Subtle ticks 0..120 km/h -->
+          <g class="hero-gauge-ticks">
+            <line x1="41.9" y1="96.0" x2="38.4" y2="98.0"/>
+            <line x1="36.7" y1="66.4" x2="32.7" y2="65.7"/>
+            <line x1="51.7" y1="40.3" x2="49.1" y2="37.2"/>
+            <line x1="80.0" y1="30.0" x2="80.0" y2="26.0"/>
+            <line x1="108.3" y1="40.3" x2="110.9" y2="37.2"/>
+            <line x1="123.3" y1="66.4" x2="127.3" y2="65.7"/>
+            <line x1="118.1" y1="96.0" x2="121.6" y2="98.0"/>
+          </g>
+          <path class="hero-gauge-track" d="M 31.5 102 A 56 56 0 1 1 128.5 102"/>
+          <path id="heroSpeedArc" class="hero-gauge-arc" d="M 31.5 102 A 56 56 0 1 1 128.5 102" pathLength="120" stroke-dasharray="120" stroke-dashoffset="120" stroke-opacity="0"/>
+          <text x="31" y="116" class="hero-gauge-scale" text-anchor="middle">0</text>
+          <text x="80" y="14" class="hero-gauge-scale" text-anchor="middle">60</text>
+          <text x="129" y="116" class="hero-gauge-scale" text-anchor="middle">120</text>
+        </svg>
+        <div class="hero-gauge-center">
+          <div id="heroSpeedVal" class="hero-gauge-val">0</div>
+          <div class="hero-gauge-unit">km/h</div>
+          <div id="heroGaugeMeta" class="hero-gauge-meta">Standby</div>
+        </div>
+      </div>
+      <div class="hero-stat-grid">
+        <div class="hero-bubble hero-stat-chip"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg> Baterai</span><b id="bubTbat">—°C</b></div>
+        <div class="hero-bubble hero-stat-chip"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> GPS</span><b id="bubGps">—</b></div>
+        <div class="hero-bubble hero-stat-chip"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Tegangan</span><b id="bubVbat">—V</b></div>
+        <div class="hero-bubble hero-stat-chip"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg> Motor</span><b id="bubTmot">—°C</b></div>
+      </div>
     </div>
     <div class="hero-mid">
-<div class="hero-mid-hdr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg> Baterai</div>
-      <div id="heroStatusPill" class="hero-status-pill ok" style="align-self:stretch;justify-content:center;margin:2px 0 8px;width:100%;box-sizing:border-box"><span class="hero-status-dot" aria-hidden="true"></span><span id="heroStatusText">Status memuat…</span></div>
+      <div class="hero-mid-hdr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg> Baterai</div>
+      <div id="heroStatusPill" class="hero-status-pill ok" style="align-self:stretch;justify-content:center;margin:2px 0 6px;width:100%;box-sizing:border-box"><span class="hero-status-dot" aria-hidden="true"></span><span id="heroStatusText">Status memuat…</span></div>
       <div class="hero-mid-soc" id="heroSocVal">—<span style="font-size:16px">%</span></div>
-      <div id="heroBatterySplit" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:6px 0 7px;font-size:9px;line-height:1.25">
-        <div style="padding:5px 6px;border:1px solid rgba(41,182,246,.20);border-radius:8px;background:rgba(0,0,0,.14)">
-          <div style="color:var(--green);font-weight:800">B1 · Gesits MID</div>
-          <div id="heroB1Info" style="color:var(--muted)">—% · —V · —W</div>
+      <div id="heroBatterySplit" class="hero-batt-split">
+        <div class="hero-batt-tile">
+          <div class="hero-batt-name" style="color:var(--green)">B1 · Gesits MID</div>
+          <div id="heroB1Info" class="hero-batt-val">—% · —V · —W</div>
         </div>
-        <div style="padding:5px 6px;border:1px solid rgba(41,182,246,.20);border-radius:8px;background:rgba(0,0,0,.14)">
-          <div style="color:var(--info-ui);font-weight:800">B2 · ESP32 BMS</div>
-          <div id="heroB2Info" style="color:var(--muted)">—% · —V · —W</div>
+        <div class="hero-batt-tile">
+          <div class="hero-batt-name" style="color:var(--info-ui)">B2 · ESP32 BMS</div>
+          <div id="heroB2Info" class="hero-batt-val">—% · —V · —W</div>
         </div>
       </div>
       <div class="hero-mid-range"><span id="rangeVal2" style="color:var(--green);font-weight:800">—</span> km <span style="color:var(--muted);font-weight:500">Jarak estimasi</span></div>
@@ -3950,7 +3962,7 @@ function motoImgFallback(img){
   </div><!-- /devFeaturesSection -->
 
   <!-- ── ROW 1: Trip Hari Ini / Kesehatan Kendaraan / Insight Hari Ini ── -->
-  <div class="dash-row3">
+  <div class="dash-row3 dash-row3-a">
     <div class="dash-card">
       <div class="dash-card-hdr"><span class="hdr-chip" style="background:rgba(var(--green-rgb),.14);color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19H15a3 3 0 0 0 3-3v-1a3 3 0 0 0-3-3H9a3 3 0 0 1-3-3V6.8"/></svg></span>TRIP HARI INI</div>
       <div class="dash-big" id="tripValBig">0.0 <span style="font-size:14px;font-weight:600">km</span></div>
@@ -3959,9 +3971,9 @@ function motoImgFallback(img){
         <div class="dash-mini"><div class="dash-mini-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div><div><div id="effValMini" class="dash-mini-val">— Wh/km</div><div class="dash-mini-lbl">Efisiensi</div></div></div>
         <div class="dash-mini"><div class="dash-mini-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 5H4a2 2 0 0 0 2 4M17 5h3a2 2 0 0 1-2 4"/></svg></div><div><div id="scoreValMini" class="dash-mini-val">—</div><div class="dash-mini-lbl"><span class="sm-hide">Riding </span>Score</div></div></div>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:9px;color:var(--muted)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:10px;color:var(--muted);gap:8px">
         <span>ODO&nbsp;<b id="tripOdoVal" style="color:var(--text);font-weight:700">— km</b></span>
-        <span id="tripResetBtnNew" onclick="openResetTripModal()" style="font-weight:700;cursor:pointer;text-decoration:underline;color:var(--muted)">RESET</span> <span onclick="tripEndRide()" style="font-weight:700;cursor:pointer;text-decoration:underline;color:var(--green);margin-left:8px">AKHIRI</span>
+        <span style="display:inline-flex;align-items:center;gap:12px"><span id="tripResetBtnNew" onclick="openResetTripModal()" style="font-weight:700;cursor:pointer;text-decoration:underline;color:var(--muted)">RESET</span><span onclick="tripEndRide()" style="font-weight:700;cursor:pointer;text-decoration:underline;color:var(--green)">AKHIRI</span></span>
       </div>
       <button class="dash-link-btn" onclick="switchTab('stats',document.querySelectorAll('.tab')[4])">Lihat detail trip <span>›</span></button>
     </div>
@@ -10729,37 +10741,41 @@ function refreshHomeSnapshot(){
 // (Baterai/GPS/Tegangan/Bluetooth) di kartu motor Home. Dihitung pakai JS
 // (bukan CSS statis) soalnya posisi persis dot & bubble tergantung ukuran
 // layar aktual — garis lurus di antara 2 titik butuh koordinat real.
-function drawHeroConnLines(){
-  const wrap = document.querySelector('.hero-moto-wrap');
-  const svg  = document.getElementById('heroConnLines');
-  if(!wrap || !svg) return;
-  const wrapRect = wrap.getBoundingClientRect();
-  if(wrapRect.width===0 || wrapRect.height===0) return; // lagi hidden (bukan di tab Home)
-  svg.setAttribute('viewBox', `0 0 ${wrapRect.width} ${wrapRect.height}`);
-
-  const corners = [
-    {dot:'.hero-conn-dot-tl', bubble:'.hero-bubble-tl', bx:'right', by:'bottom'},
-    {dot:'.hero-conn-dot-tr', bubble:'.hero-bubble-tr', bx:'left',  by:'bottom'},
-    {dot:'.hero-conn-dot-bl', bubble:'.hero-bubble-bl', bx:'right', by:'top'},
-    {dot:'.hero-conn-dot-br', bubble:'.hero-bubble-br', bx:'left',  by:'top'},
-  ];
-  let html = '';
-  corners.forEach(c=>{
-    const dotEl = wrap.querySelector(c.dot);
-    const bubbleEl = wrap.querySelector(c.bubble);
-    if(!dotEl || !bubbleEl) return;
-    const dr = dotEl.getBoundingClientRect();
-    const br = bubbleEl.getBoundingClientRect();
-    const dx = dr.left + dr.width/2 - wrapRect.left;
-    const dy = dr.top + dr.height/2 - wrapRect.top;
-    const bx = (c.bx==='right' ? br.right : br.left) - wrapRect.left;
-    const by = (c.by==='bottom' ? br.bottom : br.top) - wrapRect.top;
-    html += `<line x1="${dx.toFixed(1)}" y1="${dy.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" style="stroke:rgba(var(--green-rgb),.5)" stroke-width="1"/>`;
-  });
-  svg.innerHTML = html;
+function updateHeroSpeedGauge(spd){
+  const raw = (typeof spd === 'number' && Number.isFinite(spd)) ? spd : Number(motoData && motoData.spd ? motoData.spd : 0);
+  const clamped = Math.max(0, Math.min(120, Math.round(Number.isFinite(raw) ? raw : 0)));
+  const valEl = document.getElementById('heroSpeedVal');
+  if(valEl) valEl.textContent = clamped;
+  const arcEl = document.getElementById('heroSpeedArc');
+  if(arcEl){
+    arcEl.style.strokeDashoffset = (120 - clamped).toFixed(2);
+    arcEl.setAttribute('stroke-opacity', clamped > 0 ? '1' : '0');
+    arcEl.style.stroke = clamped > 85 ? 'var(--danger)' : (clamped > 60 ? 'var(--warning)' : 'url(#heroSpdGrad)');
+  }
+  const metaEl = document.getElementById('heroGaugeMeta');
+  if(metaEl){
+    const demoOn = (typeof _demoModeActive !== 'undefined' && _demoModeActive);
+    if(clamped > 0){
+      const rpm = (typeof calcMotorRPM === 'function') ? calcMotorRPM(clamped) : Math.round(clamped * 51.45);
+      metaEl.textContent = rpm + ' RPM';
+      metaEl.classList.add('active');
+    } else if(demoOn){
+      metaEl.textContent = 'Mode Demo';
+      metaEl.classList.remove('active');
+    } else if(typeof isConnected !== 'undefined' && isConnected){
+      metaEl.textContent = 'Siap jalan';
+      metaEl.classList.remove('active');
+    } else {
+      metaEl.textContent = 'Standby';
+      metaEl.classList.remove('active');
+    }
+  }
 }
-window.addEventListener('resize', ()=>{ if(lastActiveTab==='home') setTimeout(drawHeroConnLines,80); });
-window.addEventListener('load', ()=>{ setTimeout(drawHeroConnLines,500); });
+
+function drawHeroConnLines(){
+  // Hero card kini memakai gauge speedometer + grid 2x2 tanpa garis penghubung bubble
+  return;
+}
 
 function updateGreetingCard(){
   const nameEl = document.getElementById('greetName');
@@ -10887,6 +10903,7 @@ function updateHeroCardNew(){
   document.getElementById('bubGps').textContent = (userLat && userLng) ? 'Akurat' : 'Mencari…';
   const freshTmot=getFreshTmot();
   document.getElementById('bubTmot').textContent = (freshTmot!=null? Math.round(freshTmot):'—')+'°C';
+  updateHeroSpeedGauge((typeof motoData !== 'undefined' && motoData && motoData.spd != null) ? motoData.spd : 0);
 
   // Status pill — HONEST: cuma bilang "siap digunakan" kalau beneran konek,
   // ada data SOC, gak ada error aktif, dan SOC gak kritis rendah.
@@ -22065,6 +22082,7 @@ function updateSpeedo(spd){
   const pct=Math.min(spd/120,1);
   const arc=document.getElementById('speedArc'); if(arc) arc.style.strokeDashoffset=314*(1-pct);
   const needle=document.getElementById('needle'); if(needle) needle.setAttribute('transform',`rotate(${-90+pct*180} 120 130)`);
+  if(typeof updateHeroSpeedGauge === 'function') updateHeroSpeedGauge(spd);
   // speedoVal text dihandle oleh animSpdTo() untuk efek roller
 }
 
@@ -37209,7 +37227,7 @@ function updateChargingEstimate(){
   // (battChargeLine/battChargeEst optional - nur wenn vorhanden)
   const effV = getEffVbat(), effI = getEffIbat(), effSocNow = getEffSoc();
   const isCharging = isConnected && motoData.spd <= 1 && effI > 0 && effV > 0;
-  if(chargeOverlay) chargeOverlay.style.display = isCharging ? 'block' : 'none';
+  if(chargeOverlay) chargeOverlay.style.display = isCharging ? 'inline-flex' : 'none';
   if(!isCharging){
     if(el)  el.style.display  = 'none';
     if(el2) el2.style.display = 'none';
@@ -43520,6 +43538,258 @@ body.light .batt-hero, body.light .energy-card, body.light .kontrol-card, body.l
   .report-overlay.show .report-sheet,.apk-dl-overlay.show .modal,.err-screen.show{
     animation:none!important;
   }
+}
+
+/* 10. Hero Speedometer Gauge & Proportional Battery Panel + Trip Card Fix */
+body:not(.landscape-mode) #screen-home .hero-card-new{
+  grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)!important;
+  min-height:0!important;
+  height:auto!important;
+  align-items:stretch!important;
+}
+#screen-home .hero-gauge-pane{
+  position:relative;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:8px!important;
+  padding:10px 9px 9px!important;
+  min-height:0!important;
+  height:auto!important;
+  background:radial-gradient(circle at 50% 34%, rgba(var(--green-rgb),.08) 0%, transparent 66%);
+}
+body.light #screen-home .hero-gauge-pane{
+  background:radial-gradient(circle at 50% 34%, rgba(var(--green-rgb),.06) 0%, transparent 68%);
+  border-right-color:#e2e8f0!important;
+}
+.hero-charge-badge{
+  position:absolute;
+  top:7px;
+  right:7px;
+  z-index:4;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:3px 7px;
+  border-radius:999px;
+  font-size:8.5px;
+  font-weight:700;
+  color:var(--info-ui);
+  background:rgba(41,182,246,.16);
+  border:1px solid rgba(41,182,246,.36);
+}
+.hero-charge-badge svg{width:9px;height:9px;flex-shrink:0}
+.hero-gauge-box{
+  position:relative;
+  width:100%;
+  max-width:152px;
+  aspect-ratio:160 / 124;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin-top:2px;
+}
+.hero-gauge-svg{
+  width:100%;
+  height:100%;
+  display:block;
+  overflow:visible;
+}
+.hero-gauge-track{
+  fill:none;
+  stroke:rgba(255,255,255,.09);
+  stroke-width:10;
+  stroke-linecap:round;
+}
+body.light .hero-gauge-track{
+  stroke:rgba(15,23,42,.09);
+}
+.hero-gauge-arc{
+  fill:none;
+  stroke:url(#heroSpdGrad);
+  stroke-width:10;
+  stroke-linecap:round;
+  transition:stroke-dashoffset .26s cubic-bezier(0.22,1,0.36,1), stroke .24s ease, stroke-opacity .18s ease;
+  filter:drop-shadow(0 0 6px rgba(var(--green-rgb),.32));
+}
+body.light .hero-gauge-arc{
+  filter:none;
+}
+.hero-gauge-ticks line{
+  stroke:rgba(255,255,255,.22);
+  stroke-width:1.4;
+  stroke-linecap:round;
+}
+body.light .hero-gauge-ticks line{
+  stroke:rgba(15,23,42,.22);
+}
+.hero-gauge-scale{
+  fill:var(--muted);
+  font-size:8px;
+  font-weight:700;
+  font-family:Inter,sans-serif;
+  opacity:.75;
+}
+.hero-gauge-center{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding-top:10px;
+  pointer-events:none;
+}
+.hero-gauge-val{
+  font-family:'Rajdhani',sans-serif;
+  font-size:34px;
+  font-weight:800;
+  line-height:.92;
+  color:var(--text);
+  font-variant-numeric:tabular-nums;
+}
+.hero-gauge-unit{
+  font-size:9px;
+  font-weight:700;
+  color:var(--muted);
+  letter-spacing:.35px;
+  margin-top:1px;
+}
+.hero-gauge-meta{
+  margin-top:4px;
+  padding:2px 8px;
+  border-radius:999px;
+  font-size:8.5px;
+  font-weight:700;
+  color:var(--muted);
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.08);
+  white-space:nowrap;
+}
+.hero-gauge-meta.active{
+  color:var(--green);
+  background:rgba(var(--green-rgb),.14);
+  border-color:rgba(var(--green-rgb),.3);
+}
+body.light .hero-gauge-meta{
+  background:rgba(15,23,42,.05);
+  border-color:rgba(15,23,42,.08);
+}
+.hero-stat-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:5px;
+  width:100%;
+}
+#screen-home .hero-stat-chip{
+  position:static!important;
+  inset:auto!important;
+  padding:5px 6px!important;
+  border-radius:10px!important;
+  background:rgba(255,255,255,.035)!important;
+  border:1px solid rgba(255,255,255,.07)!important;
+  backdrop-filter:none!important;
+  box-shadow:none!important;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:1px;
+}
+body.light #screen-home .hero-stat-chip{
+  background:#f8fafc!important;
+  border-color:#d4dbe3!important;
+  box-shadow:none!important;
+}
+#screen-home .hero-stat-chip span{
+  font-size:8px!important;
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#screen-home .hero-stat-chip b{
+  font-size:10.5px!important;
+  line-height:1.2;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  font-variant-numeric:tabular-nums;
+}
+
+/* Right pane: stacked B1 & B2 rows so telemetry fits cleanly without 4-line wrapping */
+#screen-home .hero-mid{
+  padding:11px 10px!important;
+  justify-content:center!important;
+}
+#screen-home .hero-batt-split{
+  display:grid!important;
+  grid-template-columns:1fr!important;
+  gap:5px!important;
+  margin:6px 0 7px!important;
+}
+#screen-home .hero-batt-tile{
+  padding:5px 8px;
+  border:1px solid rgba(41,182,246,.22);
+  border-radius:9px;
+  background:rgba(0,0,0,.15);
+  min-width:0;
+}
+body.light #screen-home .hero-batt-tile{
+  background:#f1f5f9!important;
+  border-color:#cbd5e1!important;
+}
+#screen-home .hero-batt-name{
+  font-size:8.5px;
+  font-weight:800;
+  line-height:1.2;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#screen-home .hero-batt-val{
+  font-size:9.5px;
+  font-weight:600;
+  color:var(--muted);
+  line-height:1.25;
+  margin-top:1px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  font-variant-numeric:tabular-nums;
+}
+
+/* Dashboard cards: grid-based mini-stats so values & icons never collide */
+#screen-home .dash-row3-a > .dash-card:first-child{
+  grid-column:1 / -1!important;
+}
+#screen-home .dash-mini-row{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:8px!important;
+  align-items:start!important;
+}
+#screen-home .dash-mini{
+  display:flex!important;
+  align-items:center!important;
+  gap:6px!important;
+  min-width:0!important;
+  overflow:hidden!important;
+}
+#screen-home .dash-mini > div:last-child{
+  min-width:0;
+  flex:1;
+}
+#screen-home .dash-mini-ico{
+  flex:0 0 auto!important;
+}
+#screen-home .dash-mini-val,
+#screen-home .dash-mini-lbl{
+  display:block;
+  max-width:100%;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
 }
 </style>
 
