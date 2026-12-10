@@ -26988,10 +26988,10 @@ let offlineRouteGraph=null, offlineRouteDB=null;   // offlineRouteGraph = graph 
 // yg otomatis ngisi kotak pencarian, BUKAN sumber koordinat lagi.
 const OFFLINE_ROUTE_PRESETS=['Sragen','Karanganyar','Wonogiri','Ngawi'];
 const OVERPASS_SERVERS=[
-  'https://overpass-api.de/api/interpreter',
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter'
+  'https://overpass-api.de/api/interpreter',
+  'https://lz4.overpass-api.de/api/interpreter',
+  'https://z.overpass-api.de/api/interpreter'
 ];
 
 function _parseOverpassXmlElements(xmlStr){
@@ -27027,6 +27027,10 @@ function _parseOverpassPayload(txt){
     }
     const rem=clean.match(/<remark[^>]*>([\s\S]*?)<\/remark>/i);
     if(rem&&rem[1])throw Error('Server OSM: '+rem[1].replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim());
+    const pList=[...clean.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)]
+      .map(m=>m[1].replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim())
+      .filter(s=>s&&!/data included in this document is from www\.openstreetmap/i.test(s));
+    if(pList.length)throw Error('Server OSM: '+pList.join(' · ').slice(0,180));
     const tit=clean.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||clean.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
     if(tit&&tit[1])throw Error('Server OSM sibuk ('+tit[1].replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()+')');
     throw Error('Server OSM mengembalikan XML/HTML, bukan data JSON');
@@ -27226,7 +27230,8 @@ async function downloadOfflineRoutingRegion(region){
   try{
     const [s,w,n,e]=region.bbox.map(Number);   // [selatan, barat, utara, timur]
     if(![s,w,n,e].every(Number.isFinite)||n<=s||e<=w)throw Error('Batas wilayah tidak valid');
-    const excl='footway|path|cycleway|bridleway|steps|pedestrian|construction|proposed|raceway|corridor';
+    const hwAllow='motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential|living_street|service|road';
+    const excl='footway|path|cycleway|bridleway|steps|pedestrian|construction|proposed|raceway|corridor|track';
     const excludedSet=new Set(excl.split('|'));
     const nodesMap=new Map(), waysMap=new Map();
     const collectEls=els=>{
@@ -27237,6 +27242,15 @@ async function downloadOfflineRoutingRegion(region){
             nodesMap.set(el.id,[+el.lat,+el.lon]);
           }
         }else if(el.type==='way'&&Array.isArray(el.nodes)){
+          if(Array.isArray(el.geometry)){
+            const len=Math.min(el.nodes.length,el.geometry.length);
+            for(let g=0;g<len;g++){
+              const nid=el.nodes[g], pt=el.geometry[g];
+              if(pt&&Number.isFinite(+pt.lat)&&Number.isFinite(+pt.lon)&&!nodesMap.has(nid)){
+                nodesMap.set(nid,[+pt.lat,+pt.lon]);
+              }
+            }
+          }
           if(!waysMap.has(el.id)){
             const hw=String(el.tags&&el.tags.highway||'');
             if(hw&&!excludedSet.has(hw)){
@@ -27261,14 +27275,32 @@ async function downloadOfflineRoutingRegion(region){
     }
 
     let preferredIdx=0;
+    const queryOverpassSrv=async(srv,q)=>{
+      const enc='data='+encodeURIComponent(q);
+      try{
+        const txt=await _nativeFetchPostForm(srv,enc,65000);
+        return _parseOverpassPayload(txt);
+      }catch(postErr){
+        const msg=String(postErr&&postErr.message||'');
+        if(/429|timeout|rate|sibuk/i.test(msg))throw postErr;
+        // Fallback ke GET ?data=... jika server/proxy bermasalah dengan form POST
+        try{
+          const txtGet=await _smartFetchText(srv+'?'+enc,{timeoutMs:65000});
+          return _parseOverpassPayload(txtGet);
+        }catch(_){
+          throw postErr;
+        }
+      }
+    };
+
     const fetchTile=async(ts,tw,tn,te,depth)=>{
-      const q=`[out:json][timeout:65];(way["highway"]["highway"!~"^(${excl})$"](${ts.toFixed(5)},${tw.toFixed(5)},${tn.toFixed(5)},${te.toFixed(5)}););out body qt;>;out skel qt;`;
+      const q=`[out:json][timeout:45];way["highway"~"^(${hwAllow})$"](${ts.toFixed(5)},${tw.toFixed(5)},${tn.toFixed(5)},${te.toFixed(5)});out geom qt;`;
       let lastErr=null;
       for(let k=0;k<OVERPASS_SERVERS.length;k++){
         const idx=(preferredIdx+k)%OVERPASS_SERVERS.length;
+        if(k>0)await new Promise(r=>setTimeout(r,1100));
         try{
-          const txt=await _nativeFetchPostForm(OVERPASS_SERVERS[idx],'data='+encodeURIComponent(q),85000);
-          const data=_parseOverpassPayload(txt);
+          const data=await queryOverpassSrv(OVERPASS_SERVERS[idx],q);
           if(data&&Array.isArray(data.elements)){
             preferredIdx=idx;
             collectEls(data.elements);
@@ -27288,6 +27320,7 @@ async function downloadOfflineRoutingRegion(region){
     };
 
     for(let i=0;i<tiles.length;i++){
+      if(i>0)await new Promise(r=>setTimeout(r,950));
       const pct=8+Math.round((i/tiles.length)*52);
       const partTxt=tiles.length>1?` (${i+1}/${tiles.length})`:'';
       _setOfflineRoutingProgress(pct,`Mengunduh data jalan ${region.name}${partTxt}…`);

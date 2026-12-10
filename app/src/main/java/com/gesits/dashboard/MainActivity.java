@@ -2117,7 +2117,7 @@ public class MainActivity extends Activity {
                     while ((read = is.read(buf)) != -1) {
                         total += read;
                         if (total > MAX_REMOTE_FETCH_BYTES) {
-                            deliverNativeFetchResult(requestId, false, code, "", "File terlalu besar (>15 MB)");
+                            deliverNativeFetchResult(requestId, false, code, "", "File terlalu besar (>40 MB)");
                             return;
                         }
                         baos.write(buf, 0, read);
