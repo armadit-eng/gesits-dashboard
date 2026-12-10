@@ -29182,9 +29182,16 @@ function showToast(msg, opts){
   let t=document.querySelector('.'+cls.replace(' ','.'));
   if(!t){t=document.createElement('div');t.className=cls;document.body.appendChild(t);}
   else { t.className=cls; }
-  t.textContent=msg; t.style.opacity='1';
+  t.textContent=msg;
+  t.classList.remove('fl-toast-show');
+  void t.offsetWidth;
+  t.style.opacity='1';
+  t.classList.add('fl-toast-show');
   clearTimeout(t._hideTimer);
-  t._hideTimer=setTimeout(()=>{t.style.opacity='0';},isAlarm?3200:2200);
+  t._hideTimer=setTimeout(()=>{
+    t.classList.remove('fl-toast-show');
+    t.style.opacity='0';
+  },isAlarm?3200:2200);
 }
 
 // ═══════════════════════════════════════════
@@ -30012,12 +30019,39 @@ function syncNavFullscreenState(){
   const backBtn = document.getElementById('navBackBtn');
   if(backBtn) backBtn.style.display = isNavFull ? 'flex' : 'none';
 }
+const _FL_TAB_ORDER=['home','diagnosis','navigasi','akun','stats'];
 function switchTab(name,el){
+  const prevTab = (typeof lastActiveTab === 'string' && lastActiveTab) ? lastActiveTab : 'home';
   lastActiveTab = name;
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.screen').forEach(s=>{
+    s.classList.remove('active','fl-enter-rtl','fl-enter-ltr','fl-enter-fade');
+  });
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  document.getElementById('screen-'+name).classList.add('active');
-  if(el) el.classList.add('active');
+  const targetScreen = document.getElementById('screen-'+name);
+  if(targetScreen){
+    targetScreen.classList.add('active');
+    if(prevTab !== name && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)){
+      if(name === 'navigasi'){
+        targetScreen.classList.add('fl-enter-fade');
+      } else {
+        const pi = _FL_TAB_ORDER.indexOf(prevTab);
+        const ni = _FL_TAB_ORDER.indexOf(name);
+        targetScreen.classList.add((ni >= 0 && pi >= 0 && ni < pi) ? 'fl-enter-ltr' : 'fl-enter-rtl');
+      }
+      clearTimeout(targetScreen._flAnimTimer);
+      targetScreen._flAnimTimer = setTimeout(()=>{
+        targetScreen.classList.remove('fl-enter-rtl','fl-enter-ltr','fl-enter-fade');
+      }, 320);
+    }
+  }
+  if(el){
+    el.classList.add('active');
+  } else {
+    const idx = _FL_TAB_ORDER.indexOf(name);
+    const tabs = document.querySelectorAll('#bottomTabs .tab');
+    if(idx >= 0 && tabs[idx]) tabs[idx].classList.add('active');
+  }
+  try{ if(typeof window._flSyncTopbarElevation === 'function') window._flSyncTopbarElevation(targetScreen); }catch(e){}
   // Portrait: sembunyikan topbar, strip koneksi & tabs saat di tab Navigasi untuk peta lebih luas
   syncNavFullscreenState();
   if(name==='diagnosis') setTimeout(drawChart,60);
@@ -42189,6 +42223,164 @@ function _dashDrawLiveBadges(ctx, variant, C, spd){
 })();
 
 </script>
+<script id="flutter-m3-motion-v1">
+(function(){
+  'use strict';
+  const REDUCED_MOTION = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  // ── 1. Material Ink Ripple (InkWell) untuk elemen interaktif ──
+  const RIPPLE_SEL = [
+    '.tab', '.aksi-btn', '.akun-card', '.akun-footer-link', '.pintasan-item',
+    '.conn-chip', '.conn-summary-chip', '.diag-tab', '.batt-source-tab',
+    '.chg-tab-btn', '.modal-btn', '.dash-primary-btn', '.dest-go-btn',
+    '.btn-std', '.btn-std-sm', '.btn-std-pill', '.preset-btn', '.wiz-opt-btn',
+    '.music-btn', '.nm-action-row', '.nm-tile', '.nm-nav-tab-btn',
+    '.route-alt-chip', '.nav-qa-btn', '.side-ctrl-btn', '.trip-act-btn',
+    '.hq-btn', '.action-btn', '.dev-features-toggle', '.nav-ctrl-btn',
+    '.nav-mode-btn', '.greet-refresh', '.ev-charge-btn', '.report-replay-cta',
+    '.report-gpx-cta'
+  ].join(',');
+
+  document.addEventListener('pointerdown', function(e){
+    if(REDUCED_MOTION()) return;
+    if(e.button !== undefined && e.button !== 0) return;
+    const raw = e.target;
+    if(!raw || !raw.closest) return;
+    const host = raw.closest(RIPPLE_SEL);
+    if(!host || host.disabled) return;
+
+    const rect = host.getBoundingClientRect();
+    if(!rect.width || !rect.height) return;
+
+    const cs = getComputedStyle(host);
+    if(cs.position === 'static') host.style.position = 'relative';
+    if(cs.overflow !== 'hidden') host.style.overflow = 'hidden';
+
+    const size = Math.max(rect.width, rect.height) * 2.15;
+    const x = (e.clientX ? e.clientX - rect.left : rect.width / 2) - size / 2;
+    const y = (e.clientY ? e.clientY - rect.top : rect.height / 2) - size / 2;
+
+    const ink = document.createElement('span');
+    ink.className = 'fl-ink';
+    if(host.classList.contains('dash-primary-btn') || host.classList.contains('dest-go-btn') ||
+       host.classList.contains('primary') || host.classList.contains('report-replay-cta') ||
+       host.classList.contains('ev-charge-btn')){
+      ink.classList.add('fl-ink-light');
+    }
+    ink.style.width = ink.style.height = size + 'px';
+    ink.style.left = x + 'px';
+    ink.style.top = y + 'px';
+    host.appendChild(ink);
+
+    const cleanup = () => { if(ink.parentNode) ink.remove(); };
+    ink.addEventListener('animationend', cleanup, { once: true });
+    setTimeout(cleanup, 580);
+  }, { passive: true });
+
+  // ── 2. TopAppBar Scrolled-Under Elevation (ala Flutter SliverAppBar) ──
+  function syncTopbarElevation(screenEl){
+    const topbar = document.querySelector('.topbar');
+    const strip = document.getElementById('connStrip');
+    if(!topbar) return;
+    const active = screenEl || document.querySelector('.screen.active');
+    const scrolled = !!(active && active.scrollTop > 6);
+    topbar.classList.toggle('fl-topbar-scrolled', scrolled);
+    if(strip) strip.classList.toggle('fl-topbar-scrolled', scrolled);
+  }
+  window._flSyncTopbarElevation = syncTopbarElevation;
+
+  function bindScrollElevation(){
+    ['screen-home', 'screen-diagnosis', 'screen-akun', 'screen-stats'].forEach(function(id){
+      const el = document.getElementById(id);
+      if(!el || el._flScrollBound) return;
+      el._flScrollBound = true;
+      el.addEventListener('scroll', function(){
+        if(el.classList.contains('active')) syncTopbarElevation(el);
+      }, { passive: true });
+    });
+    syncTopbarElevation();
+  }
+
+  // ── 3. Swipe-Down-to-Dismiss pada Bottom Sheet (handle/header) ──
+  function bindSheetDrag(){
+    let dragSheet = null, dragOverlay = null, startY = 0, dy = 0, tracking = false;
+    document.addEventListener('touchstart', function(e){
+      if(!e.touches || e.touches.length !== 1) return;
+      const t = e.target;
+      if(!t || !t.closest) return;
+      const overlay = t.closest('.modal-overlay.show, .np-sheet-bg.show, .report-overlay.show');
+      if(!overlay || overlay.classList.contains('apk-dl-overlay')) return;
+      if(overlay.id === 'apkDownloadModal' || overlay.id === 'apkConflictModal') return;
+      const sheet = overlay.querySelector('.modal, .np-sheet, .report-sheet');
+      if(!sheet) return;
+      const onHandle = !!t.closest('.modal-handle, .report-handle, .np-sheet-hdr');
+      const rect = sheet.getBoundingClientRect();
+      const nearTop = (e.touches[0].clientY - rect.top) <= 44;
+      if(!onHandle && !(nearTop && sheet.scrollTop <= 0)) return;
+      if(sheet.scrollTop > 2) return;
+      dragOverlay = overlay;
+      dragSheet = sheet;
+      startY = e.touches[0].clientY;
+      dy = 0;
+      tracking = true;
+      dragSheet.style.transition = 'none';
+    }, { passive: true });
+
+    document.addEventListener('touchmove', function(e){
+      if(!tracking || !dragSheet || !e.touches || e.touches.length !== 1) return;
+      const delta = e.touches[0].clientY - startY;
+      if(delta <= 0){ dy = 0; dragSheet.style.transform = ''; return; }
+      dy = delta;
+      const damped = delta < 120 ? delta : 120 + (delta - 120) * 0.45;
+      dragSheet.style.transform = 'translateY(' + damped.toFixed(1) + 'px)';
+    }, { passive: true });
+
+    function endDrag(){
+      if(!tracking || !dragSheet) return;
+      tracking = false;
+      const sheet = dragSheet;
+      const overlay = dragOverlay;
+      dragSheet = null;
+      dragOverlay = null;
+      sheet.style.transition = 'transform .24s cubic-bezier(0.22, 1, 0.36, 1)';
+      if(dy >= 78 && overlay){
+        sheet.style.transform = 'translateY(105%)';
+        setTimeout(function(){
+          sheet.style.transition = '';
+          sheet.style.transform = '';
+          if(overlay.id === 'setupWizardModal' && typeof closeSetupWizard === 'function'){
+            closeSetupWizard(false);
+          } else if(overlay.classList.contains('np-sheet-bg') && typeof closeNpSheet === 'function'){
+            closeNpSheet(overlay.id);
+          } else if(overlay.id === 'tripReportOverlay' && typeof closeTripReport === 'function'){
+            closeTripReport();
+          } else if(typeof closeModal === 'function' && overlay.classList.contains('modal-overlay')){
+            closeModal(overlay.id);
+          } else {
+            overlay.classList.remove('show');
+          }
+        }, 180);
+      } else {
+        sheet.style.transform = '';
+        setTimeout(function(){ sheet.style.transition = ''; }, 250);
+      }
+      dy = 0;
+    }
+    document.addEventListener('touchend', endDrag, { passive: true });
+    document.addEventListener('touchcancel', endDrag, { passive: true });
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', function(){
+      bindScrollElevation();
+      bindSheetDrag();
+    }, { once: true });
+  } else {
+    bindScrollElevation();
+    bindSheetDrag();
+  }
+})();
+</script>
 </body>
 </html>
 
@@ -43032,3 +43224,302 @@ body.light #navMenuSheet .nm-stat-lbl,
 body.light #navMenuSheet .nm-tile-sub{color:#475569!important}
 body.light #navMenuSheet .nm-tile.active .nm-tile-sub{color:#15803d!important}
 </style>
+
+<style id="flutter-m3-ui-v1">
+/* ═══════════════════════════════════════════════════════════════
+   FLUTTER / MATERIAL 3 POLISH LAYER
+   Hanya sentuhan visual, elevasi permukaan, ink ripple & transisi
+   (tidak mengubah struktur DOM, ID, atau logika JS/native).
+═══════════════════════════════════════════════════════════════ */
+
+/* 1. Native app touch ergonomics, scrollbar hiding & tabular telemetry */
+html, body{
+  -webkit-tap-highlight-color:transparent;
+  overscroll-behavior-y:contain;
+}
+button, [onclick], .tab, .aksi-btn, .akun-card, .pintasan-item, .conn-chip, .conn-summary-chip, .diag-tab, .batt-source-tab{
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;
+  user-select:none;
+}
+#screen-home, #screen-diagnosis, #screen-akun, #screen-stats,
+.modal, .np-sheet-body, .report-body{
+  scrollbar-width:none;
+  scroll-behavior:smooth;
+}
+#screen-home::-webkit-scrollbar,
+#screen-diagnosis::-webkit-scrollbar,
+#screen-akun::-webkit-scrollbar,
+#screen-stats::-webkit-scrollbar,
+.modal::-webkit-scrollbar,
+.np-sheet-body::-webkit-scrollbar,
+.report-body::-webkit-scrollbar{
+  display:none;
+}
+.hero-mid-soc, .dash-big, .dash-mini-val, .batt-val, .batt-health-val,
+.batt-hero-pct, .speedo-val, .spd-main, .hud-spd, .wsc-v, .energy-val,
+.akun-stat-val, .trip-item-dist, .info-value, .rb-arrow-dist{
+  font-variant-numeric:tabular-nums;
+}
+
+/* 2. Material Ink Ripple (InkWell) */
+.fl-ink{
+  position:absolute;
+  border-radius:50%;
+  pointer-events:none;
+  transform:scale(0);
+  opacity:.42;
+  background:radial-gradient(circle, rgba(var(--green-rgb),.34) 0%, rgba(var(--green-rgb),.12) 60%, rgba(var(--green-rgb),0) 100%);
+  animation:flInkExpand .48s cubic-bezier(0.2, 0, 0, 1) forwards;
+  z-index:1;
+}
+.fl-ink.fl-ink-light{
+  background:radial-gradient(circle, rgba(255,255,255,.46) 0%, rgba(255,255,255,.18) 60%, rgba(255,255,255,0) 100%);
+}
+body.light .fl-ink:not(.fl-ink-light){
+  background:radial-gradient(circle, rgba(var(--green-rgb),.26) 0%, rgba(var(--green-rgb),.08) 62%, rgba(var(--green-rgb),0) 100%);
+}
+@keyframes flInkExpand{
+  0%{transform:scale(0);opacity:.48}
+  70%{transform:scale(1);opacity:.22}
+  100%{transform:scale(1.06);opacity:0}
+}
+
+/* 3. Top AppBar & Connection Strip (Frosted + Scrolled-Under Elevation) */
+.topbar{
+  background:color-mix(in srgb, var(--bg2) 86%, transparent)!important;
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid transparent;
+  transition:box-shadow .22s ease, border-color .22s ease, background .22s ease;
+  position:relative;
+  z-index:20;
+}
+.conn-strip{
+  background:color-mix(in srgb, var(--bg2) 86%, transparent)!important;
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid rgba(255,255,255,.04);
+  transition:box-shadow .22s ease, border-color .22s ease;
+  position:relative;
+  z-index:19;
+}
+.conn-strip.fl-topbar-scrolled{
+  border-bottom-color:rgba(var(--green-rgb),.18);
+  box-shadow:0 8px 22px rgba(0,0,0,.26);
+}
+body.light .topbar, body.light .conn-strip{
+  background:rgba(255,255,255,.90)!important;
+}
+body.light .conn-strip{
+  border-bottom-color:rgba(15,23,42,.06);
+}
+body.light .conn-strip.fl-topbar-scrolled{
+  border-bottom-color:rgba(15,23,42,.10);
+  box-shadow:0 6px 18px rgba(15,23,42,.08);
+}
+.conn-chip, .conn-summary-chip{
+  border-radius:14px!important;
+  transition:transform .16s cubic-bezier(0.22,1,0.36,1), border-color .18s ease, box-shadow .18s ease!important;
+}
+.conn-chip:active, .conn-summary-chip:active{
+  transform:scale(.965);
+}
+
+/* 4. Material 3 NavigationBar + Active Pill Indicator */
+.tabs{
+  background:rgba(8,21,31,.88)!important;
+  backdrop-filter:blur(22px)!important;
+  -webkit-backdrop-filter:blur(22px)!important;
+  border-top:1px solid rgba(255,255,255,.08)!important;
+  border-radius:22px 22px 0 0!important;
+  padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))!important;
+  box-shadow:0 -10px 28px rgba(0,0,0,.30)!important;
+  gap:4px;
+}
+body.light .tabs{
+  background:rgba(255,255,255,.94)!important;
+  border-top:1px solid rgba(15,23,42,.08)!important;
+  box-shadow:0 -8px 24px rgba(15,23,42,.08)!important;
+}
+.tab{
+  padding:4px 0 4px!important;
+  gap:4px!important;
+  border-radius:14px!important;
+  font-size:10.5px!important;
+  font-weight:600!important;
+  transition:color .2s ease, transform .16s cubic-bezier(0.22,1,0.36,1)!important;
+}
+.tab:active{
+  background:transparent!important;
+  transform:scale(.93);
+}
+.tab.active::after,
+.tab.active .tab-ico::after{
+  display:none!important;
+}
+.tab-ico{
+  width:54px;
+  height:30px;
+  border-radius:999px;
+  display:inline-flex!important;
+  align-items:center;
+  justify-content:center;
+  transition:background .22s cubic-bezier(0.22,1,0.36,1), transform .28s cubic-bezier(0.34,1.56,0.64,1)!important;
+}
+.tab.active .tab-ico{
+  background:rgba(var(--green-rgb),.18);
+  box-shadow:inset 0 0 0 1px rgba(var(--green-rgb),.26);
+  transform:translateY(0) scale(1.03)!important;
+  animation:flNavPillIn .28s cubic-bezier(0.34,1.56,0.64,1);
+}
+.tab.active{
+  font-weight:750!important;
+  border-bottom-color:transparent!important;
+}
+.tab.active > div:last-child{
+  letter-spacing:.15px;
+}
+@keyframes flNavPillIn{
+  0%{transform:scaleX(.55) scaleY(.88);opacity:.5}
+  100%{transform:scaleX(1.03) scaleY(1);opacity:1}
+}
+
+/* 5. Screen Route Transitions (Directional Slide + Fade) */
+.screen.fl-enter-rtl{
+  animation:flScreenRtl .24s cubic-bezier(0.22,1,0.36,1) both;
+}
+.screen.fl-enter-ltr{
+  animation:flScreenLtr .24s cubic-bezier(0.22,1,0.36,1) both;
+}
+.screen.fl-enter-fade{
+  animation:flScreenFade .18s ease-out both;
+}
+@keyframes flScreenRtl{
+  from{opacity:.25;transform:translateX(16px)}
+  to{opacity:1;transform:translateX(0)}
+}
+@keyframes flScreenLtr{
+  from{opacity:.25;transform:translateX(-16px)}
+  to{opacity:1;transform:translateX(0)}
+}
+@keyframes flScreenFade{
+  from{opacity:.45}
+  to{opacity:1}
+}
+
+/* 6. Material 3 Surface Elevation & Tactile Spring Press */
+.greet-card, .hero-card-new, .weather-standalone-card, .dash-card,
+.akun-hero, .akun-stats-row, .akun-info-strip, .akun-footer-links,
+.batt-hero, .energy-card, .kontrol-card, .music-card, .trip-item{
+  border-radius:18px!important;
+}
+.hero-card-new, .weather-standalone-card, .dash-card,
+.akun-stats-row, .akun-info-strip, .akun-footer-links,
+.batt-hero, .energy-card, .kontrol-card, .music-card{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.055), 0 8px 24px rgba(0,0,0,.22)!important;
+}
+body.light .hero-card-new, body.light .weather-standalone-card, body.light .dash-card,
+body.light .akun-stats-row, body.light .akun-info-strip, body.light .akun-footer-links,
+body.light .batt-hero, body.light .energy-card, body.light .kontrol-card, body.light .music-card{
+  box-shadow:0 4px 18px rgba(15,23,42,.065), 0 1px 2px rgba(15,23,42,.04)!important;
+}
+.aksi-btn, .akun-card, .pintasan-item, .dash-primary-btn, .dest-go-btn,
+.btn-std, .btn-std-sm, .btn-std-pill, .preset-btn, .wiz-opt-btn,
+.music-btn, .modal-btn, .hq-btn, .action-btn, .dev-features-toggle,
+.side-ctrl-btn, .nav-qa-btn{
+  transition:transform .16s cubic-bezier(0.22,1,0.36,1), background .18s ease, border-color .18s ease, box-shadow .18s ease!important;
+}
+.aksi-btn:active, .akun-card:active, .dash-primary-btn:active, .dest-go-btn:active,
+.btn-std:active, .btn-std-sm:active, .btn-std-pill:active, .preset-btn:active,
+.wiz-opt-btn:active, .music-btn:active, .modal-btn:active, .hq-btn:active,
+.action-btn:active, .dev-features-toggle:active, .side-ctrl-btn:active, .nav-qa-btn:active{
+  transform:scale(.968)!important;
+}
+.pintasan-item:active{
+  transform:scale(.982)!important;
+}
+
+/* 7. Segmented Controls & Material 3 Switches */
+.diag-tabs, .batt-source-tabs{
+  border-radius:14px!important;
+  padding:4px!important;
+}
+.diag-tab, .batt-source-tab{
+  border-radius:10px!important;
+  transition:background .2s ease, color .2s ease, transform .14s ease, box-shadow .2s ease!important;
+}
+.dash-switch-track{
+  transition:background .22s ease, border-color .22s ease!important;
+}
+.dash-switch-track::before{
+  transition:transform .24s cubic-bezier(0.34,1.56,0.64,1), width .16s ease!important;
+  box-shadow:0 1px 4px rgba(0,0,0,.3);
+}
+.bm-toggle::after{
+  transition:left .24s cubic-bezier(0.34,1.56,0.64,1)!important;
+  box-shadow:0 1px 4px rgba(0,0,0,.28);
+}
+
+/* 8. Bottom Sheets & Dialog Physics (showModalBottomSheet / showDialog) */
+.modal-overlay.show,
+.np-sheet-bg.show,
+.report-overlay.show{
+  animation:flBackdropIn .22s ease forwards;
+}
+.modal-overlay.show .modal,
+.np-sheet-bg.show .np-sheet,
+.report-overlay.show .report-sheet{
+  border-radius:26px 26px 0 0!important;
+  animation:flSheetUp .28s cubic-bezier(0.22,1,0.36,1) both;
+}
+.apk-dl-overlay.show .modal{
+  border-radius:24px!important;
+  animation:flDialogPop .24s cubic-bezier(0.22,1,0.36,1) both;
+}
+.err-screen.show{
+  animation:flScreenRtl .22s cubic-bezier(0.22,1,0.36,1) both;
+}
+.modal-handle, .report-handle{
+  width:40px!important;
+  height:4.5px!important;
+  border-radius:99px!important;
+  opacity:.65;
+}
+@keyframes flBackdropIn{
+  from{opacity:0}
+  to{opacity:1}
+}
+@keyframes flSheetUp{
+  from{opacity:.55;transform:translateY(44px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes flDialogPop{
+  from{opacity:0;transform:scale(.93) translateY(10px)}
+  to{opacity:1;transform:scale(1) translateY(0)}
+}
+
+/* 9. Material 3 Floating SnackBar (Toast) */
+.send-toast{
+  border-radius:14px!important;
+  padding:11px 18px!important;
+  font-size:12.5px!important;
+  box-shadow:0 10px 28px rgba(0,0,0,.36), 0 0 0 1px rgba(255,255,255,.12)!important;
+  transform:translateX(-50%) translateY(10px) scale(.97);
+  transition:opacity .24s ease, transform .26s cubic-bezier(0.22,1,0.36,1)!important;
+}
+.send-toast.fl-toast-show{
+  transform:translateX(-50%) translateY(0) scale(1)!important;
+}
+
+@media (prefers-reduced-motion:reduce){
+  .fl-ink{display:none!important}
+  .screen.fl-enter-rtl,.screen.fl-enter-ltr,.screen.fl-enter-fade,
+  .tab.active .tab-ico,.modal-overlay.show,.np-sheet-bg.show,
+  .report-overlay.show,.modal-overlay.show .modal,.np-sheet-bg.show .np-sheet,
+  .report-overlay.show .report-sheet,.apk-dl-overlay.show .modal,.err-screen.show{
+    animation:none!important;
+  }
+}
+</style>
+
