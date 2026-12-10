@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.91",
-  "versionCode": 72,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.91/GesitsDashboard-v1.0.1.91-vc72-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.91",
-  "notes": "- Add chunked file export bridge and update web app UI"
+  "version": "1.0.1.92",
+  "versionCode": 73,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.92/GesitsDashboard-v1.0.1.92-vc73-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.92",
+  "notes": "- Pembaruan stabilitas, perbaikan bug, dan peningkatan performa aplikasi."
 }
