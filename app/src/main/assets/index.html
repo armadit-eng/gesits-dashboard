@@ -2976,6 +2976,8 @@ body.nav-fullscreen #screen-navigasi .nav-searchbar{left:62px}
 #screen-navigasi .side-ctrl-btn svg{width:18px;height:18px}
 #screen-navigasi .side-ctrl-btn span{font-size:9.5px;line-height:1.1}
 #screen-navigasi .side-ctrl-btn.active{background:rgba(var(--green-rgb),.10);border-color:rgba(var(--green-rgb),.55);box-shadow:0 0 16px rgba(var(--green-rgb),.10)}
+#screen-navigasi .side-ctrl-btn#sideRecenterBtn.panned-away{background:rgba(var(--green-rgb),.20);border-color:var(--green);box-shadow:0 0 18px rgba(var(--green-rgb),.28)}
+#screen-navigasi .side-ctrl-btn#sideRecenterBtn.panned-away svg,#screen-navigasi .side-ctrl-btn#sideRecenterBtn.panned-away span{color:var(--green)}
 #screen-navigasi #mapZoomCtrl:not(.expanded) .side-ctrl-secondary{display:none!important}
 #screen-navigasi .side-more-btn.active{background:rgba(var(--green-rgb),.12);border-color:rgba(var(--green-rgb),.55);color:var(--green)}
 
@@ -3176,6 +3178,8 @@ body:not(.landscape-mode) #screen-navigasi.nav-clean #sideRecenterBtn{
 }
 body:not(.landscape-mode) #screen-navigasi.nav-clean #sideRecenterBtn span{display:none!important}
 body:not(.landscape-mode) #screen-navigasi.nav-clean #sideRecenterBtn svg{width:21px;height:21px}
+body:not(.landscape-mode) #screen-navigasi.nav-clean #sideRecenterBtn.panned-away{background:#059669!important;border-color:#34d399!important;color:#ffffff!important;box-shadow:0 6px 20px rgba(16,185,129,.42)!important}
+body:not(.landscape-mode) #screen-navigasi.nav-clean #sideRecenterBtn.panned-away svg{color:#ffffff!important}
 
 body:not(.landscape-mode) #screen-navigasi.nav-clean #mapPreviewBtn,
 body:not(.landscape-mode) #screen-navigasi.nav-clean #mapPreviewBtn.nav-active{
@@ -14251,6 +14255,7 @@ function exitLandscapeMode(){
 
 function previewFullRoute(){
   if(!mapInstance) return;
+  if(typeof _setUserPannedMap==='function') _setUserPannedMap(true);
   try{
     const src = mapInstance.getSource('route');
     if(src){
@@ -19629,7 +19634,14 @@ function nativeMapTiles(){
     return src.tiles.map(u=>String(u).replace(/^(gcache|gdark|glabels):\/\//,''));
   }catch(e){ return null; }
 }
-function nativeMapZoom(){ try{ return (mapInstance && mapInstance.getZoom) ? mapInstance.getZoom() : 16.5; }catch(e){ return 16.5; } }
+function nativeMapZoom(){
+  try{
+    if(typeof userPannedMap!=='undefined' && userPannedMap && typeof _navFollowZoom==='number' && Number.isFinite(_navFollowZoom)) return _navFollowZoom;
+    const z = (mapInstance && mapInstance.getZoom) ? mapInstance.getZoom() : null;
+    if(Number.isFinite(z)) return z;
+  }catch(e){}
+  return (typeof _navFollowZoom==='number' && Number.isFinite(_navFollowZoom)) ? _navFollowZoom : 16.5;
+}
 function nativeMapCfg(tiles){
   let overlayTiles = ['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png','https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'];
   try{
@@ -19645,6 +19657,8 @@ function shouldYieldNativeMapToWebView(){
   if(localStorage.getItem('map_force_raster') === '1') return false;
   if(MAP_PROVIDER !== 'osm') return false;
   if(customMapsImageActive() || _mirrorOn) return false;
+  // Saat user menggeser/melihat-lihat peta di HP, serahkan stream MID ke NativeMapStreamer agar rider tetap di tengah MID
+  if(typeof userPannedMap !== 'undefined' && userPannedMap) return false;
   if(document.hidden) return false;
   if(typeof lastActiveTab !== 'undefined' && lastActiveTab !== 'navigasi') return false;
   if(typeof dashModeActive !== 'undefined' && dashModeActive) return false;
@@ -20032,6 +20046,7 @@ function startMapsStream(){
 function stopMapsStream(){
   if(mapsStreamTimer){ bgClearTimeout(mapsStreamTimer); mapsStreamTimer=null; }
   mapsStreamBusy = false;
+  if(typeof midDestroyFollowMap==='function') midDestroyFollowMap();
 }
 
 // ── AT+TRIP: sisa jarak (range), dikirim sering & independen dari AT+NAV ──
@@ -22402,6 +22417,39 @@ let offRouteCount=0;
 const OFF_ROUTE_M=45, OFF_ROUTE_HITS=2; // 2 hit berturut = ~2 GPS update berturut keluar jalur
 let userPannedMap=false;
 let panResetTimer=null;
+let _navFollowZoom=null;
+function _syncRecenterBtnUi(){
+  const btn = document.getElementById('sideRecenterBtn');
+  if(btn){
+    btn.classList.toggle('panned-away', !!userPannedMap);
+    btn.setAttribute('aria-label', userPannedMap ? 'Kembali ke lokasi saya' : 'Lokasi Saya');
+    btn.title = userPannedMap ? 'Peta digeser — ketuk untuk kembali ke lokasi saya' : 'Lokasi Saya';
+    const lbl = btn.querySelector('span');
+    if(lbl) lbl.textContent = userPannedMap ? 'Kembali' : 'Lokasi Saya';
+  }
+  const legacyBtn = document.getElementById('mapRecenterBtn');
+  if(legacyBtn) legacyBtn.classList.toggle('panned-away', !!userPannedMap);
+}
+function _setUserPannedMap(panned){
+  const next = !!panned;
+  if(next && !userPannedMap){
+    try{
+      if(typeof mapInstance!=='undefined' && mapInstance && typeof mapInstance.getZoom==='function'){
+        const z = mapInstance.getZoom();
+        if(Number.isFinite(z)) _navFollowZoom = z;
+      }
+    }catch(_){}
+  }
+  const changed = (userPannedMap !== next);
+  userPannedMap = next;
+  clearTimeout(panResetTimer);
+  panResetTimer = null;
+  if(!next && typeof midDestroyFollowMap==='function') midDestroyFollowMap();
+  _syncRecenterBtnUi();
+  if(changed && typeof nativeMapSync==='function'){
+    try{ nativeMapSync(); }catch(_){}
+  }
+}
 
 // ── RIDING SCORE ──
 // FIX: sebelumnya cuma variabel JS biasa — kalau WebView/app reload di
@@ -23052,9 +23100,137 @@ function _buildPmtilesStyle(styleName, headerOverride, metaOverride){
 
   const vLayers = Array.isArray(meta.vector_layers) ? meta.vector_layers : [];
   const layerIds = new Set(vLayers.map(v => String(v && v.id || '').toLowerCase()));
-  const hasProtomaps = layerIds.has('roads') || layerIds.has('buildings') || layerIds.has('places');
-  const hasOmt = layerIds.has('transportation') || layerIds.has('building') || layerIds.has('place') || !hasProtomaps;
+  const hasShortbread = layerIds.has('streets') || layerIds.has('water_polygons') || layerIds.has('street_labels') || layerIds.has('place_labels');
+  const hasProtomaps = !hasShortbread && (layerIds.has('roads') || layerIds.has('places') || (layerIds.has('buildings') && layerIds.has('earth')));
+  const hasOmt = !hasShortbread && !hasProtomaps && (layerIds.has('transportation') || layerIds.has('building') || layerIds.has('place') || layerIds.size === 0);
   const glyphs = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
+
+  // Skema Shortbread (dipakai BBBike PMTiles Shortbread, Planetiler Shortbread, dll.)
+  if(hasShortbread){
+    const layers = [
+      { id: 'background', type: 'background', paint: { 'background-color': isNight ? '#161a23' : '#f2efe9' } }
+    ];
+    if(layerIds.has('land')){
+      layers.push(
+        { id: 'sb_land_res', type: 'fill', source: 'pmtiles_vec', 'source-layer': 'land',
+          filter: ['in', ['get', 'kind'], ['literal', ['residential', 'industrial', 'commercial', 'retail', 'garages', 'railway']]],
+          paint: { 'fill-color': isNight ? '#1c212c' : '#e6e4de', 'fill-opacity': 0.78 } },
+        { id: 'sb_land_green', type: 'fill', source: 'pmtiles_vec', 'source-layer': 'land',
+          filter: ['in', ['get', 'kind'], ['literal', ['forest', 'wood', 'grass', 'meadow', 'farmland', 'orchard', 'vineyard', 'park', 'recreation_ground', 'village_green', 'allotments', 'cemetery', 'scrub', 'heath']]],
+          paint: { 'fill-color': isNight ? '#172520' : '#cde6c7', 'fill-opacity': 0.82 } }
+      );
+    }
+    if(layerIds.has('sites')){
+      layers.push({ id: 'sb_sites', type: 'fill', source: 'pmtiles_vec', 'source-layer': 'sites',
+        paint: { 'fill-color': isNight ? '#1e2430' : '#e8e5dc', 'fill-opacity': 0.55 } });
+    }
+    if(layerIds.has('ocean')){
+      layers.push({ id: 'sb_ocean', type: 'fill', source: 'pmtiles_vec', 'source-layer': 'ocean',
+        paint: { 'fill-color': isNight ? '#13243b' : '#9ed0ee' } });
+    }
+    if(layerIds.has('water_polygons')){
+      layers.push({ id: 'sb_water_poly', type: 'fill', source: 'pmtiles_vec', 'source-layer': 'water_polygons',
+        paint: { 'fill-color': isNight ? '#13243b' : '#9ed0ee' } });
+    }
+    if(layerIds.has('water_lines')){
+      layers.push({ id: 'sb_water_lines', type: 'line', source: 'pmtiles_vec', 'source-layer': 'water_lines',
+        paint: { 'line-color': isNight ? '#193252' : '#8ec3e8', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.7, 15, 2.5] } });
+    }
+    if(layerIds.has('buildings')){
+      layers.push(
+        { id: 'sb_buildings', type: 'fill', source: 'pmtiles_vec', 'source-layer': 'buildings', minzoom: 12.5,
+          paint: { 'fill-color': isNight ? '#262d3c' : '#dcd8d0', 'fill-outline-color': isNight ? '#3a4459' : '#c7c2b8', 'fill-opacity': 0.94 } },
+        { id: 'sb_buildings_3d', type: 'fill-extrusion', source: 'pmtiles_vec', 'source-layer': 'buildings', minzoom: 14.2,
+          paint: {
+            'fill-extrusion-color': isNight ? '#2c3447' : '#d5dde7',
+            'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14.2, 0, 15.2, ['coalesce', ['get', 'height'], 11]],
+            'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], 14.2, 0, 15.2, ['coalesce', ['get', 'min_height'], 0]],
+            'fill-extrusion-opacity': isNight ? 0.8 : 0.65
+          } }
+      );
+    }
+    if(layerIds.has('streets')){
+      layers.push(
+        { id: 'sb_street_path', type: 'line', source: 'pmtiles_vec', 'source-layer': 'streets', minzoom: 13,
+          filter: ['in', ['get', 'kind'], ['literal', ['path', 'track', 'footway', 'cycleway', 'pedestrian', 'bridleway', 'steps']]],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#343c4b' : '#dfe3e8', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 0.7, 17, 2.2] } },
+        { id: 'sb_street_service_casing', type: 'line', source: 'pmtiles_vec', 'source-layer': 'streets', minzoom: 13,
+          filter: ['==', ['get', 'kind'], 'service'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#0b0e14' : '#d2d8e0', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 1.4, 17, 6] } },
+        { id: 'sb_street_service', type: 'line', source: 'pmtiles_vec', 'source-layer': 'streets', minzoom: 13,
+          filter: ['==', ['get', 'kind'], 'service'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#3e4656' : '#f8fafc', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 0.8, 17, 4] } },
+        { id: 'sb_street_minor_casing', type: 'line', source: 'pmtiles_vec', 'source-layer': 'streets', minzoom: 11.5,
+          filter: ['in', ['get', 'kind'], ['literal', ['residential', 'unclassified', 'living_street', 'road']]],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#0b0e14' : '#cbd2da', 'line-width': ['interpolate', ['linear'], ['zoom'], 11.5, 1.2, 15, 5, 18, 11] } },
+        { id: 'sb_street_minor', type: 'line', source: 'pmtiles_vec', 'source-layer': 'streets', minzoom: 11.5,
+          filter: ['in', ['get', 'kind'], ['literal', ['residential', 'unclassified', 'living_street', 'road']]],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#4d5668' : '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 11.5, 0.7, 15, 3.4, 18, 8.2] } },
+        { id: 'sb_street_sec_ter_casing', type: 'line', source: 'pmtiles_vec', 'source-layer': 'streets', minzoom: 9,
+          filter: ['in', ['get', 'kind'], ['literal', ['secondary', 'secondary_link', 'tertiary', 'tertiary_link']]],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#0b0e14' : '#c0c8d2', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.4, 14, 6.2, 18, 13] } },
+        { id: 'sb_street_sec_ter', type: 'line', source: 'pmtiles_vec', 'source-layer': 'streets', minzoom: 9,
+          filter: ['in', ['get', 'kind'], ['literal', ['secondary', 'secondary_link', 'tertiary', 'tertiary_link']]],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#626c80' : '#fef9c3', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 14, 4.2, 18, 9.6] } },
+        { id: 'sb_street_pri_casing', type: 'line', source: 'pmtiles_vec', 'source-layer': 'streets', minzoom: 7,
+          filter: ['in', ['get', 'kind'], ['literal', ['primary', 'primary_link', 'trunk', 'trunk_link']]],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#0b0e14' : '#d1a852', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 1.5, 13, 6.8, 18, 15] } },
+        { id: 'sb_street_pri', type: 'line', source: 'pmtiles_vec', 'source-layer': 'streets', minzoom: 7,
+          filter: ['in', ['get', 'kind'], ['literal', ['primary', 'primary_link', 'trunk', 'trunk_link']]],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#7e899e' : '#fde68a', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.9, 13, 4.6, 18, 11.2] } },
+        { id: 'sb_street_mw_casing', type: 'line', source: 'pmtiles_vec', 'source-layer': 'streets', minzoom: 5,
+          filter: ['in', ['get', 'kind'], ['literal', ['motorway', 'motorway_link']]],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#0b0e14' : '#b45309', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1.4, 13, 7.6, 18, 17] } },
+        { id: 'sb_street_mw', type: 'line', source: 'pmtiles_vec', 'source-layer': 'streets', minzoom: 5,
+          filter: ['in', ['get', 'kind'], ['literal', ['motorway', 'motorway_link']]],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': isNight ? '#a38249' : '#f59e0b', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.9, 13, 5.2, 18, 13] } },
+        { id: 'sb_street_rail', type: 'line', source: 'pmtiles_vec', 'source-layer': 'streets', minzoom: 11,
+          filter: ['in', ['get', 'kind'], ['literal', ['rail', 'light_rail', 'subway', 'tram']]],
+          paint: { 'line-color': isNight ? '#323c4e' : '#94a3b8', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 16, 1.8], 'line-dasharray': [3, 2] } }
+      );
+    }
+    if(layerIds.has('boundaries')){
+      layers.push({ id: 'sb_boundaries', type: 'line', source: 'pmtiles_vec', 'source-layer': 'boundaries',
+        paint: { 'line-color': isNight ? '#3d485e' : '#94a3b8', 'line-opacity': 0.7, 'line-width': 1, 'line-dasharray': [3, 2] } });
+    }
+    if(layerIds.has('street_labels')){
+      layers.push({ id: 'sb_street_lbl', type: 'symbol', source: 'pmtiles_vec', 'source-layer': 'street_labels', minzoom: 13,
+        layout: { 'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'name'], ['get', 'ref']], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10, 17, 12.5] },
+        paint: { 'text-color': isNight ? '#d3dbe8' : '#334155', 'text-halo-color': isNight ? '#0b0e14' : '#ffffff', 'text-halo-width': 1.6 } });
+    }
+    if(layerIds.has('place_labels')){
+      layers.push(
+        { id: 'sb_place_minor', type: 'symbol', source: 'pmtiles_vec', 'source-layer': 'place_labels', minzoom: 10.5,
+          filter: ['in', ['get', 'kind'], ['literal', ['village', 'suburb', 'neighbourhood', 'hamlet', 'quarter', 'isolated_dwelling']]],
+          layout: { 'text-field': ['coalesce', ['get', 'name_id'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 11, 11, 15, 13.5] },
+          paint: { 'text-color': isNight ? '#e6ebf4' : '#1e293b', 'text-halo-color': isNight ? '#0b0e14' : '#ffffff', 'text-halo-width': 1.8 } },
+        { id: 'sb_place_major', type: 'symbol', source: 'pmtiles_vec', 'source-layer': 'place_labels',
+          filter: ['in', ['get', 'kind'], ['literal', ['city', 'town', 'state', 'province', 'country', 'capital']]],
+          layout: { 'text-field': ['coalesce', ['get', 'name_id'], ['get', 'name']], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 6, 11, 12, 15, 16, 18] },
+          paint: { 'text-color': isNight ? '#f2f5fa' : '#0f172a', 'text-halo-color': isNight ? '#0b0e14' : '#ffffff', 'text-halo-width': 2 } }
+      );
+    }
+    return {
+      version: 8,
+      _isPmtiles: true,
+      name: `PMTiles Shortbread (${isNight ? 'Gelap' : 'Terang'})`,
+      sources: { pmtiles_vec: Object.assign({ type: 'vector' }, commonSrc) },
+      glyphs,
+      layers,
+      attribution: `📦 ${labelTitle} · © OpenStreetMap contributors`
+    };
+  }
 
   if(hasProtomaps && !layerIds.has('transportation')){
     const layers = [
@@ -24308,6 +24484,17 @@ function syncMiniMapsTheme(){
       });
     }
   }catch(e){}
+  try{
+    if(typeof midFollowMap!=='undefined' && midFollowMap){
+      midFollowMapReady = false;
+      midFollowMap.setStyle(getMapStyle(stName));
+      midFollowMap.once('style.load', ()=>{
+        midFollowMapReady = true;
+        _applyDarkMapContrastAnd3D(midFollowMap, { isNight, add3d:false, sky:false });
+        if(typeof midSyncFollowMapRoute==='function') midSyncFollowMapRoute();
+      });
+    }
+  }catch(e){}
 }
 
 function initMap(){
@@ -24428,33 +24615,17 @@ function initMap(){
   // Rebuild jika ada foto custom tersimpan
   if(localStorage.getItem(MARKER_KEY)) rebuildUserMarker('freedrive');
 
-  // Tap on map → set destination
-  // Deteksi user drag / orbit / tilt — stop auto-center sementara
-  const _markNavUserControl = ()=>{
-    userPannedMap=true;
-    clearTimeout(panResetTimer);
-  };
-  const _scheduleNavRecenter = ()=>{
-    const delay = navActive ? 8000 : 20000;
-    panResetTimer = setTimeout(()=>{
-      userPannedMap = false;
-      if(userLng != null && mapInstance){
-        if(navActive){
-          const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
-          const off = (typeof getNavCamOffset==='function') ? getNavCamOffset() : [0,0];
-          mapInstance.easeTo({center:[userLng,userLat], bearing:cam.bearing, pitch:cam.pitch, offset:off, duration:700});
-        } else {
-          mapInstance.easeTo({center:[userLng,userLat], bearing:userHeading, offset:[0,0], duration:700});
-        }
-      }
-    }, delay);
+  // Deteksi user geser / putar / miringkan / zoom — lepaskan auto-follow tanpa menarik kamera kembali secara paksa.
+  // Saat digeser, MID (AT+MAPS) tetap mengikuti posisi rider via NativeMapStreamer / follow minimap.
+  const _markNavUserControl = (e)=>{
+    if(e && e.originalEvent) _setUserPannedMap(true);
   };
   mapInstance.on('dragstart', _markNavUserControl);
   mapInstance.on('rotatestart', _markNavUserControl);
   mapInstance.on('pitchstart', _markNavUserControl);
-  mapInstance.on('dragend', _scheduleNavRecenter);
-  mapInstance.on('rotateend', _scheduleNavRecenter);
-  mapInstance.on('pitchend', _scheduleNavRecenter);
+  mapInstance.on('zoomstart', _markNavUserControl);
+  mapInstance.on('boxzoomstart', _markNavUserControl);
+  _syncRecenterBtnUi();
 
   mapInstance.on('click', e=>{
     if(tpPickModeIdx!==null){ tpHandleMapPick(e.lngLat.lng, e.lngLat.lat); return; }
@@ -24506,6 +24677,10 @@ function initMap(){
       }
     }
     // Arrow selalu pointing up — map bearing yang berputar
+    if(!userPannedMap && mapInstance && typeof mapInstance.getZoom==='function'){
+      const zNow = mapInstance.getZoom();
+      if(Number.isFinite(zNow)) _navFollowZoom = zNow;
+    }
     if(navActive){
       checkReroute();
       updateStepDisplay();
@@ -27041,14 +27216,15 @@ function openLayersModal(){ renderLayersList(); openNpSheet('layersSheet'); }
 // ── RECENTER ──
 function recenterMap(){
   if(!mapInstance||userLng==null) return;
-  userPannedMap = false;
-  clearTimeout(panResetTimer);
+  const targetZoom = navActive ? 17 : 16;
+  _navFollowZoom = targetZoom;
+  _setUserPannedMap(false);
   if(navActive){
     const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
     const off = (typeof getNavCamOffset==='function') ? getNavCamOffset() : [0,0];
-    mapInstance.easeTo({center:[userLng,userLat],zoom:17,bearing:cam.bearing,pitch:cam.pitch,offset:off,duration:600});
+    mapInstance.easeTo({center:[userLng,userLat],zoom:targetZoom,bearing:cam.bearing,pitch:cam.pitch,offset:off,duration:600});
   } else {
-    mapInstance.easeTo({center:[userLng,userLat],zoom:16,bearing:userHeading,pitch:0,offset:[0,0],duration:600});
+    mapInstance.easeTo({center:[userLng,userLat],zoom:targetZoom,bearing:userHeading,pitch:0,offset:[0,0],duration:600});
   }
 }
 
@@ -27596,6 +27772,7 @@ function catatRenderList(){
 function catatFly(id){
   const e=catatLoad().find(x=>x.id===id); if(!e||!mapInstance) return;
   closeNpSheet('catatListSheet');
+  _setUserPannedMap(true);
   mapInstance.flyTo({center:[e.lng,e.lat],zoom:18});
   showToast(e.name);
 }
@@ -27678,6 +27855,7 @@ async function _reverseGeocode(lng,lat){
 }
 async function showMapPlaceCard(lng,lat,point){
   if(!mapInstance) return;
+  if(!navActive) _setUserPannedMap(true);
   if(_placePopup){ _placePopup.remove(); _placePopup=null; }
   const c={lng,lat,name:`${lat.toFixed(5)}, ${lng.toFixed(5)}`,addr:'',named:false};
   _placeCard=c;
@@ -27721,6 +27899,7 @@ function setDestination(lng, lat, label){
   </svg>`;
   el.style.cssText='width:32px;height:40px;cursor:pointer';
   destMarker=new mapboxgl.Marker({element:el,anchor:'bottom'}).setLngLat([lng,lat]).addTo(mapInstance);
+  _setUserPannedMap(true);
   mapInstance.flyTo({center:[lng,lat],zoom:14,duration:800});
 
   // Update panel
@@ -28882,6 +29061,7 @@ function refreshEnergyInfo(){
 // Pas-kan rute ke bagian peta yang tidak tertutup panel & kolom pencarian
 function fitRouteToView(){
   if(!mapInstance || !routeCoords || !routeCoords.length) return;
+  if(typeof _setUserPannedMap==='function') _setUserPannedMap(true);
   const panel=document.getElementById('destPanel');
   const panelH = (panel && panel.style.display!=='none')
     ? (destPanelMinimized ? DEST_PANEL_PEEK : panel.offsetHeight) : 0;
@@ -29381,6 +29561,7 @@ function elevSelectHill(id){
   const h=v.hills.find(x=>x.id===id);
   if(v.sel>=0 && h && _hillCur && mapInstance){
     try{
+      if(typeof _setUserPannedMap==='function') _setUserPannedMap(true);
       const cs=_sliceByDist(_hillCur.coords, _hillCur.data.cum, h.startM, h.endM);
       const b=new maplibregl.LngLatBounds(cs[0],cs[0]); cs.forEach(c=>b.extend(c));
       mapInstance.fitBounds(b,{padding:{top:90,bottom:Math.round(window.innerHeight*0.45),left:40,right:60},maxZoom:16,duration:600});
@@ -29628,6 +29809,8 @@ function _startNavigationNow(){
   fetchRoute(userLng,userLat,destLng,destLat,true);
   startEtaTicker();
   updateOverlayWeatherElev();
+  _navFollowZoom = 17;
+  if(typeof _setUserPannedMap==='function') _setUserPannedMap(false);
   const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
   const off = (typeof getNavCamOffset==='function') ? getNavCamOffset() : [0,0];
   mapInstance.easeTo({center:[userLng,userLat],zoom:17,pitch:cam.pitch,bearing:cam.bearing,offset:off,duration:800});
@@ -29700,10 +29883,10 @@ function stopNavigation(keepMultiStops){
   if(_tpRestoreOn!==null){ PHYS.on=_tpRestoreOn; _tpRestoreOn=null; }   // "tanpa model massa" hanya berlaku untuk perjalanan itu
   if(!keepMultiStops && typeof _navMultiStops!=='undefined') _navMultiStops=[];
   navActive=false;
-  userPannedMap=false;
+  _navFollowZoom = 15;
+  if(typeof _setUserPannedMap==='function') _setUserPannedMap(false);
   rerouteInProgress=false;
   bgClearTimeout(rerouteCooldownTimer); rerouteCooldownTimer=null;
-  clearTimeout(panResetTimer);
   // snapInterval sudah digantikan mapsStreamTimer — tidak perlu clear di sini
   nativeMapPushRoute(true);
   stopEtaTicker(); // hentikan ETA ticker
@@ -30374,8 +30557,8 @@ async function captureAndSend(){
 }
 
 // ── Marker size proporsional di MID (selaras dengan NativeMapStreamer agar tidak kebesaran) ──
-function markerRadiusForZoom(){
-  const z = mapInstance ? mapInstance.getZoom() : 15;
+function markerRadiusForZoom(m){
+  const z = (m && m.getZoom) ? m.getZoom() : (typeof nativeMapZoom==='function' ? nativeMapZoom() : (mapInstance ? mapInstance.getZoom() : 15));
   return Math.round(Math.max(7, Math.min(12.5, (z - 12) * 0.8 + 8.5)));
 }
 
@@ -30445,28 +30628,130 @@ function roadNameForStep(step){
   return code;
 }
 
+let midFollowMap = null, midFollowMapReady = false, midFollowMapSig = '', _midFollowContainer = null;
+function midDestroyFollowMap(){
+  if(midFollowMap){ try{ midFollowMap.remove(); }catch(_){} }
+  midFollowMap = null; midFollowMapReady = false; midFollowMapSig = '';
+  if(_midFollowContainer && _midFollowContainer.parentNode){
+    try{ _midFollowContainer.parentNode.removeChild(_midFollowContainer); }catch(_){}
+  }
+  _midFollowContainer = null;
+}
+function midSyncFollowMapRoute(){
+  if(!midFollowMap || !midFollowMapReady) return;
+  try{
+    if(!routeCoords || routeCoords.length < 2){
+      if(midFollowMap.getLayer('mid-follow-route-line')) midFollowMap.removeLayer('mid-follow-route-line');
+      if(midFollowMap.getLayer('mid-follow-route-casing')) midFollowMap.removeLayer('mid-follow-route-casing');
+      if(midFollowMap.getSource('mid-follow-route')) midFollowMap.removeSource('mid-follow-route');
+      return;
+    }
+    const fc = { type:'FeatureCollection', features:[{ type:'Feature', properties:{}, geometry:{ type:'LineString', coordinates: routeCoords } }] };
+    const isNight = (currentStyle==='night');
+    if(midFollowMap.getSource('mid-follow-route')){
+      midFollowMap.getSource('mid-follow-route').setData(fc);
+    } else {
+      const beforeId = (typeof _findRouteBeforeLabelId==='function') ? _findRouteBeforeLabelId(midFollowMap) : undefined;
+      midFollowMap.addSource('mid-follow-route', { type:'geojson', data: fc });
+      midFollowMap.addLayer({
+        id:'mid-follow-route-casing', type:'line', source:'mid-follow-route',
+        layout:{ 'line-cap':'round', 'line-join':'round' },
+        paint:{ 'line-color': isNight ? '#0a1424' : '#ffffff', 'line-width': 11, 'line-opacity': 0.92 }
+      }, beforeId);
+      midFollowMap.addLayer({
+        id:'mid-follow-route-line', type:'line', source:'mid-follow-route',
+        layout:{ 'line-cap':'round', 'line-join':'round' },
+        paint:{ 'line-color': isNight ? '#3b8eff' : '#2979ff', 'line-width': 7.5, 'line-opacity': 1.0 }
+      }, beforeId);
+    }
+  }catch(_){}
+}
+function midEnsureFollowMap(mapW, outH){
+  if(typeof mapboxgl === 'undefined' || typeof canInitMap !== 'function' || !canInitMap()) return;
+  const sig = mapW + 'x' + outH;
+  if(!_midFollowContainer){
+    const div = document.createElement('div');
+    div.id = 'midFollowMapContainer';
+    div.style.cssText = `position:fixed;left:-9999px;top:0;width:${mapW}px;height:${outH}px;pointer-events:none;opacity:0.01;z-index:-1`;
+    document.body.appendChild(div);
+    _midFollowContainer = div;
+  } else if(midFollowMapSig !== sig){
+    _midFollowContainer.style.width = mapW + 'px';
+    _midFollowContainer.style.height = outH + 'px';
+    if(midFollowMap){ try{ midFollowMap.resize(); }catch(_){} }
+  }
+  midFollowMapSig = sig;
+  if(midFollowMap) return;
+  try{
+    if(MAP_PROVIDER === 'mapbox' && typeof mapboxgl.accessToken !== 'undefined'){
+      mapboxgl.accessToken = MAPBOX_TOKEN || '';
+    }
+    const stName = currentStyle || 'day';
+    midFollowMapReady = false;
+    midFollowMap = new mapboxgl.Map({
+      container: _midFollowContainer,
+      style: getMapStyle(stName),
+      center: [userLng != null ? userLng : 106.8456, userLat != null ? userLat : -6.2088],
+      zoom: nativeMapZoom(),
+      bearing: userHeading || 0,
+      pitch: navActive ? 45 : 0,
+      interactive: false,
+      attributionControl: false,
+      preserveDrawingBuffer: true,
+      transformRequest: (url)=>({url})
+    });
+    midFollowMap.on('load', ()=>{
+      midFollowMapReady = true;
+      if(typeof _applyDarkMapContrastAnd3D==='function') _applyDarkMapContrastAnd3D(midFollowMap, { isNight: stName==='night', add3d:false, sky:false });
+      midSyncFollowMapRoute();
+    });
+    if(typeof _attachVectorFallback==='function'){
+      _attachVectorFallback(midFollowMap, ()=>currentStyle||'day', ()=>{ midFollowMapReady=true; midSyncFollowMapRoute(); });
+    }
+  }catch(e){
+    midDestroyFollowMap();
+  }
+}
+
 async function snapMapToBase64(){
-  const canvas=mapInstance.getCanvas();
+  const OUT_W=SNAP_W, OUT_H=SNAP_H;
+  const SC = OUT_W/350;
+  const SPLIT = (MAP_LAYOUT==='split');          // layout split: peta di separuh kiri, panel info di kanan
+  const MAPW = SPLIT ? Math.round(OUT_W/2) : OUT_W;
+  let srcMap = mapInstance;
+  if(userPannedMap && userLng!=null && userLat!=null){
+    midEnsureFollowMap(MAPW, OUT_H);
+    if(midFollowMap && midFollowMapReady){
+      midSyncFollowMapRoute();
+      const visH = (navActive && !SPLIT) ? Math.max(40, OUT_H - 78*SC) : OUT_H;
+      const offY = (navActive && RIDER_POS==='low') ? Math.round(0.74 * visH - OUT_H / 2) : 0;
+      try{
+        midFollowMap.jumpTo({
+          center:[userLng, userLat],
+          zoom: nativeMapZoom(),
+          bearing: userHeading || 0,
+          pitch: navActive ? 45 : 0,
+          offset: [0, offY]
+        });
+        if(typeof midFollowMap.triggerRepaint==='function') midFollowMap.triggerRepaint();
+        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+        srcMap = midFollowMap;
+      }catch(_){}
+    }
+  }
+  const canvas=srcMap.getCanvas();
   return await new Promise(async resolve=>{
     const snap=document.createElement('canvas');
-    const OUT_W=SNAP_W, OUT_H=SNAP_H;
-    // Faktor skala — semua ukuran overlay (font, bar, panah, dst) didesain
-    // untuk referensi 350x220. Kalau user custom resolusi, semua elemen itu
-    // di-scale proporsional pakai SC supaya tetap terbaca rapi, bukan
-    // mendadak kekecilan/kegedean relatif terhadap canvas.
-    const SC = OUT_W/350;
     snap.width=OUT_W; snap.height=OUT_H;
     const ctx=snap.getContext('2d');
     const mw=canvas.width, mh=canvas.height;
-    const SPLIT = (MAP_LAYOUT==='split');          // layout split: peta di separuh kiri, panel info di kanan
-    const MAPW = SPLIT ? Math.round(OUT_W/2) : OUT_W;
     const ratio=MAPW/OUT_H;
     let sw,sh,sx,sy;
     if(mw/mh>ratio){sh=mh;sw=sh*ratio;sx=(mw-sw)/2;sy=0;}
     else{sw=mw;sh=sw/ratio;sx=0;sy=(mh-sh)/2;}
     // Navigasi: geser jendela potong ke atas supaya rider tampil agak ke bawah (jalan di depan lebih luas).
     // Kamera peta ada di tengah canvas, jadi rider ada di ±mh/2; target posisinya 74% tinggi area peta yang terlihat.
-    if(navActive && RIDER_POS==='low' && mh>sh){
+    if(srcMap===mapInstance && navActive && RIDER_POS==='low' && mh>sh){
       const visFrac = SPLIT ? 1 : (OUT_H-78*SC)/OUT_H;
       sy = Math.max(0, Math.min(mh-sh, mh/2 - 0.74*visFrac*sh));
     }
@@ -30480,8 +30765,8 @@ async function snapMapToBase64(){
     let cx=MAPW/2, cy=OUT_H/2;
     if(userLng!=null && userLat!=null){
       try{
-        const proj=mapInstance.project([userLng,userLat]);
-        const containerEl=mapInstance.getContainer();
+        const proj=srcMap.project([userLng,userLat]);
+        const containerEl=srcMap.getContainer();
         const dprX = mw/containerEl.clientWidth, dprY = mh/containerEl.clientHeight;
         const projX = proj.x*dprX, projY = proj.y*dprY;
         const scaleX=MAPW/sw, scaleY=OUT_H/sh;
@@ -30491,7 +30776,7 @@ async function snapMapToBase64(){
     }
 
     // Radius marker proporsional sesuai zoom & lebar area peta (split 175px vs full 350px)
-    const R = markerRadiusForZoom() * SC * (SPLIT ? 0.82 : 1);
+    const R = markerRadiusForZoom(srcMap) * SC * (SPLIT ? 0.82 : 1);
 
     // ── NAV OVERLAY v5 — BOTTOM, HIGH CONTRAST, ROAD NAME + ETA ARRIVAL ──
     const nav = navTextShort();
@@ -30743,7 +31028,7 @@ async function snapMapToBase64(){
     // Teks di bawah = arah hadap kendaraan (userHeading), bukan bearing peta, jadi tetap benar kalau peta digeser manual.
     if(mapsCompassOn){
       try{
-        const brg = mapInstance.getBearing ? mapInstance.getBearing() : 0;
+        const brg = srcMap.getBearing ? srcMap.getBearing() : 0;
         const bannerOn = _mapAlertBanner && Date.now() < _mapAlertBanner.expireAt;
         const CR = 16*SC, CX = MAPW - CR - 6*SC, CY = (bannerOn ? 24*SC : 0) + CR + 6*SC;
         ctx.save();
@@ -35487,8 +35772,9 @@ async function toggleChargingStations(){
   }
 }
 async function reCenterMap(){
-  userPannedMap=false;
-  clearTimeout(panResetTimer);
+  const targetZoom = navActive ? 17 : 15;
+  _navFollowZoom = targetZoom;
+  _setUserPannedMap(false);
   if(userLng==null||!mapInstance) return;
   if(navActive){
     const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
@@ -35694,6 +35980,7 @@ async function fetchChargingStations(opts){
       if(!quiet) showToast(`⚡ ${elements.length} SPKLU (${srcParts.join(' + ')||'Lokal'}) · terdekat ${nearest} km`+(osmState==='ok'?'':' · OSM '+osmState));
 
       if(!noFit){
+        _setUserPannedMap(true);
         const bounds=elements.reduce((b,el)=>b.extend([el.lon,el.lat]),
           new mapboxgl.LngLatBounds([elements[0].lon,elements[0].lat],[elements[0].lon,elements[0].lat]));
         if(userLat) bounds.extend([userLng,userLat]);
@@ -36384,8 +36671,7 @@ function toggleRainRadarAreaView(){
         pitch: mapInstance.getPitch()
       };
       _rainRadarState.areaViewActive = true;
-      userPannedMap = true;
-      clearTimeout(panResetTimer);
+      _setUserPannedMap(true);
       mapInstance.easeTo({
         center: [c.lng, c.lat],
         zoom: 5.2,
@@ -36401,7 +36687,8 @@ function toggleRainRadarAreaView(){
         ? [userLng, userLat]
         : (_rainRadarState.savedCamera ? _rainRadarState.savedCamera.center : mapInstance.getCenter());
       const cam = _rainRadarState.savedCamera || { zoom: 15, bearing: userHeading || 0, pitch: navActive ? 62 : 0 };
-      userPannedMap = false;
+      _navFollowZoom = cam.zoom || 15;
+      _setUserPannedMap(false);
       mapInstance.easeTo({
         center: targetCenter,
         zoom: cam.zoom || 15,
@@ -38436,6 +38723,7 @@ function set3dCamAnglePreset(preset, showMsg){
     if(typeof _refreshReplayMarkerVisual==='function') _refreshReplayMarkerVisual();
   }
   if(navActive && mapInstance && typeof userLng==='number' && typeof userLat==='number'){
+    if(typeof _setUserPannedMap==='function') _setUserPannedMap(false);
     const cam = getNav3dCamera(userHeading);
     const off = (typeof getNavCamOffset==='function') ? getNavCamOffset() : [0,0];
     mapInstance.easeTo({center:[userLng,userLat], bearing:cam.bearing, pitch:cam.pitch, offset:off, duration:550});
@@ -44973,6 +45261,15 @@ body.light #screen-navigasi .map-side-ctrl .side-ctrl-btn.active span,
 body.light #screen-navigasi .map-side-ctrl .side-ctrl-btn.active svg{
   color:var(--green)!important;
 }
+body.light #screen-navigasi .map-side-ctrl .side-ctrl-btn#sideRecenterBtn.panned-away{
+  background:#ecfdf5!important;
+  border-color:#059669!important;
+  box-shadow:0 4px 16px rgba(5,150,105,.24)!important;
+}
+body.light #screen-navigasi .map-side-ctrl .side-ctrl-btn#sideRecenterBtn.panned-away span,
+body.light #screen-navigasi .map-side-ctrl .side-ctrl-btn#sideRecenterBtn.panned-away svg{
+  color:#059669!important;
+}
 body.light #screen-navigasi .side-zoom-grp button{
   color:#17202b!important;
 }
@@ -45727,6 +46024,15 @@ body.light #screen-navigasi.nav-clean #sideRecenterBtn{
 body.light #screen-navigasi .nav-sound-fab svg,
 body.light #screen-navigasi.nav-clean #sideRecenterBtn svg{
   color:#17202b!important;
+}
+body.light #screen-navigasi.nav-clean #sideRecenterBtn.panned-away{
+  background:#059669!important;
+  border-color:#047857!important;
+  color:#ffffff!important;
+  box-shadow:0 6px 20px rgba(5,150,105,.35)!important;
+}
+body.light #screen-navigasi.nav-clean #sideRecenterBtn.panned-away svg{
+  color:#ffffff!important;
 }
 body.light #screen-navigasi .ncb-eta-val{color:#059669!important}
 body.light #screen-navigasi .ncb-eta-dist{color:#17202b!important}
