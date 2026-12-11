@@ -1333,12 +1333,12 @@ public final class NativeMapStreamer {
             int col = gradeColorInt((p[i] - p[i - 1]) / stepM * 100.0);
             Path q = new Path();
             q.moveTo(xs[i - 1], y2); q.lineTo(xs[i - 1], ys[i - 1]); q.lineTo(xs[i] + 0.6f, ys[i]); q.lineTo(xs[i] + 0.6f, y2); q.close();
-            f.setStyle(Paint.Style.FILL); f.setColor((col & 0x00FFFFFF) | 0x66000000); c.drawPath(q, f);
-            f.setStyle(Paint.Style.STROKE); f.setColor(col); f.setStrokeWidth(Math.max(2f, 2.8f * SC));
+            f.setStyle(Paint.Style.FILL); f.setColor((col & 0x00FFFFFF) | 0xB0000000); c.drawPath(q, f);
+            f.setStyle(Paint.Style.STROKE); f.setColor(col); f.setStrokeWidth(Math.max(4f, 5.5f * SC));
             c.drawLine(xs[i - 1], ys[i - 1], xs[i], ys[i], f);
         }
         f.setStyle(Paint.Style.FILL); f.setColor(0xFFFFFFFF);
-        c.drawCircle(xs[0], ys[0], 3.6f * SC, f);
+        c.drawCircle(xs[0], ys[0], 5f * SC, f);
     }
 
     /**
