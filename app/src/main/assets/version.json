@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.95",
-  "versionCode": 76,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.95/GesitsDashboard-v1.0.1.95-vc76-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.95",
-  "notes": "- Add files via upload"
+  "version": "1.0.1.96",
+  "versionCode": 77,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.96/GesitsDashboard-v1.0.1.96-vc77-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.96",
+  "notes": "- Penyempurnaan fitur Konvoi\n- Add files via upload"
 }
