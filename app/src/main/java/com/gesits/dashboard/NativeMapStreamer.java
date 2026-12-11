@@ -92,6 +92,8 @@ public final class NativeMapStreamer {
     private static volatile String[] overlayUrls = DEFAULT_HYBRID_OVERLAY_TILES;
     private static volatile String styleId = "day";   // day | night | satellite | hybrid
     private static volatile double zoom = 16.5;
+    private static volatile JSONArray konvoi = new JSONArray();
+    private static volatile String konvoiInfo = "";
     private static volatile String pmMode = "off";   // off | auto | always
     private static volatile int outW = 350, outH = 225;
     private static volatile boolean night = false;
@@ -353,6 +355,13 @@ public final class NativeMapStreamer {
         if (!running) return;
         try {
             JSONObject o = new JSONObject(json);
+            if (o.has("konvoi")) {
+                JSONArray ka = o.optJSONArray("konvoi");
+                String ki = o.optString("konvoiInfo", "");
+                if (ka != null && (!ka.toString().equals(konvoi.toString()) || !ki.equals(konvoiInfo))) {
+                    konvoi = ka; konvoiInfo = ki; lastSig = ""; tilesLoaded++;
+                }
+            }
             if (o.has("zoom")) zoom = Math.max(3, Math.min(19.5, o.optDouble("zoom", zoom)));
             if (o.has("style")) {
                 String ns = o.optString("style", styleId).replaceAll("[^A-Za-z0-9_]", "");
@@ -1073,14 +1082,45 @@ public final class NativeMapStreamer {
                 if (ty >= 0 && ty < n) tile(tz, ((tx % n) + n) % n, ty, true);
 
         drawRoute(c, tz, cx, cy, sc);
+        drawKonvoi(c, tz, cx, cy, sc, hd, SC);
         c.restore();
 
         final double mppScr = 156543.03392 * Math.cos(Math.toRadians(lat)) / (1L << tz) / sc;   // meter per piksel layar
         drawMarker(c, mx, my, SC, navOn, accM > 0 ? (float) (accM / mppScr) : 0f);
+        if (!konvoiInfo.isEmpty()) {
+            Paint kp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            kp.setTextSize(13 * SC);
+            kp.setColor(0xCC000000);
+            c.drawRect(4 * SC, 4 * SC, 14 * SC + kp.measureText(konvoiInfo), 24 * SC, kp);
+            kp.setColor(0xFFFFFFFF);
+            c.drawText(konvoiInfo, 9 * SC, 19 * SC, kp);
+        }
         c.restore();                                  // akhiri clip area peta
         if (split) drawSplitPanel(c, mapW, W, H, SC, st);
         else if (navOn) drawNavBar(c, W, H, SC, st);
         return bmp;
+    }
+
+    /** Titik anggota konvoi (dipanggil dalam koordinat peta yang sudah diputar). */
+    private static void drawKonvoi(Canvas c, int tz, double cx, double cy, float sc, float hd, float SC) {
+        JSONArray list = konvoi;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setTextSize(12 * SC / sc);
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject m = list.optJSONObject(i);
+            if (m == null) continue;
+            float x = (float) (worldX(m.optDouble("lo"), tz) - cx), y = (float) (worldY(m.optDouble("la"), tz) - cy);
+            p.setColor(0xFFFFFFFF);
+            c.drawCircle(x, y, 11 * SC / sc, p);
+            p.setColor(0xFF7B1FA2);
+            c.drawCircle(x, y, 9 * SC / sc, p);
+            p.setColor(0xFFFFFFFF);
+            c.save();
+            c.rotate(hd, x, y);
+            c.drawText(m.optString("n"), x, y + 4 * SC / sc, p);
+            c.restore();
+        }
     }
 
     private static void drawRoute(Canvas c, int tz, double cx, double cy, float sc) {
