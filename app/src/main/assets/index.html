@@ -8232,8 +8232,8 @@ const IS_NATIVE_ANDROID = (typeof Android !== 'undefined');
 //    "https://drive.google.com/uc?export=download&id=FILE_ID" (bukan link
 //    /view biasa) — ini skip 1 langkah tapi TETAP bisa kena halaman
 //    konfirmasi kalau ukuran filenya di atas ambang scan Google (~25MB).
-const APP_VERSION = '1.0.1.93';
-const APP_VERSION_CODE = 74;
+const APP_VERSION = '1.0.1.92';
+const APP_VERSION_CODE = 73;
 const PWA_WEB_URL = 'https://gesits.pages.dev';
 const PWA_VERSION_URL = 'https://gesits.pages.dev/version.json';
 const APK_DOWNLOAD_URL = 'https://github.com/armadit-eng/gesits-dashboard/releases/latest';
@@ -24868,7 +24868,29 @@ async function estimateCacheSizeMB(){
     return { count: keys.length, sizeMB: (avg*keys.length)/(1024*1024) };
   }catch(e){ return { count:0, sizeMB:0 }; }
 }
+let _nativeTileSyncBusy = false;
+async function syncTilesToNative(){
+  if(_nativeTileSyncBusy || offlineDownloadInProgress) return;
+  if(!window.Android || typeof Android.saveNativeTile !== 'function') return;
+  _nativeTileSyncBusy = true;
+  let copied = 0, failed = 0;
+  try{
+    const cache = await caches.open(OFFLINE_TILE_CACHE);
+    const keys = await cache.keys();
+    for(let i = 0; i < keys.length; i++){
+      if(i % 8 === 0) await new Promise(r=>setTimeout(r, 0));
+      if(Android.hasNativeTile(keys[i].url)) continue;
+      const res = await cache.match(keys[i]);
+      if(!res) continue;
+      if(Android.saveNativeTile(keys[i].url, await _blobToBase64(await res.blob()))) copied++; else failed++;
+    }
+    console.info('[NATIVE TILE] disalin ' + copied + ', gagal ' + failed + ', total cache ' + keys.length);
+  }catch(e){ console.error('[NATIVE TILE]', (e && e.message) || String(e)); }
+  finally{ _nativeTileSyncBusy = false; }
+}
+setTimeout(()=>{ syncTilesToNative(); }, 5000);
 async function refreshOfflineMapStatus(){
+  syncTilesToNative();
   renderOfflineStorageState();
   _pmRefreshUi();
   const statusEl = document.getElementById('offlineMapStatus');
@@ -25055,6 +25077,7 @@ async function importOfflineTileBundle(file){
     showToast('❌ Import tile gagal: ' + (e && e.message || e));
   }finally{
     offlineDownloadInProgress = false;
+    syncTilesToNative();
     if(progWrap) progWrap.style.display = 'none';
   }
 }
