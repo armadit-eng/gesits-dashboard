@@ -92,6 +92,7 @@ public final class NativeMapStreamer {
     private static volatile String[] overlayUrls = DEFAULT_HYBRID_OVERLAY_TILES;
     private static volatile String styleId = "day";   // day | night | satellite | hybrid
     private static volatile double zoom = 16.5;
+    private static volatile String pmMode = "off";   // off | auto | always
     private static volatile int outW = 350, outH = 225;
     private static volatile boolean night = false;
     private static volatile boolean yieldToWebView = false;
@@ -212,6 +213,8 @@ public final class NativeMapStreamer {
             riderLow = !"center".equals(c.optString("rider", "low"));
             final boolean useGps = c.optBoolean("gps", true);
             if (!nextStyle.equals(prevStyle)) failedAt.clear();
+            String nextPm = c.optString("pm", "off");
+            if (!nextPm.equals(pmMode)) { pmMode = nextPm; mem.evictAll(); failedAt.clear(); }
 
             if (running) {
                 lastSig = "";
@@ -919,7 +922,10 @@ public final class NativeMapStreamer {
                         }
                     }
                     String[] fbUrls = isSat ? null : FALLBACK_OSM_STD_TILES;
-                    Bitmap b = downloadAndCacheTile(primaryFile, fbFile, pUrls, fbUrls, z, x, y, null);
+                    Bitmap b = null;
+                    if (!isSat && "always".equals(pmMode)) b = PmTilesRaster.render(app, z, x, y);
+                    if (b == null) b = downloadAndCacheTile(primaryFile, fbFile, pUrls, fbUrls, z, x, y, null);
+                    if (b == null && !isSat && "auto".equals(pmMode)) b = PmTilesRaster.render(app, z, x, y);
                     if (b != null) {
                         if (isHyb) {
                             File ovFile = new File(diskDir, "hybov4_" + z + "_" + x + "_" + y + ".png");
