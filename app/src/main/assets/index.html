@@ -6028,7 +6028,7 @@ function motoImgFallback(img){
       <div class="uuid-field">
         <label>Kode Grup Sementara (6 Karakter)</label>
         <div class="konvoi-code-row">
-          <input id="konvoiCodeInput" type="text" maxlength="200" autocomplete="off" placeholder="MIS. GS7K2M" oninput="onKonvoiCodeInput(this)" style="font-family:'Rajdhani',sans-serif;font-weight:800;letter-spacing:2px;text-transform:uppercase">
+          <input id="konvoiCodeInput" type="text" maxlength="200" autocomplete="off" placeholder="Kode 12 karakter" oninput="onKonvoiCodeInput(this)" style="font-family:'Rajdhani',sans-serif;font-weight:800;letter-spacing:2px;text-transform:uppercase">
           <button type="button" class="btn-std" onclick="konvoiGenerateCode()" style="min-height:44px">Buat Kode</button>
         </div>
       </div>
@@ -6039,6 +6039,11 @@ function motoImgFallback(img){
       </div>
 
       <div id="konvoiActiveTools" style="display:none;margin-top:10px">
+<div class="konvoi-cta-row" style="margin-bottom:8px"><button type="button" class="btn-std" onclick="konvoiSendStatus('cas')" style="flex:1;min-height:48px">🔌 Mau ngecas</button><button type="button" class="btn-std" onclick="konvoiSendStatus('stop')" style="flex:1;min-height:48px">✋ Berhenti</button></div>
+<div class="konvoi-cta-row" style="margin-bottom:8px"><button type="button" class="btn-std" onclick="konvoiSendStatus('ban')" style="flex:1;min-height:48px">🛞 Ban bocor</button><button type="button" class="btn-std" onclick="konvoiSendStatus('aman')" style="flex:1;min-height:48px">✅ Aman</button></div>
+<div class="konvoi-cta-row" style="margin-bottom:8px"><button type="button" class="btn-std" onclick="konvoiSendStatus('lewat')" style="flex:1;min-height:48px">🏁 Semua lewat (sweeper)</button><button type="button" class="btn-std" onclick="konvoiFindSpklu()" style="flex:1;min-height:48px">⚡ SPKLU bersama</button></div>
+<div class="konvoi-cta-row" style="margin-bottom:8px"><select id="konvoiRole" style="flex:1;min-height:40px" onchange="localStorage.setItem('konvoi_role',this.value)"><option value="anggota">Anggota</option><option value="leader">Leader</option><option value="sweeper">Sweeper</option></select><select id="konvoiLimit" style="flex:1;min-height:40px" onchange="localStorage.setItem('konvoi_limit',this.value)"><option value="500">Batas 500 m</option><option value="1000">Batas 1 km</option><option value="2000">Batas 2 km</option><option value="5000">Batas 5 km</option></select></div>
+<div class="konvoi-cta-row" style="margin-bottom:8px"><button type="button" class="btn-std" onclick="konvoiShareRoute()" style="flex:1;min-height:48px">🧭 Bagikan tujuan</button><button type="button" class="btn-std" onclick="konvoiFollowRoute()" style="flex:1;min-height:48px">➡️ Ikuti leader</button></div>
         <div class="konvoi-cta-row">
           <button type="button" class="btn-std" onclick="konvoiSetKumpulHere()" style="flex:1;min-height:44px"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><span>Titik Kumpul di Sini</span></button>
           <button type="button" class="btn-std" onclick="konvoiSendPing()" style="flex:1;min-height:44px"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span><span>Ping Kumpul</span></button>
@@ -8240,8 +8245,8 @@ const IS_NATIVE_ANDROID = (typeof Android !== 'undefined');
 //    "https://drive.google.com/uc?export=download&id=FILE_ID" (bukan link
 //    /view biasa) — ini skip 1 langkah tapi TETAP bisa kena halaman
 //    konfirmasi kalau ukuran filenya di atas ambang scan Google (~25MB).
-const APP_VERSION = '1.0.1.95';
-const APP_VERSION_CODE = 76;
+const APP_VERSION = '1.0.1.92';
+const APP_VERSION_CODE = 73;
 const PWA_WEB_URL = 'https://gesits.pages.dev';
 const PWA_VERSION_URL = 'https://gesits.pages.dev/version.json';
 const APK_DOWNLOAD_URL = 'https://github.com/armadit-eng/gesits-dashboard/releases/latest';
@@ -19702,6 +19707,7 @@ function nativeMapPush(){
     if(sig !== _nativeMapCfgSig){ const t = nativeMapTiles(); if(t){ Android.nativeMapStart(nativeMapCfg(t)); _nativeMapCfgSig = sig; } }
     try{ _tripSumActive(); }catch(e){}            // akhiri kartu ringkasan bila motor jalan lagi / waktunya habis
     const o = { zoom:nativeMapZoom(), style:currentStyle, night:currentStyle==='night', layout:MAP_LAYOUT, rider:RIDER_POS };
+    Object.assign(o, konvoiNativeData());
     if(MAP_LAYOUT==='split'){                       // data panel kanan (hanya perlu saat split)
       // SOC/range/kecepatan/jam sudah ada di MID (di luar AT+MAPS) → panel hanya berisi info peta/navigasi
       let ha=null; try{ ha = navActive ? hillAheadInfo() : null; }catch(e){}
@@ -27051,7 +27057,7 @@ window.handleIncomingMapsLink = function(link){
   try{
     link = String(link||'').trim();
     if(!link) return;
-    const konvoiMatch = link.match(/[?&]konvoi=([A-Za-z0-9]{4,8})/i);
+    const konvoiMatch = link.match(/[?&]konvoi=([A-Za-z0-9]{4,12})/i);
     if(konvoiMatch){
       const kCode = konvoiMatch[1].toUpperCase();
       const tabs = document.querySelectorAll('.tab');
@@ -27101,7 +27107,7 @@ let _geoSeq = 0;   // penanda pencarian terbaru: hasil dari pencarian lama diaba
 async function geocodeSearch(query){
   query = String(query||'').trim();
   if(!query) return;
-  const konvoiPaste = query.match(/[?&]konvoi=([A-Za-z0-9]{4,8})/i);
+  const konvoiPaste = query.match(/[?&]konvoi=([A-Za-z0-9]{4,12})/i);
   if(konvoiPaste){
     const kCode = konvoiPaste[1].toUpperCase();
     hideSearchResults();
@@ -42283,6 +42289,60 @@ function _getGesitsClientId(){
   }
   return id;
 }
+// ── ENKRIPSI KONVOI (AES-GCM, kunci & topik diturunkan dari kode room) ──
+const KONVOI_CODE_LEN = 12;
+const _konvoiKeys = new Map();
+function _konvoiDerive(code){
+  if(!_konvoiKeys.has(code)) _konvoiKeys.set(code, (async()=>{
+    const enc = new TextEncoder();
+    const base = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name:'PBKDF2', salt:enc.encode('gesits-konvoi-v2'), iterations:200000, hash:'SHA-256' }, base, 384));
+    const key = await crypto.subtle.importKey('raw', bits.slice(0,32), 'AES-GCM', false, ['encrypt','decrypt']);
+    return { key, room:[...bits.slice(32)].map(b=>b.toString(16).padStart(2,'0')).join('') };
+  })());
+  return _konvoiKeys.get(code);
+}
+async function _konvoiEncrypt(key, text){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, new TextEncoder().encode(text)));
+  return btoa(String.fromCharCode(...iv, ...ct));
+}
+async function _konvoiDecrypt(key, b64){
+  const raw = Uint8Array.from(atob(b64), c=>c.charCodeAt(0));
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name:'AES-GCM', iv:raw.slice(0,12) }, key, raw.slice(12)));
+}
+// Kode lain tetap memakai topik "gesits/v1/konvoi/KODE/..."; di sini diubah jadi topik acak + isi terenkripsi.
+function _konvoiSecureMqtt(client){
+  const pre = 'gesits/v1/konvoi/';
+  const rooms = new Map();     // id room → kode
+  let chain = Promise.resolve();
+  const wrap = name => {
+    const raw = client[name].bind(client);
+    client[name] = (topic, payload, retain)=>{
+      if(!topic || !topic.startsWith(pre)) return raw(topic, payload, retain);
+      const [code, ...rest] = topic.slice(pre.length).split('/');
+      chain = chain.then(async()=>{
+        const k = await _konvoiDerive(code);
+        rooms.set(k.room, code);
+        const t = `gesits/v2/konvoi/${k.room}/${rest.join('/')}`;
+        if(name === 'publish') raw(t, await _konvoiEncrypt(k.key, payload), retain); else raw(t);
+      }).catch(e=>console.error('[KONVOI ENKRIPSI]', (e && e.message) || String(e)));
+      return true;
+    };
+  };
+  ['publish','subscribe','unsubscribe'].forEach(wrap);
+  client.openKonvoi = async (topic, payload)=>{
+    const [, , , room, ...rest] = topic.split('/');
+    const code = rooms.get(room);
+    if(!code) return;
+    try{
+      const text = await _konvoiDecrypt((await _konvoiDerive(code)).key, payload);
+      _onKonvoiMqttMsg(`${pre}${code}/${rest.join('/')}`, text);
+    }catch(_){ /* bukan dari anggota dengan kode yang sama */ }
+  };
+  return client;
+}
+
 let _sharedMqtt = null;
 function _ensureSharedMqtt(){
   if(_sharedMqtt) return _sharedMqtt;
@@ -42291,13 +42351,14 @@ function _ensureSharedMqtt(){
     _getGesitsClientId(),
     (st, info)=>{ if(typeof _onKonvoiMqttStatus==='function') _onKonvoiMqttStatus(st, info); },
     (topic, payload)=>{
-      if(topic.startsWith('gesits/v1/konvoi/')){
-        if(typeof _onKonvoiMqttMsg==='function') _onKonvoiMqttMsg(topic, payload);
+      if(topic.startsWith('gesits/v2/konvoi/')){
+        _sharedMqtt.openKonvoi(topic, payload);
       } else if(topic.startsWith('gesits/v1/hazards/')){
         if(typeof _onHazardMqttMsg==='function') _onHazardMqttMsg(topic, payload);
       }
     }
   );
+  _konvoiSecureMqtt(_sharedMqtt);
   return _sharedMqtt;
 }
 
@@ -43930,7 +43991,7 @@ function saveKonvoiRiderName(val){
 function konvoiGenerateCode(){
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let c = 'GS';
-  for(let i = 0; i < 4; i++) c += chars[Math.floor(Math.random() * chars.length)];
+  for(const r of crypto.getRandomValues(new Uint8Array(KONVOI_CODE_LEN - 2))) c += chars[r % chars.length];
   const inp = document.getElementById('konvoiCodeInput');
   if(inp) inp.value = c;
   _konvoiCfg.code = c;
@@ -43995,6 +44056,10 @@ function _onKonvoiMqttMsg(topic, payloadStr){
           speakText('Titik kumpul konvoi telah diperbarui.');
           if(typeof setMapAlert==='function') setMapAlert(`📍 Titik Kumpul dari ${d.by || 'Konvoi'}`, '#f59e0b', 10000);
         }
+      } else if(d.type === 'voice' && d.id !== myId){
+        _pttReceive(d);
+      } else if(d.type === 'status' || d.type === 'route'){
+        _konvoiOnCtrlExtra(d);
       } else if(d.type === 'ping' && d.id !== myId){
         showToast(`📣 ${d.by || 'Anggota'} memanggil kumpul konvoi!`);
         speakText(`Panggilan kumpul dari ${d.by || 'anggota konvoi'}.`);
@@ -44011,13 +44076,13 @@ function _konvoiCheckAlerts(){
   for(const m of _konvoiState.members.values()){
     if(now - m.rxTs > 90000) continue;
     const d = haversine(userLat, userLng, m.lat, m.lng);
-    if(d > 1000){
+    if(d > konvoiLimitM()){
       anyWarn = true;
       const lastLag = _konvoiState.lagAlertTs.get(m.id) || 0;
       if(now - lastLag > 180000){
         _konvoiState.lagAlertTs.set(m.id, now);
         const km = (d / 1000).toFixed(1);
-        showToast(`👥 Konvoi: ${m.name} berjarak ${km} km`);
+        showToast(`👥 ${konvoiPref('role','')==='leader'?'Rombongan terputus':'Konvoi'}: ${m.name} berjarak ${km} km`);
         speakText(`Anggota konvoi ${m.name} berjarak ${km} kilometer.`);
         if(typeof setMapAlert==='function') setMapAlert(`👥 ${m.name} jarak ${km} km`, '#f59e0b', 10000);
       }
@@ -44039,7 +44104,8 @@ function _konvoiCheckAlerts(){
 
 function _konvoiStartRoom(code){
   code = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if(code.length < 4){ showToast('Masukkan minimal 4 karakter kode konvoi'); return; }
+  if(code.length < KONVOI_CODE_LEN){ _konvoiCfg.active = false; _saveKonvoiCfg(); showToast('Kode lama/terlalu pendek. Tekan Buat Kode untuk kode 12 karakter'); return; }
+  if(!(window.crypto && crypto.subtle)){ showToast('Perangkat ini tidak mendukung enkripsi konvoi'); return; }
   const mqtt = _ensureSharedMqtt();
   if(_konvoiState.subCode && _konvoiState.subCode !== code){
     mqtt.unsubscribe(`gesits/v1/konvoi/${_konvoiState.subCode}/m/+`);
@@ -44093,11 +44159,11 @@ function konvoiJoinOrLeave(){
 function _extractKonvoiCode(raw){
   const s = String(raw || '').trim();
   if(!s) return '';
-  const urlM = s.match(/[?&]konvoi=([A-Za-z0-9]{4,8})/i);
+  const urlM = s.match(/[?&]konvoi=([A-Za-z0-9]{4,12})/i);
   if(urlM) return urlM[1].toUpperCase();
-  const lblM = s.match(/kode(?:\s+grup)?\s*[:\-]\s*([A-Za-z0-9]{4,8})/i);
+  const lblM = s.match(/kode(?:\s+grup)?\s*[:\-]\s*([A-Za-z0-9]{4,12})/i);
   if(lblM) return lblM[1].toUpperCase();
-  return s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  return s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
 }
 function onKonvoiCodeInput(el){
   if(!el) return;
@@ -44162,6 +44228,129 @@ function konvoiSetKumpulHere(){
   _syncKonvoiUi();
   showToast('📍 Titik kumpul dibagikan ke seluruh anggota');
 }
+
+// ── Konvoi: status cepat, peran, rute leader, SPKLU bersama, batas jarak, data MID ──
+const KONVOI_STATUS = { cas:'mau ngecas', stop:'berhenti dulu', ban:'ban bocor', aman:'aman, lanjut', lewat:'sweeper: semua sudah lewat' };
+let _konvoiLeaderRoute = null;
+function konvoiPref(k, def){ return localStorage.getItem('konvoi_'+k) || def; }
+function konvoiLimitM(){ return Number(konvoiPref('limit','1000')) || 1000; }
+function _konvoiFresh(){ return [..._konvoiState.members.values()].filter(m=>Date.now()-m.rxTs <= 90000); }
+function _konvoiCtrl(o){
+  if(!_konvoiCfg.active){ showToast('Aktifkan konvoi dulu'); return false; }
+  const mqtt = _ensureSharedMqtt();
+  if(!mqtt.connected){ showToast('Konvoi belum tersambung ke internet'); return false; }
+  mqtt.publish(`gesits/v1/konvoi/${_konvoiState.subCode}/ctrl`, JSON.stringify({ ...o, id:_getGesitsClientId(), by:_konvoiCfg.name, ts:Date.now() }), false);
+  return true;
+}
+function konvoiSendStatus(code){ if(_konvoiCtrl({ type:'status', code })) showToast('📣 Terkirim: ' + KONVOI_STATUS[code]); }
+function konvoiShareRoute(){
+  if(konvoiPref('role','anggota')!=='leader'){ showToast('Hanya leader yang membagikan tujuan'); return; }
+  if(typeof destLat==='undefined' || destLat==null){ showToast('Pilih tujuan di peta dulu'); return; }
+  if(_konvoiCtrl({ type:'route', lat:destLat, lng:destLng, label:destLabel||'Tujuan leader' })) showToast('🧭 Tujuan dibagikan');
+}
+function konvoiFollowRoute(){
+  const r = _konvoiLeaderRoute;
+  if(!r){ showToast('Belum ada tujuan dari leader'); return; }
+  konvoiNavigateTo(r.lat, r.lng, r.label);
+}
+function _konvoiOnCtrlExtra(d){
+  if(!d || d.id === _getGesitsClientId()) return;
+  const by = String(d.by || 'Anggota').replace(/[<>&"']/g,'').slice(0,24);
+  let msg = null;
+  if(d.type==='status' && KONVOI_STATUS[d.code]) msg = `${by}: ${KONVOI_STATUS[d.code]}`;
+  if(d.type==='route' && Number.isFinite(d.lat) && Number.isFinite(d.lng)){
+    _konvoiLeaderRoute = { lat:d.lat, lng:d.lng, label:String(d.label||'Tujuan leader').replace(/[<>&"']/g,'').slice(0,80) };
+    msg = `${by} membagikan tujuan. Buka Konvoi lalu tekan Ikuti.`;
+  }
+  if(!msg) return;
+  showToast('📣 ' + msg); speakText(msg);
+  if(typeof setMapAlert==='function') setMapAlert('📣 ' + msg, '#0288d1', 10000);
+}
+async function konvoiFindSpklu(){
+  if(!_konvoiCfg.active || userLat==null){ showToast('Pastikan GPS & Konvoi aktif'); return; }
+  const me = { name:'kamu', lat:userLat, lng:userLng, soc:(typeof getEffSoc==='function') ? getEffSoc() : null };
+  const known = [me, ..._konvoiFresh()].filter(m=>m.soc!=null && m.soc>0);
+  const low = known.sort((a,b)=>a.soc-b.soc)[0] || me;
+  const pool = (await _getAvailableSpkluPoolAsync()).filter(c=>c && c.available!==false && c.lat!=null && c.lon!=null);
+  let best = null, bd = Infinity;
+  for(const c of pool){ const d = haversine(low.lat, low.lng, c.lat, c.lon); if(d < bd){ bd = d; best = c; } }
+  if(!best){ showToast('Data SPKLU belum tersedia'); return; }
+  const label = best.name || 'SPKLU';
+  if(confirm(`SPKLU terdekat dari ${low.name} (${low.soc!=null?Math.round(low.soc)+'%':'SOC ?'}): ${label}, ±${(bd/1000).toFixed(1)} km garis lurus. Arahkan ke sana?`))
+    konvoiNavigateTo(best.lat, best.lon, label);
+}
+function konvoiNativeData(){
+  if(!_konvoiCfg.active) return { konvoi:[], konvoiInfo:'' };
+  const list = _konvoiFresh();
+  let far = 0;
+  if(userLat!=null) for(const m of list) far = Math.max(far, haversine(userLat, userLng, m.lat, m.lng));
+  return { konvoi:list.map(m=>({ la:m.lat, lo:m.lng, n:String(m.name||'?').slice(0,1).toUpperCase() })),
+    konvoiInfo:list.length ? `Konvoi ${list.length+1} · terjauh ${far<1000 ? Math.round(far)+' m' : (far/1000).toFixed(1)+' km'}` : '' };
+}
+setTimeout(()=>{ for(const [id,k,d] of [['konvoiRole','role','anggota'],['konvoiLimit','limit','1000']]){ const e=document.getElementById(id); if(e) e.value=konvoiPref(k,d); } }, 1000);
+
+// ── INTERKOM push-to-talk: ketuk untuk bicara, ketuk lagi untuk kirim (maks 8 detik) ──
+let _pttRec = null, _pttBusy = false;
+const _pttQueue = [];
+let _pttPlaying = false;
+function _pttPaint(){
+  const b = document.getElementById('pttFab');
+  if(!b) return;
+  b.style.display = _konvoiCfg.active ? 'block' : 'none';
+  b.textContent = _pttRec ? '⏹ Kirim' : '🎙 Bicara';
+  b.style.background = _pttRec ? '#e53935' : '#0288d1';
+}
+async function pttToggle(){
+  if(_pttRec){ _pttRec.stop(); return; }
+  if(_pttBusy || !_konvoiCfg.active) return;
+  _pttBusy = true;
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
+    const rec = new MediaRecorder(stream, { audioBitsPerSecond:16000 });
+    const parts = [];
+    const timer = setTimeout(()=>{ if(rec.state==='recording') rec.stop(); }, 8000);
+    rec.ondataavailable = e=>{ if(e.data.size) parts.push(e.data); };
+    rec.onstop = async()=>{
+      clearTimeout(timer);
+      stream.getTracks().forEach(t=>t.stop());
+      _pttRec = null; _pttPaint();
+      const blob = new Blob(parts, { type:rec.mimeType });
+      if(!blob.size || blob.size > 60000){ showToast('Rekaman kosong atau terlalu besar'); return; }
+      if(_konvoiCtrl({ type:'voice', mime:blob.type, data:await _blobToBase64(blob) })) showToast('🎙 Suara terkirim');
+    };
+    rec.start();
+    _pttRec = rec; _pttPaint();
+  }catch(e){
+    console.error('[INTERKOM]', (e && e.message) || String(e));
+    showToast('Mikrofon tidak bisa dipakai. Cek izin mikrofon');
+  }finally{ _pttBusy = false; }
+}
+function _pttPlayNext(){
+  if(_pttPlaying || !_pttQueue.length) return;
+  const m = _pttQueue.shift();
+  _pttPlaying = true;
+  showToast('🔊 ' + m.by);
+  const a = new Audio(m.url);
+  const guard = setTimeout(()=>done(), 12000);
+  let finished = false;
+  function done(){ if(finished) return; finished = true; clearTimeout(guard); a.pause(); _pttPlaying = false; _pttPlayNext(); }
+  a.onended = done; a.onerror = done;
+  a.play().catch(e=>{ console.error('[INTERKOM putar]', e.message); done(); });
+}
+function _pttReceive(d){
+  const mime = String(d.mime || '');
+  if(!/^audio\/[\w.+-]+(;\s*codecs=[\w.,]+)?$/.test(mime) || typeof d.data !== 'string' || d.data.length > 90000) return;
+  if(_pttQueue.length >= 5) _pttQueue.shift();
+  _pttQueue.push({ by:String(d.by || 'Anggota').replace(/[<>&"']/g,'').slice(0,24), url:`data:${mime};base64,${d.data}` });
+  _pttPlayNext();
+}
+setTimeout(()=>{
+  const b = document.createElement('button');
+  b.id = 'pttFab'; b.type = 'button'; b.onclick = pttToggle;
+  b.style.cssText = 'display:none;position:fixed;left:20px;bottom:230px;z-index:900;min-width:96px;min-height:64px;border:0;border-radius:20px;color:#fff;font-weight:700;font-size:16px';
+  document.body.appendChild(b);
+  setInterval(_pttPaint, 1000);
+}, 1500);
 
 function konvoiSendPing(){
   if(!_konvoiCfg.active) return;
