@@ -7830,6 +7830,14 @@ window.uiSvg=function(name,size=14){
       <label class="dash-switch"><input type="checkbox" id="dashTogNativeMap" onchange="setNativeMap(this.checked)"><span class="dash-switch-track"></span></label>
     </div>
     <div class="dash-toggle-row">
+      <span class="dash-toggle-label">Sumber peta MID</span>
+      <select id="nativePmMode" onchange="localStorage.setItem('native_pm_mode',this.value); if(_nativeMapOn) nativeMapStart()">
+        <option value="off">Humanitarian</option>
+        <option value="auto">Otomatis (cadangan PMTiles)</option>
+        <option value="always">Selalu PMTiles</option>
+      </select>
+    </div>
+    <div class="dash-toggle-row">
       <span class="dash-toggle-label">Layar boleh mati (hemat baterai)</span>
       <label class="dash-switch"><input type="checkbox" id="dashTogNativeScreenOff" onchange="setNativeScreenOff(this.checked)"><span class="dash-switch-track"></span></label>
     </div>
@@ -8232,8 +8240,8 @@ const IS_NATIVE_ANDROID = (typeof Android !== 'undefined');
 //    "https://drive.google.com/uc?export=download&id=FILE_ID" (bukan link
 //    /view biasa) — ini skip 1 langkah tapi TETAP bisa kena halaman
 //    konfirmasi kalau ukuran filenya di atas ambang scan Google (~25MB).
-const APP_VERSION = '1.0.1.94';
-const APP_VERSION_CODE = 75;
+const APP_VERSION = '1.0.1.92';
+const APP_VERSION_CODE = 73;
 const PWA_WEB_URL = 'https://gesits.pages.dev';
 const PWA_VERSION_URL = 'https://gesits.pages.dev/version.json';
 const APK_DOWNLOAD_URL = 'https://github.com/armadit-eng/gesits-dashboard/releases/latest';
@@ -19623,7 +19631,7 @@ function nativeMapCfg(tiles){
       overlayTiles = hybSrc.tiles.map(u=>String(u).replace(/^(gcache|gdark|glabels):\/\//,''));
     }
   }catch(e){}
-  return JSON.stringify({ tiles, overlayTiles, style:currentStyle, night:currentStyle==='night', zoom:nativeMapZoom(), w:SNAP_W, h:SNAP_H, gps:true, layout:MAP_LAYOUT, rider:RIDER_POS });
+  return JSON.stringify({ tiles, overlayTiles, style:currentStyle, night:currentStyle==='night', zoom:nativeMapZoom(), pm:localStorage.getItem('native_pm_mode')||'off', w:SNAP_W, h:SNAP_H, gps:true, layout:MAP_LAYOUT, rider:RIDER_POS });
 }
 function shouldYieldNativeMapToWebView(){
   if(!NATIVE_MAP_ENABLED || !nativeMapBridgeOk()) return false;
@@ -24889,6 +24897,7 @@ async function syncTilesToNative(){
   finally{ _nativeTileSyncBusy = false; }
 }
 setTimeout(()=>{ syncTilesToNative(); }, 5000);
+setTimeout(()=>{ const s=document.getElementById('nativePmMode'); if(s) s.value=localStorage.getItem('native_pm_mode')||'off'; }, 1000);
 async function refreshOfflineMapStatus(){
   syncTilesToNative();
   renderOfflineStorageState();
