@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.98",
-  "versionCode": 79,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.98/GesitsDashboard-v1.0.1.98-vc79-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.98",
-  "notes": "- Perbaikan fitur interkom\n- Optimalisasi performa dan kompatibilitas aplikasi Android"
+  "version": "1.0.1.99",
+  "versionCode": 80,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.99/GesitsDashboard-v1.0.1.99-vc80-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.99",
+  "notes": "- Perbaikan pada peta offline"
 }
