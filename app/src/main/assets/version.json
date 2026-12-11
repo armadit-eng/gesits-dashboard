@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.100",
-  "versionCode": 81,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.100/GesitsDashboard-v1.0.1.100-vc81-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.100",
-  "notes": "- Perbaikan profil elevasi saat offline"
+  "version": "1.0.1.101",
+  "versionCode": 82,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.101/GesitsDashboard-v1.0.1.101-vc82-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.101",
+  "notes": "- Add files via upload"
 }
