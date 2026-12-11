@@ -5200,6 +5200,8 @@ function motoImgFallback(img){
           <div id="offlineRoutingSection" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
             <div style="font-size:12.5px;font-weight:700;margin-bottom:3px;display:flex;align-items:center;gap:6px"><span class="ui-ico" style="width:14px;height:14px;color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span>Routing Offline HP</div>
             <div id="offlineRoutingStatus" style="font-size:10px;color:var(--muted);margin-bottom:9px">Memuat database…</div>
+            <button class="dash-primary-btn" type="button" onclick="downloadOfflineDem(30)" style="margin-bottom:4px">Unduh Elevasi (30 km dari tengah peta)</button>
+            <div id="demStatus" style="font-size:10px;color:var(--muted);margin-bottom:9px"></div>
             <div style="font-size:10px;color:var(--muted);line-height:1.4;margin-bottom:9px">Data jalan disimpan di HP. Saat internet tersedia, unduh jaringan jalan per wilayah. Setelah tersimpan, rute dihitung tanpa internet — dicoba dulu sebelum ke server online.</div>
             <div style="display:flex;gap:6px;margin-bottom:6px">
               <input id="offlineRegionSearchInput" type="text" placeholder="Ketik nama wilayah… (mis. Sragen)" style="flex:1;min-width:0;background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:9px 10px;font-size:11px" onkeydown="if(event.key==='Enter'){event.preventDefault();rtRunRegionSearch();}">
@@ -8245,8 +8247,8 @@ const IS_NATIVE_ANDROID = (typeof Android !== 'undefined');
 //    "https://drive.google.com/uc?export=download&id=FILE_ID" (bukan link
 //    /view biasa) — ini skip 1 langkah tapi TETAP bisa kena halaman
 //    konfirmasi kalau ukuran filenya di atas ambang scan Google (~25MB).
-const APP_VERSION = '1.0.1.99';
-const APP_VERSION_CODE = 80;
+const APP_VERSION = '1.0.1.92';
+const APP_VERSION_CODE = 73;
 const PWA_WEB_URL = 'https://gesits.pages.dev';
 const PWA_VERSION_URL = 'https://gesits.pages.dev/version.json';
 const APK_DOWNLOAD_URL = 'https://github.com/armadit-eng/gesits-dashboard/releases/latest';
@@ -29022,7 +29024,71 @@ function _resampleRoute(coords){
   }
   return {pts, dM, total, cum};
 }
+// ── ELEVASI OFFLINE: tile ketinggian "terrarium" (zoom 12) disimpan di HP ──
+const DEM_CACHE = 'gesits-dem-v1', DEM_Z = 12;
+const _demMem = new Map();
+const _demUrl = (x,y)=>`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${DEM_Z}/${x}/${y}.png`;
+function _demXY(lng,lat){
+  const n = 2**DEM_Z, r = lat*Math.PI/180;
+  return [ (lng+180)/360*n, (1 - Math.log(Math.tan(r) + 1/Math.cos(r))/Math.PI)/2*n ];
+}
+async function _demTile(x,y){
+  const url = _demUrl(x,y);
+  if(_demMem.has(url)) return _demMem.get(url);
+  const res = await (await caches.open(DEM_CACHE)).match(url);
+  if(!res) return null;
+  const img = await createImageBitmap(await res.blob(), { premultiplyAlpha:'none', colorSpaceConversion:'none' });
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const g = cv.getContext('2d', { willReadFrequently:true });
+  g.drawImage(img, 0, 0);
+  const data = g.getImageData(0,0,256,256).data;
+  if(_demMem.size >= 24) _demMem.delete(_demMem.keys().next().value);
+  _demMem.set(url, data);
+  return data;
+}
+// Tinggi (m) untuk semua titik [lng,lat]; null kalau ada titik di luar area yang diunduh.
+async function _demHeights(pts){
+  try{
+    const out = [];
+    for(const [lng,lat] of pts){
+      const [fx,fy] = _demXY(lng,lat), x = Math.floor(fx), y = Math.floor(fy);
+      const d = await _demTile(x,y);
+      if(!d) return null;
+      const i = (Math.floor((fy-y)*256)*256 + Math.floor((fx-x)*256))*4;
+      out.push(d[i]*256 + d[i+1] + d[i+2]/256 - 32768);
+    }
+    return out;
+  }catch(e){ console.error('[DEM]', e.message); return null; }
+}
+async function downloadOfflineDem(radiusKm){
+  const el = document.getElementById('demStatus');
+  const say = t=>{ if(el) el.textContent = t; };
+  const c = (typeof map !== 'undefined' && map.getCenter) ? map.getCenter() : null;
+  const lat = c ? c.lat : userLat, lng = c ? c.lng : userLng;
+  if(lat==null){ say('Lokasi belum diketahui'); return; }
+  const dLat = radiusKm/111, dLng = radiusKm/(111*Math.cos(lat*Math.PI/180));
+  const [x1,y1] = _demXY(lng-dLng, lat+dLat), [x2,y2] = _demXY(lng+dLng, lat-dLat);
+  const list = [];
+  for(let x=Math.floor(x1); x<=Math.floor(x2); x++) for(let y=Math.floor(y1); y<=Math.floor(y2); y++) list.push(_demUrl(x,y));
+  const cache = await caches.open(DEM_CACHE);
+  let ok = 0, fail = 0;
+  for(const url of list){
+    try{
+      if(!(await cache.match(url))){
+        const r = await fetch(url);
+        if(!r.ok) throw new Error('HTTP '+r.status);
+        await cache.put(url, r);
+      }
+      ok++;
+    }catch(e){ fail++; console.error('[DEM unduh]', e.message); }
+    say(`Mengunduh elevasi ${ok+fail}/${list.length}…`);
+  }
+  say(fail ? `Selesai, ${fail} tile gagal. Coba lagi saat online.` : `Elevasi tersimpan: ${ok} tile, radius ${radiusKm} km`);
+}
+
 async function _elevBatch(pts){
+  const local = await _demHeights(pts);
+  if(local) return local;
   const lats=pts.map(p=>p[1].toFixed(5)).join(','), lngs=pts.map(p=>p[0].toFixed(5)).join(',');
   for(let a=0;a<2;a++){
     try{
@@ -43989,6 +44055,7 @@ function saveKonvoiRiderName(val){
   if(v){ _konvoiCfg.name = v; _saveKonvoiCfg(); if(_konvoiCfg.active) _konvoiPublishSelf(); }
 }
 function konvoiGenerateCode(){
+  if(_konvoiCfg.active){ showToast('Keluar Konvoi dulu sebelum membuat kode baru'); return; }
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let c = 'GS';
   for(const r of crypto.getRandomValues(new Uint8Array(KONVOI_CODE_LEN - 2))) c += chars[r % chars.length];
@@ -44293,7 +44360,16 @@ setTimeout(()=>{ for(const [id,k,d] of [['konvoiRole','role','anggota'],['konvoi
 let _pttRec = null, _pttBusy = false;
 const _pttQueue = [];
 let _pttPlaying = false;
+let _intercomCode = '';
+function _intercomSync(){
+  if(!window.Android || typeof Android.startIntercom !== 'function') return;
+  const code = _konvoiCfg.active ? (_konvoiState.subCode || '') : '';
+  if(code === _intercomCode || (code && document.hidden)) return;
+  if(code) Android.startIntercom(code, _konvoiCfg.name || 'Anggota', _getGesitsClientId()); else Android.stopIntercom();
+  _intercomCode = code;
+}
 function _pttPaint(){
+  _intercomSync();
   const b = document.getElementById('pttFab');
   if(!b) return;
   b.style.display = _konvoiCfg.active ? 'block' : 'none';
@@ -44338,6 +44414,7 @@ function _pttPlayNext(){
   a.play().catch(e=>{ console.error('[INTERKOM putar]', e.message); done(); });
 }
 function _pttReceive(d){
+  if(_intercomCode) return;   // diputar oleh layanan native
   const mime = String(d.mime || '');
   if(!/^audio\/[\w.+-]+(;\s*codecs=[\w.,]+)?$/.test(mime) || typeof d.data !== 'string' || d.data.length > 90000) return;
   if(_pttQueue.length >= 5) _pttQueue.shift();
@@ -44410,7 +44487,7 @@ function _syncKonvoiUi(){
       statusEl.textContent = 'Belum bergabung ke room konvoi';
       statusEl.classList.remove('ok');
     } else if(_konvoiState.connStatus === 'connected'){
-      statusEl.textContent = `● Live Terhubung (${_konvoiState.brokerLabel || 'MQTT'}) · Room ${_konvoiCfg.code}`;
+      statusEl.textContent = `● Live Terhubung (${_konvoiState.brokerLabel || 'MQTT'}) · Room ${_konvoiState.subCode || _konvoiCfg.code}`;
       statusEl.classList.add('ok');
     } else {
       statusEl.textContent = `◌ Menghubungkan ke server konvoi…`;
