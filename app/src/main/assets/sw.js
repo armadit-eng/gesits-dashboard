@@ -8,7 +8,7 @@
 
 // Naikkan VERSION ini setiap kali deploy perubahan baru ke GitHub.
 // Browser bakal deteksi sw.js berubah → toast "Update tersedia" muncul di app.
-const VERSION     = 'v1.0.1.101';
+const VERSION     = 'v1.0.1.102';
 const SHELL_CACHE = `gesits-shell-${VERSION}`;
 const TILE_CACHE  = 'gesits-tiles-v2.7.0';
 const STATIC_CDN_CACHE = 'gesits-cdn-v1';
