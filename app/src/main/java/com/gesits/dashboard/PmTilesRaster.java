@@ -5,6 +5,8 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PathMeasure;
+import android.graphics.RectF;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.util.LruCache;
@@ -119,6 +121,7 @@ final class PmTilesRaster {
             List<List<Object[]>> passes = new ArrayList<>();
             for (int i = 0; i < 3; i++) passes.add(new ArrayList<>());
             List<Object[]> roads = new ArrayList<>();
+            List<Object[]> roadNames = new ArrayList<>(), places = new ArrayList<>();
             Pb tile = new Pb(data, 0, data.length);
             while (tile.p < tile.end) {
                 long tag = tile.v();
@@ -145,9 +148,10 @@ final class PmTilesRaster {
                 int pass = name.equals("landuse") || name.equals("landcover") ? 0 : name.equals("water") ? 1
                         : name.equals("buildings") && z >= 15 ? 2 : -1;
                 boolean road = name.equals("roads");
-                if (pass < 0 && !road) continue;
+                boolean place = name.equals("places");
+                if (pass < 0 && !road && !place) continue;
                 for (Pb ft : feats) {
-                    String kind = "", detail = "";
+                    String kind = "", detail = "", label = "";
                     int type = 0;
                     Pb geom = null;
                     while (ft.p < ft.end) {
@@ -156,13 +160,22 @@ final class PmTilesRaster {
                             Pb tg = ft.sub();
                             while (tg.p < tg.end) {
                                 String k = keys.get((int) tg.v()), v = vals.get((int) tg.v());
-                                if (k.equals("kind")) kind = v; else if (k.equals("kind_detail")) detail = v;
+                                if (k.equals("kind")) kind = v; else if (k.equals("kind_detail")) detail = v; else if (k.equals("name")) label = v;
                             }
                         } else if (t == 24) type = (int) ft.v();
                         else if (t == 34) geom = ft.sub();
                         else ft.skip((int) (t & 7));
                     }
-                    if (geom == null || type < 2) continue;      // titik tidak digambar
+                    if (geom == null) continue;
+                    if (place && type == 1 && !label.isEmpty()) {
+                        geom.v();                               // perintah MoveTo
+                        int a = (int) geom.v(), b = (int) geom.v();
+                        float px = ((a >>> 1) ^ -(a & 1)) * size / extent + ox;
+                        float py = ((b >>> 1) ^ -(b & 1)) * size / extent + oy;
+                        if (px >= 0 && px < 256 && py >= 0 && py < 256) places.add(new Object[] { label, px, py });
+                        continue;
+                    }
+                    if (type < 2 || place) continue;
                     Path path = path(geom, size / extent, ox, oy);
                     if (road) {
                         int rank; float w; int color;
@@ -176,6 +189,7 @@ final class PmTilesRaster {
                         else { rank = 1; w = 3.5f; color = 0xFFFFFFFF; }
                         float k = z >= 17 ? 1.8f : z >= 16 ? 1.3f : z >= 14 ? 1f : 0.55f;
                         roads.add(new Object[] { path, color, w * k, rank });
+                        if (!label.isEmpty() && z >= 15 && rank > 0 && rank != 2) roadNames.add(new Object[] { path, label, rank });
                     } else if (type == 3) {
                         int color;
                         if (pass == 1) color = 0xFF9FC9E8;
@@ -209,11 +223,78 @@ final class PmTilesRaster {
                     p.setStrokeWidth((Float) o[2] + casing * 1.6f);
                     c.drawPath((Path) o[0], p);
                 }
+            drawLabels(c, places, roadNames, z);
             return bmp;
         } catch (Exception e) {
             android.util.Log.w("PmTilesRaster", "gagal " + z + "/" + x + "/" + y, e);
             return null;
         }
+    }
+
+    /** Nama tempat lalu nama jalan; label yang bertabrakan atau terpotong dilewati. */
+    private static void drawLabels(Canvas c, List<Object[]> places, List<Object[]> roadNames, int z) {
+        List<RectF> used = new ArrayList<>();
+        Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        fill.setTextAlign(Paint.Align.CENTER);
+        Paint halo = new Paint(fill);
+        halo.setStyle(Paint.Style.STROKE);
+        halo.setStrokeWidth(3f);
+        halo.setColor(0xF0FFFFFF);
+
+        fill.setColor(0xFF222222);
+        fill.setFakeBoldText(true);
+        fill.setTextSize(13); halo.setTextSize(13); halo.setFakeBoldText(true);
+        for (Object[] o : places) {
+            String t = (String) o[0];
+            float w = fill.measureText(t), x = (Float) o[1], y = (Float) o[2];
+            RectF r = new RectF(x - w / 2, y - 13, x + w / 2, y + 4);
+            if (r.left < 0 || r.right > 256 || r.top < 0 || r.bottom > 256 || hit(used, r)) continue;
+            used.add(r);
+            c.drawText(t, x, y, halo);
+            c.drawText(t, x, y, fill);
+        }
+
+        fill.setColor(0xFF3A3A3A);
+        fill.setFakeBoldText(false); halo.setFakeBoldText(false);
+        fill.setTextSize(11); halo.setTextSize(11);
+        roadNames.sort((a, b) -> Integer.compare((Integer) b[2], (Integer) a[2]));   // jalan besar dulu
+        Set<String> done = new HashSet<>();
+        for (Object[] o : roadNames) {
+            String t = (String) o[1];
+            if (done.contains(t)) continue;
+            float need = fill.measureText(t) + 8;
+            PathMeasure pm = new PathMeasure((Path) o[0], false);
+            do {
+                List<float[]> run = new ArrayList<>();
+                float len = pm.getLength(), got = 0;
+                float[] pt = new float[2];
+                for (float d = 0; d <= len && got < need; d += 4) {
+                    pm.getPosTan(d, pt, null);
+                    if (pt[0] < 4 || pt[0] > 252 || pt[1] < 8 || pt[1] > 248) { run.clear(); got = 0; continue; }
+                    if (!run.isEmpty()) got += (float) Math.hypot(pt[0] - run.get(run.size() - 1)[0], pt[1] - run.get(run.size() - 1)[1]);
+                    run.add(pt.clone());
+                }
+                if (got < need) continue;
+                if (run.get(run.size() - 1)[0] < run.get(0)[0]) Collections.reverse(run);   // agar tidak terbalik
+                Path seg = new Path();
+                seg.moveTo(run.get(0)[0], run.get(0)[1]);
+                for (float[] q : run) seg.lineTo(q[0], q[1]);
+                RectF r = new RectF();
+                seg.computeBounds(r, true);
+                r.inset(-4, -6);
+                if (hit(used, r)) continue;
+                used.add(r);
+                done.add(t);
+                c.drawTextOnPath(t, seg, 0, 4, halo);
+                c.drawTextOnPath(t, seg, 0, 4, fill);
+                break;
+            } while (pm.nextContour());
+        }
+    }
+
+    private static boolean hit(List<RectF> used, RectF r) {
+        for (RectF u : used) if (RectF.intersects(u, r)) return true;
+        return false;
     }
 
     private static Path path(Pb g, float s, float ox, float oy) {
