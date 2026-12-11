@@ -6026,7 +6026,7 @@ function motoImgFallback(img){
       </div>
 
       <div class="uuid-field">
-        <label>Kode Grup Sementara (6 Karakter)</label>
+        <label>Kode Grup Sementara (12 Karakter)</label>
         <div class="konvoi-code-row">
           <input id="konvoiCodeInput" type="text" maxlength="200" autocomplete="off" placeholder="Kode 12 karakter" oninput="onKonvoiCodeInput(this)" style="font-family:'Rajdhani',sans-serif;font-weight:800;letter-spacing:2px;text-transform:uppercase">
           <button type="button" class="btn-std" onclick="konvoiGenerateCode()" style="min-height:44px">Buat Kode</button>
@@ -8245,8 +8245,8 @@ const IS_NATIVE_ANDROID = (typeof Android !== 'undefined');
 //    "https://drive.google.com/uc?export=download&id=FILE_ID" (bukan link
 //    /view biasa) — ini skip 1 langkah tapi TETAP bisa kena halaman
 //    konfirmasi kalau ukuran filenya di atas ambang scan Google (~25MB).
-const APP_VERSION = '1.0.1.96';
-const APP_VERSION_CODE = 77;
+const APP_VERSION = '1.0.1.92';
+const APP_VERSION_CODE = 73;
 const PWA_WEB_URL = 'https://gesits.pages.dev';
 const PWA_VERSION_URL = 'https://gesits.pages.dev/version.json';
 const APK_DOWNLOAD_URL = 'https://github.com/armadit-eng/gesits-dashboard/releases/latest';
@@ -44347,7 +44347,7 @@ function _pttReceive(d){
 setTimeout(()=>{
   const b = document.createElement('button');
   b.id = 'pttFab'; b.type = 'button'; b.onclick = pttToggle;
-  b.style.cssText = 'display:none;position:fixed;left:20px;bottom:230px;z-index:900;min-width:96px;min-height:64px;border:0;border-radius:20px;color:#fff;font-weight:700;font-size:16px';
+  b.style.cssText = 'display:none;position:fixed;left:20px;bottom:230px;z-index:550;min-width:96px;min-height:64px;border:0;border-radius:20px;color:#fff;font-weight:700;font-size:16px';
   document.body.appendChild(b);
   setInterval(_pttPaint, 1000);
 }, 1500);
