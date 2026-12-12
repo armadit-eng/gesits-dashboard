@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.105",
-  "versionCode": 86,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.105/GesitsDashboard-v1.0.1.105-vc86-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.105",
-  "notes": "- Implement initial GESITS dashboard application structure"
+  "version": "1.0.1.106",
+  "versionCode": 87,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.106/GesitsDashboard-v1.0.1.106-vc87-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.106",
+  "notes": "- Add optional Head-Unit mode UI and boot launcher"
 }
