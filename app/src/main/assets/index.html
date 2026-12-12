@@ -2791,6 +2791,94 @@ body.light #spCompassDial{
   background:rgba(var(--green-rgb),.1)!important;
   border-color:rgba(var(--green-rgb),.55)!important;
 }
+.feat-new-pill{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:2px 6px;
+  border-radius:999px;
+  font-size:8.5px;
+  font-weight:800;
+  letter-spacing:.35px;
+  text-transform:uppercase;
+  background:rgba(var(--green-rgb),.18);
+  color:var(--green);
+  border:1px solid rgba(var(--green-rgb),.45);
+  margin-left:5px;
+  vertical-align:middle;
+  flex-shrink:0;
+}
+.feat-new-pill.is-seen{display:none!important}
+.whatsnew-banner{
+  display:none;
+  align-items:center;
+  gap:10px;
+  margin:0 0 12px;
+  padding:11px 12px;
+  border-radius:14px;
+  background:linear-gradient(135deg,rgba(var(--green-rgb),.14),rgba(41,182,246,.09));
+  border:1px solid rgba(var(--green-rgb),.36);
+}
+.whatsnew-banner.show{display:flex}
+body.light .whatsnew-banner{
+  background:linear-gradient(135deg,rgba(var(--green-rgb),.12),rgba(2,132,199,.07));
+  border-color:rgba(21,128,61,.35);
+}
+.whatsnew-card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:12px;
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+}
+.whatsnew-card.is-update{
+  border-color:rgba(41,182,246,.32);
+}
+.whatsnew-loc-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  font-size:10.5px;
+  font-weight:700;
+  color:#29b6f6;
+  background:rgba(41,182,246,.12);
+  border:1px solid rgba(41,182,246,.28);
+  border-radius:8px;
+  padding:4px 8px;
+  align-self:flex-start;
+}
+body.light .whatsnew-loc-pill{
+  color:#0369a1;
+  background:rgba(2,132,199,.1);
+  border-color:rgba(2,132,199,.28);
+}
+.greet-whatsnew-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:5px 10px;
+  border-radius:999px;
+  border:1px solid rgba(var(--green-rgb),.38);
+  background:rgba(var(--green-rgb),.12);
+  color:var(--green);
+  font-size:10.5px;
+  font-weight:800;
+  cursor:pointer;
+  flex-shrink:0;
+  font-family:inherit;
+}
+@keyframes featSpotlightPulse{
+  0%{box-shadow:0 0 0 0 rgba(var(--green-rgb),.65)}
+  50%{box-shadow:0 0 0 8px rgba(var(--green-rgb),.15)}
+  100%{box-shadow:0 0 0 0 rgba(var(--green-rgb),0)}
+}
+.feat-spotlight{
+  outline:2px solid var(--green)!important;
+  outline-offset:2px;
+  animation:featSpotlightPulse 1s ease 2;
+}
 </style>
 
 
@@ -3747,10 +3835,24 @@ function motoImgFallback(img){
     <img id="greetAvatar" class="greet-avatar" src="" alt="" style="display:none">
     <div id="greetAvatarFallback" class="greet-avatar greet-avatar-fallback">R</div>
     <div class="greet-info">
-      <div class="greet-hello">Hallo, <b id="greetName">Rider</b></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div class="greet-hello">Hallo, <b id="greetName">Rider</b></div>
+        <button type="button" class="greet-whatsnew-chip" onclick="openWhatsNewModal()" aria-label="Lihat fitur baru dan lokasi update">✨ Fitur Baru <span class="feat-new-pill" id="greetNewCountPill" style="margin-left:2px;padding:1px 5px">4</span></button>
+      </div>
       <div class="greet-sub">Selamat datang kembali!</div>
       <div class="greet-updated">Terakhir update: <span id="greetLastUpdate">—</span><span class="greet-refresh" onclick="refreshHomeSnapshot()" title="Perbarui" aria-label="Perbarui"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 19v-4h-4"/></svg></span></div>
     </div>
+  </div>
+
+  <!-- ── BANNER PEMBARUAN & LOKASI FITUR BARU ── -->
+  <div id="whatsNewHomeBanner" class="whatsnew-banner">
+    <div style="width:36px;height:36px;border-radius:10px;background:rgba(var(--green-rgb),.2);color:var(--green);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:17px">✨</div>
+    <div style="flex:1;min-width:0;cursor:pointer" onclick="openWhatsNewModal()">
+      <div style="font-size:12px;font-weight:800;color:var(--text)">Update v<span id="wnBannerVer"></span>: Fitur Baru &amp; Lokasi</div>
+      <div style="font-size:10.5px;color:var(--muted);margin-top:1px" id="wnBannerSub">Lihat fitur baru dan langsung buka lokasinya</div>
+    </div>
+    <button type="button" class="btn-std-sm" style="min-height:36px;padding:0 10px;border-color:rgba(var(--green-rgb),.45);color:var(--green);font-weight:800;flex-shrink:0" onclick="openWhatsNewModal()">Lihat</button>
+    <button type="button" aria-label="Tutup info fitur baru" onclick="dismissWhatsNewBanner()" style="background:transparent;border:none;color:var(--muted);width:32px;height:32px;font-size:15px;cursor:pointer;flex-shrink:0">✕</button>
   </div>
 
   <!-- ── BANNER MODE DEMO (hanya tampil saat simulasi aktif) ── -->
@@ -4071,7 +4173,7 @@ function motoImgFallback(img){
       </div>
       <div style="display:flex;gap:6px;margin-top:8px">
         <button class="dash-primary-btn" style="flex:1.25;margin-top:0" onclick="navigateToParked()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px;margin-right:3px"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>Temukan</button>
-        <button type="button" class="btn-std-sm" style="flex:1;min-height:38px;border-radius:10px;font-size:11.5px;font-weight:700" onclick="openSmartParkModal()">🅿️ Parkir Pintar</button>
+        <button type="button" id="homeSmartParkBtn" class="btn-std-sm" style="flex:1;min-height:38px;border-radius:10px;font-size:11.5px;font-weight:700" onclick="openSmartParkModal()">🅿️ Parkir Pintar<span class="feat-new-pill" data-feat-badge="smart_park">Baru</span></button>
       </div>
     </div>
 
@@ -4118,14 +4220,14 @@ function motoImgFallback(img){
           <div><div class="pintasan-title">Kalkulator Jarak</div><div class="pintasan-sub">Estimasi jarak &amp; eco speed</div></div>
           <div class="pintasan-chev">›</div>
         </div>
-        <div class="pintasan-item" onclick="openAccelModal()">
+        <div class="pintasan-item" id="pintasanAccelRow" onclick="openAccelModal()">
           <div class="pintasan-ico" style="background:rgba(255,82,82,.16);color:#ff5252"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></div>
-          <div><div class="pintasan-title">Uji Akselerasi (0–60)</div><div class="pintasan-sub" id="pintasanAccelSub">Timer 0–60 km/j, 100m &amp; peak daya</div></div>
+          <div><div class="pintasan-title">Uji Akselerasi (0–60)<span class="feat-new-pill" data-feat-badge="accel">Baru</span></div><div class="pintasan-sub" id="pintasanAccelSub">Timer 0–60 km/j, 100m &amp; peak daya</div></div>
           <div class="pintasan-chev">›</div>
         </div>
-        <div class="pintasan-item" onclick="openRouteImportModal()">
+        <div class="pintasan-item" id="pintasanRouteImportRow" onclick="openRouteImportModal()">
           <div class="pintasan-ico" style="background:rgba(41,182,246,.16);color:#29b6f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
-          <div><div class="pintasan-title">Impor Rute GPX / KML</div><div class="pintasan-sub">Muat track &amp; waypoint touring ke peta</div></div>
+          <div><div class="pintasan-title">Impor Rute GPX / KML<span class="feat-new-pill" data-feat-badge="route_import">Baru</span></div><div class="pintasan-sub">Muat track &amp; waypoint touring ke peta</div></div>
           <div class="pintasan-chev">›</div>
         </div>
         <div class="pintasan-item" onclick="openSetupWizard(0)">
@@ -5806,6 +5908,26 @@ function motoImgFallback(img){
   </div>
 </div>
 
+<!-- ══ PANDUAN FITUR BARU & LOKASI UPDATE ══ -->
+<div class="np-sheet-bg" id="whatsNewSheet" onclick="if(event.target===this)closeWhatsNewModal()">
+  <div class="np-sheet">
+    <div class="np-sheet-hdr">
+      <div class="np-sheet-title"><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg></span>Fitur Baru &amp; Lokasi Update <span id="wnVersionPill" style="font-size:10.5px;padding:2px 7px;border-radius:999px;background:rgba(var(--green-rgb),.16);color:var(--green);font-weight:800"></span></div>
+      <button class="np-sheet-close" aria-label="Tutup Fitur Baru" onclick="closeWhatsNewModal()">✕</button>
+    </div>
+    <div class="np-sheet-body">
+      <div style="font-size:11.5px;color:var(--muted);line-height:1.45;margin-bottom:10px">
+        Setiap fitur baru &amp; perbaikan di versi ini lengkap dengan <b>lokasi menunya</b>. Ketuk tombol <b>Buka Fitur</b> untuk langsung mencobanya tanpa perlu mencari-cari lagi.
+      </div>
+      <div id="whatsNewList" style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px"></div>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn-std" style="flex:1;min-height:46px" onclick="markAllWhatsNewSeen()">Tandai Sudah Dibaca</button>
+        <button type="button" class="modal-btn primary" style="flex:1;min-height:46px" onclick="closeWhatsNewModal()">Mengerti</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ══ ANALITIK DEVELOPER (AKSES KHUSUS — TERSEMBUNYI DARI USER BIASA) ══ -->
 <div class="np-sheet-bg" id="devStatsSheet" onclick="if(event.target===this)closeNpSheet('devStatsSheet')">
   <div class="np-sheet">
@@ -6035,7 +6157,7 @@ function motoImgFallback(img){
         </button>
         <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');openRouteImportModal()">
           <span class="nm-action-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
-          <div class="nm-action-copy"><div class="nm-action-title">Impor Rute GPX / KML</div><div class="nm-action-sub">Muat track &amp; waypoint touring ke peta atau Trip Planner</div></div>
+          <div class="nm-action-copy"><div class="nm-action-title">Impor Rute GPX / KML<span class="feat-new-pill" data-feat-badge="route_import">Baru</span></div><div class="nm-action-sub">Muat track &amp; waypoint touring ke peta atau Trip Planner</div></div>
           <span class="nm-action-chev">›</span>
         </button>
         <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');openFavPanel()">
@@ -6413,12 +6535,12 @@ function motoImgFallback(img){
       </div>
       <div class="akun-card" onclick="openAccelModal()">
         <div class="akun-card-ico" style="background:rgba(255,82,82,.14);color:#ff5252"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></div>
-        <div><div class="akun-card-title">Uji Akselerasi</div><div class="akun-card-sub">Timer 0–60 km/j, 100m &amp; dyno peak</div></div>
+        <div><div class="akun-card-title">Uji Akselerasi<span class="feat-new-pill" data-feat-badge="accel">Baru</span></div><div class="akun-card-sub">Timer 0–60 km/j, 100m &amp; dyno peak</div></div>
         <div class="akun-card-chev">›</div>
       </div>
       <div class="akun-card" onclick="openSmartParkModal()">
         <div class="akun-card-ico" style="background:rgba(var(--green-rgb),.14);color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
-        <div><div class="akun-card-title">Parkir Pintar</div><div class="akun-card-sub">Foto, lantai, timer tarif &amp; kompas</div></div>
+        <div><div class="akun-card-title">Parkir Pintar<span class="feat-new-pill" data-feat-badge="smart_park">Baru</span></div><div class="akun-card-sub">Foto, lantai, timer tarif &amp; kompas</div></div>
         <div class="akun-card-chev">›</div>
       </div>
     </div>
@@ -6480,6 +6602,12 @@ function motoImgFallback(img){
       <div class="akun-footer-link" onclick="openHelpModal()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         <span>Bantuan</span>
+        <span class="chev">›</span>
+      </div>
+      <div class="akun-footer-link" onclick="openWhatsNewModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>
+        <span>Fitur Baru &amp; Lokasi Update</span>
+        <span class="feat-new-pill" id="akunWhatsNewBadge" style="margin-left:auto;margin-right:6px">BARU</span>
         <span class="chev">›</span>
       </div>
       <div class="akun-footer-link" onclick="openAboutAppModal()">
@@ -45354,6 +45482,7 @@ function _accelRefreshPintasanSub(){
   }
 }
 function openAccelModal(){
+  _markFeatureDiscovered('accel');
   openNpSheet('accelDynoSheet');
   _accelRenderSplitsUi();
   _accelRenderRunsList();
@@ -45756,6 +45885,7 @@ function _spOnParkedLocationCommitted(data){
   _spRefreshModalLive();
 }
 function openSmartParkModal(){
+  _markFeatureDiscovered('smart_park');
   openNpSheet('smartParkSheet');
   _spBindCompassOrientation();
   const meta = _spLoadMeta();
@@ -45977,6 +46107,7 @@ setInterval(_spRefreshHomeCardExtras, 30000);
 let _riParsedRoute = null;
 
 function openRouteImportModal(){
+  _markFeatureDiscovered('route_import');
   openNpSheet('routeImportSheet');
 }
 async function handleRouteGpxKmlFile(inp){
@@ -46166,6 +46297,201 @@ function riSendToTripPlanner(){
 
 _accelRefreshPintasanSub();
 _spRefreshHomeCardExtras();
+
+// ══════════════════════════════════════════════════════════════════════════
+// 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
+// ══════════════════════════════════════════════════════════════════════════
+const WHATS_NEW_REV = '20261211_1';
+const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
+const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
+const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
+
+const WHATS_NEW_FEATURES = [
+  {
+    id: 'accel',
+    tag: 'BARU',
+    title: 'Uji Akselerasi & Dyno (0–60 km/j)',
+    locPath: 'Home › Pintasan  atau  Tab Akun › Kendaraan',
+    desc: 'Ukur waktu 0–30, 0–50, 0–60, 0–80 km/j, 0–100 m, peak daya (Watt), kurva dyno real-time, serta rekor pribadi otomatis.',
+    spotlightSel: '#pintasanAccelRow',
+    tabIdx: 0,
+    tabName: 'home',
+    openFn: () => openAccelModal()
+  },
+  {
+    id: 'smart_park',
+    tag: 'BARU',
+    title: 'Parkir Pintar (Foto, Lantai, Timer & Kompas)',
+    locPath: 'Home › Kartu Lokasi Motor  atau  Tab Akun › Kendaraan',
+    desc: 'Catat lantai/blok tiang parkir, simpan foto lokasi, pantau durasi & estimasi tarif per jam, serta arah kompas GPS menuju motor.',
+    spotlightSel: '#homeSmartParkBtn',
+    tabIdx: 0,
+    tabName: 'home',
+    openFn: () => openSmartParkModal()
+  },
+  {
+    id: 'route_import',
+    tag: 'BARU',
+    title: 'Impor Rute Touring GPX & KML',
+    locPath: 'Tab Navigasi › Menu ☰  atau  Trip Planner  atau  Home › Pintasan',
+    desc: 'Muat file .gpx / .kml langsung ke peta lengkap dengan estimasi baterai & elevasi, atau kirim waypoint ke Trip Planner.',
+    spotlightSel: '#pintasanRouteImportRow',
+    tabIdx: 0,
+    tabName: 'home',
+    openFn: () => openRouteImportModal()
+  },
+  {
+    id: 'map_pan',
+    tag: 'UPDATE',
+    title: 'Peta HP Bebas Geser Saat Navigasi',
+    locPath: 'Tab Navigasi (Peta Utama)',
+    desc: 'Sekarang peta HP tidak lagi menarik balik ke posisi rider saat digeser. Layar MID motor tetap mengunci rute rider secara real-time, dan tombol 🎯 di kanan bawah siap dipakai jika ingin kembali fokus ke motor.',
+    spotlightSel: '#btnRecenterMap, .map-side-ctrl',
+    tabIdx: 2,
+    tabName: 'navigasi',
+    openFn: () => { _markFeatureDiscovered('map_pan'); switchTab('navigasi', document.querySelectorAll('.tab')[2]); }
+  }
+];
+
+function _getDiscoveredFeatures(){
+  try{
+    const arr = JSON.parse(localStorage.getItem(DISCOVERED_FEATS_KEY) || '[]');
+    return new Set(Array.isArray(arr) ? arr : []);
+  }catch(e){ return new Set(); }
+}
+function _markFeatureDiscovered(id){
+  if(!id) return;
+  const set = _getDiscoveredFeatures();
+  if(!set.has(id)){
+    set.add(id);
+    try{ localStorage.setItem(DISCOVERED_FEATS_KEY, JSON.stringify([...set])); }catch(e){}
+  }
+  _syncFeatureDiscoveryUi();
+}
+function _currentWhatsNewStamp(){
+  const vc = (typeof APP_VERSION_CODE !== 'undefined') ? APP_VERSION_CODE : '1';
+  return `${vc}:${WHATS_NEW_REV}`;
+}
+function _syncFeatureDiscoveryUi(){
+  const disc = _getDiscoveredFeatures();
+  const unseenCount = WHATS_NEW_FEATURES.filter(f => !disc.has(f.id)).length;
+  document.querySelectorAll('[data-feat-badge]').forEach(el => {
+    const id = el.getAttribute('data-feat-badge');
+    el.classList.toggle('is-seen', disc.has(id));
+  });
+  const countPill = document.getElementById('greetNewCountPill');
+  if(countPill){
+    countPill.textContent = unseenCount;
+    countPill.classList.toggle('is-seen', unseenCount === 0);
+  }
+  const akunBadge = document.getElementById('akunWhatsNewBadge');
+  if(akunBadge){
+    akunBadge.textContent = unseenCount > 0 ? `${unseenCount} BARU` : '';
+    akunBadge.classList.toggle('is-seen', unseenCount === 0);
+  }
+  const banner = document.getElementById('whatsNewHomeBanner');
+  if(banner){
+    const verEl = document.getElementById('wnBannerVer');
+    if(verEl && typeof APP_VERSION !== 'undefined') verEl.textContent = APP_VERSION;
+    const subEl = document.getElementById('wnBannerSub');
+    if(subEl){
+      subEl.textContent = unseenCount > 0
+        ? `${unseenCount} fitur baru & pembaruan siap dicoba — ketuk lihat lokasinya`
+        : 'Semua fitur update sudah dibuka · Ketuk untuk lihat panduan';
+    }
+    const dismissedFor = localStorage.getItem(WHATS_NEW_BANNER_DISMISSED_KEY);
+    const shouldShow = unseenCount > 0 && dismissedFor !== _currentWhatsNewStamp();
+    banner.classList.toggle('show', shouldShow);
+  }
+}
+function dismissWhatsNewBanner(){
+  try{ localStorage.setItem(WHATS_NEW_BANNER_DISMISSED_KEY, _currentWhatsNewStamp()); }catch(e){}
+  _syncFeatureDiscoveryUi();
+}
+function markAllWhatsNewSeen(){
+  const set = _getDiscoveredFeatures();
+  WHATS_NEW_FEATURES.forEach(f => set.add(f.id));
+  try{
+    localStorage.setItem(DISCOVERED_FEATS_KEY, JSON.stringify([...set]));
+    localStorage.setItem(WHATS_NEW_SEEN_KEY, _currentWhatsNewStamp());
+    localStorage.setItem(WHATS_NEW_BANNER_DISMISSED_KEY, _currentWhatsNewStamp());
+  }catch(e){}
+  _syncFeatureDiscoveryUi();
+  closeWhatsNewModal();
+  showToast('✓ Semua info fitur baru ditandai sudah dibaca');
+}
+function openWhatsNewModal(){
+  try{ localStorage.setItem(WHATS_NEW_SEEN_KEY, _currentWhatsNewStamp()); }catch(e){}
+  const verPill = document.getElementById('wnVersionPill');
+  if(verPill && typeof APP_VERSION !== 'undefined') verPill.textContent = 'v' + APP_VERSION;
+  _renderWhatsNewList();
+  openNpSheet('whatsNewSheet');
+}
+function closeWhatsNewModal(){
+  closeNpSheet('whatsNewSheet');
+  _syncFeatureDiscoveryUi();
+}
+function _renderWhatsNewList(){
+  const wrap = document.getElementById('whatsNewList');
+  if(!wrap) return;
+  const disc = _getDiscoveredFeatures();
+  wrap.innerHTML = WHATS_NEW_FEATURES.map(f => {
+    const isSeen = disc.has(f.id);
+    const isUpd = f.tag !== 'BARU';
+    const tagBg = isUpd ? 'rgba(41,182,246,.16)' : 'rgba(var(--green-rgb),.18)';
+    const tagCol = isUpd ? '#29b6f6' : 'var(--green)';
+    return `<div class="whatsnew-card ${isUpd?'is-update':''}">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div style="font-size:13px;font-weight:800;color:var(--text)">${escapeHtml(f.title)}</div>
+        <span style="font-size:9px;font-weight:800;padding:2px 7px;border-radius:999px;background:${tagBg};color:${tagCol};flex-shrink:0">${isSeen ? 'SUDAH DIBUKA' : f.tag}</span>
+      </div>
+      <div class="whatsnew-loc-pill">📍 Lokasi: ${escapeHtml(f.locPath)}</div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.45">${escapeHtml(f.desc)}</div>
+      <div style="display:flex;gap:8px;margin-top:2px">
+        <button type="button" class="modal-btn primary" style="flex:1.3;min-height:42px;font-size:12px" onclick="wnLaunchFeature('${f.id}','open')">Buka Fitur ›</button>
+        <button type="button" class="btn-std-sm" style="flex:0.9;min-height:42px;border-radius:10px;font-size:11.5px;font-weight:700" onclick="wnLaunchFeature('${f.id}','locate')">Tunjukkan Letaknya</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function wnLaunchFeature(id, mode){
+  const f = WHATS_NEW_FEATURES.find(x => x.id === id);
+  if(!f) return;
+  _markFeatureDiscovered(id);
+  closeWhatsNewModal();
+  if(mode === 'locate'){
+    const tabs = document.querySelectorAll('.tab');
+    if(f.tabName && tabs[f.tabIdx]) switchTab(f.tabName, tabs[f.tabIdx]);
+    setTimeout(() => {
+      const target = f.spotlightSel ? document.querySelector(f.spotlightSel) : null;
+      if(target && typeof target.scrollIntoView === 'function'){
+        target.scrollIntoView({ behavior:'smooth', block:'center' });
+        target.classList.remove('feat-spotlight');
+        void target.offsetWidth;
+        target.classList.add('feat-spotlight');
+        setTimeout(() => target.classList.remove('feat-spotlight'), 2400);
+      }
+      showToast('📍 Lokasi: ' + f.locPath);
+    }, 220);
+    return;
+  }
+  if(typeof f.openFn === 'function') f.openFn();
+}
+function _checkShowWhatsNewOnStartup(){
+  _syncFeatureDiscoveryUi();
+  try{
+    const seenStamp = localStorage.getItem(WHATS_NEW_SEEN_KEY);
+    if(seenStamp === _currentWhatsNewStamp()) return;
+    setTimeout(() => {
+      const wizOpen = document.getElementById('setupWizardSheet')?.classList.contains('show');
+      const modalOpen = document.querySelector('.modal-overlay.show, .np-sheet-bg.show');
+      if(!wizOpen && !modalOpen){
+        openWhatsNewModal();
+      }
+    }, 1400);
+  }catch(e){}
+}
+_checkShowWhatsNewOnStartup();
 </script>
 <script id="flutter-m3-motion-v1">
 (function(){
