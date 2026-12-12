@@ -1857,27 +1857,27 @@ body.landscape-mode .ride-lock-fab    { bottom:110px; }
 body.landscape-mode #navActiveQuickBar { top:50px;left:12px;right:82px;justify-content:flex-start; }
 /* ══ MODE DASHBOARD — FUTURISTIC EV COCKPIT ══ */
 #dashModeOverlay{
-  display:none;position:fixed;inset:0;background:#05080b;z-index:9995;overflow:hidden;
+  display:none;position:fixed;inset:0;background:#030612;z-index:9995;overflow:hidden;
 }
-#dashModeOverlay #dashModeStage{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;background:#05080b}
+#dashModeOverlay #dashModeStage{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;background:#030612}
 #dashModeOverlay.force-rotate #dashModeStage{
   top:0;left:0;width:100vh;height:100vw;transform-origin:top left;transform:rotate(90deg) translateY(-100%);
 }
 #dashModeCanvas{width:100%;height:100%;display:block;position:absolute;inset:0;z-index:1}
 #dashModeExitBtn,#dashModeToggleBtn{
-  position:absolute;z-index:5;border:1px solid rgba(255,255,255,.22);color:#fff;cursor:pointer;font-family:inherit;
-  background:rgba(5,12,18,.74);backdrop-filter:blur(12px);box-shadow:0 6px 24px rgba(0,0,0,.38);
+  position:absolute;z-index:5;border:1px solid rgba(147,197,253,.26);color:#f8fafc;cursor:pointer;font-family:inherit;
+  background:rgba(4,9,22,.82);backdrop-filter:blur(12px);box-shadow:0 6px 24px rgba(0,0,0,.46);
   transition:transform .12s ease, background .15s ease, border-color .15s ease;
 }
 #dashModeExitBtn:active,#dashModeToggleBtn:active{transform:scale(.95)}
 #dashModeExitBtn{
   left:12px;top:10px;width:48px;height:48px;border-radius:50%;font-size:18px;font-weight:700;
-  display:flex;align-items:center;justify-content:center;opacity:.94;border:1.5px solid rgba(255,255,255,.32);
+  display:flex;align-items:center;justify-content:center;opacity:.94;border:1.5px solid rgba(147,197,253,.34);
 }
 #dashModeToggleBtn{
   right:12px;top:10px;min-width:96px;min-height:44px;padding:8px 14px;border-radius:22px;
   font-size:11px;font-weight:800;letter-spacing:.9px;opacity:.94;
-  border:1.5px solid rgba(0,230,118,.42);display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  border:1.5px solid rgba(56,189,248,.48);display:inline-flex;align-items:center;justify-content:center;gap:6px;
 }
 /* Portrait + tab Navigasi aktif: header, strip koneksi & tab hilang, peta full */
 body.nav-fullscreen .topbar,

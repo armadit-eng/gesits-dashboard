@@ -843,25 +843,52 @@ let dashStaticBg = null;
 function dashBuildStaticBg(w,h){
   const c=document.createElement('canvas'); c.width=w; c.height=h;
   const g=c.getContext('2d');
-  g.fillStyle='#070d13'; g.fillRect(0,0,w,h);
-  // "Jalan" besar — garis miring renggang
-  g.strokeStyle='rgba(96,146,176,.09)'; g.lineWidth=5;
-  for(let x=-160;x<w+160;x+=150){ g.beginPath(); g.moveTo(x,0); g.lineTo(x+90,h); g.stroke(); }
-  for(let y=-40;y<h+40;y+=120){ g.beginPath(); g.moveTo(0,y); g.lineTo(w,y-40); g.stroke(); }
-  // "Jalan" kecil — garis halus lebih rapat
-  g.strokeStyle='rgba(96,146,176,.045)'; g.lineWidth=1.4;
-  for(let x=-80;x<w+80;x+=42){ g.beginPath(); g.moveTo(x,0); g.lineTo(x+34,h); g.stroke(); }
-  // "Blok" bangunan — beberapa persegi transparan tipis biar ada tekstur
-  g.fillStyle='rgba(96,146,176,.035)';
-  let seed=7;
+  const cx=w*0.5, cy=h*0.46;
+  // Deep cosmic observatory base
+  const bg=g.createLinearGradient(0,0,0,h);
+  bg.addColorStop(0,'#020510');
+  bg.addColorStop(0.55,'#04091b');
+  bg.addColorStop(1,'#02040c');
+  g.fillStyle=bg; g.fillRect(0,0,w,h);
+
+  // Subtle zenith nebula glow centered behind dial
+  const neb=g.createRadialGradient(cx,cy,30,cx,cy,w*0.42);
+  neb.addColorStop(0,'rgba(56,189,248,0.10)');
+  neb.addColorStop(0.5,'rgba(99,102,241,0.06)');
+  neb.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=neb; g.fillRect(0,0,w,h);
+
+  // Faint astrolabe orbital rings & celestial meridian ticks
+  g.save();
+  g.strokeStyle='rgba(125,211,252,0.055)';
+  g.lineWidth=1.1;
+  [180,295,430,590].forEach((rr, idx)=>{
+    g.beginPath();
+    if(idx%2===1) g.setLineDash([4,8]); else g.setLineDash([]);
+    g.arc(cx,cy,rr,0,Math.PI*2);
+    g.stroke();
+  });
+  g.setLineDash([]);
+  g.strokeStyle='rgba(129,140,248,0.045)';
+  g.beginPath(); g.moveTo(0,cy); g.lineTo(w,cy); g.moveTo(cx,0); g.lineTo(cx,h); g.stroke();
+  g.restore();
+
+  // Deterministic quiet starfield (low alpha so HUD cards remain ultra crisp)
+  let seed=42;
   const rnd=()=>{ seed=(seed*9301+49297)%233280; return seed/233280; };
-  for(let i=0;i<26;i++){
-    const bw=30+rnd()*70, bh=20+rnd()*50;
-    g.fillRect(rnd()*w, rnd()*h, bw, bh);
+  for(let i=0;i<95;i++){
+    const sx=rnd()*w, sy=rnd()*h;
+    const sr=0.6+rnd()*1.1;
+    const sa=0.14+rnd()*0.28;
+    g.fillStyle=i%5===0 ? `rgba(125,211,252,${sa})` : `rgba(241,245,249,${sa})`;
+    g.beginPath(); g.arc(sx,sy,sr,0,Math.PI*2); g.fill();
   }
-  // Vignette — gelap di tepi, sedikit lebih terang di tengah biar HUD fokus
-  const vg=g.createRadialGradient(w*.5,h*.48,120,w*.5,h*.48,780);
-  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(.7,'rgba(0,0,0,.26)'); vg.addColorStop(1,'rgba(0,0,0,.68)');
+
+  // Strong vignette to isolate side panels and center dial
+  const vg=g.createRadialGradient(cx,cy,140,cx,cy,820);
+  vg.addColorStop(0,'rgba(0,0,0,0)');
+  vg.addColorStop(0.7,'rgba(0,0,0,0.34)');
+  vg.addColorStop(1,'rgba(0,0,0,0.76)');
   g.fillStyle=vg; g.fillRect(0,0,w,h);
   return c;
 }
@@ -870,66 +897,124 @@ let dashHorizonBg = null;
 function dashBuildHorizonBg(w,h){
   const c=document.createElement('canvas'); c.width=w; c.height=h;
   const g=c.getContext('2d');
-  // Deep night sky -> slate -> warm amber twilight horizon
+  const cx=w*0.5, cy=h*0.43;
+
+  // Deep-space night observatory sky -> cobalt twilight limb
   const sky=g.createLinearGradient(0,0,0,h*0.76);
-  sky.addColorStop(0,'#060b12');
-  sky.addColorStop(0.42,'#0c1624');
-  sky.addColorStop(0.68,'#1b2330');
-  sky.addColorStop(0.86,'#5e3d24');
-  sky.addColorStop(1,'#c46b24');
+  sky.addColorStop(0,'#02040e');
+  sky.addColorStop(0.38,'#050c22');
+  sky.addColorStop(0.68,'#0b1a40');
+  sky.addColorStop(0.88,'#132e66');
+  sky.addColorStop(1,'#1e4b8f');
   g.fillStyle=sky; g.fillRect(0,0,w,h);
 
-  // Atmospheric twilight horizon radial sun/core glow behind center dial
-  const sunGlow=g.createRadialGradient(w*0.5,h*0.72,20,w*0.5,h*0.72,w*0.44);
-  sunGlow.addColorStop(0,'rgba(255,168,76,0.34)');
-  sunGlow.addColorStop(0.45,'rgba(218,108,42,0.16)');
-  sunGlow.addColorStop(1,'rgba(0,0,0,0)');
-  g.fillStyle=sunGlow; g.fillRect(0,0,w,h);
+  // Subtle galactic nebula core & aurora corona behind center dial
+  const pulsarGlow=g.createRadialGradient(cx,h*0.56,28,cx,h*0.56,w*0.44);
+  pulsarGlow.addColorStop(0,'rgba(56,189,248,0.24)');
+  pulsarGlow.addColorStop(0.42,'rgba(99,102,241,0.14)');
+  pulsarGlow.addColorStop(0.75,'rgba(30,58,138,0.08)');
+  pulsarGlow.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=pulsarGlow; g.fillRect(0,0,w,h);
 
-  // Subtle geometric dot matrix behind dial area
-  g.fillStyle='rgba(190,220,245,0.065)';
-  for(let y=120;y<460;y+=16){
-    for(let x=420;x<1116;x+=18){
-      const dx=x-768, dy=y-310;
-      if(dx*dx/(350*350)+dy*dy/(175*175)<=1){
-        g.fillRect(x,y,1.6,1.6);
-      }
+  // Diagonal faint Milky Way dust ribbon (kept low luminance)
+  g.save();
+  g.translate(cx, h*0.32);
+  g.rotate(-0.24);
+  const mw=g.createLinearGradient(0,-140,0,140);
+  mw.addColorStop(0,'rgba(0,0,0,0)');
+  mw.addColorStop(0.5,'rgba(125,211,252,0.065)');
+  mw.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=mw;
+  g.fillRect(-w*0.6,-140,w*1.2,280);
+  g.restore();
+
+  // Deterministic starfield, dimmed behind left/right telemetry readouts for high contrast
+  let seed=137;
+  const rnd=()=>{ seed=(seed*9301+49297)%233280; return seed/233280; };
+  for(let i=0;i<155;i++){
+    const sx=rnd()*w;
+    const sy=rnd()*(h*0.66);
+    if(sy < 68 && sx > 90 && sx < w-90) continue; // keep top status bar quiet
+    const inLeftReadout = Math.hypot(sx-250, sy-345) < 135;
+    const inRightReadout = Math.hypot(sx-1286, sy-345) < 135;
+    const dimFactor = (inLeftReadout || inRightReadout) ? 0.24 : 1;
+    const r=0.55+rnd()*1.15;
+    const alpha=(0.18+rnd()*0.46)*dimFactor;
+    const tint = i%7===0 ? `rgba(125,211,252,${alpha})` : (i%11===0 ? `rgba(196,181,253,${alpha})` : `rgba(248,250,252,${alpha})`);
+    g.fillStyle=tint;
+    g.beginPath(); g.arc(sx,sy,r,0,Math.PI*2); g.fill();
+    // Occasional subtle 4-point star glint in clear sky zones
+    if(i%29===0 && dimFactor===1 && sy > 76 && sy < h*0.54 && Math.abs(sx-cx) > 210){
+      g.strokeStyle=`rgba(186,230,253,${alpha*0.7})`;
+      g.lineWidth=0.9;
+      g.beginPath();
+      g.moveTo(sx-4.5,sy); g.lineTo(sx+4.5,sy);
+      g.moveTo(sx,sy-4.5); g.lineTo(sx,sy+4.5);
+      g.stroke();
     }
   }
 
-  // Far mountain ridge silhouette
+  // Subtle astrolabe celestial coordinate rings behind central gauge
+  g.save();
+  g.strokeStyle='rgba(147,197,253,0.08)';
+  g.lineWidth=1;
+  g.setLineDash([3,9]);
+  g.beginPath(); g.arc(cx,cy,215,0,Math.PI*2); g.stroke();
+  g.beginPath(); g.arc(cx,cy,300,Math.PI*1.08,Math.PI*1.92); g.stroke();
+  g.setLineDash([]);
+  g.restore();
+
+  // Gentle planetary horizon limb curve + atmospheric rim highlight
+  g.save();
   g.beginPath();
   g.moveTo(0,h*0.72);
-  g.lineTo(130,h*0.66); g.lineTo(250,h*0.69); g.lineTo(410,h*0.61);
-  g.lineTo(540,h*0.66); g.lineTo(768,h*0.63); g.lineTo(980,h*0.67);
-  g.lineTo(1180,h*0.59); g.lineTo(1340,h*0.65); g.lineTo(1450,h*0.62);
-  g.lineTo(w,h*0.68); g.lineTo(w,h); g.lineTo(0,h); g.closePath();
-  g.fillStyle='rgba(12,17,26,0.74)';
+  g.quadraticCurveTo(cx,h*0.615,w,h*0.72);
+  g.lineTo(w,h); g.lineTo(0,h); g.closePath();
+  const planet=g.createLinearGradient(0,h*0.62,0,h);
+  planet.addColorStop(0,'rgba(7,13,30,0.94)');
+  planet.addColorStop(0.28,'#040814');
+  planet.addColorStop(1,'#02040a');
+  g.fillStyle=planet;
   g.fill();
 
-  // Foreground road / plain dark ground
-  const gnd=g.createLinearGradient(0,h*0.69,0,h);
-  gnd.addColorStop(0,'rgba(11,16,23,0.92)');
-  gnd.addColorStop(0.45,'#070b10');
-  gnd.addColorStop(1,'#04070b');
-  g.fillStyle=gnd;
-  g.fillRect(0,h*0.69,w,h*0.31);
+  // Crisp cyan atmospheric horizon rim glow
+  g.beginPath();
+  g.moveTo(0,h*0.72);
+  g.quadraticCurveTo(cx,h*0.615,w,h*0.72);
+  const rimGrad=g.createLinearGradient(w*0.1,0,w*0.9,0);
+  rimGrad.addColorStop(0,'rgba(56,189,248,0.03)');
+  rimGrad.addColorStop(0.35,'rgba(56,189,248,0.22)');
+  rimGrad.addColorStop(0.5,'rgba(165,243,252,0.34)');
+  rimGrad.addColorStop(0.65,'rgba(56,189,248,0.22)');
+  rimGrad.addColorStop(1,'rgba(56,189,248,0.03)');
+  g.strokeStyle=rimGrad;
+  g.lineWidth=1.8;
+  g.stroke();
+  g.restore();
 
-  // Subtle horizon sweep lines
-  g.strokeStyle='rgba(255,180,102,0.10)'; g.lineWidth=1.2;
+  // Subtle orbital latitude lines across lower observatory deck
+  g.strokeStyle='rgba(56,189,248,0.085)'; g.lineWidth=1.1;
   for(let i=0;i<5;i++){
-    const yy=h*0.71+i*24;
+    const yy=h*0.715+i*24;
     g.beginPath();
     g.moveTo(w*0.06,yy+8);
-    g.quadraticCurveTo(w*0.5,yy-10,w*0.94,yy+8);
+    g.quadraticCurveTo(cx,yy-12,w*0.94,yy+8);
     g.stroke();
   }
 
-  // Edge vignette for crisp contrast
-  const vg=g.createRadialGradient(w*0.5,h*0.45,180,w*0.5,h*0.5,840);
+  // Dark contrast scrims behind left/right telemetry numbers so starlight digits stay 100% legible
+  [250, 1286].forEach(rx=>{
+    const sc=g.createRadialGradient(rx,350,24,rx,350,140);
+    sc.addColorStop(0,'rgba(2,5,16,0.58)');
+    sc.addColorStop(1,'rgba(2,5,16,0)');
+    g.fillStyle=sc; g.fillRect(rx-150,200,300,300);
+  });
+
+  // Edge vignette for crisp telemetry framing
+  const vg=g.createRadialGradient(cx,h*0.45,190,cx,h*0.5,850);
   vg.addColorStop(0,'rgba(0,0,0,0)');
-  vg.addColorStop(0.75,'rgba(0,0,0,0.22)');
-  vg.addColorStop(1,'rgba(0,0,0,0.62)');
+  vg.addColorStop(0.72,'rgba(0,0,0,0.28)');
+  vg.addColorStop(1,'rgba(0,0,0,0.72)');
   g.fillStyle=vg; g.fillRect(0,0,w,h);
   return c;
 }
@@ -1164,7 +1249,7 @@ function dashModeDrawHUD(ctx){
   ));
 
   if(isHorizon){
-    // ══ MODE HORIZON: Cockpit EV atmosferik terinspirasi instrumen senja + telemetry GESITS ══
+    // ══ MODE HORIZON: Cockpit EV Observatorium Astronomi + Telemetry Kontras Tinggi ══
     if(!dashHorizonBg || dashHorizonBg.width!==w || dashHorizonBg.height!==h){
       dashHorizonBg = dashBuildHorizonBg(w,h);
     }
@@ -1172,12 +1257,12 @@ function dashModeDrawHUD(ctx){
 
     // Top chamfered cockpit header frame (sisakan ruang aman Exit kiri-atas & Mode kanan-atas)
     ctx.save();
-    ctx.strokeStyle='rgba(255,255,255,0.16)'; ctx.lineWidth=1.5;
+    ctx.strokeStyle='rgba(147,197,253,0.22)'; ctx.lineWidth=1.5;
     ctx.beginPath();
     ctx.moveTo(76,68); ctx.lineTo(618,68); ctx.lineTo(646,16); ctx.lineTo(890,16); ctx.lineTo(918,68); ctx.lineTo(1382,68);
     ctx.stroke();
     // Subtle center top bevel fill
-    ctx.fillStyle='rgba(10,16,24,0.72)';
+    ctx.fillStyle='rgba(4,10,24,0.82)';
     ctx.beginPath();
     ctx.moveTo(646,16); ctx.lineTo(890,16); ctx.lineTo(914,62); ctx.lineTo(622,62); ctx.closePath();
     ctx.fill();
@@ -1245,16 +1330,16 @@ function dashModeDrawHUD(ctx){
       mtext(gLbl, 70, gy, isAct ? 22 : 17, gCol, isAct ? 900 : 700, 'center');
     });
 
-    // Flanking glowing curved bracket arcs (Left = Voltage/SOC, Right = Power/Current)
+    // Flanking glowing celestial bracket arcs (Left = Voltage/SOC, Right = Power/Current)
     const cx=768, cy=308, dialR=156;
     const arcR = 398;
     // Left arc: centered at cx - 50, sweeping ~147°..213°
     ctx.save();
     const lGrad = ctx.createLinearGradient(0, 140, 0, 500);
-    lGrad.addColorStop(0, 'rgba(140,210,255,0.12)');
-    lGrad.addColorStop(0.5, 'rgba(255,214,140,0.88)');
-    lGrad.addColorStop(1, 'rgba(255,150,70,0.16)');
-    ctx.strokeStyle = lGrad; ctx.lineWidth = 3.2; ctx.shadowColor='rgba(255,190,110,0.6)'; ctx.shadowBlur=10;
+    lGrad.addColorStop(0, 'rgba(56,189,248,0.16)');
+    lGrad.addColorStop(0.5, 'rgba(125,211,252,0.92)');
+    lGrad.addColorStop(1, 'rgba(129,140,248,0.22)');
+    ctx.strokeStyle = lGrad; ctx.lineWidth = 3.2; ctx.shadowColor='rgba(56,189,248,0.62)'; ctx.shadowBlur=10;
     ctx.beginPath();
     ctx.arc(cx + 80, cy + 8, arcR, Math.PI*0.79, Math.PI*1.21);
     ctx.stroke();
@@ -1263,10 +1348,10 @@ function dashModeDrawHUD(ctx){
     // Right arc: centered symmetrically
     ctx.save();
     const rGrad = ctx.createLinearGradient(0, 140, 0, 500);
-    rGrad.addColorStop(0, 'rgba(140,210,255,0.12)');
-    rGrad.addColorStop(0.5, isRegen ? 'rgba(0,232,144,0.92)' : 'rgba(255,214,140,0.88)');
-    rGrad.addColorStop(1, 'rgba(255,150,70,0.16)');
-    ctx.strokeStyle = rGrad; ctx.lineWidth = 3.2; ctx.shadowColor=isRegen?'rgba(0,232,144,0.55)':'rgba(255,190,110,0.6)'; ctx.shadowBlur=10;
+    rGrad.addColorStop(0, 'rgba(56,189,248,0.16)');
+    rGrad.addColorStop(0.5, isRegen ? 'rgba(0,232,144,0.94)' : 'rgba(125,211,252,0.92)');
+    rGrad.addColorStop(1, 'rgba(129,140,248,0.22)');
+    ctx.strokeStyle = rGrad; ctx.lineWidth = 3.2; ctx.shadowColor=isRegen?'rgba(0,232,144,0.58)':'rgba(56,189,248,0.62)'; ctx.shadowBlur=10;
     ctx.beginPath();
     ctx.arc(cx - 80, cy + 8, arcR, -Math.PI*0.21, Math.PI*0.21);
     ctx.stroke();
@@ -1306,12 +1391,12 @@ function dashModeDrawHUD(ctx){
     mtext(activeGear, 1054, 326, 48, activeGear==='P'?C.amber:C.white, 700, 'center');
 
     // CENTER SPEEDOMETER DIAL
-    // Soft luminous outer aura
+    // Soft luminous cosmic outer aura
     ctx.save();
     const aura = ctx.createRadialGradient(cx, cy, dialR-28, cx, cy, dialR+34);
     aura.addColorStop(0, 'rgba(0,232,144,0.0)');
-    aura.addColorStop(0.55, 'rgba(120,215,255,0.16)');
-    aura.addColorStop(0.8, 'rgba(255,155,75,0.16)');
+    aura.addColorStop(0.55, 'rgba(56,189,248,0.18)');
+    aura.addColorStop(0.8, 'rgba(129,140,248,0.16)');
     aura.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = aura;
     ctx.beginPath(); ctx.arc(cx, cy, dialR+34, 0, Math.PI*2); ctx.fill();
@@ -1320,9 +1405,9 @@ function dashModeDrawHUD(ctx){
     // Inner dark glass + segmented radial ring
     ctx.save();
     const glass = ctx.createRadialGradient(cx, cy-24, 16, cx, cy, dialR-4);
-    glass.addColorStop(0, 'rgba(28,46,66,0.42)');
-    glass.addColorStop(0.65, 'rgba(18,25,38,0.72)');
-    glass.addColorStop(1, 'rgba(8,12,20,0.88)');
+    glass.addColorStop(0, 'rgba(13,26,52,0.72)');
+    glass.addColorStop(0.65, 'rgba(7,14,32,0.88)');
+    glass.addColorStop(1, 'rgba(3,7,18,0.94)');
     ctx.fillStyle = glass;
     ctx.beginPath(); ctx.arc(cx, cy, dialR-3, 0, Math.PI*2); ctx.fill();
 
@@ -1332,9 +1417,9 @@ function dashModeDrawHUD(ctx){
     for(let i=0; i<tickCount; i++){
       const a = -Math.PI*0.5 + (i/tickCount)*Math.PI*2;
       const lit = (i/tickCount) <= Math.max(0.06, frac);
-      const tCol = i < 20 ? `rgba(0,232,144,${lit?0.58:0.14})`
-                 : (i < 42 ? `rgba(180,120,255,${lit?0.58:0.14})`
-                            : `rgba(255,145,80,${lit?0.62:0.14})`);
+      const tCol = i < 20 ? `rgba(0,232,144,${lit?0.64:0.15})`
+                 : (i < 42 ? `rgba(56,189,248,${lit?0.66:0.15})`
+                            : `rgba(167,139,250,${lit?0.68:0.15})`);
       ctx.strokeStyle = tCol;
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -1346,12 +1431,12 @@ function dashModeDrawHUD(ctx){
     // Crisp luminous outer dial ring
     const ringGrad = ctx.createLinearGradient(cx-dialR, cy-dialR, cx+dialR, cy+dialR);
     ringGrad.addColorStop(0, '#00e890');
-    ringGrad.addColorStop(0.38, '#54c8ff');
-    ringGrad.addColorStop(0.72, '#d178ff');
-    ringGrad.addColorStop(1, '#ff9d52');
+    ringGrad.addColorStop(0.38, '#38bdf8');
+    ringGrad.addColorStop(0.72, '#818cf8');
+    ringGrad.addColorStop(1, '#c084fc');
     ctx.strokeStyle = ringGrad;
     ctx.lineWidth = 4.5;
-    ctx.shadowColor = 'rgba(120,220,255,0.55)';
+    ctx.shadowColor = 'rgba(56,189,248,0.62)';
     ctx.shadowBlur = 16;
     ctx.beginPath(); ctx.arc(cx, cy, dialR, 0, Math.PI*2); ctx.stroke();
 
@@ -1376,29 +1461,29 @@ function dashModeDrawHUD(ctx){
 
     ctx.save();
     dashRoundRect(ctx, rx, ry, rw, 7, 4);
-    ctx.fillStyle='rgba(255,255,255,0.14)'; ctx.fill();
+    ctx.fillStyle='rgba(148,197,255,0.16)'; ctx.fill();
     const rFill = soc!=null ? Math.max(0.04, Math.min(1, soc/100)) : 0;
     if(rFill > 0){
       const rg = ctx.createLinearGradient(rx, 0, rx+rw, 0);
-      rg.addColorStop(0, '#ff9d3b');
-      rg.addColorStop(0.55, '#ffd05b');
+      rg.addColorStop(0, '#38bdf8');
+      rg.addColorStop(0.55, '#60a5fa');
       rg.addColorStop(1, '#00e890');
       ctx.fillStyle = rg;
-      ctx.shadowColor='rgba(255,175,75,0.65)'; ctx.shadowBlur=8;
+      ctx.shadowColor='rgba(56,189,248,0.62)'; ctx.shadowBlur=8;
       dashRoundRect(ctx, rx, ry, rw*rFill, 7, 4);
       ctx.fill();
     }
     ctx.restore();
 
     // Subtle location line above bottom bar
-    fitText(loc, cx, 558, 520, 13, 10, 'rgba(200,220,236,0.68)', 700, 'center', false);
+    fitText(loc, cx, 558, 520, 13, 10, 'rgba(203,213,225,0.78)', 700, 'center', false);
 
     // Bottom cockpit divider
     const bLineGrad = ctx.createLinearGradient(80, 0, w-80, 0);
     bLineGrad.addColorStop(0, 'rgba(255,255,255,0.02)');
-    bLineGrad.addColorStop(0.25, 'rgba(255,190,110,0.35)');
-    bLineGrad.addColorStop(0.5, 'rgba(255,255,255,0.42)');
-    bLineGrad.addColorStop(0.75, 'rgba(255,190,110,0.35)');
+    bLineGrad.addColorStop(0.25, 'rgba(56,189,248,0.38)');
+    bLineGrad.addColorStop(0.5, 'rgba(190,225,255,0.46)');
+    bLineGrad.addColorStop(0.75, 'rgba(56,189,248,0.38)');
     bLineGrad.addColorStop(1, 'rgba(255,255,255,0.02)');
     line(80, 580, w-80, 580, bLineGrad, 1.5);
 
@@ -1443,9 +1528,9 @@ function dashModeDrawHUD(ctx){
     const dockStartX = 320, dockStep = 224;
     dockItems.forEach((it, idx)=>{
       const dx = dockStartX + idx*dockStep;
-      const col = it.act ? '#ff9d3b' : 'rgba(180,200,220,0.48)';
+      const col = it.act ? '#38bdf8' : 'rgba(180,200,220,0.52)';
       if(it.act){
-        glowLine(dx-44, 646, dx+44, 646, '#ff9d3b', 2.5);
+        glowLine(dx-44, 646, dx+44, 646, '#38bdf8', 2.5);
       }
       text(it.lbl, dx, 669, 11, col, it.act?900:700, 'center');
     });
