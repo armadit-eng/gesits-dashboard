@@ -147,6 +147,14 @@ public class MainActivity extends Activity {
     /** True kalau toggle Matrix "Notifikasi Google Maps" aktif: WebView tetap jalan saat Maps di depan. */
     public static volatile boolean keepAliveMatrixMaps = false;
 
+    // ── Foreground hardware GPS assist (stabilkan GPS WebView & Dyno/Navigasi) ──
+    private LocationManager fgLocationManager;
+    private boolean fgGpsRegistered = false;
+    private long fgLastFixMs = 0L;
+    private float fgLastAccM = 999f;
+    private String fgLastProvider = "";
+    private long fgLastDispatchMs = 0L;
+
     // ── Native mic capture (AudioRecord) — dipakai Motovlog Cam ──
     // WebView getUserMedia() audio punya keterbatasan platform yg gak
     // konsisten (video via getUserMedia lancar, audio sering NotReadableError
@@ -2004,6 +2012,17 @@ public class MainActivity extends Activity {
                         "Share gagal: " + e.getMessage(), Toast.LENGTH_LONG).show());
                 }
             }).start();
+        }
+
+        @JavascriptInterface
+        public void refreshNativeGps() {
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed() && hasAnyLocationPermission()) {
+                    stopForegroundGpsUpdates();
+                    startForegroundGpsUpdates();
+                    seedInitialGpsFix();
+                }
+            });
         }
 
         // ══════════════════════════════════════════════
@@ -4199,6 +4218,7 @@ public class MainActivity extends Activity {
             }
             if (hasAnyLocationPermission()) {
                 seedInitialGpsFix();
+                startForegroundGpsUpdates();
                 if (webView != null) {
                     webView.evaluateJavascript(
                         "window.onNativeLocationPermissionGranted && window.onNativeLocationPermissionGranted()",
@@ -4317,18 +4337,99 @@ public class MainActivity extends Activity {
         }
     }
 
+    private final android.location.LocationListener fgLocationListener = new android.location.LocationListener() {
+        @Override
+        public void onLocationChanged(Location loc) {
+            if (loc == null || isFinishing() || isDestroyed()) return;
+            double lat = loc.getLatitude();
+            double lng = loc.getLongitude();
+            if (Double.isNaN(lat) || Double.isNaN(lng) || (lat == 0.0 && lng == 0.0)) return;
+            long now = System.currentTimeMillis();
+            String prov = String.valueOf(loc.getProvider());
+            float acc = loc.hasAccuracy() ? loc.getAccuracy() : 999f;
+            if (LocationManager.NETWORK_PROVIDER.equals(prov)
+                    && LocationManager.GPS_PROVIDER.equals(fgLastProvider)
+                    && (now - fgLastFixMs) < 8000L && fgLastAccM <= 35f) {
+                return;
+            }
+            if ((now - fgLastFixMs) < 5000L && !prov.equals(fgLastProvider)
+                    && fgLastAccM > 0f && fgLastAccM <= 30f && acc > fgLastAccM * 1.4f) {
+                return;
+            }
+            fgLastFixMs = now;
+            fgLastAccM = acc;
+            fgLastProvider = prov;
+            if (now - fgLastDispatchMs < 350L) return;
+            fgLastDispatchMs = now;
+            dispatchNativeGpsToWebView(loc);
+        }
+        @Override public void onStatusChanged(String provider, int status, Bundle extras) {}
+        @Override public void onProviderEnabled(String provider) {}
+        @Override public void onProviderDisabled(String provider) {}
+    };
+
+    @SuppressWarnings({"MissingPermission", "deprecation"})
+    private void startForegroundGpsUpdates() {
+        if (fgGpsRegistered || isFinishing() || isDestroyed() || !hasAnyLocationPermission()) return;
+        try {
+            if (fgLocationManager == null) {
+                fgLocationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            }
+            if (fgLocationManager == null) return;
+            boolean hasFine = ContextCompat.checkSelfPermission(this,
+                    Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+            List<String> allProviders = fgLocationManager.getAllProviders();
+            boolean registeredAny = false;
+            if (hasFine && allProviders != null && allProviders.contains(LocationManager.GPS_PROVIDER)) {
+                try {
+                    fgLocationManager.requestLocationUpdates(
+                        LocationManager.GPS_PROVIDER, 500L, 0f, fgLocationListener, Looper.getMainLooper());
+                    registeredAny = true;
+                } catch (Exception ignored) {}
+            }
+            if (Build.VERSION.SDK_INT >= 31 && allProviders != null && allProviders.contains("fused")) {
+                try {
+                    fgLocationManager.requestLocationUpdates(
+                        "fused", 1000L, 0f, fgLocationListener, Looper.getMainLooper());
+                    registeredAny = true;
+                } catch (Exception ignored) {}
+            } else if (!registeredAny && allProviders != null && allProviders.contains(LocationManager.NETWORK_PROVIDER)) {
+                try {
+                    fgLocationManager.requestLocationUpdates(
+                        LocationManager.NETWORK_PROVIDER, 2500L, 5f, fgLocationListener, Looper.getMainLooper());
+                    registeredAny = true;
+                } catch (Exception ignored) {}
+            }
+            fgGpsRegistered = registeredAny;
+        } catch (Exception e) {
+            android.util.Log.w("MainActivity", "startForegroundGpsUpdates: " + e.getMessage());
+        }
+    }
+
+    private void stopForegroundGpsUpdates() {
+        if (fgLocationManager != null && fgGpsRegistered) {
+            try {
+                fgLocationManager.removeUpdates(fgLocationListener);
+            } catch (Exception ignored) {}
+        }
+        fgGpsRegistered = false;
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
         if (NativeMapStreamer.isRunning()) {
             NativeMapStreamer.setYieldToWebView(false);
         }
+        boolean keep = LiveHudBus.liveActive || ScreenCaptureService.mirrorActive || keepAliveMatrixMaps || NativeMapStreamer.isRunning();
+        if (!keep || NativeMapStreamer.isRunning()) {
+            stopForegroundGpsUpdates();
+        }
         // Selama layar Live Streaming terbuka, WebView harus tetap jalan: data HUD datang dari JavaScript-nya.
         if (webView != null) {
             // Mirror layar aktif: WebView juga harus jalan walau Maps ada di depan (frame datang lewat JS).
             // Peta native jalan: WebView tetap hidup supaya reroute, AT+NAV, dan info tanjakan (semuanya di JS) tidak ikut berhenti.
             // Kalau ingin hemat baterai, hapus kondisi NativeMapStreamer.isRunning() di bawah (peta tetap jalan, tapi JS berhenti).
-            boolean keep = LiveHudBus.liveActive || ScreenCaptureService.mirrorActive || keepAliveMatrixMaps || NativeMapStreamer.isRunning();
             // forceVisible: begitu layar mati Android menandai window GONE → Chromium menjeda geolocation & meredam timer WebView.
             // Dengan flag ini window tetap dilaporkan VISIBLE ke WebView sehingga JS (AT+NAV, tanjakan, reroute) tetap jalan.
             KeepAliveWebView.forceVisible = keep;
@@ -4354,6 +4455,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         KeepAliveWebView.forceVisible = false;    // Activity di depan lagi: visibility normal
+        startForegroundGpsUpdates();
         if (huScreenDimmed) {
             try {
                 android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
@@ -4385,6 +4487,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         mainHandler.removeCallbacksAndMessages(null);
+        stopForegroundGpsUpdates();
         if (esp32WifiBound) {
             applyEsp32WifiBinding(false);
         }

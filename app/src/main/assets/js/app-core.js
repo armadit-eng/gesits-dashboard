@@ -11261,7 +11261,8 @@ function statusDot(color){ return '<span style="display:inline-block;width:7px;h
 const MAPS_MAX_CHARS = 7000;
 
 // ── LAYOUT PETA DI MID: penuh vs split (separuh kiri peta, separuh kanan info) ──
-let _lastWebGeoTs = 0, _lastWebGeoLat = null, _lastWebGeoLng = null, _nativeGpsLogTs = 0;   // fix terakhir dari geolocation WebView (dedupe dengan GPS native)
+let _lastWebGeoTs = 0, _lastWebGeoLat = null, _lastWebGeoLng = null, _lastWebGeoAcc = 999, _nativeGpsLogTs = 0;   // fix terakhir dari geolocation WebView (dedupe dengan GPS native)
+let _geoRejectStreak = 0, _geoEmaSpdKmh = null;
 let MAP_LAYOUT = localStorage.getItem('map_layout') === 'split' ? 'split' : 'full';
 // Posisi rider di peta MID saat navigasi: 'low' (agak ke bawah, jalan di depan lebih luas) atau 'center'
 let RIDER_POS = localStorage.getItem('rider_pos') === 'center' ? 'center' : 'low';
@@ -16443,13 +16444,78 @@ function initMap(){
   log('Cek geolocation: typeof navigator.geolocation = '+(typeof navigator.geolocation)+
       ', origin = '+location.protocol+'//'+location.host, 'sys');
   const _onGeoPos = pos=>{
+    if(!pos || !pos.coords) return;
+    const lat = Number(pos.coords.latitude);
+    const lng = Number(pos.coords.longitude);
+    if(!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return;
+    const accRaw = Number(pos.coords.accuracy);
+    const acc = (Number.isFinite(accRaw) && accRaw > 0) ? accRaw : 999;
+    const nowGeo = Date.now();
+    const prevGeoAge = userLat != null ? (nowGeo - (userPosTs || 0)) : 1e9;
+
+    // 1. Accuracy gating: cegah fix seluler/Wi-Fi kasar menimpa fix satelit yang presisi
+    if(userLat != null && prevGeoAge < 15000 && userAcc > 0 && userAcc <= 25){
+      if(acc > 70 || (acc > 40 && acc > userAcc * 3.5)) return;
+    }
+    if(userLat != null && prevGeoAge < 60000 && acc > 200) return;
+
+    // 2. Outlier / teleport jump rejection (konfirmasi 3 fix beruntun jika pindah jauh)
+    if(userLat != null && prevGeoAge >= 50 && prevGeoAge < 20000){
+      const jumpM = haversine(userLat, userLng, lat, lng);
+      const impliedMs = jumpM / (prevGeoAge / 1000);
+      if(impliedMs > 60 && acc > 16){
+        _geoRejectStreak++;
+        if(_geoRejectStreak < 3) return;
+      }
+    }
+    _geoRejectStreak = 0;
+
+    // 3. Speed filtering: tolak lonjakan noise, redam drift diam (< 1.4 km/j), & fallback turunan posisi
+    const prevAcc = userAcc || 999;
+    const prevSpdTs = userSpeedTs || 0;
+    const dtSpdSec = prevSpdTs ? (nowGeo - prevSpdTs) / 1000 : 999;
+    const rawSpdMs = (pos.coords.speed != null && Number.isFinite(Number(pos.coords.speed))) ? Number(pos.coords.speed) : null;
+    if(rawSpdMs != null && rawSpdMs >= 0){
+      let rawKmh = rawSpdMs * 3.6;
+      const isSpike = rawKmh > 165 || (dtSpdSec < 1.5 && _geoEmaSpdKmh != null && (rawKmh - _geoEmaSpdKmh) > 45 && acc > 20);
+      if(!isSpike){
+        if(rawKmh < 1.4 || (rawKmh < 2.2 && acc > 20)) rawKmh = 0;
+        let cleanKmh;
+        if(rawKmh === 0 && (_geoEmaSpdKmh == null || _geoEmaSpdKmh < 3.5)){
+          cleanKmh = 0;
+        } else if(_geoEmaSpdKmh == null || dtSpdSec > 4){
+          cleanKmh = rawKmh;
+        } else {
+          const alpha = (typeof _accelState !== 'undefined' && (_accelState === 'armed' || _accelState === 'running')) ? 0.82 : 0.65;
+          cleanKmh = _geoEmaSpdKmh * (1 - alpha) + rawKmh * alpha;
+        }
+        _geoEmaSpdKmh = cleanKmh;
+        userSpeedKmh = cleanKmh;
+        userSpeedTs = nowGeo;
+      }
+    } else if(userLat != null && acc <= 15 && prevAcc <= 15 && prevGeoAge >= 800 && prevGeoAge <= 4500){
+      const movedM = haversine(userLat, userLng, lat, lng);
+      const estKmh = (movedM / (prevGeoAge / 1000)) * 3.6;
+      if(movedM >= 5 && estKmh >= 3.5 && estKmh <= 145){
+        const cleanKmh = _geoEmaSpdKmh != null ? (_geoEmaSpdKmh * 0.4 + estKmh * 0.6) : estKmh;
+        _geoEmaSpdKmh = cleanKmh;
+        userSpeedKmh = cleanKmh;
+        userSpeedTs = nowGeo;
+      } else if(movedM < 3 && (nowGeo - prevSpdTs) > 2500){
+        _geoEmaSpdKmh = 0;
+        userSpeedKmh = 0;
+        userSpeedTs = nowGeo;
+      }
+    }
+
     try{ _altAccFeed(pos.coords.altitude); }catch(e){}      // akumulasi naik/turun untuk ringkasan trip
-    userLng=pos.coords.longitude; userLat=pos.coords.latitude;
-    userAcc=pos.coords.accuracy||0; userPosTs=Date.now();
-    if(pos.coords.speed!=null && Number.isFinite(pos.coords.speed)){ userSpeedKmh=pos.coords.speed*3.6; userSpeedTs=Date.now(); }
-    if(pos.coords.heading!=null && pos.coords.heading>=0) userHeading=pos.coords.heading;
-    if(pos.coords.altitude!=null){
-      userAltitude=pos.coords.altitude;
+    userLng = lng; userLat = lat;
+    userAcc = acc; userPosTs = nowGeo;
+    if(pos.coords.heading!=null && Number.isFinite(Number(pos.coords.heading)) && pos.coords.heading>=0 && (userSpeedKmh==null || userSpeedKmh>=2.2 || rawSpdMs==null)){
+      userHeading = Number(pos.coords.heading);
+    }
+    if(pos.coords.altitude!=null && Number.isFinite(Number(pos.coords.altitude))){
+      userAltitude=Number(pos.coords.altitude);
       if(_altBaseline === null) _altBaseline = userAltitude; // baseline blm keisi (mis. GPS fix baru dapat setelah trip udah jalan)
       _trackAltitudeTrend(userAltitude);
     }
@@ -16514,12 +16580,15 @@ function initMap(){
       }
     }
   };
-  // Fix dari GPS native (MainActivity initial seed & NativeMapStreamer saat layar mati).
-  // Saat layar mati geolocation WebView terjeda; fix native meneruskan posisi ke handler yang sama.
+  // Fix dari GPS native (MainActivity foreground/initial seed & NativeMapStreamer saat layar mati).
+  // Memprioritaskan GPS satelit native yang lebih akurat atau saat geolocation WebView terjeda/basi.
   window.onNativeGps = function(lat,lng,spd,hdg,acc,alt,hasSpd,hasHdg,hasAlt){
-    const webFresh = Date.now()-_lastWebGeoTs < 3000;
-    if(webFresh && _lastWebGeoLat!=null && haversine(_lastWebGeoLat,_lastWebGeoLng,lat,lng) < 60) return;
-    if(webFresh && Date.now()-_nativeGpsLogTs > 60000){ _nativeGpsLogTs = Date.now(); log('GPS WebView basi/berbeda dari GPS native → memakai GPS native','sys'); }
+    const now = Date.now();
+    const webFresh = (now - _lastWebGeoTs) < 2500;
+    const webAccurate = (_lastWebGeoAcc > 0 && _lastWebGeoAcc <= 20);
+    const nativeBetter = (acc > 0 && acc + 4 < (_lastWebGeoAcc || 999)) || (hasSpd && !webAccurate);
+    if(webFresh && webAccurate && !nativeBetter && _lastWebGeoLat != null && haversine(_lastWebGeoLat,_lastWebGeoLng,lat,lng) < 40) return;
+    if(webFresh && !nativeBetter && now - _nativeGpsLogTs > 60000){ _nativeGpsLogTs = now; log('GPS WebView basi/berbeda dari GPS native → memakai GPS native','sys'); }
     _onGeoPos({ coords:{ latitude:lat, longitude:lng, accuracy:acc, speed:hasSpd?spd:null, heading:hasHdg?hdg:null, altitude:hasAlt?alt:null } });
   };
   if(Array.isArray(window._pendingNativeGps)){
@@ -16544,6 +16613,7 @@ function initMap(){
           navigator.geolocation.getCurrentPosition(pos=>{
             if(userLat == null){
               _lastWebGeoTs = Date.now(); _lastWebGeoLat = pos.coords.latitude; _lastWebGeoLng = pos.coords.longitude;
+              _lastWebGeoAcc = pos.coords.accuracy || 999;
               _onGeoPos(pos);
             }
           }, ()=>{}, {enableHighAccuracy:false, maximumAge:60000, timeout:6000});
@@ -16552,25 +16622,41 @@ function initMap(){
       _geoWatchId = navigator.geolocation.watchPosition(pos=>{
         _geoRetryCount = 0;
         _lastWebGeoTs = Date.now(); _lastWebGeoLat = pos.coords.latitude; _lastWebGeoLng = pos.coords.longitude;
+        _lastWebGeoAcc = pos.coords.accuracy || 999;
         _onGeoPos(pos);
       }, err=>{
         if(_geoWatchId !== null){
           try{ navigator.geolocation.clearWatch(_geoWatchId); }catch(_){}
           _geoWatchId = null;
         }
-        if(_geoRetryCount === 0 || _geoRetryCount >= 3){
+        if(_geoRetryCount === 0 || (_geoRetryCount % 6) === 0){
           log('GPS error: ' + err.message, 'err');
         }
-        if(_geoRetryCount < 8){
-          const delayMs = (err && err.code === 1) ? 2500 : 4000;
-          _geoRetryCount++;
-          _geoRetryTimer = setTimeout(()=>{
-            _geoRetryTimer = null;
-            if(typeof window._startWebGeoWatch === 'function') window._startWebGeoWatch(false);
-          }, delayMs);
-        }
-      }, {enableHighAccuracy:true, maximumAge:2000, timeout:15000});
+        const delayMs = Math.min(10000, ((err && err.code === 1) ? 2500 : 3000) + (_geoRetryCount * 1500));
+        _geoRetryCount++;
+        _geoRetryTimer = setTimeout(()=>{
+          _geoRetryTimer = null;
+          if(typeof window._startWebGeoWatch === 'function') window._startWebGeoWatch(false);
+        }, delayMs);
+      }, {enableHighAccuracy:true, maximumAge:1500, timeout:12000});
     };
+    if(!window._geoWatchdogBound){
+      window._geoWatchdogBound = true;
+      setInterval(()=>{
+        if(document.hidden) return;
+        const lastFixAge = Date.now() - Math.max(_lastWebGeoTs || 0, userPosTs || 0);
+        if((_geoWatchId === null && !_geoRetryTimer) || lastFixAge > 14000){
+          if(typeof window._startWebGeoWatch === 'function') window._startWebGeoWatch(true);
+          try{ if(window.Android && typeof Android.refreshNativeGps === 'function') Android.refreshNativeGps(); }catch(_){}
+        }
+      }, 10000);
+      document.addEventListener('visibilitychange', ()=>{
+        if(!document.hidden && (Date.now() - Math.max(_lastWebGeoTs || 0, userPosTs || 0)) > 6000){
+          if(typeof window._startWebGeoWatch === 'function') window._startWebGeoWatch(true);
+          try{ if(window.Android && typeof Android.refreshNativeGps === 'function') Android.refreshNativeGps(); }catch(_){}
+        }
+      });
+    }
     window.onNativeLocationPermissionGranted = function(){
       if(typeof window._startWebGeoWatch === 'function') window._startWebGeoWatch(true);
     };

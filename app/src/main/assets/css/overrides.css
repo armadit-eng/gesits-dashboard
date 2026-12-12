@@ -2178,6 +2178,21 @@ body.light .accel-rank-badge.r1{background:#fef08a;color:#854d0e}
 body.light .accel-rank-badge.r2{background:#e2e8f0;color:#334155}
 body.light .accel-rank-badge.r3{background:#fed7aa;color:#9a3412}
 body.light .accel-src-pill.gps{background:#fef3c7;color:#b45309}
+.accel-kpi-grid{grid-template-columns:repeat(3,1fr)!important;gap:6px!important}
+.accel-kpi-grid .chg-kpi{padding:8px 9px}
+.accel-kpi-grid .chg-kpi-lbl{font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.accel-kpi-grid .chg-kpi-val{font-size:13.5px;line-height:1.15}
+.accel-gps-pill{
+  display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;
+  font-size:9px;font-weight:800;letter-spacing:.2px;
+  background:rgba(148,163,184,.18);color:var(--muted);
+}
+.accel-gps-pill.good{background:rgba(var(--green-rgb),.18);color:var(--green)}
+.accel-gps-pill.fair{background:rgba(245,158,11,.18);color:#fbbf24}
+.accel-gps-pill.poor{background:rgba(239,68,68,.18);color:#f87171}
+body.light .accel-gps-pill.fair{background:#fef3c7;color:#b45309}
+body.light .accel-gps-pill.poor{background:#fee2e2;color:#b91c1c}
+
 
 
 

@@ -2383,27 +2383,34 @@ function motoImgFallback(img){
 
       <div id="accelPaneRun">
         <div class="molis-stat-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
-          <div>
-            <div style="font-size:10px;color:var(--muted);font-weight:700" id="accelSrcLbl">SUMBER TELEMETRI: MENUNGGU</div>
-            <div style="display:flex;align-items:baseline;gap:6px;margin-top:2px">
+          <div style="min-width:0">
+            <div style="font-size:10px;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span id="accelSrcLbl">SUMBER TELEMETRI: MENUNGGU</span>
+              <span id="accelGpsPill" class="accel-gps-pill" style="display:none"></span>
+            </div>
+            <div style="display:flex;align-items:baseline;gap:6px;margin-top:2px;flex-wrap:wrap">
               <span id="accelLiveSpd" style="font-family:'Rajdhani',sans-serif;font-size:36px;font-weight:800;line-height:1;color:var(--text)">0</span>
               <span style="font-size:12px;color:var(--muted);font-weight:700">km/j</span>
-              <span id="accelLivePwr" style="font-size:12px;color:#00e5ff;font-weight:700;margin-left:6px">— W</span>
+              <span id="accelLivePwr" style="font-size:12px;color:#00e5ff;font-weight:700;margin-left:4px">— W</span>
+              <span id="accelLiveDist" style="font-size:11px;color:var(--muted);font-weight:700;margin-left:2px"></span>
             </div>
           </div>
-          <div style="text-align:right">
+          <div style="text-align:right;flex-shrink:0">
             <div id="accelStateBadge" style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(255,255,255,.08);color:var(--muted)">SIAP</div>
             <div id="accelTimerVal" style="font-family:'Rajdhani',sans-serif;font-size:28px;font-weight:800;color:var(--green);margin-top:2px">0.00 dtk</div>
           </div>
         </div>
 
-        <div class="chg-kpi-grid" id="accelSplitsGrid">
+        <div class="chg-kpi-grid accel-kpi-grid" id="accelSplitsGrid">
           <div class="chg-kpi"><div class="chg-kpi-lbl">0–30 km/j</div><div class="chg-kpi-val" id="acSplit30">—</div></div>
           <div class="chg-kpi"><div class="chg-kpi-lbl">0–50 km/j</div><div class="chg-kpi-val" id="acSplit50">—</div></div>
           <div class="chg-kpi"><div class="chg-kpi-lbl">0–60 km/j</div><div class="chg-kpi-val" id="acSplit60" style="color:var(--green)">—</div></div>
           <div class="chg-kpi"><div class="chg-kpi-lbl">0–80 km/j</div><div class="chg-kpi-val" id="acSplit80">—</div></div>
+          <div class="chg-kpi"><div class="chg-kpi-lbl">0–100 km/j</div><div class="chg-kpi-val" id="acSplit100" style="color:#38bdf8">—</div></div>
           <div class="chg-kpi"><div class="chg-kpi-lbl">0–100 m</div><div class="chg-kpi-val" id="acSplit100m">—</div></div>
-          <div class="chg-kpi"><div class="chg-kpi-lbl">Peak Daya / Top Spd</div><div class="chg-kpi-val" id="acPeakMeta">—</div></div>
+          <div class="chg-kpi"><div class="chg-kpi-lbl">0–201 m</div><div class="chg-kpi-val" id="acSplit201m" style="color:#38bdf8">—</div></div>
+          <div class="chg-kpi"><div class="chg-kpi-lbl">0–402 m</div><div class="chg-kpi-val" id="acSplit402m" style="color:var(--green)">—</div></div>
+          <div class="chg-kpi"><div class="chg-kpi-lbl">Peak / Top</div><div class="chg-kpi-val" id="acPeakMeta">—</div></div>
         </div>
 
         <div class="molis-stat-card" style="padding:10px;margin-bottom:10px">
@@ -2454,8 +2461,11 @@ function motoImgFallback(img){
 
         <div class="accel-board-filters" id="accelBoardFilters">
           <button type="button" class="accel-filter-pill active" data-metric="s60" onclick="accelSetBoardMetric('s60')">0–60 km/j</button>
+          <button type="button" class="accel-filter-pill" data-metric="s100" onclick="accelSetBoardMetric('s100')">0–100 km/j</button>
           <button type="button" class="accel-filter-pill" data-metric="s30" onclick="accelSetBoardMetric('s30')">0–30 km/j</button>
           <button type="button" class="accel-filter-pill" data-metric="d100" onclick="accelSetBoardMetric('d100')">0–100 m</button>
+          <button type="button" class="accel-filter-pill" data-metric="d201" onclick="accelSetBoardMetric('d201')">0–201 m</button>
+          <button type="button" class="accel-filter-pill" data-metric="d402" onclick="accelSetBoardMetric('d402')">0–402 m</button>
           <button type="button" class="accel-filter-pill" data-metric="topSpd" onclick="accelSetBoardMetric('topSpd')">Top Speed</button>
           <button type="button" class="accel-filter-pill" data-metric="peakW" onclick="accelSetBoardMetric('peakW')">Peak Daya</button>
         </div>
