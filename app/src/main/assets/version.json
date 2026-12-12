@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.102",
-  "versionCode": 83,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.102/GesitsDashboard-v1.0.1.102-vc83-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.102",
-  "notes": "- Add initial GESITS dashboard application"
+  "version": "1.0.1.103",
+  "versionCode": 84,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.103/GesitsDashboard-v1.0.1.103-vc84-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.103",
+  "notes": "- Add GESITS Dashboard interface and PWA support"
 }
