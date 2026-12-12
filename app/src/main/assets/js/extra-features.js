@@ -868,12 +868,23 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261211_1';
+const WHATS_NEW_REV = '20261211_2';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
+  {
+    id: 'head_unit',
+    tag: 'BARU',
+    title: 'Mode Head-Unit Motor (Opsional · Pixel 3)',
+    locPath: 'Tab Akun › Aplikasi › Mode Head-Unit Motor',
+    desc: 'Opsi khusus jika HP dipasang permanen di motor: auto nyala & konek saat charger kontak ON, auto sleep saat OFF, opsi Home Launcher, Kokpit OLED hitam, dan panduan ADB anti-panas Pixel 3.',
+    spotlightSel: '#akunHeadUnitCard',
+    tabIdx: 3,
+    tabName: 'akun',
+    openFn: () => openHeadUnitModal()
+  },
   {
     id: 'accel',
     tag: 'BARU',
@@ -1059,3 +1070,272 @@ function _checkShowWhatsNewOnStartup(){
   }catch(e){}
 }
 _checkShowWhatsNewOnStartup();
+
+// ══════════════════════════════════════════════════════════════════════════
+// 5. MODE HEAD-UNIT MOTOR (OPSIONAL — PIXEL 3 / DEDICATED DASHBOARD)
+// ══════════════════════════════════════════════════════════════════════════
+const HEAD_UNIT_PREFS_KEY = 'gesits_head_unit_prefs';
+window._huCockpitDismissedThisRide = false;
+
+const _HU_DEFAULT_CFG = {
+  enabled: false,
+  powerWake: true,
+  powerSleep: true,
+  keepScreenOn: true,
+  autoBoot: true,
+  autoCockpit: false,
+  launcherEnabled: false,
+  isPowerPlugged: false,
+  canDrawOverlays: false,
+  isDefaultLauncher: false
+};
+
+function _huLoadCfg(){
+  let lsCfg = null;
+  try{
+    const raw = localStorage.getItem(HEAD_UNIT_PREFS_KEY);
+    if(raw) lsCfg = JSON.parse(raw);
+  }catch(e){}
+
+  if(typeof Android !== 'undefined' && typeof Android.getHeadUnitConfig === 'function'){
+    try{
+      const nativeCfg = JSON.parse(Android.getHeadUnitConfig() || '{}');
+      const merged = Object.assign({}, _HU_DEFAULT_CFG, lsCfg || {}, nativeCfg);
+      // Jika native belum pernah di-enable namun backup restore punya enabled:true, sinkronkan ke native
+      if(lsCfg && typeof lsCfg.enabled === 'boolean' && lsCfg.enabled !== nativeCfg.enabled && localStorage.getItem('gesits_hu_restored') === '1'){
+        localStorage.removeItem('gesits_hu_restored');
+        return _huPushToNative(Object.assign({}, _HU_DEFAULT_CFG, lsCfg));
+      }
+      return merged;
+    }catch(e){}
+  }
+  return Object.assign({}, _HU_DEFAULT_CFG, lsCfg || {});
+}
+
+function _huPushToNative(cfg){
+  const clean = {
+    enabled: !!cfg.enabled,
+    powerWake: cfg.powerWake !== false,
+    powerSleep: cfg.powerSleep !== false,
+    keepScreenOn: cfg.keepScreenOn !== false,
+    autoBoot: cfg.autoBoot !== false,
+    autoCockpit: !!cfg.autoCockpit,
+    launcherEnabled: !!cfg.launcherEnabled
+  };
+  try{ localStorage.setItem(HEAD_UNIT_PREFS_KEY, JSON.stringify(clean)); }catch(e){}
+  if(typeof Android !== 'undefined' && typeof Android.setHeadUnitConfig === 'function'){
+    try{
+      const res = JSON.parse(Android.setHeadUnitConfig(JSON.stringify(clean)) || '{}');
+      return Object.assign({}, _HU_DEFAULT_CFG, clean, res);
+    }catch(e){}
+  }
+  return Object.assign({}, _HU_DEFAULT_CFG, clean);
+}
+
+function huRefreshStatusUi(cfgOverride){
+  const cfg = cfgOverride || _huLoadCfg();
+  const on = !!cfg.enabled;
+
+  // Kartu ringkas di Tab Akun
+  const akunCard = document.getElementById('akunHeadUnitCard');
+  const akunPill = document.getElementById('akunHeadUnitPill');
+  const akunSub  = document.getElementById('akunHeadUnitSub');
+  if(akunCard) akunCard.classList.toggle('is-active', on);
+  if(akunPill){
+    akunPill.textContent = on ? 'AKTIF' : 'NONAKTIF';
+    akunPill.className = 'hu-status-pill ' + (on ? 'on' : 'off');
+  }
+  if(akunSub){
+    if(on){
+      const parts = [];
+      if(cfg.powerWake) parts.push('Auto-konek kontak');
+      if(cfg.autoCockpit) parts.push('Kokpit OLED');
+      if(cfg.isDefaultLauncher) parts.push('Launcher aktif');
+      akunSub.textContent = parts.length ? parts.join(' · ') : 'Mode Head-Unit aktif';
+    } else {
+      akunSub.textContent = 'Opsional untuk Pixel 3 / HP khusus motor (default nonaktif)';
+    }
+  }
+
+  // Modal Head-Unit Sheet
+  const hdrBadge = document.getElementById('huHeaderBadge');
+  if(hdrBadge){
+    hdrBadge.textContent = on ? 'AKTIF' : 'NONAKTIF';
+    hdrBadge.className = 'hu-status-pill ' + (on ? 'on' : 'off');
+  }
+  const webNotice = document.getElementById('huWebNotice');
+  if(webNotice) webNotice.style.display = (typeof Android === 'undefined') ? 'block' : 'none';
+
+  const setChk = (id, val) => { const el = document.getElementById(id); if(el) el.checked = !!val; };
+  setChk('huEnabledChk', on);
+  setChk('huPowerWakeChk', cfg.powerWake);
+  setChk('huPowerSleepChk', cfg.powerSleep);
+  setChk('huKeepScreenChk', cfg.keepScreenOn);
+  setChk('huAutoBootChk', cfg.autoBoot);
+  setChk('huAutoCockpitChk', cfg.autoCockpit);
+  setChk('huLauncherChk', cfg.launcherEnabled);
+
+  const optsWrap = document.getElementById('huOptionsWrap');
+  if(optsWrap) optsWrap.classList.toggle('is-disabled', !on);
+
+  const pEl = document.getElementById('huStatPower');
+  if(pEl){
+    pEl.textContent = (typeof Android === 'undefined') ? 'Web' : (cfg.isPowerPlugged ? 'TERCOLOK' : 'Baterai');
+    pEl.style.color = cfg.isPowerPlugged ? 'var(--green)' : 'var(--muted)';
+  }
+  const oEl = document.getElementById('huStatOverlay');
+  if(oEl){
+    oEl.textContent = (typeof Android === 'undefined') ? 'N/A' : (cfg.canDrawOverlays ? 'IZIN OK' : 'PERLU IZIN');
+    oEl.style.color = cfg.canDrawOverlays ? 'var(--green)' : 'var(--warning)';
+  }
+  const lEl = document.getElementById('huStatLauncher');
+  if(lEl){
+    lEl.textContent = (typeof Android === 'undefined') ? 'N/A'
+      : (cfg.isDefaultLauncher ? 'DEFAULT' : (cfg.launcherEnabled ? 'SIAP DIPILIH' : 'Nonaktif'));
+    lEl.style.color = cfg.isDefaultLauncher ? 'var(--green)' : (cfg.launcherEnabled ? '#29b6f6' : 'var(--muted)');
+  }
+}
+
+function openHeadUnitModal(){
+  _markFeatureDiscovered('head_unit');
+  huRefreshStatusUi();
+  openNpSheet('headUnitSheet');
+}
+
+function closeHeadUnitModal(){
+  closeNpSheet('headUnitSheet');
+}
+
+function huSaveFromUi(){
+  const prev = _huLoadCfg();
+  const next = {
+    enabled: !!document.getElementById('huEnabledChk')?.checked,
+    powerWake: !!document.getElementById('huPowerWakeChk')?.checked,
+    powerSleep: !!document.getElementById('huPowerSleepChk')?.checked,
+    keepScreenOn: !!document.getElementById('huKeepScreenChk')?.checked,
+    autoBoot: !!document.getElementById('huAutoBootChk')?.checked,
+    autoCockpit: !!document.getElementById('huAutoCockpitChk')?.checked,
+    launcherEnabled: !!document.getElementById('huLauncherChk')?.checked
+  };
+  const updated = _huPushToNative(next);
+  huRefreshStatusUi(updated);
+
+  if(updated.enabled !== prev.enabled){
+    showToast(updated.enabled
+      ? '🖥️ Mode Head-Unit Motor AKTIF'
+      : '📱 Kembali ke mode aplikasi biasa');
+  }
+  if(updated.enabled && updated.launcherEnabled && !prev.launcherEnabled && !updated.isDefaultLauncher){
+    showToast('🏠 Launcher GESITS diaktifkan — ketuk "Pilih Launcher Default" untuk menerapkannya');
+  }
+}
+
+function huOpenOverlayPerm(){
+  if(typeof Android !== 'undefined' && typeof Android.openOverlayPermissionSettings === 'function'){
+    Android.openOverlayPermissionSettings();
+  } else {
+    showToast('Buka Pengaturan HP > Aplikasi > GESITS > Tampilkan di atas aplikasi lain');
+  }
+}
+
+function huOpenHomeSettings(){
+  const cfg = _huLoadCfg();
+  if(!cfg.enabled){
+    showToast('Aktifkan "Mode Head-Unit" terlebih dahulu');
+    return;
+  }
+  if(!cfg.launcherEnabled){
+    const chk = document.getElementById('huLauncherChk');
+    if(chk) chk.checked = true;
+    huSaveFromUi();
+  }
+  if(typeof Android !== 'undefined' && typeof Android.openHomeLauncherSettings === 'function'){
+    Android.openHomeLauncherSettings();
+  } else {
+    showToast('Buka Pengaturan HP > Aplikasi default > Aplikasi layar utama');
+  }
+}
+
+function huTestReconnectNow(){
+  if(typeof window.onHeadUnitReconnectRequest === 'function') window.onHeadUnitReconnectRequest();
+  if(typeof Android !== 'undefined' && typeof Android.triggerHeadUnitReconnectNow === 'function'){
+    Android.triggerHeadUnitReconnectNow();
+    showToast('🔄 Mencoba menyambung ke perangkat motor tersimpan…');
+  } else {
+    showToast('Menjalankan percobaan sambung perangkat tersimpan…');
+  }
+}
+
+function huCopyAdb(elId){
+  const el = document.getElementById(elId);
+  const txt = el ? el.textContent.trim() : '';
+  if(!txt) return;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=> showToast('📋 Perintah ADB disalin')).catch(()=> showToast('Salin manual perintah di kotak'));
+  } else {
+    showToast('Salin manual perintah di kotak');
+  }
+}
+
+window.onHeadUnitReconnectRequest = function(){
+  try{
+    if(typeof IS_NATIVE_ANDROID !== 'undefined' && IS_NATIVE_ANDROID){
+      const bmsMac = localStorage.getItem('bms_last_mac');
+      if(bmsMac && typeof bmsData !== 'undefined' && !bmsData.connected && typeof Android !== 'undefined' && Android.bmsConnectMac){
+        Android.bmsConnectMac(bmsMac);
+      }
+      const fdMac = localStorage.getItem('fardriver_last_mac');
+      if(fdMac && typeof fardriverData !== 'undefined' && !fardriverData.connected && typeof Android !== 'undefined' && Android.fardriverConnectMac){
+        Android.fardriverConnectMac(fdMac);
+      }
+    }
+  }catch(e){}
+};
+
+window.onHeadUnitPowerChange = function(plugged, trigger){
+  const cfg = _huLoadCfg();
+  if(!cfg.enabled) return;
+  if(plugged){
+    window._huCockpitDismissedThisRide = false;
+    const label = trigger === 'boot' ? 'Boot selesai' : 'Kontak/USB ON';
+    showToast(`⚡ Head-Unit: ${label} — menyambung motor…`);
+    window.onHeadUnitReconnectRequest();
+  } else {
+    window._huCockpitDismissedThisRide = false;
+    showToast('🔌 Head-Unit: Kontak/USB OFF — layar siap tidur');
+  }
+  huRefreshStatusUi();
+};
+
+window.onHeadUnitConnectionEvent = function(connected, source){
+  const cfg = _huLoadCfg();
+  if(!cfg.enabled) return;
+  if(connected){
+    if(cfg.keepScreenOn && typeof Android !== 'undefined' && Android.wakeScreen){
+      try{ Android.wakeScreen(); }catch(e){}
+    }
+    if(cfg.autoCockpit && !window._huCockpitDismissedThisRide && typeof enterDashboardMode === 'function'){
+      setTimeout(()=>{
+        const overlay = document.getElementById('dashModeOverlay');
+        const already = overlay && getComputedStyle(overlay).display !== 'none';
+        if(!already && !window._huCockpitDismissedThisRide){
+          enterDashboardMode();
+          showToast('🖥️ Mode Head-Unit: Kokpit OLED aktif');
+        }
+      }, 650);
+    }
+  } else {
+    window._huCockpitDismissedThisRide = false;
+  }
+  huRefreshStatusUi();
+};
+
+setTimeout(()=>{ try{ huRefreshStatusUi(); }catch(e){} }, 500);
+if(typeof window.onNativePermissionsUpdated === 'function'){
+  const _origPermUpd = window.onNativePermissionsUpdated;
+  window.onNativePermissionsUpdated = function(){
+    try{ _origPermUpd.apply(this, arguments); }catch(e){}
+    try{ huRefreshStatusUi(); }catch(e){}
+  };
+}
+

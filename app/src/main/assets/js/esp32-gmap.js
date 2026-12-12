@@ -450,6 +450,7 @@ function confirmAppBackupRestore(mode){
         }catch(e){}
       } else if(localStorage.getItem(k) === null){
         localStorage.setItem(k, String(v));
+        if(k === 'gesits_head_unit_prefs') localStorage.setItem('gesits_hu_restored', '1');
       }
     });
     _pendingBackupPayload = null;
@@ -460,7 +461,10 @@ function confirmAppBackupRestore(mode){
   }
   p.entries.forEach(([k, v]) => {
     if(v === null || v === undefined) localStorage.removeItem(k);
-    else localStorage.setItem(k, String(v));
+    else {
+      localStorage.setItem(k, String(v));
+      if(k === 'gesits_head_unit_prefs') localStorage.setItem('gesits_hu_restored', '1');
+    }
   });
   _pendingBackupPayload = null;
   _refreshBackupStatsUi();

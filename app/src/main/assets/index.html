@@ -2531,6 +2531,130 @@ function motoImgFallback(img){
   </div>
 </div>
 
+<!-- ══ MODE HEAD-UNIT MOTOR (OPSIONAL) ══ -->
+<div class="np-sheet-bg" id="headUnitSheet" onclick="if(event.target===this)closeHeadUnitModal()">
+  <div class="np-sheet">
+    <div class="np-sheet-hdr">
+      <div class="np-sheet-title"><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8M12 18v3"/><path d="M7 11h2l1.5-3 2 6 1.5-3H17"/></svg></span>Mode Head-Unit Motor <span id="huHeaderBadge" class="hu-status-pill off">NONAKTIF</span></div>
+      <button class="np-sheet-close" aria-label="Tutup Mode Head-Unit" onclick="closeHeadUnitModal()">✕</button>
+    </div>
+    <div class="np-sheet-body">
+      <div class="molis-stat-card" style="margin-bottom:10px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13px;font-weight:800;color:var(--text)">Aktifkan Mode Head-Unit</div>
+            <div style="font-size:11px;color:var(--muted);line-height:1.4;margin-top:2px">
+              Khusus HP cadangan (mis. <b>Google Pixel 3</b>) yang dipasang permanen di motor. Jika dimatikan, aplikasi berjalan normal seperti biasa.
+            </div>
+          </div>
+          <label class="dash-switch"><input type="checkbox" id="huEnabledChk" onchange="huSaveFromUi()"><span class="dash-switch-track"></span></label>
+        </div>
+      </div>
+
+      <div id="huWebNotice" class="hu-notice-box" style="display:none">
+        Mode otomasi kontak USB, bangun layar, dan Home Launcher hanya bekerja di aplikasi Android (.apk), tidak di browser web biasa.
+      </div>
+
+      <div class="hu-status-grid">
+        <div class="chg-kpi">
+          <div class="chg-kpi-lbl">Daya USB Kontak</div>
+          <div class="chg-kpi-val" id="huStatPower">—</div>
+        </div>
+        <div class="chg-kpi">
+          <div class="chg-kpi-lbl">Izin Tampil di Atas App</div>
+          <div class="chg-kpi-val" id="huStatOverlay">—</div>
+        </div>
+        <div class="chg-kpi">
+          <div class="chg-kpi-lbl">Launcher Utama</div>
+          <div class="chg-kpi-val" id="huStatLauncher">—</div>
+        </div>
+      </div>
+
+      <div id="huOptionsWrap" class="hu-opts-card">
+        <div class="dash-toggle-row">
+          <div class="dash-toggle-label">
+            <b>Auto Nyala &amp; Konek Saat Kontak ON</b>
+            <div class="hu-sub">Bangunkan layar, buka dashboard &amp; sambung BT/BLE saat charger USB motor menyala</div>
+          </div>
+          <label class="dash-switch"><input type="checkbox" id="huPowerWakeChk" checked onchange="huSaveFromUi()"><span class="dash-switch-track"></span></label>
+        </div>
+        <div class="dash-toggle-row">
+          <div class="dash-toggle-label">
+            <b>Auto Redup / Sleep Saat Kontak OFF</b>
+            <div class="hu-sub">Lepas pengunci layar (jeda 4 dtk anti-guncangan) saat charger kontak dimatikan agar HP tetap dingin</div>
+          </div>
+          <label class="dash-switch"><input type="checkbox" id="huPowerSleepChk" checked onchange="huSaveFromUi()"><span class="dash-switch-track"></span></label>
+        </div>
+        <div class="dash-toggle-row">
+          <div class="dash-toggle-label">
+            <b>Layar Tetap Menyala Saat Berkendara</b>
+            <div class="hu-sub">Menjaga layar hidup selama daya USB tercolok atau motor sedang terhubung</div>
+          </div>
+          <label class="dash-switch"><input type="checkbox" id="huKeepScreenChk" checked onchange="huSaveFromUi()"><span class="dash-switch-track"></span></label>
+        </div>
+        <div class="dash-toggle-row">
+          <div class="dash-toggle-label">
+            <b>Auto-Buka Saat HP Selesai Boot</b>
+            <div class="hu-sub">Langsung masuk GESITS otomatis jika Pixel 3 baru menyala dari kondisi mati</div>
+          </div>
+          <label class="dash-switch"><input type="checkbox" id="huAutoBootChk" checked onchange="huSaveFromUi()"><span class="dash-switch-track"></span></label>
+        </div>
+        <div class="dash-toggle-row">
+          <div class="dash-toggle-label">
+            <b>Auto-Masuk Kokpit OLED Hitam</b>
+            <div class="hu-sub">Buka tampilan kokpit latar hitam hemat panas begitu motor tersambung</div>
+          </div>
+          <label class="dash-switch"><input type="checkbox" id="huAutoCockpitChk" onchange="huSaveFromUi()"><span class="dash-switch-track"></span></label>
+        </div>
+        <div class="dash-toggle-row" style="border-bottom:none">
+          <div class="dash-toggle-label">
+            <b>Aktifkan Mode Home Launcher</b>
+            <div class="hu-sub">Munculkan GESITS sebagai pilihan Layar Utama (Home) default HP</div>
+          </div>
+          <label class="dash-switch"><input type="checkbox" id="huLauncherChk" onchange="huSaveFromUi()"><span class="dash-switch-track"></span></label>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <button type="button" class="btn-std" style="flex:1;min-width:130px;min-height:44px;font-size:11.5px" onclick="huOpenOverlayPerm()">Izin Muncul di Atas App</button>
+        <button type="button" class="btn-std" style="flex:1;min-width:130px;min-height:44px;font-size:11.5px" onclick="huOpenHomeSettings()">Pilih Launcher Default</button>
+        <button type="button" class="modal-btn primary" style="flex:1;min-width:160px;min-height:44px;font-size:12px" onclick="huTestReconnectNow()">Tes Auto-Konek Sekarang</button>
+      </div>
+
+      <details class="hu-guide-acc">
+        <summary>Panduan Anti-Panas Google Pixel 3 (Perintah ADB) <span style="font-size:10px;color:var(--green)">TAP LIHAT ›</span></summary>
+        <div style="padding:4px 0 8px;display:flex;flex-direction:column;gap:8px;font-size:11px;color:var(--muted);line-height:1.45">
+          <div>Agar <b>Pixel 3</b> tidak panas oleh aplikasi latar belakang lain, jalankan perintah ini lewat PC/Termux ADB saat USB Debugging aktif:</div>
+          <div class="hu-adb-item">
+            <div style="font-weight:700;color:var(--text)">1. Bekukan app berat Google yg bikin panas di motor</div>
+            <div class="hu-adb-row">
+              <code id="huAdbCmd1">adb shell pm disable-user --user 0 com.android.vending &amp;&amp; adb shell pm disable-user --user 0 com.google.android.youtube &amp;&amp; adb shell pm disable-user --user 0 com.google.android.apps.photos &amp;&amp; adb shell pm disable-user --user 0 com.android.chrome</code>
+              <button type="button" class="preset-btn" onclick="huCopyAdb('huAdbCmd1')">Copy</button>
+            </div>
+          </div>
+          <div class="hu-adb-item">
+            <div style="font-weight:700;color:var(--text)">2. Batasi proses latar &amp; matikan animasi (lebih dingin &amp; enteng)</div>
+            <div class="hu-adb-row">
+              <code id="huAdbCmd2">adb shell settings put global window_animation_scale 0 &amp;&amp; adb shell settings put global transition_animation_scale 0 &amp;&amp; adb shell settings put global animator_duration_scale 0 &amp;&amp; adb shell cmd appops set com.gesits.dashboard SYSTEM_ALERT_WINDOW allow</code>
+              <button type="button" class="preset-btn" onclick="huCopyAdb('huAdbCmd2')">Copy</button>
+            </div>
+          </div>
+          <div class="hu-adb-item">
+            <div style="font-weight:700;color:var(--text)">3. Auto-nyala dari mati total saat kontak USB ON (Fastboot)</div>
+            <div class="hu-adb-row">
+              <code id="huAdbCmd3">fastboot oem off-mode-charge 0</code>
+              <button type="button" class="preset-btn" onclick="huCopyAdb('huAdbCmd3')">Copy</button>
+            </div>
+          </div>
+          <div style="font-size:10.5px;color:var(--muted)">
+            Tips tambahan: Gunakan <b>LineageOS tanpa GApps</b> atau matikan sinkronisasi akun Google, dan set <b>Kokpit OLED Hitam</b> agar layar &amp; prosesor Pixel 3 tetap dingin. Untuk mengembalikan app yang dibekukan, ganti <code>disable-user</code> menjadi <code>enable</code>.
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
+
 <!-- ══ ANALITIK DEVELOPER (AKSES KHUSUS — TERSEMBUNYI DARI USER BIASA) ══ -->
 <div class="np-sheet-bg" id="devStatsSheet" onclick="if(event.target===this)closeNpSheet('devStatsSheet')">
   <div class="np-sheet">
@@ -3191,6 +3315,17 @@ function motoImgFallback(img){
       <div class="akun-card-ico" id="markerMenuIcon" style="background:rgba(0,230,118,.14);color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
         <div><div class="akun-card-title">Motor 3D &amp; Marker Peta</div><div class="akun-card-sub" id="markerMenuSub">Motor 3D + Pengendara · Tanpa Muatan</div></div>
       </div>
+    </div>
+    <div id="akunHeadUnitCard" class="hu-akun-banner" onclick="openHeadUnitModal()">
+      <div class="akun-card-ico" style="background:rgba(var(--green-rgb),.14);color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8M12 18v3"/><path d="M7 11h2l1.5-3 2 6 1.5-3H17"/></svg></div>
+      <div style="flex:1;min-width:0">
+        <div class="akun-card-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span>Mode Head-Unit Motor</span>
+          <span class="feat-new-pill" data-feat-badge="head_unit">Baru</span>
+        </div>
+        <div class="akun-card-sub" id="akunHeadUnitSub">Opsional untuk Pixel 3 / HP khusus motor (default nonaktif)</div>
+      </div>
+      <span id="akunHeadUnitPill" class="hu-status-pill off">NONAKTIF</span>
     </div>
   </div>
 

@@ -42,6 +42,8 @@
     <!-- Update APK in-app: wajib buat buka installer package lewat ACTION_VIEW -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
 	<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <!-- Opsional Mode Head-Unit: auto-buka aplikasi saat HP menyala hanya jika diaktifkan user -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 
     <application
         android:allowBackup="true"
@@ -110,6 +112,21 @@
                 <data android:host="share.google"/>
             </intent-filter>
         </activity>
+
+        <!-- Launcher Opsional Mode Head-Unit (default NONAKTIF agar tidak mengganggu user biasa).
+             Diaktifkan secara dinamis via PackageManager saat user menyalakan Mode Launcher di pengaturan. -->
+        <activity-alias
+            android:name=".HeadUnitLauncherActivity"
+            android:targetActivity=".MainActivity"
+            android:label="GESITS Head-Unit"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.HOME"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity-alias>
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -180,6 +197,18 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_gesits_info"/>
+        </receiver>
+
+        <!-- Receiver opsional Mode Head-Unit (boot + daya USB kontak motor) -->
+        <receiver
+            android:name=".HeadUnitPowerReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="android.intent.action.ACTION_POWER_CONNECTED"/>
+                <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED"/>
+            </intent-filter>
         </receiver>
 
     </application>

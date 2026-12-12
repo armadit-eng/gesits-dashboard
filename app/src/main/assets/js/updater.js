@@ -688,6 +688,7 @@ function exitDashboardMode(){
   // bukan langsung dimatiin paksa — jaga-jaga fitur lain lagi butuh juga.
   try{ updateWakeLock(); }catch(e){}
   try{ if(typeof nativeMapSync==='function') nativeMapSync(); }catch(e){}
+  window._huCockpitDismissedThisRide = true;
 }
 
 function toggleDashModeVariant(){

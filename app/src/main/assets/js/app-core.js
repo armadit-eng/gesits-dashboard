@@ -1341,6 +1341,7 @@ window.onBtDisconnected = function() {
     showToast('⚠️ Koneksi motor terputus');
     if(typeof autoPinParkedLocation === 'function') autoPinParkedLocation('bt_disconnect');
     armMidSessionReconnectTimeout();
+    if(typeof window.onHeadUnitConnectionEvent === 'function') window.onHeadUnitConnectionEvent(false, 'bt');
   }
 };
 
@@ -1473,6 +1474,7 @@ window.onBtReconnected = function() {
   } else {
     try{ acquireWakeLock(); }catch(e){}
   }
+  if(typeof window.onHeadUnitConnectionEvent === 'function') window.onHeadUnitConnectionEvent(true, 'bt_reconnect');
 };
 
 // ── Dipanggil Java: sedang auto-connect saat app dibuka ──
@@ -1530,6 +1532,7 @@ window.onBtAutoConnected = function() {
   setTimeout(() => { log('Mulai polling...','sys'); startPolling(); }, 2000);
   log('✅ Auto-connect berhasil','sys');
   showToast('✅ Motor terhubung otomatis');
+  if(typeof window.onHeadUnitConnectionEvent === 'function') window.onHeadUnitConnectionEvent(true, 'bt_auto');
 };
 
 // ── Dipanggil Java saat HP diputar ──
@@ -9965,6 +9968,7 @@ window.onFardriverConnected = function(name){
     log('Fardriver: belum ada stream masuk — mengirim trigger status 0x07 (pastikan kontak motor ON)...','sys');
     _fdWriteHex('AA07F8000000A956');
   }, 2200);
+  if(typeof window.onHeadUnitConnectionEvent === 'function') window.onHeadUnitConnectionEvent(true, 'fardriver');
 };
 
 function fardriverDisconnect(){

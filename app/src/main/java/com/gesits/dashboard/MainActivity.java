@@ -102,6 +102,15 @@ public class MainActivity extends Activity {
     private static final String KEY_PMTILES_NAME = "pmtiles_name";
     private static final String KEY_PMTILES_SIZE = "pmtiles_size";
 
+    // Mode Head-Unit Motor (opsional; default NONAKTIF agar aplikasi biasa tidak terpengaruh)
+    private static final String KEY_HU_ENABLED        = "hu_enabled";
+    private static final String KEY_HU_POWER_WAKE     = "hu_power_wake";
+    private static final String KEY_HU_POWER_SLEEP    = "hu_power_sleep";
+    private static final String KEY_HU_KEEP_SCREEN_ON = "hu_keep_screen_on";
+    private static final String KEY_HU_AUTO_BOOT      = "hu_auto_boot";
+    private static final String KEY_HU_AUTO_COCKPIT   = "hu_auto_cockpit";
+    private static final String KEY_HU_LAUNCHER       = "hu_launcher_enabled";
+
     private WebView           webView;
     private BluetoothService  btService;
     private boolean           serviceBound = false;
@@ -176,6 +185,18 @@ public class MainActivity extends Activity {
     private File             lastDownloadedApkFile = null;
     private final Handler    apkProgressHandler  = new Handler(Looper.getMainLooper());
     private final Handler    mainHandler         = new Handler(Looper.getMainLooper());
+    private BroadcastReceiver huPowerStateReceiver = null;
+    private BroadcastReceiver huInternalOffReceiver = null;
+    private String pendingHeadUnitTrigger = null;
+    private final Runnable   pendingPowerSleepRunnable = () -> {
+        if (isFinishing() || isDestroyed() || prefs == null) return;
+        if (!prefs.getBoolean(KEY_HU_ENABLED, false) || !prefs.getBoolean(KEY_HU_POWER_SLEEP, true)) return;
+        if (isPowerPluggedNow()) return;
+        allowHeadUnitScreenOffInternal();
+        if (webView != null) {
+            webView.evaluateJavascript("window.onHeadUnitPowerChange&&window.onHeadUnitPowerChange(false,'power_off')", null);
+        }
+    };
     private Runnable         apkProgressRunnable = null;
 
     // ── Background sync / remote fetch (bebas CORS untuk data SPKLU/Molis/Nominatim/Overpass/Tile) ──
@@ -2462,7 +2483,293 @@ public class MainActivity extends Activity {
             }, "Esp32WifiHttp").start();
         }
 
+        // ═══════════════════════════════════════════
+        // MODE HEAD-UNIT MOTOR (OPSIONAL — PIXEL 3 / DEDICATED DASHBOARD)
+        // ═══════════════════════════════════════════
+        @JavascriptInterface
+        public String getHeadUnitConfig() {
+            return buildHeadUnitStatusJson().toString();
+        }
+
+        @JavascriptInterface
+        public String setHeadUnitConfig(final String jsonStr) {
+            try {
+                if (prefs != null && jsonStr != null && !jsonStr.trim().isEmpty()) {
+                    JSONObject obj = new JSONObject(jsonStr);
+                    SharedPreferences.Editor ed = prefs.edit();
+                    if (obj.has("enabled"))      ed.putBoolean(KEY_HU_ENABLED, obj.optBoolean("enabled", false));
+                    if (obj.has("powerWake"))    ed.putBoolean(KEY_HU_POWER_WAKE, obj.optBoolean("powerWake", true));
+                    if (obj.has("powerSleep"))   ed.putBoolean(KEY_HU_POWER_SLEEP, obj.optBoolean("powerSleep", true));
+                    if (obj.has("keepScreenOn")) ed.putBoolean(KEY_HU_KEEP_SCREEN_ON, obj.optBoolean("keepScreenOn", true));
+                    if (obj.has("autoBoot"))     ed.putBoolean(KEY_HU_AUTO_BOOT, obj.optBoolean("autoBoot", true));
+                    if (obj.has("autoCockpit"))  ed.putBoolean(KEY_HU_AUTO_COCKPIT, obj.optBoolean("autoCockpit", false));
+                    if (obj.has("launcherEnabled")) {
+                        boolean ln = obj.optBoolean("launcherEnabled", false);
+                        ed.putBoolean(KEY_HU_LAUNCHER, ln);
+                        setHeadUnitLauncherComponentEnabled(ln && prefs.getBoolean(KEY_HU_ENABLED, false));
+                    }
+                    ed.apply();
+
+                    boolean en = prefs.getBoolean(KEY_HU_ENABLED, false);
+                    boolean lnPref = prefs.getBoolean(KEY_HU_LAUNCHER, false);
+                    setHeadUnitLauncherComponentEnabled(en && lnPref);
+                    applyHeadUnitKeepScreenPolicy();
+                }
+            } catch (Exception e) {
+                android.util.Log.w("HeadUnit", "setHeadUnitConfig error: " + e.getMessage());
+            }
+            return buildHeadUnitStatusJson().toString();
+        }
+
+        @JavascriptInterface
+        public void openOverlayPermissionSettings() {
+            runOnUiThread(() -> {
+                try {
+                    if (Build.VERSION.SDK_INT >= 23) {
+                        Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:" + getPackageName()));
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(intent);
+                    }
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this,
+                        "Buka Pengaturan > Aplikasi > GESITS > Tampilkan di atas aplikasi lain",
+                        Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openHomeLauncherSettings() {
+            runOnUiThread(() -> {
+                try {
+                    if (prefs != null && prefs.getBoolean(KEY_HU_ENABLED, false)) {
+                        prefs.edit().putBoolean(KEY_HU_LAUNCHER, true).apply();
+                        setHeadUnitLauncherComponentEnabled(true);
+                    }
+                    Intent i = new Intent(Settings.ACTION_HOME_SETTINGS);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Exception e) {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void triggerHeadUnitReconnectNow() {
+            mainHandler.post(() -> triggerHeadUnitReconnectInternal());
+        }
+
     } // ← TUTUP JsBridge
+
+    private boolean isPowerPluggedNow() {
+        try {
+            Intent bat = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (bat == null) return false;
+            int plugged = bat.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0);
+            return plugged != 0;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private boolean canDrawOverlaysNow() {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        try { return Settings.canDrawOverlays(this); } catch (Exception e) { return false; }
+    }
+
+    private void setHeadUnitLauncherComponentEnabled(boolean enabled) {
+        try {
+            ComponentName cn = new ComponentName(this, "com.gesits.dashboard.HeadUnitLauncherActivity");
+            getPackageManager().setComponentEnabledSetting(
+                cn,
+                enabled ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                        : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP
+            );
+        } catch (Exception e) {
+            android.util.Log.w("HeadUnit", "setLauncherEnabled gagal: " + e.getMessage());
+        }
+    }
+
+    private boolean isDefaultHomeLauncher() {
+        try {
+            Intent homeIntent = new Intent(Intent.ACTION_MAIN);
+            homeIntent.addCategory(Intent.CATEGORY_HOME);
+            android.content.pm.ResolveInfo ri = getPackageManager().resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY);
+            return ri != null && ri.activityInfo != null && getPackageName().equals(ri.activityInfo.packageName);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private JSONObject buildHeadUnitStatusJson() {
+        JSONObject j = new JSONObject();
+        try {
+            boolean enabled = prefs != null && prefs.getBoolean(KEY_HU_ENABLED, false);
+            j.put("enabled", enabled);
+            j.put("powerWake", prefs == null || prefs.getBoolean(KEY_HU_POWER_WAKE, true));
+            j.put("powerSleep", prefs == null || prefs.getBoolean(KEY_HU_POWER_SLEEP, true));
+            j.put("keepScreenOn", prefs == null || prefs.getBoolean(KEY_HU_KEEP_SCREEN_ON, true));
+            j.put("autoBoot", prefs == null || prefs.getBoolean(KEY_HU_AUTO_BOOT, true));
+            j.put("autoCockpit", prefs != null && prefs.getBoolean(KEY_HU_AUTO_COCKPIT, false));
+            j.put("launcherEnabled", prefs != null && prefs.getBoolean(KEY_HU_LAUNCHER, false));
+            j.put("isPowerPlugged", isPowerPluggedNow());
+            j.put("canDrawOverlays", canDrawOverlaysNow());
+            j.put("isDefaultLauncher", isDefaultHomeLauncher());
+            j.put("hasSavedMotor", prefs != null && !prefs.getString(KEY_MAC, "").isEmpty());
+        } catch (Exception ignored) {}
+        return j;
+    }
+
+    private void wakeHeadUnitWindowInternal(boolean turnOnScreen) {
+        runOnUiThread(() -> {
+            try {
+                int flags = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+                if (turnOnScreen) {
+                    flags |= android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                          | android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED;
+                }
+                getWindow().addFlags(flags);
+                if (turnOnScreen && Build.VERSION.SDK_INT >= 27) {
+                    setShowWhenLocked(true);
+                    setTurnScreenOn(true);
+                }
+                if (turnOnScreen) {
+                    android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                    if (pm != null) {
+                        android.os.PowerManager.WakeLock wl = pm.newWakeLock(
+                            android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK
+                            | android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                            "GesitsDashboard:HeadUnitWake");
+                        wl.acquire(8000);
+                    }
+                }
+            } catch (Exception ignored) {}
+        });
+    }
+
+    private void allowHeadUnitScreenOffInternal() {
+        runOnUiThread(() -> {
+            try {
+                getWindow().clearFlags(
+                    android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                    | android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                    | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+                if (Build.VERSION.SDK_INT >= 27) {
+                    setShowWhenLocked(false);
+                    setTurnScreenOn(false);
+                }
+            } catch (Exception ignored) {}
+        });
+    }
+
+    private void applyHeadUnitKeepScreenPolicy() {
+        if (prefs == null) return;
+        boolean enabled = prefs.getBoolean(KEY_HU_ENABLED, false);
+        if (!enabled) return;
+        boolean keep = prefs.getBoolean(KEY_HU_KEEP_SCREEN_ON, true);
+        boolean active = isPowerPluggedNow() || (serviceBound && btService != null && btService.isConnected());
+        if (keep && active) {
+            wakeHeadUnitWindowInternal(false);
+        } else if (!keep || (!isPowerPluggedNow() && prefs.getBoolean(KEY_HU_POWER_SLEEP, true) && !(serviceBound && btService != null && btService.isConnected()))) {
+            allowHeadUnitScreenOffInternal();
+        }
+    }
+
+    private void triggerHeadUnitReconnectInternal() {
+        if (prefs == null) return;
+        try {
+            String savedMac = prefs.getString(KEY_MAC, "");
+            if (!savedMac.isEmpty() && serviceBound && btService != null && !btService.isConnected()) {
+                btService.connect(savedMac);
+                if (webView != null) {
+                    webView.evaluateJavascript("window.onAutoConnecting&&window.onAutoConnecting('" + savedMac + "')", null);
+                }
+            }
+            String savedEsp32 = prefs.getString(KEY_ESP32_MAC, "");
+            if (!savedEsp32.isEmpty() && esp32Manager != null && !esp32Connected) {
+                esp32Manager.connect(savedEsp32);
+            }
+            String savedB2 = prefs.getString(KEY_BATT2_MAC, "");
+            if (!savedB2.isEmpty() && esp32Battery2Manager != null && !esp32Battery2Manager.isConnected()) {
+                esp32Battery2Manager.connect(savedB2);
+            }
+            if (webView != null) {
+                webView.evaluateJavascript("window.onHeadUnitReconnectRequest&&window.onHeadUnitReconnectRequest()", null);
+            }
+        } catch (Exception e) {
+            android.util.Log.w("HeadUnit", "triggerReconnect error: " + e.getMessage());
+        }
+    }
+
+    private void handleHeadUnitIgnitionOn(String trigger) {
+        if (prefs == null || !prefs.getBoolean(KEY_HU_ENABLED, false)) return;
+        mainHandler.removeCallbacks(pendingPowerSleepRunnable);
+        if (prefs.getBoolean(KEY_HU_POWER_WAKE, true) || prefs.getBoolean(KEY_HU_KEEP_SCREEN_ON, true)) {
+            wakeHeadUnitWindowInternal(true);
+        }
+        triggerHeadUnitReconnectInternal();
+        if (webPageLoaded && webView != null) {
+            String safeTrig = trigger != null ? trigger.replace("'", "") : "power_on";
+            webView.evaluateJavascript("window.onHeadUnitPowerChange&&window.onHeadUnitPowerChange(true,'" + safeTrig + "')", null);
+        } else {
+            pendingHeadUnitTrigger = trigger;
+        }
+    }
+
+    private void registerHeadUnitReceivers() {
+        if (huPowerStateReceiver == null) {
+            huPowerStateReceiver = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    if (intent == null || intent.getAction() == null || prefs == null) return;
+                    if (!prefs.getBoolean(KEY_HU_ENABLED, false)) return;
+                    String act = intent.getAction();
+                    if (Intent.ACTION_POWER_CONNECTED.equals(act)) {
+                        if (prefs.getBoolean(KEY_HU_POWER_WAKE, true)) {
+                            handleHeadUnitIgnitionOn("power_on");
+                        } else if (prefs.getBoolean(KEY_HU_KEEP_SCREEN_ON, true)) {
+                            wakeHeadUnitWindowInternal(false);
+                        }
+                    } else if (Intent.ACTION_POWER_DISCONNECTED.equals(act)) {
+                        if (prefs.getBoolean(KEY_HU_POWER_SLEEP, true)) {
+                            mainHandler.removeCallbacks(pendingPowerSleepRunnable);
+                            mainHandler.postDelayed(pendingPowerSleepRunnable, 4000);
+                        }
+                    }
+                }
+            };
+            try {
+                IntentFilter sysFilter = new IntentFilter();
+                sysFilter.addAction(Intent.ACTION_POWER_CONNECTED);
+                sysFilter.addAction(Intent.ACTION_POWER_DISCONNECTED);
+                ContextCompat.registerReceiver(this, huPowerStateReceiver, sysFilter, ContextCompat.RECEIVER_EXPORTED);
+            } catch (Exception e) {
+                android.util.Log.w("HeadUnit", "register powerStateReceiver gagal: " + e.getMessage());
+            }
+        }
+        if (huInternalOffReceiver == null) {
+            huInternalOffReceiver = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    if (prefs != null && prefs.getBoolean(KEY_HU_ENABLED, false) && prefs.getBoolean(KEY_HU_POWER_SLEEP, true)) {
+                        mainHandler.removeCallbacks(pendingPowerSleepRunnable);
+                        mainHandler.postDelayed(pendingPowerSleepRunnable, 4000);
+                    }
+                }
+            };
+            try {
+                IntentFilter localFilter = new IntentFilter(HeadUnitPowerReceiver.ACTION_HEAD_UNIT_POWER_OFF);
+                ContextCompat.registerReceiver(this, huInternalOffReceiver, localFilter, ContextCompat.RECEIVER_NOT_EXPORTED);
+            } catch (Exception e) {
+                android.util.Log.w("HeadUnit", "register internalOffReceiver gagal: " + e.getMessage());
+            }
+        }
+    }
 
     @SuppressWarnings("deprecation")
     private void scanMediaStoreUri(Uri itemUri, String mime) {
@@ -2875,6 +3182,10 @@ public class MainActivity extends Activity {
                 "if(typeof switchTab==='function'){switchTab('home',document.querySelectorAll('.tab')[0]);}",
                 null);
         }
+        String huTrig = intent.getStringExtra(HeadUnitPowerReceiver.EXTRA_TRIGGER);
+        if (huTrig != null && !huTrig.isEmpty()) {
+            handleHeadUnitIgnitionOn(huTrig);
+        }
     }
 
     // ══════════════════════════════════════════════
@@ -2940,6 +3251,15 @@ public class MainActivity extends Activity {
         // Immersive fullscreen via WindowInsetsControllerCompat (avoids deprecated
         // view-level setSystemUiVisibility relayouts during SurfaceSyncGroup).
         applyImmersiveBars();
+        registerHeadUnitReceivers();
+        if (getIntent() != null) {
+            String initHuTrig = getIntent().getStringExtra(HeadUnitPowerReceiver.EXTRA_TRIGGER);
+            if (initHuTrig != null && !initHuTrig.isEmpty()) {
+                handleHeadUnitIgnitionOn(initHuTrig);
+            } else {
+                applyHeadUnitKeepScreenPolicy();
+            }
+        }
 
         webView.addJavascriptInterface(new JsBridge(), "Android");
 
@@ -3350,6 +3670,17 @@ public class MainActivity extends Activity {
 
                 if (hasAnyLocationPermission()) {
                     view.postDelayed(() -> seedInitialGpsFix(), 650);
+                }
+                if (pendingHeadUnitTrigger != null) {
+                    final String trig = pendingHeadUnitTrigger;
+                    pendingHeadUnitTrigger = null;
+                    view.postDelayed(() -> {
+                        if (webView != null) {
+                            webView.evaluateJavascript(
+                                "window.onHeadUnitPowerChange&&window.onHeadUnitPowerChange(true,'" + trig.replace("'", "") + "')",
+                                null);
+                        }
+                    }, 900);
                 }
             }
         });
@@ -3972,6 +4303,7 @@ public class MainActivity extends Activity {
                     && !serviceBound && !serviceBinding && hasConnectedDevicePermission()) {
                 startBluetoothServiceSafely();
             }
+            applyHeadUnitKeepScreenPolicy();
         });
     }
 
@@ -4005,6 +4337,14 @@ public class MainActivity extends Activity {
         if (apkDownloadReceiver != null) {
             try { unregisterReceiver(apkDownloadReceiver); } catch (Exception ignored) {}
             apkDownloadReceiver = null;
+        }
+        if (huPowerStateReceiver != null) {
+            try { unregisterReceiver(huPowerStateReceiver); } catch (Exception ignored) {}
+            huPowerStateReceiver = null;
+        }
+        if (huInternalOffReceiver != null) {
+            try { unregisterReceiver(huInternalOffReceiver); } catch (Exception ignored) {}
+            huInternalOffReceiver = null;
         }
         if (tts != null) { tts.stop(); tts.shutdown(); tts = null; }
         if (bmsManager != null) { bmsManager.disconnect(); bmsManager = null; }

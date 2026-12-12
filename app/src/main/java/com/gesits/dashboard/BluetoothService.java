@@ -8,7 +8,11 @@ import android.app.Service;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
@@ -17,6 +21,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -50,6 +55,7 @@ public class BluetoothService extends Service {
 
     // WakeLock — jaga CPU tetap jalan saat layar mati
     private PowerManager.WakeLock wakeLock;
+    private BroadcastReceiver headUnitPowerReceiver;
 
     // Binder
     private final IBinder binder = new LocalBinder();
@@ -88,6 +94,28 @@ public class BluetoothService extends Service {
             PowerManager.PARTIAL_WAKE_LOCK,
             "GesitsDashboard:BluetoothWakeLock");
         wakeLock.setReferenceCounted(false);
+
+        headUnitPowerReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (intent == null || !Intent.ACTION_POWER_CONNECTED.equals(intent.getAction())) return;
+                SharedPreferences prefs = getSharedPreferences("gesits_prefs", MODE_PRIVATE);
+                if (!prefs.getBoolean("hu_enabled", false) || !prefs.getBoolean("hu_power_wake", true)) {
+                    return;
+                }
+                HeadUnitPowerReceiver.launchMainActivity(BluetoothService.this, "power_on");
+                String mac = (lastMac != null && !lastMac.isEmpty()) ? lastMac : prefs.getString("bt_mac", "");
+                if (!mac.isEmpty() && !isConnected()) {
+                    connect(mac);
+                }
+            }
+        };
+        try {
+            IntentFilter f = new IntentFilter(Intent.ACTION_POWER_CONNECTED);
+            ContextCompat.registerReceiver(this, headUnitPowerReceiver, f, ContextCompat.RECEIVER_EXPORTED);
+        } catch (Exception e) {
+            Log.w(TAG, "Register headUnitPowerReceiver gagal: " + e.getMessage());
+        }
     }
 
     // Action string buat tombol "Tutup Koneksi" di notifikasi — user bisa stop
@@ -170,6 +198,10 @@ public class BluetoothService extends Service {
         // Lepas WakeLock
         if (wakeLock != null && wakeLock.isHeld()) {
             wakeLock.release();
+        }
+        if (headUnitPowerReceiver != null) {
+            try { unregisterReceiver(headUnitPowerReceiver); } catch (Exception ignored) {}
+            headUnitPowerReceiver = null;
         }
         super.onDestroy();
     }
