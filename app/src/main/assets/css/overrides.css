@@ -1431,3 +1431,640 @@ body.light #screen-home .hero-batt-tile{
   overflow:hidden;
   text-overflow:ellipsis;
 }
+
+/* === id="astronomy-observatory-launcher-v1" === */
+/* ═══════════════════════════════════════════════════════════════════════
+   ASTRONOMY OBSERVATORY LAUNCHER THEME (Original Design, High-Contrast)
+   - Latar kosmos gelap/biru malam dengan bintik bintang halus hanya di canvas luar
+   - Seluruh panel & sumur telemetri memakai permukaan obsidian pekat (96%+)
+     dan teks bintang kontras tinggi (#f8fafc / #a3b6d1) agar angka selalu tajam
+   - Mendukung penuh mode terang (body.light — "Daylight Observatory")
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root{
+  --bg:#030612;
+  --bg2:#060c1e;
+  --bg3:#0b142d;
+  --card:#091124;
+  --card2:#0f1933;
+  --text:#f8fafc;
+  --muted:#a3b6d1;
+  --border:#22345a;
+}
+
+body{
+  background:
+    radial-gradient(ellipse 520px 320px at 84% 6%, rgba(56,189,248,.13) 0%, transparent 64%),
+    radial-gradient(ellipse 460px 300px at 14% 26%, rgba(99,102,241,.12) 0%, transparent 66%),
+    radial-gradient(circle at 18% 18%, rgba(226,232,240,.22) 0.9px, transparent 1.2px),
+    radial-gradient(circle at 72% 11%, rgba(125,211,252,.26) 1px, transparent 1.4px),
+    radial-gradient(circle at 46% 42%, rgba(248,250,252,.18) 0.8px, transparent 1.1px),
+    radial-gradient(circle at 86% 62%, rgba(165,180,252,.22) 1px, transparent 1.3px),
+    radial-gradient(circle at 26% 78%, rgba(226,232,240,.18) 0.9px, transparent 1.2px),
+    linear-gradient(180deg,#030612 0%,#050a1a 52%,#040814 100%)!important;
+  background-size:auto,auto,180px 180px,220px 220px,150px 150px,240px 240px,195px 195px,auto!important;
+  color:#f8fafc;
+}
+
+body.light{
+  --bg:#ecf2fa;
+  --bg2:#ffffff;
+  --bg3:#e6eef8;
+  --card:#ffffff;
+  --card2:#f1f5fc;
+  --text:#0b1324;
+  --muted:#42546e;
+  --border:#c3d2e6;
+  background:
+    radial-gradient(ellipse 540px 320px at 85% 5%, rgba(14,165,233,.10) 0%, transparent 65%),
+    radial-gradient(circle at 22% 24%, rgba(30,64,175,.07) 1px, transparent 1.4px),
+    radial-gradient(circle at 76% 48%, rgba(2,132,199,.07) 1px, transparent 1.4px),
+    linear-gradient(180deg,#e9f0fa 0%,#f3f7fc 60%,#eaf1fa 100%)!important;
+  background-size:auto,180px 180px,220px 220px,auto!important;
+  color:#0b1324;
+}
+
+/* ── Splash Screen: Eclipse & Orbital Ring ── */
+.splash-screen.astro-splash{
+  background:
+    radial-gradient(circle at 50% 42%, rgba(56,189,248,.16) 0%, rgba(15,23,42,.45) 38%, #02050f 76%)!important;
+  overflow:hidden;
+}
+.astro-splash-stars{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background-image:
+    radial-gradient(circle at 18% 22%, rgba(255,255,255,.55) 1px, transparent 1.5px),
+    radial-gradient(circle at 78% 18%, rgba(125,211,252,.55) 1.2px, transparent 1.8px),
+    radial-gradient(circle at 65% 74%, rgba(255,255,255,.45) 1px, transparent 1.5px),
+    radial-gradient(circle at 28% 72%, rgba(196,181,253,.45) 1.1px, transparent 1.6px);
+  background-size:190px 190px,230px 230px,170px 170px,210px 210px;
+  opacity:.75;
+}
+.splash-orbit-track{
+  position:absolute;
+  width:128px;
+  height:128px;
+  border-radius:50%;
+  border:1px dashed rgba(125,211,252,.38);
+  animation:astroOrbitSpin 16s linear infinite;
+}
+.splash-orbit-track::after{
+  content:'';
+  position:absolute;
+  top:-4px;
+  left:50%;
+  width:7px;
+  height:7px;
+  margin-left:-3.5px;
+  border-radius:50%;
+  background:var(--info-ui);
+  box-shadow:0 0 10px var(--info-ui);
+}
+@keyframes astroOrbitSpin{to{transform:rotate(360deg)}}
+.astro-brand-tag{
+  font-style:normal;
+  color:var(--info-ui);
+  margin-left:5px;
+  letter-spacing:3.5px;
+}
+
+/* ── Topbar & Connection Strip ── */
+.topbar{
+  background:rgba(5,9,22,.92)!important;
+  border-bottom:1px solid rgba(125,168,235,.16)!important;
+}
+.astro-logo{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.astro-star-emblem{
+  width:16px;
+  height:16px;
+  color:var(--green);
+  filter:drop-shadow(0 0 6px rgba(var(--green-rgb),.45));
+  flex-shrink:0;
+}
+.astro-orbit-chip{
+  font-family:'Inter',sans-serif;
+  font-size:8.5px;
+  font-weight:800;
+  letter-spacing:1.1px;
+  color:#bae6fd!important;
+  background:rgba(56,189,248,.14);
+  border:1px solid rgba(56,189,248,.34);
+  padding:2px 7px;
+  border-radius:999px;
+  margin-left:2px;
+}
+.conn-strip{
+  background:rgba(5,9,22,.90)!important;
+  border-bottom:1px solid rgba(125,168,235,.14)!important;
+}
+.conn-chip,
+.conn-summary-chip{
+  background:rgba(10,18,38,.96)!important;
+  border:1px solid rgba(125,168,235,.22)!important;
+}
+.conn-chip .cc-n{color:#f8fafc!important}
+.conn-chip .cc-s{color:#a3b6d1!important}
+
+body.light .topbar{
+  background:rgba(255,255,255,.94)!important;
+  border-bottom:1px solid #cbd8ea!important;
+}
+body.light .astro-orbit-chip{
+  color:#0369a1!important;
+  background:#e0f2fe;
+  border-color:#7dd3fc;
+}
+body.light .conn-strip{
+  background:rgba(255,255,255,.94)!important;
+  border-bottom:1px solid #cbd8ea!important;
+}
+body.light .conn-chip,
+body.light .conn-summary-chip{
+  background:#f8fafd!important;
+  border-color:#c3d2e6!important;
+}
+body.light .conn-chip .cc-n{color:#0b1324!important}
+body.light .conn-chip .cc-s{color:#42546e!important}
+
+/* ── Bottom Navigation Observatory Dock ── */
+.tabs{
+  background:rgba(6,10,24,.96)!important;
+  border-top:1px solid rgba(125,168,235,.20)!important;
+  box-shadow:0 -10px 30px rgba(0,0,0,.46)!important;
+}
+.tab{
+  color:#94a9c9;
+}
+.tab.active .tab-ico{
+  background:linear-gradient(135deg,rgba(var(--green-rgb),.22),rgba(56,189,248,.16))!important;
+  box-shadow:inset 0 0 0 1px rgba(var(--green-rgb),.42),0 0 14px rgba(var(--green-rgb),.18)!important;
+}
+body.light .tabs{
+  background:rgba(255,255,255,.97)!important;
+  border-top:1px solid #c3d2e6!important;
+  box-shadow:0 -8px 24px rgba(15,23,42,.08)!important;
+}
+body.light .tab{
+  color:#42546e;
+}
+
+/* ── Greeting Card (Observatory Pilot Header) ── */
+#screen-home .astro-greet-card{
+  position:relative;
+  background:
+    radial-gradient(circle at 92% 20%, rgba(56,189,248,.14) 0%, transparent 48%),
+    linear-gradient(135deg, rgba(10,18,38,.97) 0%, rgba(8,14,30,.98) 100%)!important;
+  border:1px solid rgba(125,168,235,.26)!important;
+  box-shadow:inset 0 1px 0 rgba(186,214,255,.09), 0 8px 22px rgba(0,0,0,.34)!important;
+}
+.astro-greet-avatar-orbit{
+  position:relative;
+  padding:3px;
+  border-radius:50%;
+  background:conic-gradient(from 120deg, rgba(var(--green-rgb),.7), rgba(56,189,248,.65), rgba(148,163,184,.18), rgba(var(--green-rgb),.7));
+  flex-shrink:0;
+}
+.astro-greet-avatar-orbit .greet-avatar{
+  border:2px solid #091124!important;
+  box-shadow:none!important;
+}
+#screen-home .greet-hello{color:#f8fafc!important}
+#screen-home .greet-sub{color:#b7c6dc!important}
+#screen-home .greet-updated{color:#93a8c7!important}
+
+body.light #screen-home .astro-greet-card{
+  background:
+    radial-gradient(circle at 92% 20%, rgba(14,165,233,.09) 0%, transparent 50%),
+    #ffffff!important;
+  border-color:#c3d2e6!important;
+  box-shadow:0 4px 16px rgba(15,23,42,.07)!important;
+}
+body.light .astro-greet-avatar-orbit .greet-avatar{
+  border-color:#ffffff!important;
+}
+body.light #screen-home .greet-hello{color:#0b1324!important}
+body.light #screen-home .greet-sub{color:#42546e!important}
+body.light #screen-home .greet-updated{color:#4e617b!important}
+
+/* ── HERO CARD: 4-Tier Astrolabe Observatory Flight Deck (Anti-plagiarism Layout) ── */
+body:not(.landscape-mode) #screen-home .hero-card-new.astro-hero-deck{
+  display:flex!important;
+  flex-direction:column!important;
+  grid-template-columns:none!important;
+  gap:10px!important;
+  padding:12px!important;
+  margin:0 14px 10px!important;
+  min-height:0!important;
+  height:auto!important;
+  border-radius:20px!important;
+  background:
+    radial-gradient(circle at 24% 38%, rgba(56,189,248,.09) 0%, transparent 52%),
+    linear-gradient(165deg, rgba(11,20,42,.98) 0%, rgba(7,12,27,.98) 100%)!important;
+  border:1px solid rgba(125,168,235,.28)!important;
+  box-shadow:inset 0 1px 0 rgba(203,225,255,.11), 0 14px 32px rgba(0,0,0,.44)!important;
+}
+
+/* Tier 1: Status Orbit Strip */
+.astro-hero-topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+  padding-bottom:8px;
+  border-bottom:1px solid rgba(125,168,235,.16);
+}
+#screen-home .astro-hero-topbar .hero-status-pill{
+  margin:0!important;
+  padding:4px 10px!important;
+  font-size:10px!important;
+  border-radius:999px!important;
+  align-self:center!important;
+  width:auto!important;
+}
+.astro-hero-right-tags{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-shrink:0;
+}
+#screen-home .astro-hero-topbar .hero-charge-badge{
+  position:static!important;
+  inset:auto!important;
+  padding:3px 8px!important;
+  font-size:9px!important;
+}
+.astro-telemetry-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:3px 8px;
+  border-radius:999px;
+  font-size:8.5px;
+  font-weight:800;
+  letter-spacing:.9px;
+  color:#bae6fd;
+  background:rgba(15,27,54,.92);
+  border:1px solid rgba(125,211,252,.28);
+}
+.astro-star-dot{
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:#38bdf8;
+  box-shadow:0 0 8px #38bdf8;
+}
+
+/* Tier 2: Astrolabe Dial + Power Core Stage */
+.astro-hero-stage{
+  display:grid;
+  grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);
+  gap:10px;
+  align-items:stretch;
+}
+body:not(.landscape-mode) #screen-home .astro-hero-stage .hero-gauge-pane{
+  min-height:0!important;
+  height:auto!important;
+  padding:10px 8px 8px!important;
+  border-right:none!important;
+  border-radius:16px!important;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(56,189,248,.11) 0%, rgba(5,9,20,.96) 72%)!important;
+  border:1px solid rgba(125,168,235,.22)!important;
+  justify-content:center!important;
+}
+.astro-orbit-ring{
+  fill:none;
+  stroke:rgba(148,184,235,.22);
+  stroke-width:0.9;
+  stroke-dasharray:3 4;
+}
+.astro-orbit-inner{
+  fill:none;
+  stroke:rgba(56,189,248,.16);
+  stroke-width:0.8;
+}
+.astro-node-dot{
+  fill:var(--info-ui);
+  opacity:.75;
+}
+#screen-home .hero-gauge-box{
+  max-width:154px!important;
+}
+#screen-home .hero-gauge-track{
+  stroke:rgba(148,163,184,.18)!important;
+}
+#screen-home .hero-gauge-ticks line{
+  stroke:rgba(203,213,225,.38)!important;
+}
+#screen-home .hero-gauge-scale{
+  fill:#9fb3ce!important;
+  opacity:1!important;
+  font-weight:800;
+}
+#screen-home .hero-gauge-val{
+  font-size:36px!important;
+  color:#ffffff!important;
+  text-shadow:0 2px 10px rgba(0,0,0,.55);
+}
+#screen-home .hero-gauge-unit{
+  color:#a3b6d1!important;
+  font-size:9.5px!important;
+}
+#screen-home .hero-gauge-meta{
+  color:#dbeafe!important;
+  background:rgba(15,27,54,.95)!important;
+  border:1px solid rgba(125,168,235,.3)!important;
+  font-size:9px!important;
+  padding:2px 9px!important;
+}
+#screen-home .hero-gauge-meta.active{
+  color:var(--green)!important;
+  background:rgba(var(--green-rgb),.16)!important;
+  border-color:rgba(var(--green-rgb),.45)!important;
+}
+
+/* Right Energy Bay inside Stage */
+body:not(.landscape-mode) #screen-home .astro-energy-bay{
+  padding:11px 11px!important;
+  border-radius:16px!important;
+  background:rgba(5,9,20,.94)!important;
+  border:1px solid rgba(125,168,235,.22)!important;
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:center!important;
+  gap:4px;
+}
+#screen-home .astro-energy-bay .hero-mid-hdr{
+  color:#a3b6d1!important;
+  font-size:10px!important;
+  text-transform:uppercase;
+  letter-spacing:.6px!important;
+}
+#screen-home .astro-energy-bay .hero-mid-soc{
+  font-size:34px!important;
+  line-height:1!important;
+  color:var(--green)!important;
+}
+#screen-home .astro-energy-bay .hero-mid-range{
+  font-size:11px!important;
+  color:#f8fafc!important;
+  margin-top:2px!important;
+}
+#screen-home .astro-energy-bay .hero-mid-bar{
+  height:7px!important;
+  background:#15223e!important;
+  border-radius:999px!important;
+}
+#screen-home .astro-energy-bay .hero-mid-bar-lbl{
+  color:#9fb3ce!important;
+  font-weight:700;
+}
+
+/* Tier 3: Full-width Dual Battery Split (Side-by-side) */
+body:not(.landscape-mode) #screen-home .astro-hero-deck .hero-batt-split{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:7px!important;
+  margin:0!important;
+}
+#screen-home .astro-hero-deck .hero-batt-tile{
+  background:rgba(5,9,20,.95)!important;
+  border:1px solid rgba(125,168,235,.22)!important;
+  border-radius:12px!important;
+  padding:7px 9px!important;
+}
+#screen-home .astro-hero-deck .hero-batt-name{
+  font-size:9px!important;
+  letter-spacing:.2px;
+}
+#screen-home .astro-hero-deck .hero-batt-val{
+  font-size:10.5px!important;
+  font-weight:700!important;
+  color:#f1f5f9!important;
+  margin-top:2px!important;
+}
+
+/* Tier 4: Full-width 4-Metric Telemetry Horizon */
+#screen-home .astro-hero-deck .hero-stat-grid{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:6px!important;
+}
+#screen-home .astro-hero-deck .hero-stat-chip{
+  background:rgba(5,9,20,.95)!important;
+  border:1px solid rgba(125,168,235,.22)!important;
+  border-radius:11px!important;
+  padding:7px 6px!important;
+  align-items:flex-start!important;
+}
+#screen-home .astro-hero-deck .hero-stat-chip span{
+  font-size:8.5px!important;
+  color:#9fb3ce!important;
+  font-weight:600!important;
+}
+#screen-home .astro-hero-deck .hero-stat-chip b{
+  font-size:12px!important;
+  font-weight:800!important;
+  color:#ffffff!important;
+  margin-top:2px;
+}
+@media (max-width:355px){
+  .astro-hero-stage{grid-template-columns:1fr!important}
+  #screen-home .astro-hero-deck .hero-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+
+/* Light Mode Hero Deck (High-Contrast Daylight Observatory) */
+body.light:not(.landscape-mode) #screen-home .hero-card-new.astro-hero-deck{
+  background:#ffffff!important;
+  border-color:#c3d2e6!important;
+  box-shadow:0 8px 24px rgba(15,23,42,.08)!important;
+}
+body.light .astro-hero-topbar{
+  border-bottom-color:#dbe5f2;
+}
+body.light .astro-telemetry-badge{
+  color:#0369a1;
+  background:#e0f2fe;
+  border-color:#7dd3fc;
+}
+body.light:not(.landscape-mode) #screen-home .astro-hero-stage .hero-gauge-pane{
+  background:radial-gradient(circle at 50% 48%, rgba(14,165,233,.07) 0%, #f3f7fc 74%)!important;
+  border-color:#cbd8ea!important;
+}
+body.light .astro-orbit-ring{stroke:rgba(30,64,175,.20)}
+body.light .astro-orbit-inner{stroke:rgba(2,132,199,.18)}
+body.light #screen-home .hero-gauge-track{stroke:rgba(15,23,42,.11)!important}
+body.light #screen-home .hero-gauge-ticks line{stroke:rgba(15,23,42,.34)!important}
+body.light #screen-home .hero-gauge-scale{fill:#42546e!important}
+body.light #screen-home .hero-gauge-val{color:#0b1324!important;text-shadow:none}
+body.light #screen-home .hero-gauge-unit{color:#42546e!important}
+body.light #screen-home .hero-gauge-meta{
+  color:#0b1324!important;
+  background:#ffffff!important;
+  border-color:#c3d2e6!important;
+}
+body.light:not(.landscape-mode) #screen-home .astro-energy-bay{
+  background:#f3f7fc!important;
+  border-color:#cbd8ea!important;
+}
+body.light #screen-home .astro-energy-bay .hero-mid-hdr{color:#42546e!important}
+body.light #screen-home .astro-energy-bay .hero-mid-range{color:#0b1324!important}
+body.light #screen-home .astro-energy-bay .hero-mid-bar{background:#d4e0ef!important}
+body.light #screen-home .astro-energy-bay .hero-mid-bar-lbl{color:#42546e!important}
+body.light #screen-home .astro-hero-deck .hero-batt-tile,
+body.light #screen-home .astro-hero-deck .hero-stat-chip{
+  background:#f3f7fc!important;
+  border-color:#cbd8ea!important;
+}
+body.light #screen-home .astro-hero-deck .hero-batt-val,
+body.light #screen-home .astro-hero-deck .hero-stat-chip b{
+  color:#0b1324!important;
+}
+body.light #screen-home .astro-hero-deck .hero-stat-chip span{
+  color:#42546e!important;
+}
+
+/* ── Atmosfer & Cuaca Card ── */
+#screen-home .weather-standalone-card.astro-weather-card{
+  background:linear-gradient(155deg, rgba(10,18,38,.97) 0%, rgba(7,13,29,.98) 100%)!important;
+  border:1px solid rgba(125,168,235,.24)!important;
+  box-shadow:inset 0 1px 0 rgba(186,214,255,.08), 0 8px 22px rgba(0,0,0,.32)!important;
+}
+#screen-home .astro-weather-card #hwwTemp2{color:#ffffff!important}
+#screen-home .astro-weather-card #hwwDesc2{color:#b7c6dc!important}
+#screen-home .astro-weather-card .wsc-loc,
+#screen-home .astro-weather-card .wsc-cell{
+  background:rgba(5,9,20,.94)!important;
+  border:1px solid rgba(125,168,235,.18);
+}
+#screen-home .astro-weather-card .wsc-loc{color:#cbd5e1!important}
+#screen-home .astro-weather-card .wsc-k{color:#9fb3ce!important}
+#screen-home .astro-weather-card .wsc-v{color:#f8fafc!important}
+#screen-home .astro-weather-card .wsc-foot{color:#a3b6d1!important}
+
+body.light #screen-home .weather-standalone-card.astro-weather-card{
+  background:#ffffff!important;
+  border-color:#c3d2e6!important;
+  box-shadow:0 4px 16px rgba(15,23,42,.07)!important;
+}
+body.light #screen-home .astro-weather-card #hwwTemp2,
+body.light #screen-home .astro-weather-card .wsc-v{color:#0b1324!important}
+body.light #screen-home .astro-weather-card #hwwDesc2,
+body.light #screen-home .astro-weather-card .wsc-loc,
+body.light #screen-home .astro-weather-card .wsc-k,
+body.light #screen-home .astro-weather-card .wsc-foot{color:#42546e!important}
+body.light #screen-home .astro-weather-card .wsc-loc,
+body.light #screen-home .astro-weather-card .wsc-cell{
+  background:#f3f7fc!important;
+  border-color:#cbd8ea!important;
+}
+
+/* ── Celestial Section Dividers ── */
+#screen-home .sec-title{
+  color:#e2ecfa!important;
+  letter-spacing:1.1px!important;
+  font-size:10px!important;
+}
+#screen-home .sec-title::before{
+  width:7px!important;
+  height:7px!important;
+  border-radius:1.5px!important;
+  transform:rotate(45deg);
+  background:var(--green)!important;
+  box-shadow:0 0 8px rgba(var(--green-rgb),.65);
+}
+#screen-home .sec-title::after{
+  content:'';
+  flex:1;
+  height:1px;
+  margin-left:8px;
+  background:linear-gradient(90deg, rgba(125,168,235,.32), transparent);
+}
+body.light #screen-home .sec-title{color:#0b1324!important}
+body.light #screen-home .sec-title::before{box-shadow:none}
+body.light #screen-home .sec-title::after{background:linear-gradient(90deg, #b8c9e0, transparent)}
+
+/* ── Observatory Action Grid & Summary Telemetry Cards ── */
+#screen-home .aksi-btn,
+#screen-home .dash-card,
+#screen-home .dev-features-toggle,
+#screen-home .kontrol-card,
+#screen-home .music-card{
+  background:linear-gradient(155deg, rgba(10,18,38,.97) 0%, rgba(7,13,29,.98) 100%)!important;
+  border:1px solid rgba(125,168,235,.22)!important;
+  box-shadow:inset 0 1px 0 rgba(186,214,255,.07), 0 8px 20px rgba(0,0,0,.30)!important;
+}
+#screen-home .aksi-label,
+#screen-home .dash-big,
+#screen-home .dash-mini-val,
+#screen-home .loc-addr,
+#screen-home .pintasan-title,
+#screen-home .health-item{
+  color:#f8fafc!important;
+}
+#screen-home .aksi-sub,
+#screen-home .dash-card-hdr,
+#screen-home .dash-card-hdr-date,
+#screen-home .dash-mini-lbl,
+#screen-home .loc-time,
+#screen-home .pintasan-sub,
+#screen-home .insight-caption{
+  color:#a3b6d1!important;
+}
+#screen-home .dash-mini-row{
+  border-top-color:rgba(125,168,235,.18)!important;
+}
+#screen-home .insight-ring-inner{
+  background:#091124!important;
+}
+#screen-home .last-trip-thumb,
+#screen-home .dash-row3-b > .dash-card:last-child .pintasan-item{
+  background:rgba(5,9,20,.94)!important;
+  border-color:rgba(125,168,235,.20)!important;
+}
+
+body.light #screen-home .aksi-btn,
+body.light #screen-home .dash-card,
+body.light #screen-home .dev-features-toggle,
+body.light #screen-home .kontrol-card,
+body.light #screen-home .music-card{
+  background:#ffffff!important;
+  border-color:#c3d2e6!important;
+  box-shadow:0 4px 16px rgba(15,23,42,.065)!important;
+}
+body.light #screen-home .aksi-label,
+body.light #screen-home .dash-big,
+body.light #screen-home .dash-mini-val,
+body.light #screen-home .loc-addr,
+body.light #screen-home .pintasan-title,
+body.light #screen-home .health-item{
+  color:#0b1324!important;
+}
+body.light #screen-home .aksi-sub,
+body.light #screen-home .dash-card-hdr,
+body.light #screen-home .dash-card-hdr-date,
+body.light #screen-home .dash-mini-lbl,
+body.light #screen-home .loc-time,
+body.light #screen-home .pintasan-sub,
+body.light #screen-home .insight-caption{
+  color:#42546e!important;
+}
+body.light #screen-home .dash-mini-row{
+  border-top-color:#dbe5f2!important;
+}
+body.light #screen-home .insight-ring-inner{
+  background:#ffffff!important;
+}
+body.light #screen-home .last-trip-thumb,
+body.light #screen-home .dash-row3-b > .dash-card:last-child .pintasan-item{
+  background:#f3f7fc!important;
+  border-color:#cbd8ea!important;
+}
+

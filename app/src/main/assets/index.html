@@ -7,7 +7,7 @@
 
 <!-- PWA -->
 <link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#0a1c29">
+<meta name="theme-color" content="#030612">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -383,15 +383,17 @@ function motoImgFallback(img){
 <body>
 
 <!-- SPLASH SCREEN -->
-<div class="splash-screen" id="splashScreen">
+<div class="splash-screen astro-splash" id="splashScreen">
+  <div class="astro-splash-stars" aria-hidden="true"></div>
   <div class="splash-logo-wrap">
+    <div class="splash-orbit-track"></div>
     <div class="splash-ring"></div>
     <div class="splash-ring r2"></div>
     <img src="./icon-192.png" class="splash-logo" alt="GESITS">
   </div>
-  <div class="splash-title"><span>G</span>ESITS NAV</div>
+  <div class="splash-title"><span>G</span>ESITS <em class="astro-brand-tag">ORBIT</em></div>
   <div class="splash-bar"><div class="splash-bar-fill"></div></div>
-  <div class="splash-sub">Memuat sistem...</div>
+  <div class="splash-sub">Memuat telemetri orbital...</div>
 </div>
 
 <!-- UPDATE BANNER -->
@@ -405,7 +407,11 @@ function motoImgFallback(img){
 
 <!-- TOPBAR -->
 <div class="topbar">
-  <div class="logo" onclick="onLogoTap()" style="user-select:none"><span>G</span>ESITS</div>
+  <div class="logo astro-logo" onclick="onLogoTap()" style="user-select:none">
+    <svg class="astro-star-emblem" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8Z" fill="currentColor"/><circle cx="19" cy="5" r="1.4" fill="var(--info-ui)"/></svg>
+    <span>G</span>ESITS
+    <span class="astro-orbit-chip">OBSERVATORY</span>
+  </div>
   <div style="display:flex;align-items:center;gap:10px">
     <div class="bt-btn" id="btBtn" onclick="onBtClick()">
       <span id="btIcon" style="display:inline-flex;width:13px;height:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg></span><span id="btLabel">Hubungkan</span><span id="btRssi" style="display:none;margin-left:5px;font-size:9px;opacity:.9"></span>
@@ -436,17 +442,19 @@ function motoImgFallback(img){
        detail lengkapnya masih ada di bawahnya.
        ══════════════════════════════════════════════════════ -->
 
-  <!-- ── GREETING CARD ── -->
-  <div class="greet-card">
-    <img id="greetAvatar" class="greet-avatar" src="" alt="" style="display:none">
-    <div id="greetAvatarFallback" class="greet-avatar greet-avatar-fallback">R</div>
+  <!-- ── GREETING CARD (OBSERVATORY PILOT HEADER) ── -->
+  <div class="greet-card astro-greet-card">
+    <div class="astro-greet-avatar-orbit">
+      <img id="greetAvatar" class="greet-avatar" src="" alt="" style="display:none">
+      <div id="greetAvatarFallback" class="greet-avatar greet-avatar-fallback">R</div>
+    </div>
     <div class="greet-info">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
         <div class="greet-hello">Hallo, <b id="greetName">Rider</b></div>
         <button type="button" class="greet-whatsnew-chip" onclick="openWhatsNewModal()" aria-label="Lihat fitur baru dan lokasi update">✨ Fitur Baru <span class="feat-new-pill" id="greetNewCountPill" style="margin-left:2px;padding:1px 5px">4</span></button>
       </div>
-      <div class="greet-sub">Selamat datang kembali!</div>
-      <div class="greet-updated">Terakhir update: <span id="greetLastUpdate">—</span><span class="greet-refresh" onclick="refreshHomeSnapshot()" title="Perbarui" aria-label="Perbarui"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 19v-4h-4"/></svg></span></div>
+      <div class="greet-sub">Konsol Telemetri &amp; Navigasi Astronomi</div>
+      <div class="greet-updated">Sinkronisasi: <span id="greetLastUpdate">—</span><span class="greet-refresh" onclick="refreshHomeSnapshot()" title="Perbarui" aria-label="Perbarui"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 19v-4h-4"/></svg></span></div>
     </div>
   </div>
 
@@ -470,88 +478,104 @@ function motoImgFallback(img){
     <button type="button" class="btn-std-sm" style="min-height:38px;padding:0 12px;border-color:rgba(255,179,0,.5);color:#ffb300" onclick="stopDemoMode()">Matikan</button>
   </div>
 
-  <!-- ── HERO CARD BARU: gauge speedometer + baterai ── -->
-  <div class="hero-card-new">
-    <div class="hero-moto-wrap hero-gauge-pane">
-      <div id="heroChargeOverlay" class="hero-charge-badge" style="display:none" aria-label="Sedang mengisi daya">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        <span>Charging</span>
-      </div>
-      <div class="hero-gauge-box">
-        <svg class="hero-gauge-svg" viewBox="0 0 160 124" aria-hidden="true">
-          <defs>
-            <linearGradient id="heroSpdGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="var(--teal)"/>
-              <stop offset="55%" stop-color="var(--green)"/>
-              <stop offset="100%" stop-color="#00e5ff"/>
-            </linearGradient>
-          </defs>
-          <!-- Subtle ticks 0..120 km/h -->
-          <g class="hero-gauge-ticks">
-            <line x1="41.9" y1="96.0" x2="38.4" y2="98.0"/>
-            <line x1="36.7" y1="66.4" x2="32.7" y2="65.7"/>
-            <line x1="51.7" y1="40.3" x2="49.1" y2="37.2"/>
-            <line x1="80.0" y1="30.0" x2="80.0" y2="26.0"/>
-            <line x1="108.3" y1="40.3" x2="110.9" y2="37.2"/>
-            <line x1="123.3" y1="66.4" x2="127.3" y2="65.7"/>
-            <line x1="118.1" y1="96.0" x2="121.6" y2="98.0"/>
-          </g>
-          <path class="hero-gauge-track" d="M 31.5 102 A 56 56 0 1 1 128.5 102"/>
-          <path id="heroSpeedArc" class="hero-gauge-arc" d="M 31.5 102 A 56 56 0 1 1 128.5 102" pathLength="120" stroke-dasharray="120" stroke-dashoffset="120" stroke-opacity="0"/>
-          <text x="31" y="116" class="hero-gauge-scale" text-anchor="middle">0</text>
-          <text x="80" y="14" class="hero-gauge-scale" text-anchor="middle">60</text>
-          <text x="129" y="116" class="hero-gauge-scale" text-anchor="middle">120</text>
-        </svg>
-        <div class="hero-gauge-center">
-          <div id="heroSpeedVal" class="hero-gauge-val">0</div>
-          <div class="hero-gauge-unit">km/h</div>
-          <div id="heroGaugeMeta" class="hero-gauge-meta">Standby</div>
+  <!-- ── HERO CARD ASTRONOMI: Astrolabe Speed Dial + Inti Energi + Matriks Telemetri ── -->
+  <div class="hero-card-new astro-hero-deck">
+    <div class="astro-hero-topbar">
+      <div id="heroStatusPill" class="hero-status-pill ok"><span class="hero-status-dot" aria-hidden="true"></span><span id="heroStatusText">Status memuat…</span></div>
+      <div class="astro-hero-right-tags">
+        <div id="heroChargeOverlay" class="hero-charge-badge" style="display:none" aria-label="Sedang mengisi daya">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Charging</span>
         </div>
-      </div>
-      <div class="hero-stat-grid">
-        <div class="hero-bubble hero-stat-chip"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg> Baterai</span><b id="bubTbat">—°C</b></div>
-        <div class="hero-bubble hero-stat-chip"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> GPS</span><b id="bubGps">—</b></div>
-        <div class="hero-bubble hero-stat-chip"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Tegangan</span><b id="bubVbat">—V</b></div>
-        <div class="hero-bubble hero-stat-chip"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg> Motor</span><b id="bubTmot">—°C</b></div>
+        <span class="astro-telemetry-badge"><span class="astro-star-dot" aria-hidden="true"></span>ORBIT DECK</span>
       </div>
     </div>
-    <div class="hero-mid">
-      <div class="hero-mid-hdr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg> Baterai</div>
-      <div id="heroStatusPill" class="hero-status-pill ok" style="align-self:stretch;justify-content:center;margin:2px 0 6px;width:100%;box-sizing:border-box"><span class="hero-status-dot" aria-hidden="true"></span><span id="heroStatusText">Status memuat…</span></div>
-      <div class="hero-mid-soc" id="heroSocVal">—<span style="font-size:16px">%</span></div>
-      <div id="heroBatterySplit" class="hero-batt-split">
-        <div class="hero-batt-tile">
-          <div class="hero-batt-name" style="color:var(--green)">B1 · Gesits MID</div>
-          <div id="heroB1Info" class="hero-batt-val">—% · —V · —W</div>
+
+    <div class="astro-hero-stage">
+      <div class="hero-moto-wrap hero-gauge-pane">
+        <div class="hero-gauge-box">
+          <svg class="hero-gauge-svg" viewBox="0 0 160 124" aria-hidden="true">
+            <defs>
+              <linearGradient id="heroSpdGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="var(--teal)"/>
+                <stop offset="55%" stop-color="var(--green)"/>
+                <stop offset="100%" stop-color="#38bdf8"/>
+              </linearGradient>
+            </defs>
+            <!-- Astrolabe orbital reticle rings -->
+            <circle cx="80" cy="74" r="65" class="astro-orbit-ring"/>
+            <circle cx="80" cy="74" r="45" class="astro-orbit-inner"/>
+            <circle cx="15" cy="74" r="2.2" class="astro-node-dot"/>
+            <circle cx="145" cy="74" r="2.2" class="astro-node-dot"/>
+            <!-- Subtle ticks 0..120 km/h -->
+            <g class="hero-gauge-ticks">
+              <line x1="41.9" y1="96.0" x2="38.4" y2="98.0"/>
+              <line x1="36.7" y1="66.4" x2="32.7" y2="65.7"/>
+              <line x1="51.7" y1="40.3" x2="49.1" y2="37.2"/>
+              <line x1="80.0" y1="30.0" x2="80.0" y2="26.0"/>
+              <line x1="108.3" y1="40.3" x2="110.9" y2="37.2"/>
+              <line x1="123.3" y1="66.4" x2="127.3" y2="65.7"/>
+              <line x1="118.1" y1="96.0" x2="121.6" y2="98.0"/>
+            </g>
+            <path class="hero-gauge-track" d="M 31.5 102 A 56 56 0 1 1 128.5 102"/>
+            <path id="heroSpeedArc" class="hero-gauge-arc" d="M 31.5 102 A 56 56 0 1 1 128.5 102" pathLength="120" stroke-dasharray="120" stroke-dashoffset="120" stroke-opacity="0"/>
+            <text x="29" y="116" class="hero-gauge-scale" text-anchor="middle">0</text>
+            <text x="80" y="14" class="hero-gauge-scale" text-anchor="middle">60</text>
+            <text x="131" y="116" class="hero-gauge-scale" text-anchor="middle">120</text>
+          </svg>
+          <div class="hero-gauge-center">
+            <div id="heroSpeedVal" class="hero-gauge-val">0</div>
+            <div class="hero-gauge-unit">km/h</div>
+            <div id="heroGaugeMeta" class="hero-gauge-meta">Standby</div>
+          </div>
         </div>
-        <div class="hero-batt-tile">
-          <div class="hero-batt-name" style="color:var(--info-ui)">B2 · ESP32 BMS</div>
-          <div id="heroB2Info" class="hero-batt-val">—% · —V · —W</div>
+      </div>
+
+      <div class="hero-mid astro-energy-bay">
+        <div class="hero-mid-hdr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg> Energi Inti</div>
+        <div class="hero-mid-soc" id="heroSocVal">—<span style="font-size:16px">%</span></div>
+        <div class="hero-mid-range"><span id="rangeVal2" style="color:var(--green);font-weight:800">—</span> km <span style="color:var(--muted);font-weight:500">Estimasi</span></div>
+        <div class="hero-mid-bar-wrap">
+          <div class="hero-mid-bar"><div id="socBarFill2" class="hero-mid-bar-fill" style="width:0%"></div></div>
+          <div class="hero-mid-bar-lbl"><span>20%</span><span>100%</span></div>
+        </div>
+        <div id="chargeEstRow2" class="hero-charge-pill" style="display:none">
+          <span class="blink" style="display:inline-flex;width:10px;height:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+          <span id="chargeEstText2">Mengisi daya...</span>
         </div>
       </div>
-      <div class="hero-mid-range"><span id="rangeVal2" style="color:var(--green);font-weight:800">—</span> km <span style="color:var(--muted);font-weight:500">Jarak estimasi</span></div>
-      <div class="hero-mid-bar-wrap">
-        <div class="hero-mid-bar"><div id="socBarFill2" class="hero-mid-bar-fill" style="width:0%"></div></div>
-        <div class="hero-mid-bar-lbl"><span>20%</span><span>100%</span></div>
+    </div>
+
+    <div id="heroBatterySplit" class="hero-batt-split">
+      <div class="hero-batt-tile">
+        <div class="hero-batt-name" style="color:var(--green)">B1 · Gesits MID</div>
+        <div id="heroB1Info" class="hero-batt-val">—% · —V · —W</div>
       </div>
-      <div id="chargeEstRow2" class="hero-charge-pill" style="display:none">
-        <span class="blink" style="display:inline-flex;width:10px;height:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
-        <span id="chargeEstText2">Mengisi daya...</span>
+      <div class="hero-batt-tile">
+        <div class="hero-batt-name" style="color:var(--info-ui)">B2 · ESP32 BMS</div>
+        <div id="heroB2Info" class="hero-batt-val">—% · —V · —W</div>
       </div>
+    </div>
+
+    <div class="hero-stat-grid">
+      <div class="hero-bubble hero-stat-chip"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg> Baterai</span><b id="bubTbat">—°C</b></div>
+      <div class="hero-bubble hero-stat-chip"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> GPS</span><b id="bubGps">—</b></div>
+      <div class="hero-bubble hero-stat-chip"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Tegangan</span><b id="bubVbat">—V</b></div>
+      <div class="hero-bubble hero-stat-chip"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg> Motor</span><b id="bubTmot">—°C</b></div>
     </div>
   </div>
 
-  <!-- Card cuaca — dipindah keluar dari hero, berdiri sendiri di bawah -->
-  <div class="weather-standalone-card">
+  <!-- Card cuaca — Atmosfer & Kondisi Langit -->
+  <div class="weather-standalone-card astro-weather-card">
     <div class="wsc-top">
       <span id="hwwIcon2" class="weather-icon-wrap" aria-hidden="true"></span>
       <div class="wsc-main">
         <div id="hwwTemp2">—°C</div>
-        <div id="hwwDesc2">Memuat cuaca…</div>
+        <div id="hwwDesc2">Memuat atmosfer…</div>
       </div>
       <div class="wsc-loc" id="hwwLoc" title="Lokasi terkini">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-        <span class="wsc-marq" id="hwwMarq"><span id="hwwLocText">Mencari lokasi…</span></span>
+        <span class="wsc-marq" id="hwwMarq"><span id="hwwLocText">Mencari koordinat…</span></span>
       </div>
     </div>
     <div class="wsc-grid" id="hwwGrid">
