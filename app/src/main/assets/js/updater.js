@@ -669,8 +669,9 @@ function enterDashboardMode(){
   try{ if(typeof nativeMapSync==='function') nativeMapSync(); }catch(e){}
 }
 
-function exitDashboardMode(){
+function exitDashboardMode(opts){
   if(!dashModeActive) return;
+  const autoExit = !!(opts && opts.auto);
   dashModeActive = false;
   if(dashModeAnimId){ cancelAnimationFrame(dashModeAnimId); dashModeAnimId = null; }
   dashDestroyMiniMap();
@@ -685,10 +686,16 @@ function exitDashboardMode(){
 
   try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
   // Wake lock dikembaliin ke kondisi normal (nyala cuma kalau motor jalan),
-  // bukan langsung dimatiin paksa — jaga-jaga fitur lain lagi butuh juga.
-  try{ updateWakeLock(); }catch(e){}
+  // atau langsung dilepas saat auto-exit karena motor mati/terputus.
+  if(autoExit){
+    try{ releaseWakeLock(); }catch(e){}
+  } else {
+    try{ updateWakeLock(); }catch(e){}
+  }
   try{ if(typeof nativeMapSync==='function') nativeMapSync(); }catch(e){}
-  window._huCockpitDismissedThisRide = true;
+  if(!autoExit){
+    window._huCockpitDismissedThisRide = true;
+  }
 }
 
 function toggleDashModeVariant(){

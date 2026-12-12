@@ -1292,17 +1292,78 @@ window.onHeadUnitReconnectRequest = function(){
   }catch(e){}
 };
 
+let _huAutoSleepTimer = null;
+let _huHadPrimaryMotorLink = false;
+
+function _huIsMotorConnectedNow(){
+  const bt = (typeof isConnected !== 'undefined' && !!isConnected);
+  const fd = (typeof fardriverData !== 'undefined' && fardriverData && !!fardriverData.connected);
+  if(bt || fd) return true;
+  if(!_huHadPrimaryMotorLink && typeof esp32Data !== 'undefined' && esp32Data && esp32Data.connected){
+    return true;
+  }
+  return false;
+}
+
+function _huCancelAutoSleep(){
+  if(_huAutoSleepTimer){
+    clearTimeout(_huAutoSleepTimer);
+    _huAutoSleepTimer = null;
+  }
+}
+
+function _huPerformAutoCloseAndSleep(reason){
+  _huCancelAutoSleep();
+  const cfg = _huLoadCfg();
+  if(!cfg.enabled) return;
+  if(_huIsMotorConnectedNow() && reason !== 'power_off') return;
+
+  window._huCockpitDismissedThisRide = false;
+
+  const overlay = document.getElementById('dashModeOverlay');
+  const overlayVisible = (typeof dashModeActive !== 'undefined' && !!dashModeActive)
+    || (overlay && getComputedStyle(overlay).display !== 'none');
+  if(overlayVisible && typeof exitDashboardMode === 'function'){
+    exitDashboardMode({ auto: true });
+  }
+  if(typeof releaseWakeLock === 'function'){
+    try{ releaseWakeLock(); }catch(e){}
+  }
+
+  const shouldAllowSleep = cfg.powerSleep && (!cfg.isPowerPlugged || reason === 'power_off');
+  if(shouldAllowSleep && typeof Android !== 'undefined'){
+    try{
+      if(typeof Android.sleepHeadUnitScreen === 'function') Android.sleepHeadUnitScreen();
+      else if(typeof Android.allowScreenOff === 'function') Android.allowScreenOff();
+    }catch(e){}
+  }
+
+  if(overlayVisible){
+    showToast(shouldAllowSleep
+      ? '🌙 Motor terputus — kokpit ditutup & layar siap tidur'
+      : '🔌 Motor terputus — kokpit ditutup');
+  } else if(reason === 'power_off'){
+    showToast('🔌 Head-Unit: Kontak/USB OFF — layar siap tidur');
+  }
+  huRefreshStatusUi();
+}
+
 window.onHeadUnitPowerChange = function(plugged, trigger){
   const cfg = _huLoadCfg();
   if(!cfg.enabled) return;
   if(plugged){
+    _huCancelAutoSleep();
     window._huCockpitDismissedThisRide = false;
     const label = trigger === 'boot' ? 'Boot selesai' : 'Kontak/USB ON';
     showToast(`⚡ Head-Unit: ${label} — menyambung motor…`);
     window.onHeadUnitReconnectRequest();
   } else {
     window._huCockpitDismissedThisRide = false;
-    showToast('🔌 Head-Unit: Kontak/USB OFF — layar siap tidur');
+    if(!_huIsMotorConnectedNow()){
+      _huPerformAutoCloseAndSleep('power_off');
+      return;
+    }
+    showToast('🔌 Head-Unit: Kontak/USB OFF — menunggu motor terputus…');
   }
   huRefreshStatusUi();
 };
@@ -1311,11 +1372,14 @@ window.onHeadUnitConnectionEvent = function(connected, source){
   const cfg = _huLoadCfg();
   if(!cfg.enabled) return;
   if(connected){
+    _huCancelAutoSleep();
+    if(source !== 'esp32') _huHadPrimaryMotorLink = true;
     if(cfg.keepScreenOn && typeof Android !== 'undefined' && Android.wakeScreen){
       try{ Android.wakeScreen(); }catch(e){}
     }
     if(cfg.autoCockpit && !window._huCockpitDismissedThisRide && typeof enterDashboardMode === 'function'){
       setTimeout(()=>{
+        if(!_huIsMotorConnectedNow()) return;
         const overlay = document.getElementById('dashModeOverlay');
         const already = overlay && getComputedStyle(overlay).display !== 'none';
         if(!already && !window._huCockpitDismissedThisRide){
@@ -1326,6 +1390,18 @@ window.onHeadUnitConnectionEvent = function(connected, source){
     }
   } else {
     window._huCockpitDismissedThisRide = false;
+    if(!_huIsMotorConnectedNow()){
+      _huCancelAutoSleep();
+      // Jeda singkat 2.2 dtk agar drop BT sesaat saat jalan tidak menutup kokpit,
+      // lalu tutup kokpit & lepas pengunci layar otomatis bila motor benar-benar mati.
+      const delayMs = source === 'manual' ? 200 : 2200;
+      _huAutoSleepTimer = setTimeout(()=>{
+        _huAutoSleepTimer = null;
+        if(!_huIsMotorConnectedNow()){
+          _huPerformAutoCloseAndSleep(source === 'manual' ? 'manual_disconnect' : 'disconnect');
+        }
+      }, delayMs);
+    }
   }
   huRefreshStatusUi();
 };

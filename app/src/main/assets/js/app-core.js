@@ -10007,6 +10007,7 @@ function _fdOnDisconnected(){
   }
   _fdUpdatePairUI();
   log('Fardriver: terputus','sys');
+  if(typeof window.onHeadUnitConnectionEvent === 'function') window.onHeadUnitConnectionEvent(false, 'fardriver');
   if(_fdWasManualDisconnect){ _fdWasManualDisconnect = false; return; }
   _fdScheduleReconnect();
 }
@@ -10464,6 +10465,7 @@ function selectBtDevice(name, mac){
       sendTimeCmd();
       log('Terhubung ke '+name+' ✓','sys');
       setTimeout(()=>{ log('Mulai polling...','sys'); startPolling(); }, 2000);
+      if(typeof window.onHeadUnitConnectionEvent === 'function') window.onHeadUnitConnectionEvent(true, 'bt_manual');
     }
   }, 2500);
 }
@@ -13093,6 +13095,7 @@ function onDisconnected(){
   log('Koneksi terputus.','err');
   saveParkedLocation({ auto: true, reason: 'motor_disconnect' }); // motor diputuskan -> anggap parkir, simpan posisi terakhir
   pushWidgetUpdate();
+  if(typeof window.onHeadUnitConnectionEvent === 'function') window.onHeadUnitConnectionEvent(false, 'disconnect');
 }
 
 // ── AUTO-RECONNECT ──
@@ -13135,6 +13138,7 @@ async function handleUnexpectedDisconnect(){
   notify('GESITS Terputus', 'Koneksi ke motor terputus tak terduga. App akan otomatis tersambung lagi saat motor terdeteksi.');
   startReconnectWatcher();
   armMidSessionReconnectTimeout();
+  if(typeof window.onHeadUnitConnectionEvent === 'function') window.onHeadUnitConnectionEvent(false, 'serial');
 }
 
 function stopReconnectWatcher(){
@@ -13231,6 +13235,7 @@ async function disconnectBLE(){
     setBtState('disconnected');
     log('Koneksi diputuskan.','sys');
     saveParkedLocation();
+    if(typeof window.onHeadUnitConnectionEvent === 'function') window.onHeadUnitConnectionEvent(false, 'manual');
     return;
   }
 
@@ -13947,6 +13952,9 @@ function _esp32OnDisconnected(){
   if(wasEsp32On && !isConnected && typeof autoPinParkedLocation === 'function'){
     autoPinParkedLocation('esp32_disconnect');
   }
+  if(wasEsp32On && typeof window.onHeadUnitConnectionEvent === 'function'){
+    window.onHeadUnitConnectionEvent(false, 'esp32');
+  }
 }
 
 function esp32Disconnect(){
@@ -14020,6 +14028,7 @@ window.onEsp32Connected = function(name){
   log('ESP32: tersambung (native) ✓','sys');
   if(!MATRIX_ENABLED) esp32SendRawCommand('MATRIX_OFF');
   startMatrixRotation();
+  if(typeof window.onHeadUnitConnectionEvent === 'function') window.onHeadUnitConnectionEvent(true, 'esp32');
 };
 
 window.onEsp32Disconnected = function(){ _esp32OnDisconnected(); };

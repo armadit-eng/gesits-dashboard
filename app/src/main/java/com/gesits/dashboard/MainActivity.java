@@ -134,6 +134,7 @@ public class MainActivity extends Activity {
 
     // BLE GATT client khusus kontroler Fardriver (dongle BLE UART FF00/FFE0).
     private FardriverBleManager fardriverManager;
+    private volatile boolean fardriverConnected = false;
 
     // File chooser (buat <input type="file"> di WebView, mis. upload gambar custom AT+MAPS)
     private ValueCallback<Uri[]> filePathCallback;
@@ -187,12 +188,14 @@ public class MainActivity extends Activity {
     private final Handler    mainHandler         = new Handler(Looper.getMainLooper());
     private BroadcastReceiver huPowerStateReceiver = null;
     private BroadcastReceiver huInternalOffReceiver = null;
+    private android.os.PowerManager.WakeLock huScreenWakeLock = null;
+    private boolean huScreenDimmed = false;
     private String pendingHeadUnitTrigger = null;
     private final Runnable   pendingPowerSleepRunnable = () -> {
         if (isFinishing() || isDestroyed() || prefs == null) return;
         if (!prefs.getBoolean(KEY_HU_ENABLED, false) || !prefs.getBoolean(KEY_HU_POWER_SLEEP, true)) return;
         if (isPowerPluggedNow()) return;
-        allowHeadUnitScreenOffInternal();
+        allowHeadUnitScreenOffInternal(true);
         if (webView != null) {
             webView.evaluateJavascript("window.onHeadUnitPowerChange&&window.onHeadUnitPowerChange(false,'power_off')", null);
         }
@@ -292,16 +295,8 @@ public class MainActivity extends Activity {
                     NativeMapStreamer.onBtDisconnected();      // peta native menunggu sambung ulang (tanpa WebView)
                     runOnUiThread(() -> webView.evaluateJavascript(
                         "window.onBtDisconnected()", null));
-                    // Update widget LANGSUNG dari native, JANGAN cuma andelin
-                    // JS di atas — kalau app lagi di-background/WebView-nya
-                    // idle, evaluateJavascript bisa gak sempat jalan (atau
-                    // JS-nya sendiri gak fungsi krn tab lain lagi aktif),
-                    // dan widget bakal "nyangkut" nunjukin status lama
-                    // (mis. masih "Terhubung" padahal udah putus beneran).
-                    // BluetoothService ini foreground service yg tetap
-                    // jalan independen dari WebView, jadi push ini selalu
-                    // reliable gak peduli app lagi di foreground/background.
                     pushWidgetConnectionState(false);
+                    mainHandler.post(() -> applyHeadUnitKeepScreenPolicy());
                 }
                 @Override
                 public void onReconnected() {
@@ -309,6 +304,7 @@ public class MainActivity extends Activity {
                     runOnUiThread(() -> webView.evaluateJavascript(
                         "window.onBtReconnected && window.onBtReconnected()", null));
                     pushWidgetConnectionState(true);
+                    mainHandler.post(() -> applyHeadUnitKeepScreenPolicy());
                 }
             });
 
@@ -1079,21 +1075,15 @@ public class MainActivity extends Activity {
             try { NativeMapStreamer.setYieldToWebView(yield); } catch (Exception ignored) {}
         }
 
-        // Layar boleh mati selama peta native jalan: lepas KEEP_SCREEN_ON / tampil di atas lockscreen.
+        // Layar boleh mati selama peta native / head-unit tidur: lepas KEEP_SCREEN_ON & WebView keepScreenOn.
         @JavascriptInterface
         public void allowScreenOff() {
-            runOnUiThread(() -> {
-                try {
-                    getWindow().clearFlags(
-                        android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-                        | android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
-                        | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
-                    if (android.os.Build.VERSION.SDK_INT >= 27) {
-                        setShowWhenLocked(false);
-                        setTurnScreenOn(false);
-                    }
-                } catch (Exception ignored) {}
-            });
+            allowHeadUnitScreenOffInternal(false);
+        }
+
+        @JavascriptInterface
+        public void sleepHeadUnitScreen() {
+            allowHeadUnitScreenOffInternal(true);
         }
 
         // Daftar item rotasi AT+NAV (JSON array string). Dipakai BluetoothService untuk memutar AT+NAV secara
@@ -1215,26 +1205,37 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void wakeScreen() {
             runOnUiThread(() -> {
-                getWindow().addFlags(
-                    android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-                    | android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
-                    | android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                try {
+                    android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+                    if (huScreenDimmed || lp.screenBrightness >= 0f) {
+                        lp.screenBrightness = android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+                        getWindow().setAttributes(lp);
+                        huScreenDimmed = false;
+                    }
+                    getWindow().addFlags(
+                        android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                        | android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                        | android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-                if (Build.VERSION.SDK_INT >= 27) {
-                    setShowWhenLocked(true);
-                    setTurnScreenOn(true);
-                }
+                    if (Build.VERSION.SDK_INT >= 27) {
+                        setShowWhenLocked(true);
+                        setTurnScreenOn(true);
+                    }
 
-                // Acquire PowerManager wake lock sesaat untuk paksa nyala
-                android.os.PowerManager pm =
-                    (android.os.PowerManager) getSystemService(POWER_SERVICE);
-                if (pm != null) {
-                    android.os.PowerManager.WakeLock wl = pm.newWakeLock(
-                        android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK
-                        | android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP,
-                        "GesitsDashboard:ScreenWake");
-                    wl.acquire(10000); // nyala 10 detik lalu lepas otomatis
-                }
+                    // Acquire PowerManager wake lock sesaat untuk paksa nyala
+                    android.os.PowerManager pm =
+                        (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                    if (pm != null) {
+                        if (huScreenWakeLock == null) {
+                            huScreenWakeLock = pm.newWakeLock(
+                                android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK
+                                | android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                                "GesitsDashboard:ScreenWake");
+                            huScreenWakeLock.setReferenceCounted(false);
+                        }
+                        huScreenWakeLock.acquire(10000); // nyala 10 detik lalu lepas otomatis
+                    }
+                } catch (Exception ignored) {}
             });
         }
 
@@ -2050,7 +2051,9 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void fardriverDisconnect() {
+            fardriverConnected = false;
             if (fardriverManager != null) fardriverManager.disconnect();
+            mainHandler.post(() -> applyHeadUnitKeepScreenPolicy());
         }
 
         @JavascriptInterface
@@ -2080,6 +2083,7 @@ public class MainActivity extends Activity {
             prefs.edit().remove(KEY_ESP32_MAC).apply();
             esp32Connected = false; // jaga-jaga: disconnect() gak selalu memicu callback onDisconnected sinkron
             if (esp32Manager != null) esp32Manager.disconnect();
+            mainHandler.post(() -> applyHeadUnitKeepScreenPolicy());
         }
 
         @JavascriptInterface
@@ -2091,6 +2095,7 @@ public class MainActivity extends Activity {
         public void esp32Disconnect() {
             esp32Connected = false; // jaga-jaga: disconnect() gak selalu memicu callback onDisconnected sinkron
             if (esp32Manager != null) esp32Manager.disconnect();
+            mainHandler.post(() -> applyHeadUnitKeepScreenPolicy());
         }
 
         @JavascriptInterface
@@ -2625,9 +2630,20 @@ public class MainActivity extends Activity {
         return j;
     }
 
+    private boolean isAnyHeadUnitMotorConnected() {
+        boolean bt = (serviceBound && btService != null && btService.isConnected());
+        return bt || fardriverConnected || esp32Connected;
+    }
+
     private void wakeHeadUnitWindowInternal(boolean turnOnScreen) {
         runOnUiThread(() -> {
             try {
+                android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+                if (huScreenDimmed || lp.screenBrightness >= 0f) {
+                    lp.screenBrightness = android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+                    getWindow().setAttributes(lp);
+                    huScreenDimmed = false;
+                }
                 int flags = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
                 if (turnOnScreen) {
                     flags |= android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
@@ -2641,11 +2657,14 @@ public class MainActivity extends Activity {
                 if (turnOnScreen) {
                     android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
                     if (pm != null) {
-                        android.os.PowerManager.WakeLock wl = pm.newWakeLock(
-                            android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK
-                            | android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP,
-                            "GesitsDashboard:HeadUnitWake");
-                        wl.acquire(8000);
+                        if (huScreenWakeLock == null) {
+                            huScreenWakeLock = pm.newWakeLock(
+                                android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK
+                                | android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                                "GesitsDashboard:HeadUnitWake");
+                            huScreenWakeLock.setReferenceCounted(false);
+                        }
+                        huScreenWakeLock.acquire(8000);
                     }
                 }
             } catch (Exception ignored) {}
@@ -2653,8 +2672,15 @@ public class MainActivity extends Activity {
     }
 
     private void allowHeadUnitScreenOffInternal() {
+        allowHeadUnitScreenOffInternal(false);
+    }
+
+    private void allowHeadUnitScreenOffInternal(boolean dimScreen) {
         runOnUiThread(() -> {
             try {
+                if (huScreenWakeLock != null && huScreenWakeLock.isHeld()) {
+                    try { huScreenWakeLock.release(); } catch (Exception ignored) {}
+                }
                 getWindow().clearFlags(
                     android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                     | android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
@@ -2663,6 +2689,15 @@ public class MainActivity extends Activity {
                     setShowWhenLocked(false);
                     setTurnScreenOn(false);
                 }
+                if (webView != null) {
+                    webView.setKeepScreenOn(false);
+                }
+                if (dimScreen) {
+                    android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+                    lp.screenBrightness = 0.01f;
+                    getWindow().setAttributes(lp);
+                    huScreenDimmed = true;
+                }
             } catch (Exception ignored) {}
         });
     }
@@ -2670,13 +2705,25 @@ public class MainActivity extends Activity {
     private void applyHeadUnitKeepScreenPolicy() {
         if (prefs == null) return;
         boolean enabled = prefs.getBoolean(KEY_HU_ENABLED, false);
-        if (!enabled) return;
+        if (!enabled) {
+            if (huScreenDimmed) {
+                runOnUiThread(() -> {
+                    try {
+                        android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+                        lp.screenBrightness = android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+                        getWindow().setAttributes(lp);
+                        huScreenDimmed = false;
+                    } catch (Exception ignored) {}
+                });
+            }
+            return;
+        }
         boolean keep = prefs.getBoolean(KEY_HU_KEEP_SCREEN_ON, true);
-        boolean active = isPowerPluggedNow() || (serviceBound && btService != null && btService.isConnected());
+        boolean active = isPowerPluggedNow() || isAnyHeadUnitMotorConnected();
         if (keep && active) {
             wakeHeadUnitWindowInternal(false);
-        } else if (!keep || (!isPowerPluggedNow() && prefs.getBoolean(KEY_HU_POWER_SLEEP, true) && !(serviceBound && btService != null && btService.isConnected()))) {
-            allowHeadUnitScreenOffInternal();
+        } else if (!keep || (!isPowerPluggedNow() && prefs.getBoolean(KEY_HU_POWER_SLEEP, true) && !isAnyHeadUnitMotorConnected())) {
+            allowHeadUnitScreenOffInternal(false);
         }
     }
 
@@ -3345,6 +3392,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> webView.evaluateJavascript(
                     "window.onEsp32Connected && window.onEsp32Connected('" +
                     name.replace("\\", "\\\\").replace("'", "\\'") + "')", null));
+                mainHandler.post(() -> applyHeadUnitKeepScreenPolicy());
             }
 
             @Override
@@ -3352,6 +3400,7 @@ public class MainActivity extends Activity {
                 esp32Connected = false;
                 runOnUiThread(() -> webView.evaluateJavascript(
                     "window.onEsp32Disconnected && window.onEsp32Disconnected()", null));
+                mainHandler.post(() -> applyHeadUnitKeepScreenPolicy());
             }
 
             @Override
@@ -3452,15 +3501,19 @@ public class MainActivity extends Activity {
 
             @Override
             public void onConnected(String name) {
+                fardriverConnected = true;
                 runOnUiThread(() -> webView.evaluateJavascript(
                     "window.onFardriverConnected && window.onFardriverConnected('" +
                     name.replace("\\", "\\\\").replace("'", "\\'") + "')", null));
+                mainHandler.post(() -> applyHeadUnitKeepScreenPolicy());
             }
 
             @Override
             public void onDisconnected() {
+                fardriverConnected = false;
                 runOnUiThread(() -> webView.evaluateJavascript(
                     "window.onFardriverDisconnected && window.onFardriverDisconnected()", null));
+                mainHandler.post(() -> applyHeadUnitKeepScreenPolicy());
             }
 
             @Override
@@ -4284,9 +4337,30 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onUserInteraction() {
+        super.onUserInteraction();
+        if (huScreenDimmed) {
+            try {
+                android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+                lp.screenBrightness = android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+                getWindow().setAttributes(lp);
+                huScreenDimmed = false;
+            } catch (Exception ignored) {}
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         KeepAliveWebView.forceVisible = false;    // Activity di depan lagi: visibility normal
+        if (huScreenDimmed) {
+            try {
+                android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+                lp.screenBrightness = android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+                getWindow().setAttributes(lp);
+                huScreenDimmed = false;
+            } catch (Exception ignored) {}
+        }
         if (webView != null) {
             webView.onResume();
             webView.postDelayed(() -> {
