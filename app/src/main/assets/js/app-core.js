@@ -3264,7 +3264,7 @@ function renderWeatherCardLocation(){
     }
   });
 }
-setInterval(()=>{ try{ renderWeatherCardLocation(); }catch(e){} }, 15000);
+setInterval(()=>{ try{ if(!(typeof dashModeActive!=='undefined'&&dashModeActive) && lastActiveTab==='home') renderWeatherCardLocation(); }catch(e){} }, 15000);
 
 async function fetchHomeWeather(force=false){
   if(!userLat || !userLng){ return; } // GPS belum siap
@@ -7775,12 +7775,19 @@ function startTelemLogger(){
       _telemBuffer = _downsampleRowsKeepEnds(_telemBuffer, 1800);
       try{ localStorage.setItem('trip_telem', JSON.stringify(_telemBuffer)); }catch(e){}
     }
-    if(_telemBuffer.length % 10 === 0){
+    if(_telemBuffer.length % 30 === 0){
       try{ localStorage.setItem('trip_telem', JSON.stringify(_telemBuffer)); }catch(e){}
       log('Telem buffer: '+_telemBuffer.length+' sample','sys');
     }
-    if((document.getElementById('viewBattery')&&document.getElementById('viewBattery').style.display) !== 'none') renderTrendCharts();
-    renderLiveEfficiencyGraph(); renderHillAnalyzer();renderPredCard();
+    const _isCockpit = (typeof dashModeActive!=='undefined' && dashModeActive);
+    if(!_isCockpit){
+      const _vb = document.getElementById('viewBattery');
+      if(_vb && _vb.style.display !== 'none') renderTrendCharts();
+      const _st = document.getElementById('screen-stats');
+      if(_st && _st.classList.contains('active')){
+        renderLiveEfficiencyGraph(); renderHillAnalyzer(); renderPredCard();
+      }
+    }
   }, 1000);
 }
 function stopTelemLogger(){
@@ -16470,12 +16477,15 @@ function initMap(){
       if((!_currentLocationName && _gAge > 15000) || _gAge > 60000 || (_gAge > 20000 && _gMoved > 150)){
         _lastGeocodeTime = Date.now(); _lastGeocodeLat = userLat; _lastGeocodeLng = userLng;
         updateCurrentLocationName(userLat, userLng);
-      } else if(typeof renderWeatherCardLocation === 'function'){
+      } else if(typeof renderWeatherCardLocation === 'function' && !(typeof dashModeActive!=='undefined'&&dashModeActive) && (typeof lastActiveTab==='undefined' || lastActiveTab==='home')){
         renderWeatherCardLocation();
       }
     }
+    const _dashHid = (typeof dashModeActive!=='undefined' && dashModeActive);
+    const _mapVisible = !_dashHid && (typeof lastActiveTab==='undefined' || lastActiveTab==='navigasi');
+    const _midNeedsMap = isConnected && !(typeof nativeMapSync==='function' && nativeMapSync()) && !_mirrorOn && !(typeof customMapsImageActive==='function' && customMapsImageActive());
     // Arrow selalu pointing up — map bearing yang berputar
-    if(!userPannedMap && mapInstance && typeof mapInstance.getZoom==='function'){
+    if(!userPannedMap && (_mapVisible || _midNeedsMap) && mapInstance && typeof mapInstance.getZoom==='function'){
       const zNow = mapInstance.getZoom();
       if(Number.isFinite(zNow)) _navFollowZoom = zNow;
     }
@@ -16484,17 +16494,24 @@ function initMap(){
       updateStepDisplay();
       updateOverlayWeatherElev();
       if(!userPannedMap){
-        // Follow user sesuai sudut kamera 3D (Belakang / Samping 3/4 / Horizontal) + posisi rider agak ke bawah ala Google Maps
         const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
         const off = (typeof getNavCamOffset==='function') ? getNavCamOffset() : [0,0];
-        mapInstance.easeTo({center:[userLng,userLat],bearing:cam.bearing,pitch:cam.pitch,offset:off,duration:400});
+        if(_mapVisible){
+          mapInstance.easeTo({center:[userLng,userLat],bearing:cam.bearing,pitch:cam.pitch,offset:off,duration:400});
+        } else if(_midNeedsMap){
+          mapInstance.jumpTo({center:[userLng,userLat],bearing:cam.bearing,pitch:cam.pitch,offset:off});
+        }
       }
       // Marker selalu update koordinat — dan di-render ulang 3D sesuai bearing/pitch peta
     } else if(!userPannedMap){
       // Free ride/drive sekarang juga ikut heading motor (dulu selalu
       // north-up/statis) — biar AT+MAPS yg dikirim ke MID nunjukin arah
       // jalan yg sebenernya, bukan cuma pas navigasi aktif doang.
-      mapInstance.easeTo({center:[userLng,userLat],bearing:userHeading,duration:600});
+      if(_mapVisible){
+        mapInstance.easeTo({center:[userLng,userLat],bearing:userHeading,duration:600});
+      } else if(_midNeedsMap){
+        mapInstance.jumpTo({center:[userLng,userLat],bearing:userHeading});
+      }
     }
   };
   // Fix dari GPS native (MainActivity initial seed & NativeMapStreamer saat layar mati).
@@ -28190,6 +28207,7 @@ function _startChargingLayerRealtimeLoop(){
   if(_chargingRealtimeTimer) return;
   _chargingRealtimeTimer = setInterval(()=>{
     if(!mapInstance || getNavLayers().chargingStatus === false) return;
+    if((typeof dashModeActive!=='undefined'&&dashModeActive) || lastActiveTab!=='navigasi') return;
     updateChargingStatusMapLayer();
     const now = Date.now();
     if(navigator.onLine && isMolisAutoSyncEnabled() && (now - _chargingLastSyncCheckTs > 180000)){
@@ -29421,7 +29439,7 @@ try{ refreshHomeDashboard(); }catch(e){ console.warn('refreshHomeDashboard error
 setInterval(()=>{ try{ if(typeof updateSmartAlert==='function') updateSmartAlert(); }catch(e){} }, 60000);
 // Dashboard Home baru butuh refresh lebih sering drpd smart alert (biar SOC/
 // suhu/trip-berjalan kerasa live), tapi cukup ringan (baca in-memory vars doang)
-setInterval(()=>{ try{ if(lastActiveTab==='home') refreshHomeDashboard(); }catch(e){} }, 3000);
+setInterval(()=>{ try{ if(lastActiveTab==='home' && !(typeof dashModeActive!=='undefined'&&dashModeActive)) refreshHomeDashboard(); }catch(e){} }, 3000);
 setTimeout(function(){ try{ drawChart(); }catch(e){} }, 100);
 window.addEventListener('resize',drawChart);
 window.addEventListener('resize', applyLandscapeMode);

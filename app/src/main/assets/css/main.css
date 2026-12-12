@@ -1866,7 +1866,7 @@ body.landscape-mode #navActiveQuickBar { top:50px;left:12px;right:82px;justify-c
 #dashModeCanvas{width:100%;height:100%;display:block;position:absolute;inset:0;z-index:1}
 #dashModeExitBtn,#dashModeToggleBtn{
   position:absolute;z-index:5;border:1px solid rgba(147,197,253,.26);color:#f8fafc;cursor:pointer;font-family:inherit;
-  background:rgba(4,9,22,.82);backdrop-filter:blur(12px);box-shadow:0 6px 24px rgba(0,0,0,.46);
+  background:rgba(4,9,22,.92);box-shadow:0 6px 24px rgba(0,0,0,.46);
   transition:transform .12s ease, background .15s ease, border-color .15s ease;
 }
 #dashModeExitBtn:active,#dashModeToggleBtn:active{transform:scale(.95)}

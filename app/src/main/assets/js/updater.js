@@ -623,8 +623,31 @@ let dashModeVariant = (function(){
   }catch(e){}
   return 'horizon';
 })();
-let dashModeCanvas = null, dashModeCtx = null, dashModeAnimId = null, dashModeLastTs = 0;
-const DASH_MODE_FRAME_INTERVAL = 1000/30; // 30fps cukup — cuma gambar data, bukan video
+let dashModeCanvas = null, dashModeCtx = null, dashModeAnimId = null, dashModeLastTs = 0, dashModeLastSig = '', dashModeLastIdleTs = 0;
+
+function _dashModeSig(){
+  const v = DASH_MODE_VARIANTS.indexOf(dashModeVariant)!==-1 ? dashModeVariant : 'horizon';
+  const spd = Math.max(0, Math.round(Number(motoData.spd||0)));
+  const soc = (typeof getEffSoc==='function') ? getEffSoc() : null;
+  const vb = (typeof getEffVbat==='function') ? getEffVbat() : null;
+  const ib = (typeof getEffIbat==='function') ? getEffIbat() : null;
+  const tm = (typeof getFreshTmot==='function') ? getFreshTmot() : null;
+  const tb = (typeof getEffTbat==='function') ? getEffTbat() : null;
+  const thr = (motoData && motoData.throttle!=null) ? Math.round(Number(motoData.throttle)) : '';
+  const bt = (typeof isConnected!=='undefined' && isConnected) ? 1 : 0;
+  const bms = (typeof bmsData!=='undefined' && bmsData && bmsData.connected) ? 1 : 0;
+  const gps = (userLat!=null && userLng!=null) ? `${userLat.toFixed(4)},${userLng.toFixed(4)}` : '0';
+  const hdg = Math.round(((userHeading||0)%360+360)%360);
+  const trp = (typeof getTripKm==='function') ? getTripKm().toFixed(2) : '0';
+  const rk = (typeof lastRangeKm==='number' && lastRangeKm>0) ? lastRangeKm.toFixed(0) : '';
+  const nd = (typeof navActive!=='undefined' && navActive) ? 1 : 0;
+  const ci = (typeof currentStepIdx!=='undefined') ? currentStepIdx : 0;
+  const dm = motoData.driveMode!=null ? motoData.driveMode : '';
+  const ps = motoData.parkState||'';
+  const nowD = new Date();
+  const clk = nowD.getHours()+':'+nowD.getMinutes();
+  return `${v}|${spd}|${thr}|${bt}|${bms}|${soc!=null?Math.round(soc):''}|${vb!=null?vb.toFixed(1):''}|${ib!=null?ib.toFixed(0):''}|${tm!=null?Math.round(tm):''}|${tb!=null?Math.round(tb):''}|${gps}|${hdg}|${trp}|${rk}|${nd}|${ci}|${dm}|${ps}|${clk}|${_currentLocationName||''}`;
+}
 
 function enterDashboardMode(){
   if(dashModeActive) return;
@@ -638,13 +661,10 @@ function enterDashboardMode(){
     return;
   }
   dashModeActive = true;
+  document.body.classList.add('dash-cockpit-open');
 
-  dashInitMiniMap(); // minimap kecil tersembunyi (bukan map full-screen lagi)
-  // Nama lokasi jangan nunggu jalur navActive/free-drive lain yg punya
-  // syarat macem-macem (BT konek, gak lagi drag peta, dst) — begitu Mode
-  // Dashboard dibuka, langsung tembak sekali + polling tiap 60 detik,
-  // persis kayak Motovlog Cam (mvStartLocationPolling ini generik, gak
-  // spesifik video — namanya aja kepakean dari fitur lama).
+  // Horizon gak punya minimap — jangan jalankan WebGL MapLibre kedua di belakang layar
+  if(dashModeVariant !== 'horizon') dashInitMiniMap();
   mvStartLocationPolling();
   if(!mvCanvasEl) mvCacheDom(); // pastikan mvNavTextEl/mvNavInstrEl/mvNavArrowEl ke-cache (dipakai fungsi gambar)
   dashModeCanvas = document.getElementById('dashModeCanvas');
@@ -665,6 +685,8 @@ function enterDashboardMode(){
   window.addEventListener('orientationchange', dashModeUpdateOrientation);
 
   dashModeLastTs = 0;
+  dashModeLastIdleTs = 0;
+  dashModeLastSig = '';
   dashModeAnimId = requestAnimationFrame(dashModeFrame);
   try{ if(typeof nativeMapSync==='function') nativeMapSync(); }catch(e){}
 }
@@ -673,6 +695,8 @@ function exitDashboardMode(opts){
   if(!dashModeActive) return;
   const autoExit = !!(opts && opts.auto);
   dashModeActive = false;
+  document.body.classList.remove('dash-cockpit-open');
+  dashModeLastSig = '';
   if(dashModeAnimId){ cancelAnimationFrame(dashModeAnimId); dashModeAnimId = null; }
   dashDestroyMiniMap();
   // Jangan matiin polling lokasi kalau Motovlog Cam kebetulan lagi kebuka
@@ -703,6 +727,12 @@ function toggleDashModeVariant(){
   dashModeVariant = DASH_MODE_VARIANTS[(idx + 1) % DASH_MODE_VARIANTS.length];
   try{ localStorage.setItem('dashModeVariant_v2', dashModeVariant); }catch(e){}
   updateDashModeToggleLabel();
+  if(dashModeActive){
+    if(dashModeVariant === 'horizon') dashDestroyMiniMap();
+    else dashInitMiniMap();
+    dashModeLastSig = '';
+    dashModeLastIdleTs = 0;
+  }
 }
 function updateDashModeToggleLabel(){
   const b = document.getElementById('dashModeToggleBtn');
@@ -724,8 +754,15 @@ function dashModeUpdateOrientation(){
 
 function dashModeFrame(ts){
   if(!dashModeActive) return;
-  if(ts - dashModeLastTs >= DASH_MODE_FRAME_INTERVAL){
+  const sig = _dashModeSig();
+  const changed = sig !== dashModeLastSig;
+  const moving = (Number(motoData.spd||0) > 0);
+  const idleInterval = dashModeVariant === 'horizon' ? 1000 : (moving ? 160 : 350);
+  const minInterval = changed ? 85 : idleInterval;
+  if(dashModeLastTs === 0 || (ts - dashModeLastTs >= minInterval && (changed || ts - dashModeLastIdleTs >= idleInterval))){
     dashModeLastTs = ts;
+    if(!changed) dashModeLastIdleTs = ts;
+    dashModeLastSig = sig;
     try{
       dashModeDrawHUD(dashModeCtx);
     }catch(e){ console.error('dashModeDrawHUD error:', e); }
@@ -1049,14 +1086,12 @@ function dashText(ctx,t,x,y,size,color='#fff',weight=700,align='left'){
   ctx.save();
   ctx.font=`${weight} ${size}px Inter,Arial,sans-serif`;
   ctx.fillStyle=color; ctx.textAlign=align; ctx.textBaseline='alphabetic';
-  ctx.shadowColor='rgba(0,0,0,.75)'; ctx.shadowBlur=5;
   ctx.fillText(String(t),x,y); ctx.restore();
 }
 function dashMono(ctx,t,x,y,size,color='#fff',weight=800,align='left'){
   ctx.save();
   ctx.font=`${weight} ${size}px Rajdhani,Arial,sans-serif`;
   ctx.fillStyle=color; ctx.textAlign=align; ctx.textBaseline='alphabetic';
-  ctx.shadowColor='rgba(0,0,0,.82)'; ctx.shadowBlur=7;
   ctx.fillText(String(t),x,y); ctx.restore();
 }
 function dashLine(ctx,x1,y1,x2,y2,color='rgba(255,255,255,.13)',lw=1){
@@ -1106,7 +1141,7 @@ function dashModeNavArrow(ctx,x,y,nav,C){
   else if(nav.modifier.includes('right')) rot=45;
   const color = nav.type==='arrive' ? '#ffd740' : C.green;
   ctx.save();ctx.translate(x,y);ctx.rotate(rot*Math.PI/180);
-  ctx.strokeStyle=color;ctx.lineWidth=7;ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor=color;ctx.shadowBlur=11;
+  ctx.strokeStyle=color;ctx.lineWidth=7;ctx.lineCap='round';ctx.lineJoin='round';
   ctx.beginPath();ctx.moveTo(0,17);ctx.lineTo(0,-17);ctx.moveTo(-13,-4);ctx.lineTo(0,-17);ctx.lineTo(13,-4);ctx.stroke();
   ctx.restore();
 }
@@ -1157,7 +1192,7 @@ function dashModeDrawEnergyFlow(ctx, x, y, width, powerW, ibat, spd, C){
       const a=seg===0?(dir===1?bx1+22:bx2-22):(dir===1?bx2+22:bx3-22);
       const b=seg===0?(dir===1?bx2-22:bx1+22):(dir===1?bx3-22:bx2+22);
       const xx=a+(b-a)*t;
-      ctx.beginPath();ctx.arc(xx,cy,3.2,0,Math.PI*2);ctx.fillStyle=green;ctx.shadowColor=green;ctx.shadowBlur=7;ctx.fill();
+      ctx.beginPath();ctx.arc(xx,cy,3.2,0,Math.PI*2);ctx.fillStyle=green;ctx.fill();
     };
     travel(0); travel(1);
   } else {
@@ -1215,10 +1250,10 @@ function dashModeDrawHUD(ctx){
   function font(size,weight=700){ return `${weight} ${size}px Inter,Arial,sans-serif`; }
   function mono(size,weight=800){ return `${weight} ${size}px Rajdhani,Inter,Arial,sans-serif`; }
   function text(t,x,y,size,color=C.white,weight=700,align='left'){
-    ctx.save();ctx.font=font(size,weight);ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='alphabetic';ctx.shadowColor='rgba(0,0,0,.72)';ctx.shadowBlur=5;ctx.fillText(String(t),x,y);ctx.restore();
+    ctx.save();ctx.font=font(size,weight);ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='alphabetic';ctx.fillText(String(t),x,y);ctx.restore();
   }
   function mtext(t,x,y,size,color=C.white,weight=800,align='left'){
-    ctx.save();ctx.font=mono(size,weight);ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='alphabetic';ctx.shadowColor='rgba(0,0,0,.82)';ctx.shadowBlur=7;ctx.fillText(String(t),x,y);ctx.restore();
+    ctx.save();ctx.font=mono(size,weight);ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='alphabetic';ctx.fillText(String(t),x,y);ctx.restore();
   }
   function fitText(str,x,y,maxW,startSize,minSize,color=C.white,weight=800,align='center',useMono=false){
     let sz=startSize;
@@ -1233,12 +1268,12 @@ function dashModeDrawHUD(ctx){
     else text(str,x,y,sz,color,weight,align);
   }
   function line(x1,y1,x2,y2,color='rgba(114,161,188,.35)',lw=1){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();}
-  function glowLine(x1,y1,x2,y2,color,lw=2){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.shadowColor=color;ctx.shadowBlur=9;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();}
+  function glowLine(x1,y1,x2,y2,color,lw=2){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();}
   function panel(x,y,pw,ph,color){
     const c=18;ctx.save();
     ctx.beginPath();ctx.moveTo(x+c,y);ctx.lineTo(x+pw-c,y);ctx.lineTo(x+pw,y+c);ctx.lineTo(x+pw,y+ph-c);ctx.lineTo(x+pw-c,y+ph);ctx.lineTo(x+c,y+ph);ctx.lineTo(x,y+ph-c);ctx.lineTo(x,y+c);ctx.closePath();
     ctx.fillStyle=C.dark;ctx.fill();ctx.strokeStyle='rgba(43,91,120,.70)';ctx.lineWidth=1.2;ctx.stroke();
-    ctx.beginPath();ctx.moveTo(x+c,y);ctx.lineTo(x+pw*.46,y);ctx.lineTo(x+pw*.49,y+5);ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.shadowColor=color;ctx.shadowBlur=8;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x+c,y);ctx.lineTo(x+pw*.46,y);ctx.lineTo(x+pw*.49,y+5);ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.stroke();
     ctx.beginPath();ctx.moveTo(x,y+c);ctx.lineTo(x+c,y);ctx.moveTo(x+pw-c,y);ctx.lineTo(x+pw,y+c);ctx.strokeStyle=color;ctx.lineWidth=2.1;ctx.stroke();ctx.restore();
   }
   function tempColor(t,warnAt,hotAt){
@@ -1346,7 +1381,7 @@ function dashModeDrawHUD(ctx){
     lGrad.addColorStop(0, 'rgba(56,189,248,0.16)');
     lGrad.addColorStop(0.5, 'rgba(125,211,252,0.92)');
     lGrad.addColorStop(1, 'rgba(129,140,248,0.22)');
-    ctx.strokeStyle = lGrad; ctx.lineWidth = 3.2; ctx.shadowColor='rgba(56,189,248,0.62)'; ctx.shadowBlur=10;
+    ctx.strokeStyle = lGrad; ctx.lineWidth = 3.2;
     ctx.beginPath();
     ctx.arc(cx + 80, cy + 8, arcR, Math.PI*0.79, Math.PI*1.21);
     ctx.stroke();
@@ -1358,7 +1393,7 @@ function dashModeDrawHUD(ctx){
     rGrad.addColorStop(0, 'rgba(56,189,248,0.16)');
     rGrad.addColorStop(0.5, isRegen ? 'rgba(0,232,144,0.94)' : 'rgba(125,211,252,0.92)');
     rGrad.addColorStop(1, 'rgba(129,140,248,0.22)');
-    ctx.strokeStyle = rGrad; ctx.lineWidth = 3.2; ctx.shadowColor=isRegen?'rgba(0,232,144,0.58)':'rgba(56,189,248,0.62)'; ctx.shadowBlur=10;
+    ctx.strokeStyle = rGrad; ctx.lineWidth = 3.2;
     ctx.beginPath();
     ctx.arc(cx - 80, cy + 8, arcR, -Math.PI*0.21, Math.PI*0.21);
     ctx.stroke();
@@ -1388,7 +1423,6 @@ function dashModeDrawHUD(ctx){
     ctx.translate(476, 304);
     ctx.transform(1, 0, -0.22, 1, 0, 0);
     ctx.fillStyle = modeColor;
-    ctx.shadowColor = modeColor; ctx.shadowBlur = 12;
     dashRoundRect(ctx, -60, -16, 120, 32, 6);
     ctx.fill();
     ctx.restore();
@@ -1443,8 +1477,6 @@ function dashModeDrawHUD(ctx){
     ringGrad.addColorStop(1, '#c084fc');
     ctx.strokeStyle = ringGrad;
     ctx.lineWidth = 4.5;
-    ctx.shadowColor = 'rgba(56,189,248,0.62)';
-    ctx.shadowBlur = 16;
     ctx.beginPath(); ctx.arc(cx, cy, dialR, 0, Math.PI*2); ctx.stroke();
 
     // Active progress orb on ring
@@ -1452,7 +1484,6 @@ function dashModeDrawHUD(ctx){
     const dx = cx + Math.cos(dotAng)*dialR;
     const dy = cy + Math.sin(dotAng)*dialR;
     ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 12;
     ctx.beginPath(); ctx.arc(dx, dy, 6.5, 0, Math.PI*2); ctx.fill();
     ctx.restore();
 
@@ -1476,7 +1507,6 @@ function dashModeDrawHUD(ctx){
       rg.addColorStop(0.55, '#60a5fa');
       rg.addColorStop(1, '#00e890');
       ctx.fillStyle = rg;
-      ctx.shadowColor='rgba(56,189,248,0.62)'; ctx.shadowBlur=8;
       dashRoundRect(ctx, rx, ry, rw*rFill, 7, 4);
       ctx.fill();
     }
@@ -1552,12 +1582,12 @@ function dashModeDrawHUD(ctx){
   ctx.drawImage(dashStaticBg,0,0);
   function battery(x,y,scale,color=C.green){
     const pct = soc!=null ? soc : 0;
-    ctx.save();ctx.strokeStyle=color;ctx.lineWidth=3*scale;ctx.shadowColor=color;ctx.shadowBlur=5;ctx.strokeRect(x,y+7*scale,35*scale,61*scale);ctx.fillStyle=color;ctx.fillRect(x+11*scale,y,13*scale,7*scale);const fh=61*scale*pct/100;ctx.fillRect(x+5*scale,y+7*scale+61*scale-fh,25*scale,fh);ctx.restore();
+    ctx.save();ctx.strokeStyle=color;ctx.lineWidth=3*scale;ctx.strokeRect(x,y+7*scale,35*scale,61*scale);ctx.fillStyle=color;ctx.fillRect(x+11*scale,y,13*scale,7*scale);const fh=61*scale*pct/100;ctx.fillRect(x+5*scale,y+7*scale+61*scale-fh,25*scale,fh);ctx.restore();
   }
-  function pin(x,y,color=C.green){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=2.6;ctx.shadowColor=color;ctx.shadowBlur=6;ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.moveTo(x-7,y+3);ctx.lineTo(x,y+13);ctx.lineTo(x+7,y+3);ctx.stroke();ctx.restore();}
-  function gaugeIcon(x,y,color=C.cyan){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.shadowColor=color;ctx.shadowBlur=5;ctx.beginPath();ctx.arc(x,y,13,Math.PI*1.12,Math.PI*1.88);ctx.stroke();ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+9,y-8);ctx.stroke();ctx.restore();}
-  function bolt(x,y){ctx.save();ctx.fillStyle=C.white;ctx.shadowColor=C.white;ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(x+7,y);ctx.lineTo(x-6,y+14);ctx.lineTo(x+2,y+14);ctx.lineTo(x-2,y+27);ctx.lineTo(x+12,y+10);ctx.lineTo(x+4,y+10);ctx.closePath();ctx.fill();ctx.restore();}
-  function leaf(x,y){ctx.save();ctx.fillStyle=C.green;ctx.shadowColor=C.green;ctx.shadowBlur=7;ctx.beginPath();ctx.ellipse(x+8,y+9,7,13,-.7,0,Math.PI*2);ctx.fill();ctx.restore();}
+  function pin(x,y,color=C.green){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.moveTo(x-7,y+3);ctx.lineTo(x,y+13);ctx.lineTo(x+7,y+3);ctx.stroke();ctx.restore();}
+  function gaugeIcon(x,y,color=C.cyan){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,13,Math.PI*1.12,Math.PI*1.88);ctx.stroke();ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+9,y-8);ctx.stroke();ctx.restore();}
+  function bolt(x,y){ctx.save();ctx.fillStyle=C.white;ctx.beginPath();ctx.moveTo(x+7,y);ctx.lineTo(x-6,y+14);ctx.lineTo(x+2,y+14);ctx.lineTo(x-2,y+27);ctx.lineTo(x+12,y+10);ctx.lineTo(x+4,y+10);ctx.closePath();ctx.fill();ctx.restore();}
+  function leaf(x,y){ctx.save();ctx.fillStyle=C.green;ctx.beginPath();ctx.ellipse(x+8,y+9,7,13,-.7,0,Math.PI*2);ctx.fill();ctx.restore();}
   function drawMiniMapCircle(mcx,mcy,mr){
     dashUpdateMiniMap(heading);
     ctx.save();ctx.beginPath();ctx.arc(mcx,mcy,mr,0,Math.PI*2);ctx.clip();
@@ -1576,18 +1606,18 @@ function dashModeDrawHUD(ctx){
     const sweep=ctx.createConicGradient?ctx.createConicGradient(sweepA,mcx,mcy):null;
     if(sweep){sweep.addColorStop(0,'rgba(0,230,118,.26)');sweep.addColorStop(.06,'rgba(0,230,118,0)');sweep.addColorStop(1,'rgba(0,230,118,0)');ctx.fillStyle=sweep;ctx.fillRect(mcx-mr,mcy-mr,mr*2,mr*2);}
     ctx.restore();
-    ctx.save();ctx.beginPath();ctx.arc(mcx,mcy,mr,0,Math.PI*2);ctx.strokeStyle=C.green;ctx.lineWidth=3;ctx.shadowColor=C.green;ctx.shadowBlur=7;ctx.stroke();ctx.restore();
+    ctx.save();ctx.beginPath();ctx.arc(mcx,mcy,mr,0,Math.PI*2);ctx.strokeStyle=C.green;ctx.lineWidth=3;ctx.stroke();ctx.restore();
     ctx.save();ctx.translate(mcx,mcy);ctx.rotate(-heading*Math.PI/180);
     [['N',0],['E',90],['S',180],['W',270]].forEach(([d,ang])=>{
       const a=(ang-90)*Math.PI/180;
       text(d,Math.cos(a)*(mr-13),Math.sin(a)*(mr-13)+5,13,d==='N'?C.green:'rgba(220,235,245,.75)',900,'center');
     });
     ctx.restore();
-    ctx.save();ctx.translate(mcx,mcy);ctx.fillStyle=C.blue;ctx.shadowColor=C.blue;ctx.shadowBlur=12;ctx.beginPath();ctx.moveTo(0,-22);ctx.lineTo(12,15);ctx.lineTo(0,7);ctx.lineTo(-12,15);ctx.closePath();ctx.fill();ctx.restore();
+    ctx.save();ctx.translate(mcx,mcy);ctx.fillStyle=C.blue;ctx.beginPath();ctx.moveTo(0,-22);ctx.lineTo(12,15);ctx.lineTo(0,7);ctx.lineTo(-12,15);ctx.closePath();ctx.fill();ctx.restore();
   }
 
   // TOP STATUS BAR (memberi ruang aman untuk tombol Exit kiri-atas & Mode kanan-atas)
-  ctx.save();ctx.translate(92,26);ctx.rotate(-.7);ctx.strokeStyle=C.white;ctx.lineWidth=4.5;ctx.shadowColor=C.white;ctx.shadowBlur=5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(26,26);ctx.stroke();ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(0,9);ctx.moveTo(18,9);ctx.lineTo(9,18);ctx.stroke();ctx.restore();
+  ctx.save();ctx.translate(92,26);ctx.rotate(-.7);ctx.strokeStyle=C.white;ctx.lineWidth=4.5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(26,26);ctx.stroke();ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(0,9);ctx.moveTo(18,9);ctx.lineTo(9,18);ctx.stroke();ctx.restore();
   text('GPS',134,43,17,C.cyan,900);ctx.fillStyle=gps?C.green:C.red;ctx.beginPath();ctx.arc(186,37,5,0,Math.PI*2);ctx.fill();text(gps?'3D FIX':'NO FIX',134,61,11,gps?C.cyan:C.red,800);
   // BT status pill
   ctx.save();dashRoundRect(ctx,218,22,94,38,12);ctx.fillStyle='rgba(7,19,28,.82)';ctx.fill();ctx.strokeStyle=btOk?'rgba(0,232,144,.45)':'rgba(141,169,189,.25)';ctx.lineWidth=1.2;ctx.stroke();ctx.restore();
@@ -1597,7 +1627,7 @@ function dashModeDrawHUD(ctx){
   line(510,27,1010,27,'rgba(0,191,255,.45)',1.5); glowLine(558,27,982,27,C.cyan,1);
   const dirs=['N','NE','E','SE','S','SW','W','NW','N']; const centerDir=Math.round(heading/45)%8;
   for(let i=-4;i<=4;i++){let x=768+i*58;let d=dirs[(centerDir+i+8)%8];line(x,23,x,33,'rgba(170,210,230,.55)',1);text(d,x,51,11,'rgba(170,210,230,.68)',800,'center');}
-  ctx.save();ctx.fillStyle=C.green;ctx.shadowColor=C.green;ctx.shadowBlur=9;ctx.beginPath();ctx.moveTo(768,16);ctx.lineTo(756,36);ctx.lineTo(780,36);ctx.closePath();ctx.fill();ctx.restore();mtext(`${Math.round(heading)}°`,768,81,22,C.white,900,'center');
+  ctx.save();ctx.fillStyle=C.green;ctx.beginPath();ctx.moveTo(768,16);ctx.lineTo(756,36);ctx.lineTo(780,36);ctx.closePath();ctx.fill();ctx.restore();mtext(`${Math.round(heading)}°`,768,81,22,C.white,900,'center');
 
   // Top-right info (ditempatkan sebelum tombol MODE di kanan atas)
   mtext(clockStr,1105,49,26,C.white,900,'right');
@@ -1648,7 +1678,7 @@ function dashModeDrawHUD(ctx){
     const spdColor = spd>95 ? C.red : (spd>70 ? C.amber : (spd>40 ? C.cyan : C.green));
     ctx.save();ctx.lineCap='butt';
     ctx.beginPath();ctx.arc(cx,cy,r,Math.PI*.80,Math.PI*2.20);ctx.strokeStyle='rgba(20,47,69,.88)';ctx.lineWidth=26;ctx.stroke();
-    ctx.beginPath();ctx.arc(cx,cy,r,Math.PI*.80,Math.PI*(.80+1.40*(Math.min(spd,120)/120)));ctx.strokeStyle=spdColor;ctx.lineWidth=14;ctx.shadowColor=spdColor;ctx.shadowBlur=18;ctx.stroke();ctx.shadowBlur=0;
+    ctx.beginPath();ctx.arc(cx,cy,r,Math.PI*.80,Math.PI*(.80+1.40*(Math.min(spd,120)/120)));ctx.strokeStyle=spdColor;ctx.lineWidth=14;ctx.stroke();
     for(let i=0;i<=24;i++){const a=Math.PI*.80+(Math.PI*1.40)*(i/24);const major=i%4===0;const r1=r-8,r2=major?r-28:r-19;line(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1,cx+Math.cos(a)*r2,cy+Math.sin(a)*r2,major?'rgba(221,242,252,.85)':'rgba(116,164,191,.42)',major?2.2:1);if(major){const val=i*5;mtext(val,cx+Math.cos(a)*(r-48),cy+Math.sin(a)*(r-48)+5,15,C.white,800,'center');}}
     const glass=ctx.createRadialGradient(cx,cy-20,20,cx,cy,136);glass.addColorStop(0,'rgba(13,43,62,.26)');glass.addColorStop(1,'rgba(2,8,14,.76)');ctx.fillStyle=glass;ctx.beginPath();ctx.arc(cx,cy,135,0,Math.PI*2);ctx.fill();
     mtext(spd,cx,cy+34,108,C.white,900,'center');
@@ -1747,7 +1777,7 @@ function dashModeDrawHUD(ctx){
   const spdCol = spd>95 ? C.red : (spd>70 ? C.amber : C.blue);
   ctx.save();ctx.lineCap='butt';
   ctx.beginPath();ctx.arc(cx,cy,r,Math.PI*.80,Math.PI*2.20);ctx.strokeStyle='rgba(20,47,69,.88)';ctx.lineWidth=24;ctx.stroke();
-  ctx.beginPath();ctx.arc(cx,cy,r,Math.PI*.80,Math.PI*(.80+1.40*(Math.min(spd,120)/120)));ctx.strokeStyle=spdCol;ctx.lineWidth=12;ctx.shadowColor=spdCol;ctx.shadowBlur=16;ctx.stroke();ctx.shadowBlur=0;
+  ctx.beginPath();ctx.arc(cx,cy,r,Math.PI*.80,Math.PI*(.80+1.40*(Math.min(spd,120)/120)));ctx.strokeStyle=spdCol;ctx.lineWidth=12;ctx.stroke();
   ctx.beginPath();ctx.arc(cx,cy,r+10,Math.PI*.80,Math.PI*2.20);ctx.strokeStyle='rgba(91,131,157,.48)';ctx.lineWidth=2;ctx.stroke();
   for(let i=0;i<=24;i++){const a=Math.PI*.80+(Math.PI*1.40)*(i/24);const major=i%4===0;const r1=r-8,r2=major?r-28:r-20;line(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1,cx+Math.cos(a)*r2,cy+Math.sin(a)*r2,major?'rgba(221,242,252,.80)':'rgba(116,164,191,.45)',major?2:1);if(major){const val=i*5;mtext(val,cx+Math.cos(a)*(r-48),cy+Math.sin(a)*(r-48)+5,15,C.white,800,'center');}}
   const glass=ctx.createRadialGradient(cx,cy-30,20,cx,cy,140);glass.addColorStop(0,'rgba(13,43,62,.24)');glass.addColorStop(1,'rgba(2,8,14,.72)');ctx.fillStyle=glass;ctx.beginPath();ctx.arc(cx,cy,139,0,Math.PI*2);ctx.fill();
@@ -1761,7 +1791,7 @@ function dashModeDrawHUD(ctx){
   ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=6;ctx.stroke();
   if(thr!=null && thr>0){
     ctx.beginPath();ctx.arc(cx,ringY,44,-Math.PI/2,-Math.PI/2+(Math.PI*2)*(thr/100));
-    ctx.strokeStyle=ringCol;ctx.lineWidth=6;ctx.shadowColor=ringCol;ctx.shadowBlur=11;ctx.stroke();ctx.shadowBlur=0;
+    ctx.strokeStyle=ringCol;ctx.lineWidth=6;ctx.stroke();
   } else {
     ctx.beginPath();ctx.arc(cx,ringY,44,0,Math.PI*2);
     ctx.strokeStyle=ringCol;ctx.lineWidth=4;ctx.stroke();

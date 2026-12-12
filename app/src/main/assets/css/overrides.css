@@ -2068,3 +2068,21 @@ body.light #screen-home .dash-row3-b > .dash-card:last-child .pintasan-item{
   border-color:#cbd8ea!important;
 }
 
+/* Thermal relief: matikan backdrop-filter GPU blur & animasi dekoratif latar saat Mode Kokpit atau Head-Unit aktif */
+body.dash-cockpit-open *,
+body.hu-thermal-mode *{
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+body.dash-cockpit-open .astro-orbit-track,
+body.dash-cockpit-open .home-charge-est .blink,
+body.dash-cockpit-open .hero-charge-pill .blink,
+body.dash-cockpit-open .wl-dot,
+body.dash-cockpit-open .music-disc.playing,
+body.dash-cockpit-open .conn-chip.busy .cc-dot,
+body.hu-thermal-mode .astro-orbit-track,
+body.hu-thermal-mode .wl-dot{
+  animation:none!important;
+}
+
+

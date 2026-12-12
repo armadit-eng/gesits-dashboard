@@ -1135,6 +1135,7 @@ function _huPushToNative(cfg){
 function huRefreshStatusUi(cfgOverride){
   const cfg = cfgOverride || _huLoadCfg();
   const on = !!cfg.enabled;
+  if(document.body) document.body.classList.toggle('hu-thermal-mode', on);
 
   // Kartu ringkas di Tab Akun
   const akunCard = document.getElementById('akunHeadUnitCard');

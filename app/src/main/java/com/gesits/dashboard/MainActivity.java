@@ -3293,7 +3293,8 @@ public class MainActivity extends Activity {
         ws.setBlockNetworkImage(false);
         ws.setBlockNetworkLoads(false);
 
-        WebView.setWebContentsDebuggingEnabled(true); // TEMPORARY ON — buat debug getUserMedia() via chrome://inspect, matikan lagi (false) setelah masalah kamera kelar
+        boolean isDebuggableApp = (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        WebView.setWebContentsDebuggingEnabled(isDebuggableApp);
 
         // Immersive fullscreen via WindowInsetsControllerCompat (avoids deprecated
         // view-level setSystemUiVisibility relayouts during SurfaceSyncGroup).
