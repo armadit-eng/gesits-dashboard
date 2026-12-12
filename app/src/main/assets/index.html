@@ -2376,50 +2376,99 @@ function motoImgFallback(img){
       <button class="np-sheet-close" aria-label="Tutup Uji Akselerasi" onclick="closeAccelModal()">✕</button>
     </div>
     <div class="np-sheet-body">
-      <div class="molis-stat-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
-        <div>
-          <div style="font-size:10px;color:var(--muted);font-weight:700" id="accelSrcLbl">SUMBER TELEMETRI: MENUNGGU</div>
-          <div style="display:flex;align-items:baseline;gap:6px;margin-top:2px">
-            <span id="accelLiveSpd" style="font-family:'Rajdhani',sans-serif;font-size:36px;font-weight:800;line-height:1;color:var(--text)">0</span>
-            <span style="font-size:12px;color:var(--muted);font-weight:700">km/j</span>
-            <span id="accelLivePwr" style="font-size:12px;color:#00e5ff;font-weight:700;margin-left:6px">— W</span>
+      <div class="accel-tabs" role="tablist">
+        <button type="button" id="accelTabRunBtn" class="accel-tab-btn active" onclick="accelSwitchTab('run')">⚡ Uji &amp; Rekor</button>
+        <button type="button" id="accelTabBoardBtn" class="accel-tab-btn" onclick="accelSwitchTab('board')">🏆 Klasemen</button>
+      </div>
+
+      <div id="accelPaneRun">
+        <div class="molis-stat-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+          <div>
+            <div style="font-size:10px;color:var(--muted);font-weight:700" id="accelSrcLbl">SUMBER TELEMETRI: MENUNGGU</div>
+            <div style="display:flex;align-items:baseline;gap:6px;margin-top:2px">
+              <span id="accelLiveSpd" style="font-family:'Rajdhani',sans-serif;font-size:36px;font-weight:800;line-height:1;color:var(--text)">0</span>
+              <span style="font-size:12px;color:var(--muted);font-weight:700">km/j</span>
+              <span id="accelLivePwr" style="font-size:12px;color:#00e5ff;font-weight:700;margin-left:6px">— W</span>
+            </div>
+          </div>
+          <div style="text-align:right">
+            <div id="accelStateBadge" style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(255,255,255,.08);color:var(--muted)">SIAP</div>
+            <div id="accelTimerVal" style="font-family:'Rajdhani',sans-serif;font-size:28px;font-weight:800;color:var(--green);margin-top:2px">0.00 dtk</div>
           </div>
         </div>
-        <div style="text-align:right">
-          <div id="accelStateBadge" style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(255,255,255,.08);color:var(--muted)">SIAP</div>
-          <div id="accelTimerVal" style="font-family:'Rajdhani',sans-serif;font-size:28px;font-weight:800;color:var(--green);margin-top:2px">0.00 dtk</div>
+
+        <div class="chg-kpi-grid" id="accelSplitsGrid">
+          <div class="chg-kpi"><div class="chg-kpi-lbl">0–30 km/j</div><div class="chg-kpi-val" id="acSplit30">—</div></div>
+          <div class="chg-kpi"><div class="chg-kpi-lbl">0–50 km/j</div><div class="chg-kpi-val" id="acSplit50">—</div></div>
+          <div class="chg-kpi"><div class="chg-kpi-lbl">0–60 km/j</div><div class="chg-kpi-val" id="acSplit60" style="color:var(--green)">—</div></div>
+          <div class="chg-kpi"><div class="chg-kpi-lbl">0–80 km/j</div><div class="chg-kpi-val" id="acSplit80">—</div></div>
+          <div class="chg-kpi"><div class="chg-kpi-lbl">0–100 m</div><div class="chg-kpi-val" id="acSplit100m">—</div></div>
+          <div class="chg-kpi"><div class="chg-kpi-lbl">Peak Daya / Top Spd</div><div class="chg-kpi-val" id="acPeakMeta">—</div></div>
+        </div>
+
+        <div class="molis-stat-card" style="padding:10px;margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:10.5px;font-weight:700">
+            <span>Kurva Kecepatan (km/j) &amp; Daya (W)</span>
+            <span id="accelChartHint" style="color:var(--muted);font-weight:500">Live / Run terpilih</span>
+          </div>
+          <canvas id="accelDynoCanvas" style="width:100%;height:140px;display:block;border-radius:8px"></canvas>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <button id="accelArmBtn" class="modal-btn primary" style="flex:1.5;min-height:48px" onclick="accelArmToggle()">⚡ Siapkan Start (Arm)</button>
+          <button id="accelFinishBtn" class="btn-std" style="flex:1;min-height:48px;display:none" onclick="accelStopAndSave(false)">⏹ Selesai</button>
+          <button class="btn-std" style="flex:0.8;min-height:48px" onclick="accelResetCurrent()">Reset</button>
+        </div>
+
+        <div id="accelRunShareBar" class="accel-share-bar" style="display:none">
+          <button type="button" class="btn-std accel-share-btn primary" onclick="accelShareSelectedPng()">📤 Bagikan Kartu</button>
+          <button type="button" class="btn-std accel-share-btn" onclick="accelShareSelectedText()">💬 Share Teks</button>
+          <button type="button" class="btn-std accel-share-btn" onclick="accelSubmitSelectedToBoard()">🏁 Kirim Klasemen</button>
+        </div>
+
+        <div class="molis-stat-card" style="margin-bottom:0">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <div style="font-size:11.5px;font-weight:700">🏆 Rekor Pribadi &amp; Riwayat Uji</div>
+            <span id="accelPbSummary" style="font-size:10px;color:var(--green);font-weight:700"></span>
+          </div>
+          <div id="accelRunsList" style="display:flex;flex-direction:column;gap:6px"></div>
         </div>
       </div>
 
-      <div class="chg-kpi-grid" id="accelSplitsGrid">
-        <div class="chg-kpi"><div class="chg-kpi-lbl">0–30 km/j</div><div class="chg-kpi-val" id="acSplit30">—</div></div>
-        <div class="chg-kpi"><div class="chg-kpi-lbl">0–50 km/j</div><div class="chg-kpi-val" id="acSplit50">—</div></div>
-        <div class="chg-kpi"><div class="chg-kpi-lbl">0–60 km/j</div><div class="chg-kpi-val" id="acSplit60" style="color:var(--green)">—</div></div>
-        <div class="chg-kpi"><div class="chg-kpi-lbl">0–80 km/j</div><div class="chg-kpi-val" id="acSplit80">—</div></div>
-        <div class="chg-kpi"><div class="chg-kpi-lbl">0–100 m</div><div class="chg-kpi-val" id="acSplit100m">—</div></div>
-        <div class="chg-kpi"><div class="chg-kpi-lbl">Peak Daya / Top Spd</div><div class="chg-kpi-val" id="acPeakMeta">—</div></div>
-      </div>
-
-      <div class="molis-stat-card" style="padding:10px;margin-bottom:10px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:10.5px;font-weight:700">
-          <span>Kurva Kecepatan (km/j) &amp; Daya (W)</span>
-          <span id="accelChartHint" style="color:var(--muted);font-weight:500">Live / Run terpilih</span>
+      <div id="accelPaneBoard" style="display:none">
+        <div class="molis-stat-card" style="margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+            <div style="font-size:11.5px;font-weight:700">Profil Rider &amp; Motor</div>
+            <span id="accelBoardMqttBadge" class="accel-mqtt-pill">Siap</span>
+          </div>
+          <div class="accel-profile-grid">
+            <input id="accelBoardNameInput" type="text" maxlength="24" placeholder="Nama Rider (mis. Rider Gesits)" oninput="accelSaveProfile()">
+            <input id="accelBoardSpecInput" type="text" maxlength="28" placeholder="Spek (mis. G1 · Standar / Fardriver)" oninput="accelSaveProfile()">
+          </div>
         </div>
-        <canvas id="accelDynoCanvas" style="width:100%;height:140px;display:block;border-radius:8px"></canvas>
-      </div>
 
-      <div style="display:flex;gap:8px;margin-bottom:12px">
-        <button id="accelArmBtn" class="modal-btn primary" style="flex:1.5;min-height:48px" onclick="accelArmToggle()">⚡ Siapkan Start (Arm)</button>
-        <button id="accelFinishBtn" class="btn-std" style="flex:1;min-height:48px;display:none" onclick="accelStopAndSave(false)">⏹ Selesai</button>
-        <button class="btn-std" style="flex:0.8;min-height:48px" onclick="accelResetCurrent()">Reset</button>
-      </div>
-
-      <div class="molis-stat-card" style="margin-bottom:0">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-          <div style="font-size:11.5px;font-weight:700">🏆 Rekor Pribadi &amp; Riwayat Uji</div>
-          <span id="accelPbSummary" style="font-size:10px;color:var(--green);font-weight:700"></span>
+        <div class="accel-board-scope-row">
+          <button type="button" id="accelScopeCommunityBtn" class="preset-btn active" onclick="accelSetBoardScope('community')">🌐 Komunitas</button>
+          <button type="button" id="accelScopePersonalBtn" class="preset-btn" onclick="accelSetBoardScope('personal')">👤 Rekor Pribadi</button>
         </div>
-        <div id="accelRunsList" style="display:flex;flex-direction:column;gap:6px"></div>
+
+        <div class="accel-board-filters" id="accelBoardFilters">
+          <button type="button" class="accel-filter-pill active" data-metric="s60" onclick="accelSetBoardMetric('s60')">0–60 km/j</button>
+          <button type="button" class="accel-filter-pill" data-metric="s30" onclick="accelSetBoardMetric('s30')">0–30 km/j</button>
+          <button type="button" class="accel-filter-pill" data-metric="d100" onclick="accelSetBoardMetric('d100')">0–100 m</button>
+          <button type="button" class="accel-filter-pill" data-metric="topSpd" onclick="accelSetBoardMetric('topSpd')">Top Speed</button>
+          <button type="button" class="accel-filter-pill" data-metric="peakW" onclick="accelSetBoardMetric('peakW')">Peak Daya</button>
+        </div>
+
+        <div id="accelBoardSubmitBox" class="molis-stat-card" style="margin-bottom:10px"></div>
+
+        <div class="molis-stat-card" style="margin-bottom:0">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div style="font-size:11.5px;font-weight:700" id="accelBoardListTitle">🏆 Peringkat Komunitas</div>
+            <button type="button" class="btn-std-sm" style="min-height:36px" onclick="accelRefreshBoardMqtt(true)">↻ Refresh</button>
+          </div>
+          <div id="accelBoardList" style="display:flex;flex-direction:column;gap:7px"></div>
+        </div>
       </div>
     </div>
   </div>

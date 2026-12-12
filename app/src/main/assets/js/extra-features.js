@@ -48,19 +48,27 @@ function _accelRefreshPintasanSub(){
     el.textContent = 'Timer 0–60 km/j, 100m & peak daya';
   }
 }
-function openAccelModal(){
+function openAccelModal(initialTab){
   _markFeatureDiscovered('accel');
   openNpSheet('accelDynoSheet');
+  _accelLoadProfileToUi();
+  if(!_accelSelectedRunId){
+    const runs = _accelLoadRuns();
+    if(runs.length) _accelSelectedRunId = runs[0].id;
+  }
   _accelRenderSplitsUi();
   _accelRenderRunsList();
   _accelSyncHeaderTelemetry();
+  _accelSyncShareBar();
   _accelStartUiLoop();
+  accelSwitchTab(initialTab === 'board' ? 'board' : (_accelActiveTab || 'run'));
 }
 function closeAccelModal(){
   closeNpSheet('accelDynoSheet');
   if(_accelState !== 'running'){
     _accelStopUiLoop();
   }
+  _accelUnsubscribeBoardMqtt();
 }
 function _accelStartUiLoop(){
   if(_accelRafId) return;
@@ -128,6 +136,7 @@ function accelArmToggle(){
   if(_accelState === 'armed'){
     _accelState = 'idle';
     _accelSyncHeaderTelemetry();
+    _accelSyncShareBar();
     showToast('Timer dibatalkan');
     return;
   }
@@ -147,6 +156,7 @@ function accelArmToggle(){
   _accelDrawChart(_accelSamples);
   _accelStartUiLoop();
   _accelSyncHeaderTelemetry(tel);
+  _accelSyncShareBar();
   showToast('🏁 Timer siap! Tarik gas untuk memulai pengukuran');
 }
 function _accelResetData(){
@@ -168,6 +178,7 @@ function accelResetCurrent(){
   _accelRenderSplitsUi();
   _accelDrawChart([]);
   _accelSyncHeaderTelemetry();
+  _accelSyncShareBar();
 }
 function _accelOnTelemetryTick(spd, srcType){
   if(_accelState !== 'armed' && _accelState !== 'running') return;
@@ -177,6 +188,7 @@ function _accelOnTelemetryTick(spd, srcType){
   if(_accelState === 'armed'){
     if(useSpd >= 1.5){
       _accelState = 'running';
+      _accelSyncShareBar();
       _accelStartPerf = nowPerf;
       _accelLastSamplePerf = nowPerf;
       _accelLastSpdMs = 0;
@@ -254,9 +266,11 @@ function accelStopAndSave(auto){
     showToast(auto ? 'Run dibatalkan (kecepatan puncak < 12 km/j)' : 'Run dihentikan (belum mencapai 12 km/j)');
     return;
   }
+  const telNow = _accelGetLiveTelemetry();
   const run = {
     id: 'ac_' + Date.now(),
     ts: Date.now(),
+    src: telNow.src && telNow.src.includes('BLE') ? 'BLE' : 'GPS',
     s30: _accelSplits.s30 ? Number(_accelSplits.s30.toFixed(2)) : null,
     s50: _accelSplits.s50 ? Number(_accelSplits.s50.toFixed(2)) : null,
     s60: _accelSplits.s60 ? Number(_accelSplits.s60.toFixed(2)) : null,
@@ -273,6 +287,7 @@ function accelStopAndSave(auto){
   _accelSaveRuns(runs);
   _accelSelectedRunId = run.id;
   _accelRenderRunsList();
+  _accelSyncShareBar();
   _accelRefreshPintasanSub();
   showToast('🏆 Uji akselerasi tersimpan! Top ' + run.topSpd + ' km/j');
 }
@@ -374,14 +389,19 @@ function _accelRenderRunsList(){
     const active = _accelSelectedRunId === r.id;
     const dt = new Date(r.ts).toLocaleDateString('id-ID',{day:'numeric',month:'short'}) + ' ' + new Date(r.ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
     const s60Str = r.s60 ? `0–60: <b>${r.s60.toFixed(2)}s</b>` : (r.s50 ? `0–50: <b>${r.s50.toFixed(2)}s</b>` : `Top <b>${r.topSpd} km/j</b>`);
+    const srcTag = r.src ? ` · <span class="accel-src-pill ${r.src==='BLE'?'ble':'gps'}">${escapeHtml(r.src)}</span>` : '';
     return `<div class="accel-run-row ${active?'active':''}" onclick="accelSelectRun('${r.id}')">
       <div style="min-width:0;flex:1">
-        <div style="font-size:11.5px;font-weight:700;color:var(--text)">${s60Str} · ${r.d100 ? r.d100.toFixed(2)+'s/100m' : r.topSpd+' km/j'}</div>
+        <div style="font-size:11.5px;font-weight:700;color:var(--text)">${s60Str} · ${r.d100 ? r.d100.toFixed(2)+'s/100m' : r.topSpd+' km/j'}${srcTag}</div>
         <div style="font-size:10px;color:var(--muted)">${dt}${r.peakW ? ' · Peak '+r.peakW+'W' : ''}</div>
       </div>
-      <button type="button" class="btn-std-sm" style="min-height:32px;color:var(--danger)" onclick="event.stopPropagation();accelDeleteRun('${r.id}')">Hapus</button>
+      <div style="display:flex;gap:5px;flex-shrink:0">
+        <button type="button" class="btn-std-sm" style="min-height:36px;padding:4px 9px" title="Bagikan hasil dyno" onclick="event.stopPropagation();accelShareSelectedPng('${r.id}')">📤</button>
+        <button type="button" class="btn-std-sm" style="min-height:36px;color:var(--danger)" onclick="event.stopPropagation();accelDeleteRun('${r.id}')">Hapus</button>
+      </div>
     </div>`;
   }).join('');
+  _accelSyncShareBar();
 }
 function accelSelectRun(id){
   const r = _accelLoadRuns().find(x => x.id === id);
@@ -392,13 +412,603 @@ function accelSelectRun(id){
   const hint = document.getElementById('accelChartHint');
   if(hint) hint.textContent = new Date(r.ts).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   _accelRenderRunsList();
+  _accelSyncShareBar();
 }
 function accelDeleteRun(id){
   const next = _accelLoadRuns().filter(x => x.id !== id);
   _accelSaveRuns(next);
-  if(_accelSelectedRunId === id) _accelSelectedRunId = null;
+  if(_accelSelectedRunId === id) _accelSelectedRunId = next.length ? next[0].id : null;
   _accelRenderRunsList();
+  _accelSyncShareBar();
   _accelRefreshPintasanSub();
+  if(_accelActiveTab === 'board') accelRenderBoard();
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// 1B. SHARE HASIL UJI DYNO (KARTU PNG + TEKS) & KLASEMEN (PRIBADI + KOMUNITAS)
+// ══════════════════════════════════════════════════════════════════════════
+const ACCEL_PROFILE_KEY = 'gesits_dyno_profile_v1';
+const ACCEL_BOARD_CACHE_KEY = 'gesits_dyno_board_v1';
+const ACCEL_BOARD_TOPIC_PREFIX = 'gesits/v1/dyno/board/';
+let _accelActiveTab = 'run'; // 'run' | 'board'
+let _accelBoardScope = 'community'; // 'community' | 'personal'
+let _accelBoardMetric = 's60'; // 's60' | 's30' | 'd100' | 'topSpd' | 'peakW'
+let _accelBoardSubscribed = false;
+const _accelBoardMap = (()=>{
+  const m = new Map();
+  try{
+    const arr = JSON.parse(localStorage.getItem(ACCEL_BOARD_CACHE_KEY) || '[]');
+    if(Array.isArray(arr)) arr.forEach(it=>{ if(it && it.cid) m.set(it.cid, it); });
+  }catch(e){}
+  return m;
+})();
+
+function _accelSaveBoardCache(){
+  try{
+    const arr = Array.from(_accelBoardMap.values()).slice(0, 120);
+    localStorage.setItem(ACCEL_BOARD_CACHE_KEY, JSON.stringify(arr));
+  }catch(e){}
+}
+function _accelLoadProfile(){
+  let p = { name:'', spec:'' };
+  try{ p = Object.assign(p, JSON.parse(localStorage.getItem(ACCEL_PROFILE_KEY) || '{}') || {}); }catch(e){}
+  if(!p.name){
+    try{
+      const kc = JSON.parse(localStorage.getItem('gesits_konvoi_cfg') || '{}');
+      if(kc && kc.name) p.name = kc.name;
+    }catch(e){}
+  }
+  return p;
+}
+function _accelLoadProfileToUi(){
+  const p = _accelLoadProfile();
+  const nEl = document.getElementById('accelBoardNameInput');
+  const sEl = document.getElementById('accelBoardSpecInput');
+  if(nEl && !nEl.value) nEl.value = p.name || '';
+  if(sEl && !sEl.value) sEl.value = p.spec || '';
+}
+function accelSaveProfile(){
+  const nEl = document.getElementById('accelBoardNameInput');
+  const sEl = document.getElementById('accelBoardSpecInput');
+  const name = (nEl ? nEl.value : '').trim().slice(0, 24);
+  const spec = (sEl ? sEl.value : '').trim().slice(0, 28);
+  try{ localStorage.setItem(ACCEL_PROFILE_KEY, JSON.stringify({ name, spec })); }catch(e){}
+}
+function _accelGetActiveRun(runId){
+  const runs = _accelLoadRuns();
+  if(!runs.length) return null;
+  if(runId) return runs.find(r=>r.id===runId) || runs[0];
+  if(_accelSelectedRunId) return runs.find(r=>r.id===_accelSelectedRunId) || runs[0];
+  return runs[0];
+}
+function _accelSyncShareBar(){
+  const bar = document.getElementById('accelRunShareBar');
+  if(!bar) return;
+  bar.style.display = (_accelLoadRuns().length > 0 && _accelState !== 'running') ? 'grid' : 'none';
+}
+
+function accelSwitchTab(tab){
+  _accelActiveTab = tab === 'board' ? 'board' : 'run';
+  const rPane = document.getElementById('accelPaneRun');
+  const bPane = document.getElementById('accelPaneBoard');
+  const rBtn = document.getElementById('accelTabRunBtn');
+  const bBtn = document.getElementById('accelTabBoardBtn');
+  if(rPane) rPane.style.display = _accelActiveTab === 'run' ? 'block' : 'none';
+  if(bPane) bPane.style.display = _accelActiveTab === 'board' ? 'block' : 'none';
+  if(rBtn) rBtn.classList.toggle('active', _accelActiveTab === 'run');
+  if(bBtn) bBtn.classList.toggle('active', _accelActiveTab === 'board');
+  if(_accelActiveTab === 'board'){
+    _accelLoadProfileToUi();
+    if(_accelBoardScope === 'community') accelRefreshBoardMqtt(false);
+    accelRenderBoard();
+  } else {
+    _accelUnsubscribeBoardMqtt();
+  }
+}
+
+function _accelEnsureBoardMqtt(){
+  if(typeof _ensureSharedMqtt !== 'function') return null;
+  const mqtt = _ensureSharedMqtt();
+  if(!mqtt.wantActive) mqtt.start();
+  if(!_accelBoardSubscribed){
+    mqtt.subscribe(ACCEL_BOARD_TOPIC_PREFIX + '+');
+    _accelBoardSubscribed = true;
+  }
+  return mqtt;
+}
+function _accelUnsubscribeBoardMqtt(){
+  if(_accelBoardSubscribed && typeof _sharedMqtt !== 'undefined' && _sharedMqtt){
+    try{ _sharedMqtt.unsubscribe(ACCEL_BOARD_TOPIC_PREFIX + '+'); }catch(e){}
+  }
+  _accelBoardSubscribed = false;
+}
+function accelRefreshBoardMqtt(notify){
+  const mqtt = _accelEnsureBoardMqtt();
+  _accelUpdateMqttBadge();
+  if(notify) showToast(mqtt && mqtt.connected ? '↻ Menyinkronkan klasemen…' : '⏳ Menghubungkan ke broker klasemen…');
+}
+function _accelUpdateMqttBadge(){
+  const el = document.getElementById('accelBoardMqttBadge');
+  if(!el) return;
+  if(_accelBoardScope === 'personal'){
+    el.textContent = 'LOKAL';
+    el.className = 'accel-mqtt-pill on';
+    return;
+  }
+  const conn = (typeof _sharedMqtt !== 'undefined' && _sharedMqtt && _sharedMqtt.connected);
+  const want = (typeof _sharedMqtt !== 'undefined' && _sharedMqtt && _sharedMqtt.wantActive);
+  if(conn){ el.textContent = 'LIVE ONLINE'; el.className = 'accel-mqtt-pill on'; }
+  else if(want){ el.textContent = 'MENGHUBUNGKAN…'; el.className = 'accel-mqtt-pill busy'; }
+  else { el.textContent = 'CACHE OFFLINE'; el.className = 'accel-mqtt-pill'; }
+}
+function _onDynoBoardMqttStatus(){
+  _accelUpdateMqttBadge();
+}
+function _onDynoBoardMqttMsg(topic, payloadStr){
+  if(!topic || !topic.startsWith(ACCEL_BOARD_TOPIC_PREFIX)) return;
+  const cid = topic.slice(ACCEL_BOARD_TOPIC_PREFIX.length).trim();
+  if(!cid) return;
+  if(!payloadStr || !payloadStr.trim()){
+    _accelBoardMap.delete(cid);
+    _accelSaveBoardCache();
+    if(_accelActiveTab === 'board') accelRenderBoard();
+    return;
+  }
+  try{
+    const d = JSON.parse(payloadStr);
+    if(!d || typeof d !== 'object') return;
+    const entry = {
+      cid,
+      name: String(d.name || 'Rider Gesits').slice(0, 24),
+      spec: String(d.spec || 'Gesits EV').slice(0, 28),
+      src: d.src === 'BLE' ? 'BLE' : 'GPS',
+      s30: (typeof d.s30 === 'number' && d.s30 > 0.3 && d.s30 < 30) ? Number(d.s30.toFixed(2)) : null,
+      s50: (typeof d.s50 === 'number' && d.s50 > 0.5 && d.s50 < 40) ? Number(d.s50.toFixed(2)) : null,
+      s60: (typeof d.s60 === 'number' && d.s60 > 0.8 && d.s60 < 45) ? Number(d.s60.toFixed(2)) : null,
+      s80: (typeof d.s80 === 'number' && d.s80 > 1.2 && d.s80 < 60) ? Number(d.s80.toFixed(2)) : null,
+      d100: (typeof d.d100 === 'number' && d.d100 > 1.5 && d.d100 < 45) ? Number(d.d100.toFixed(2)) : null,
+      topSpd: (typeof d.topSpd === 'number' && d.topSpd >= 12 && d.topSpd <= 180) ? Number(d.topSpd.toFixed(1)) : 0,
+      peakW: (typeof d.peakW === 'number' && d.peakW >= 0 && d.peakW <= 30000) ? Math.round(d.peakW) : 0,
+      peakA: (typeof d.peakA === 'number' && d.peakA >= 0 && d.peakA <= 500) ? Number(d.peakA.toFixed(1)) : 0,
+      ts: Number(d.ts) || Date.now()
+    };
+    _accelBoardMap.set(cid, entry);
+    _accelSaveBoardCache();
+    if(_accelActiveTab === 'board') accelRenderBoard();
+  }catch(e){}
+}
+
+function accelSetBoardScope(scope){
+  _accelBoardScope = scope === 'personal' ? 'personal' : 'community';
+  document.getElementById('accelScopeCommunityBtn')?.classList.toggle('active', _accelBoardScope === 'community');
+  document.getElementById('accelScopePersonalBtn')?.classList.toggle('active', _accelBoardScope === 'personal');
+  if(_accelBoardScope === 'community') _accelEnsureBoardMqtt();
+  _accelUpdateMqttBadge();
+  accelRenderBoard();
+}
+function accelSetBoardMetric(metric){
+  const allowed = ['s60','s30','d100','topSpd','peakW'];
+  _accelBoardMetric = allowed.indexOf(metric) !== -1 ? metric : 's60';
+  document.querySelectorAll('#accelBoardFilters .accel-filter-pill').forEach(btn=>{
+    btn.classList.toggle('active', btn.dataset.metric === _accelBoardMetric);
+  });
+  accelRenderBoard();
+}
+
+function _accelMetricMeta(metric){
+  return {
+    s60:    { label:'0–60 km/j', asc:true,  fmt:r=>r.s60?r.s60.toFixed(2)+'s':null, val:r=>r.s60 },
+    s30:    { label:'0–30 km/j', asc:true,  fmt:r=>r.s30?r.s30.toFixed(2)+'s':null, val:r=>r.s30 },
+    d100:   { label:'0–100 m',   asc:true,  fmt:r=>r.d100?r.d100.toFixed(2)+'s':null, val:r=>r.d100 },
+    topSpd: { label:'Top Speed', asc:false, fmt:r=>r.topSpd?r.topSpd.toFixed(1)+' km/j':null, val:r=>r.topSpd },
+    peakW:  { label:'Peak Daya', asc:false, fmt:r=>r.peakW?r.peakW+' W':null, val:r=>r.peakW }
+  }[metric] || { label:'0–60 km/j', asc:true, fmt:r=>r.s60?r.s60.toFixed(2)+'s':null, val:r=>r.s60 };
+}
+
+function _accelPickBestLocalRun(metric){
+  const runs = _accelLoadRuns();
+  if(!runs.length) return null;
+  const meta = _accelMetricMeta(metric);
+  const valid = runs.filter(r=>{
+    const v = meta.val(r);
+    return typeof v === 'number' && v > 0;
+  });
+  if(!valid.length) return runs[0];
+  valid.sort((a,b)=> meta.asc ? (meta.val(a) - meta.val(b)) : (meta.val(b) - meta.val(a)));
+  return valid[0];
+}
+
+function _accelBuildSubmissionPayload(run){
+  const prof = _accelLoadProfile();
+  const cid = (typeof _getGesitsClientId === 'function') ? _getGesitsClientId() : ('gs_' + Date.now());
+  return {
+    cid,
+    name: (prof.name || 'Rider Gesits').slice(0, 24),
+    spec: (prof.spec || 'Gesits EV').slice(0, 28),
+    src: run.src === 'BLE' ? 'BLE' : 'GPS',
+    s30: run.s30 || null,
+    s50: run.s50 || null,
+    s60: run.s60 || null,
+    s80: run.s80 || null,
+    d100: run.d100 || null,
+    topSpd: run.topSpd || 0,
+    peakW: run.peakW || 0,
+    peakA: run.peakA || 0,
+    ts: run.ts || Date.now()
+  };
+}
+
+function _accelPublishBoardEntry(run){
+  if(!run){ showToast('Belum ada rekaman uji dyno untuk dikirim'); return; }
+  accelSaveProfile();
+  const mqtt = _accelEnsureBoardMqtt();
+  if(!mqtt){ showToast('Koneksi klasemen tidak tersedia'); return; }
+  const payload = _accelBuildSubmissionPayload(run);
+  _accelBoardMap.set(payload.cid, payload);
+  _accelSaveBoardCache();
+
+  const tryPub = ()=>{
+    const ok = mqtt.publish(ACCEL_BOARD_TOPIC_PREFIX + payload.cid, JSON.stringify(payload), true);
+    if(ok){
+      showToast('🏁 Rekor dyno dikirim ke Klasemen Komunitas!');
+      if(_accelActiveTab === 'board') accelRenderBoard();
+    }
+    return ok;
+  };
+  if(!tryPub()){
+    showToast('⏳ Menghubungkan & mengirim ke Klasemen…');
+    let tries = 0;
+    const iv = setInterval(()=>{
+      tries++;
+      if(mqtt.connected){
+        clearInterval(iv);
+        tryPub();
+      } else if(tries >= 14){
+        clearInterval(iv);
+        showToast('⚠️ Gagal konek ke broker klasemen — cek internet');
+      }
+    }, 500);
+  }
+}
+
+function accelSubmitSelectedToBoard(runId){
+  const r = _accelGetActiveRun(runId);
+  if(!r){ showToast('Belum ada rekaman uji dyno'); return; }
+  _accelPublishBoardEntry(r);
+  accelSwitchTab('board');
+}
+function accelSubmitBestToBoard(){
+  const best = _accelPickBestLocalRun(_accelBoardMetric);
+  _accelPublishBoardEntry(best);
+}
+function accelWithdrawFromBoard(){
+  const cid = (typeof _getGesitsClientId === 'function') ? _getGesitsClientId() : '';
+  if(!cid) return;
+  _accelBoardMap.delete(cid);
+  _accelSaveBoardCache();
+  const mqtt = _accelEnsureBoardMqtt();
+  if(mqtt && mqtt.connected) mqtt.publish(ACCEL_BOARD_TOPIC_PREFIX + cid, '', true);
+  showToast('Skor Anda ditarik dari Klasemen Komunitas');
+  accelRenderBoard();
+}
+
+function accelRenderBoard(){
+  const box = document.getElementById('accelBoardSubmitBox');
+  const listEl = document.getElementById('accelBoardList');
+  const titleEl = document.getElementById('accelBoardListTitle');
+  if(!listEl) return;
+
+  const meta = _accelMetricMeta(_accelBoardMetric);
+  const myCid = (typeof _getGesitsClientId === 'function') ? _getGesitsClientId() : '';
+  const bestLocal = _accelPickBestLocalRun(_accelBoardMetric);
+
+  if(box){
+    if(_accelBoardScope === 'community'){
+      const mineOnline = myCid ? _accelBoardMap.get(myCid) : null;
+      const bestVal = bestLocal ? meta.fmt(bestLocal) : null;
+      const bestDesc = bestLocal
+        ? `Rekor terbaik lokal (${meta.label}): <b>${bestVal || (bestLocal.topSpd + ' km/j')}</b> · Top ${bestLocal.topSpd} km/j`
+        : 'Belum ada hasil uji dyno di HP ini.';
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div style="min-width:0;flex:1">
+          <div style="font-size:11px;font-weight:700;color:var(--text)">Kirim Rekor ke Klasemen Komunitas</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px">${bestDesc}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          ${bestLocal ? `<button type="button" class="modal-btn primary" style="min-height:38px;padding:6px 12px;font-size:11px" onclick="accelSubmitBestToBoard()">🚀 Kirim</button>` : ''}
+          ${mineOnline ? `<button type="button" class="btn-std-sm" style="min-height:38px;color:var(--danger)" onclick="accelWithdrawFromBoard()">Tarik</button>` : ''}
+        </div>
+      </div>`;
+    } else {
+      const runs = _accelLoadRuns();
+      const pb60 = runs.map(r=>r.s60).filter(v=>typeof v==='number'&&v>0).sort((a,b)=>a-b)[0];
+      const maxTop = runs.map(r=>r.topSpd||0).sort((a,b)=>b-a)[0];
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--text)">Statistik Pribadi (${runs.length} rekaman)</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px">PB 0–60: <b>${pb60 ? pb60.toFixed(2)+' dtk' : '—'}</b> · Top Speed: <b>${maxTop ? maxTop.toFixed(1)+' km/j' : '—'}</b></div>
+        </div>
+        ${bestLocal ? `<button type="button" class="btn-std-sm" style="min-height:38px" onclick="accelShareSelectedPng('${bestLocal.id}')">📤 Share PB</button>` : ''}
+      </div>`;
+    }
+  }
+
+  if(titleEl){
+    titleEl.textContent = (_accelBoardScope === 'community' ? '🏆 Peringkat Komunitas' : '👤 Peringkat Pribadi') + ' · ' + meta.label;
+  }
+
+  let rows = [];
+  if(_accelBoardScope === 'community'){
+    rows = Array.from(_accelBoardMap.values());
+  } else {
+    const prof = _accelLoadProfile();
+    rows = _accelLoadRuns().map(r=>({ ...r, name: prof.name || 'Rekaman Lokal', spec: prof.spec || 'Pribadi', isLocal:true }));
+  }
+
+  rows = rows.filter(r => {
+    const v = meta.val(r);
+    return typeof v === 'number' && v > 0;
+  });
+  rows.sort((a,b)=> meta.asc ? (meta.val(a) - meta.val(b)) : (meta.val(b) - meta.val(a)));
+
+  if(!rows.length){
+    listEl.innerHTML = `<div style="font-size:11px;color:var(--muted);padding:10px 2px;text-align:center">${
+      _accelBoardScope === 'community'
+        ? 'Belum ada data klasemen untuk kategori <b>' + escapeHtml(meta.label) + '</b>. Jadilah yang pertama mengirim rekor!'
+        : 'Belum ada rekaman lokal untuk kategori <b>' + escapeHtml(meta.label) + '</b>.'
+    }</div>`;
+    return;
+  }
+
+  listEl.innerHTML = rows.slice(0, 50).map((r, idx)=>{
+    const rank = idx + 1;
+    const rankCls = rank === 1 ? 'r1' : (rank === 2 ? 'r2' : (rank === 3 ? 'r3' : ''));
+    const rankTxt = rank === 1 ? '🥇' : (rank === 2 ? '🥈' : (rank === 3 ? '🥉' : rank));
+    const isMe = _accelBoardScope === 'community' && myCid && r.cid === myCid;
+    const dt = new Date(r.ts).toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+    const subParts = [];
+    if(_accelBoardMetric !== 's60' && r.s60) subParts.push('0–60 ' + r.s60.toFixed(2) + 's');
+    if(_accelBoardMetric !== 'd100' && r.d100) subParts.push('100m ' + r.d100.toFixed(2) + 's');
+    if(_accelBoardMetric !== 'topSpd' && r.topSpd) subParts.push('Top ' + r.topSpd + ' km/j');
+    if(_accelBoardMetric !== 'peakW' && r.peakW) subParts.push(r.peakW + 'W');
+    const src = r.src || 'GPS';
+    const scoreTxt = meta.fmt(r) || '—';
+    const clickAttr = _accelBoardScope === 'personal' ? ` onclick="accelSelectRun('${escapeHtml(r.id)}');accelSwitchTab('run')"` : '';
+    return `<div class="accel-board-row ${isMe?'me':''}"${clickAttr}>
+      <div class="accel-rank-badge ${rankCls}">${rankTxt}</div>
+      <div style="min-width:0;flex:1">
+        <div style="font-size:12px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+          <span>${escapeHtml(r.name || 'Rider Gesits')}</span>
+          ${isMe ? '<span class="accel-src-pill ble">ANDA</span>' : ''}
+          <span class="accel-src-pill ${src==='BLE'?'ble':'gps'}">${escapeHtml(src)}</span>
+        </div>
+        <div style="font-size:10px;color:var(--muted);margin-top:1px">${escapeHtml(r.spec || 'Gesits EV')} · ${dt}${subParts.length ? ' · ' + escapeHtml(subParts.slice(0,2).join(' · ')) : ''}</div>
+      </div>
+      <div class="accel-board-score">${escapeHtml(scoreTxt)}<small>${escapeHtml(meta.label)}</small></div>
+    </div>`;
+  }).join('');
+}
+
+function accelShareSelectedText(runId){
+  const r = _accelGetActiveRun(runId);
+  if(!r){ showToast('Belum ada hasil uji dyno untuk dibagikan'); return; }
+  const prof = _accelLoadProfile();
+  const who = prof.name ? `${prof.name}${prof.spec ? ' (' + prof.spec + ')' : ''}` : (prof.spec || 'Rider GESITS');
+  const lines = [
+    `🏁 HASIL UJI DYNO & AKSELERASI GESITS`,
+    `Rider: ${who}`,
+    `Sumber: ${r.src || 'GPS'} · ${new Date(r.ts).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}`,
+    `• 0–30 km/j : ${r.s30 ? r.s30.toFixed(2) + ' dtk' : '—'}`,
+    `• 0–50 km/j : ${r.s50 ? r.s50.toFixed(2) + ' dtk' : '—'}`,
+    `• 0–60 km/j : ${r.s60 ? r.s60.toFixed(2) + ' dtk' : '—'}`,
+    `• 0–80 km/j : ${r.s80 ? r.s80.toFixed(2) + ' dtk' : '—'}`,
+    `• 0–100 m   : ${r.d100 ? r.d100.toFixed(2) + ' dtk' + (r.d100Spd ? ' (' + r.d100Spd + ' km/j)' : '') : '—'}`,
+    `• Top Speed : ${r.topSpd ? r.topSpd.toFixed(1) + ' km/j' : '—'}`,
+    `• Peak Daya : ${r.peakW ? r.peakW + ' W' : '—'}${r.peakA ? ' (' + r.peakA + ' A)' : ''}`
+  ];
+  const txt = lines.join('\n');
+  try{
+    if(window.Android && typeof Android.shareText === 'function'){
+      Android.shareText(txt, 'Hasil Uji Dyno GESITS');
+      return;
+    }
+  }catch(e){}
+  if(navigator.share){
+    navigator.share({ title:'Hasil Uji Dyno GESITS', text:txt }).catch(()=>{});
+  } else if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>showToast('📋 Hasil uji dyno disalin!')).catch(()=>{});
+  } else {
+    showToast('Salin teks tidak didukung di browser ini');
+  }
+}
+
+function _accelRenderDynoShareCanvas(r, callback){
+  const W = 900, H = 640;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  const prof = _accelLoadProfile();
+
+  // Deep cosmic observatory background
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#020512');
+  bg.addColorStop(0.55, '#061126');
+  bg.addColorStop(1, '#02040c');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  const neb = ctx.createRadialGradient(W*0.78, 120, 20, W*0.78, 120, 340);
+  neb.addColorStop(0, 'rgba(56,189,248,0.16)');
+  neb.addColorStop(0.5, 'rgba(0,232,144,0.07)');
+  neb.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = neb; ctx.fillRect(0, 0, W, H);
+
+  // Subtle stars
+  for(let i=0;i<54;i++){
+    const sx = ((i*197+43)%860)+20, sy = ((i*131+29)%600)+20;
+    ctx.fillStyle = `rgba(226,238,255,${0.18 + (i%5)*0.11})`;
+    ctx.beginPath(); ctx.arc(sx, sy, (i%4===0?1.6:0.9), 0, Math.PI*2); ctx.fill();
+  }
+
+  // Outer border
+  ctx.strokeStyle = 'rgba(125,211,252,0.28)';
+  ctx.lineWidth = 2;
+  mvRoundRect(ctx, 18, 18, W-36, H-36, 22);
+  ctx.stroke();
+
+  // Header
+  ctx.fillStyle = '#00e890';
+  ctx.font = '800 13px Inter,Arial,sans-serif';
+  ctx.fillText('GESITS ELECTRIC · UJI AKSELERASI & DYNO', 44, 58);
+
+  const riderLine = (prof.name || 'Rider Gesits') + (prof.spec ? '  ·  ' + prof.spec : '');
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '800 28px Rajdhani,Inter,Arial,sans-serif';
+  ctx.fillText(riderLine, 44, 94);
+
+  const dtStr = new Date(r.ts).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '600 13px Inter,Arial,sans-serif';
+  ctx.fillText(dtStr, 44, 118);
+
+  // Source badge top-right
+  const srcTxt = (r.src === 'BLE' ? 'BLE MOTOR' : 'GPS LIVE');
+  ctx.fillStyle = r.src === 'BLE' ? 'rgba(0,232,144,0.16)' : 'rgba(245,158,11,0.18)';
+  ctx.strokeStyle = r.src === 'BLE' ? 'rgba(0,232,144,0.55)' : 'rgba(245,158,11,0.55)';
+  ctx.lineWidth = 1.5;
+  mvRoundRect(ctx, W-164, 42, 120, 32, 16);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = r.src === 'BLE' ? '#00e890' : '#fbbf24';
+  ctx.font = '800 12px Inter,Arial,sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(srcTxt, W-104, 62);
+  ctx.textAlign = 'left';
+
+  // KPI cards (2 rows x 3 cols)
+  const kpis = [
+    { lbl:'0–60 KM/J', val: r.s60 ? r.s60.toFixed(2)+' dtk' : '—', col:'#00e890' },
+    { lbl:'0–30 KM/J', val: r.s30 ? r.s30.toFixed(2)+' dtk' : '—', col:'#f8fafc' },
+    { lbl:'0–50 KM/J', val: r.s50 ? r.s50.toFixed(2)+' dtk' : '—', col:'#f8fafc' },
+    { lbl:'0–100 METER', val: r.d100 ? r.d100.toFixed(2)+' dtk' : '—', col:'#38bdf8' },
+    { lbl:'TOP SPEED', val: r.topSpd ? r.topSpd.toFixed(1)+' km/j' : '—', col:'#f8fafc' },
+    { lbl:'PEAK DAYA', val: r.peakW ? r.peakW+' W' : '—', col:'#38bdf8' }
+  ];
+  const cw = 260, ch = 84, gap = 16, sx0 = 44, sy0 = 142;
+  kpis.forEach((k, idx)=>{
+    const col = idx % 3, row = Math.floor(idx / 3);
+    const x = sx0 + col*(cw + gap), y = sy0 + row*(ch + 12);
+    ctx.fillStyle = 'rgba(10,18,38,0.88)';
+    ctx.strokeStyle = idx===0 ? 'rgba(0,232,144,0.48)' : 'rgba(147,197,253,0.18)';
+    ctx.lineWidth = 1.4;
+    mvRoundRect(ctx, x, y, cw, ch, 14);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 11px Inter,Arial,sans-serif';
+    ctx.fillText(k.lbl, x+16, y+28);
+    ctx.fillStyle = k.col;
+    ctx.font = '800 32px Rajdhani,Inter,Arial,sans-serif';
+    ctx.fillText(k.val, x+16, y+66);
+  });
+
+  // Dyno Curve panel
+  const px = 44, py = 336, pw = W - 88, ph = 240;
+  ctx.fillStyle = 'rgba(7,13,28,0.92)';
+  ctx.strokeStyle = 'rgba(147,197,253,0.22)';
+  ctx.lineWidth = 1.4;
+  mvRoundRect(ctx, px, py, pw, ph, 16);
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '700 13px Inter,Arial,sans-serif';
+  ctx.fillText('KURVA DYNO · KECEPATAN (HIJAU) & DAYA (BIRU)', px+18, py+28);
+
+  const samples = Array.isArray(r.samples) ? r.samples : [];
+  if(samples.length >= 2){
+    const gx = px+52, gy = py+46, gw = pw-74, gh = ph-82;
+    ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+    ctx.lineWidth = 1;
+    for(let i=0;i<=4;i++){
+      const yy = gy + (gh*i/4);
+      ctx.beginPath(); ctx.moveTo(gx, yy); ctx.lineTo(gx+gw, yy); ctx.stroke();
+    }
+    const maxT = Math.max(1, samples[samples.length-1].t || 1);
+    const maxV = Math.max(60, ...samples.map(s=>s.v||0));
+    const maxW = Math.max(1000, ...samples.map(s=>s.w||0));
+    const xOf = t => gx + (t/maxT)*gw;
+    const yV = v => gy + gh - (v/maxV)*gh;
+    const yW = w => gy + gh - (w/maxW)*gh;
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 11px Inter,Arial,sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(Math.round(maxV), gx-8, gy+6);
+    ctx.fillText('0', gx-8, gy+gh+4);
+    ctx.textAlign = 'left';
+    ctx.fillText('0s', gx, gy+gh+20);
+    ctx.textAlign = 'right';
+    ctx.fillText(maxT.toFixed(1)+' dtk', gx+gw, gy+gh+20);
+    ctx.textAlign = 'left';
+
+    if(samples.some(s=>(s.w||0)>0)){
+      ctx.save();
+      ctx.setLineDash([6,4]);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      samples.forEach((s,i)=>{ const xx=xOf(s.t), yy=yW(s.w||0); if(i===0) ctx.moveTo(xx,yy); else ctx.lineTo(xx,yy); });
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.strokeStyle = '#00e890';
+    ctx.lineWidth = 3.2;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    samples.forEach((s,i)=>{ const xx=xOf(s.t), yy=yV(s.v||0); if(i===0) ctx.moveTo(xx,yy); else ctx.lineTo(xx,yy); });
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 13px Inter,Arial,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Data kurva detail tidak tersedia', px+pw/2, py+ph/2+6);
+    ctx.textAlign = 'left';
+  }
+
+  ctx.fillStyle = '#4ade80';
+  ctx.font = '700 11px Inter,Arial,sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('GESITS DASHBOARD  ·  TELEMETRY DYNO & LEADERBOARD', W/2, H-32);
+  ctx.textAlign = 'left';
+
+  cv.toBlob(callback, 'image/png');
+}
+
+function accelShareSelectedPng(runId){
+  const r = _accelGetActiveRun(runId);
+  if(!r){ showToast('Belum ada hasil uji dyno untuk dibagikan'); return; }
+  showToast('⏳ Membuat kartu dyno…');
+  _accelRenderDynoShareCanvas(r, async (blob)=>{
+    if(!blob){ showToast('Gagal membuat gambar dyno'); return; }
+    if(typeof Android !== 'undefined' && typeof Android.sharePng === 'function'){
+      const rd = new FileReader();
+      rd.onloadend = ()=>{
+        try{
+          const b64 = String(rd.result || '').split(',')[1];
+          Android.sharePng(b64, 'gesits-dyno-' + r.id + '.png', 'Hasil Uji Dyno GESITS');
+        }catch(e){ showToast('Gagal membagikan: ' + e.message); }
+      };
+      rd.readAsDataURL(blob);
+      return;
+    }
+    const file = new File([blob], 'gesits-dyno.png', { type:'image/png' });
+    if(navigator.share && navigator.canShare && navigator.canShare({ files:[file] })){
+      try{ await navigator.share({ files:[file], title:'Hasil Uji Dyno GESITS' }); return; }catch(e){}
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'gesits-dyno-' + r.id + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+    showToast('✅ Kartu dyno diunduh');
+  });
 }
 
 // ══════════════════════════════════════════════════════════════════════════

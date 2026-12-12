@@ -1387,12 +1387,17 @@ function _ensureSharedMqtt(){
   _sharedMqtt = new _GesitsMqttClient(
     _GESITS_MQTT_BROKERS,
     _getGesitsClientId(),
-    (st, info)=>{ if(typeof _onKonvoiMqttStatus==='function') _onKonvoiMqttStatus(st, info); },
+    (st, info)=>{
+      if(typeof _onKonvoiMqttStatus==='function') _onKonvoiMqttStatus(st, info);
+      if(typeof _onDynoBoardMqttStatus==='function') _onDynoBoardMqttStatus(st, info);
+    },
     (topic, payload)=>{
       if(topic.startsWith('gesits/v2/konvoi/')){
         _sharedMqtt.openKonvoi(topic, payload);
       } else if(topic.startsWith('gesits/v1/hazards/')){
         if(typeof _onHazardMqttMsg==='function') _onHazardMqttMsg(topic, payload);
+      } else if(topic.startsWith('gesits/v1/dyno/')){
+        if(typeof _onDynoBoardMqttMsg==='function') _onDynoBoardMqttMsg(topic, payload);
       }
     }
   );

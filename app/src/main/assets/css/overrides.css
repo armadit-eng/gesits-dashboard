@@ -2085,4 +2085,99 @@ body.hu-thermal-mode .wl-dot{
   animation:none!important;
 }
 
+/* ══ UJI DYNO: SHARE & KLASEMEN ══ */
+.accel-tabs{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;
+}
+.accel-tab-btn{
+  min-height:44px;border-radius:12px;border:1px solid var(--border);
+  background:rgba(255,255,255,.04);color:var(--muted);
+  font-family:'Inter',sans-serif;font-size:12px;font-weight:700;cursor:pointer;
+  transition:all .18s ease;
+}
+.accel-tab-btn.active{
+  background:rgba(var(--green-rgb),.14);border-color:rgba(var(--green-rgb),.65);color:var(--green);
+}
+.accel-share-bar{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px;
+}
+.accel-share-btn{
+  min-height:42px!important;padding:6px 8px!important;font-size:11px!important;font-weight:700!important;
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;
+}
+.accel-share-btn.primary{
+  background:rgba(56,189,248,.14)!important;border-color:rgba(56,189,248,.48)!important;color:#7dd3fc!important;
+}
+.accel-profile-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;
+}
+.accel-profile-grid input{
+  width:100%;box-sizing:border-box;min-height:40px;padding:7px 10px;border-radius:10px;
+  border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--text);
+  font-family:'Inter',sans-serif;font-size:11.5px;font-weight:600;
+}
+.accel-board-scope-row{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;
+}
+.accel-board-scope-row .preset-btn{
+  min-height:42px;font-weight:700;
+}
+.accel-board-filters{
+  display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none;
+}
+.accel-board-filters::-webkit-scrollbar{display:none}
+.accel-filter-pill{
+  flex:0 0 auto;min-height:36px;padding:5px 11px;border-radius:999px;
+  border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--muted);
+  font-family:'Inter',sans-serif;font-size:11px;font-weight:700;cursor:pointer;
+}
+.accel-filter-pill.active{
+  background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.6);color:#7dd3fc;
+}
+.accel-mqtt-pill{
+  padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;
+  background:rgba(148,163,184,.16);color:var(--muted);
+}
+.accel-mqtt-pill.on{background:rgba(var(--green-rgb),.16);color:var(--green)}
+.accel-mqtt-pill.busy{background:rgba(245,158,11,.18);color:#fbbf24}
+.accel-board-row{
+  display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;
+  background:rgba(255,255,255,.035);border:1px solid var(--border);
+}
+.accel-board-row.me{
+  border-color:rgba(var(--green-rgb),.55);background:rgba(var(--green-rgb),.08);
+}
+.accel-rank-badge{
+  width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:800;flex-shrink:0;
+  background:rgba(255,255,255,.06);color:var(--muted);
+}
+.accel-rank-badge.r1{background:rgba(250,204,21,.22);color:#fde047}
+.accel-rank-badge.r2{background:rgba(203,213,225,.20);color:#e2e8f0}
+.accel-rank-badge.r3{background:rgba(251,146,60,.22);color:#fdba74}
+.accel-src-pill{
+  display:inline-block;padding:1px 6px;border-radius:999px;font-size:9px;font-weight:800;letter-spacing:.3px;
+}
+.accel-src-pill.ble{background:rgba(var(--green-rgb),.18);color:var(--green)}
+.accel-src-pill.gps{background:rgba(245,158,11,.18);color:#fbbf24}
+.accel-board-score{
+  text-align:right;flex-shrink:0;font-family:'Rajdhani',sans-serif;font-size:19px;font-weight:800;color:var(--text);
+}
+.accel-board-score small{display:block;font-family:'Inter',sans-serif;font-size:9.5px;font-weight:600;color:var(--muted)}
+body.light .accel-tab-btn,
+body.light .accel-filter-pill,
+body.light .accel-profile-grid input,
+body.light .accel-board-row{
+  background:#f8fafc;border-color:#cbd5e1;color:#334155;
+}
+body.light .accel-tab-btn.active{background:rgba(var(--green-rgb),.12);border-color:var(--green);color:var(--green)}
+body.light .accel-filter-pill.active{background:#e0f2fe;border-color:#0284c7;color:#0369a1}
+body.light .accel-share-btn.primary{background:#e0f2fe!important;border-color:#0284c7!important;color:#0369a1!important}
+body.light .accel-board-row.me{background:rgba(var(--green-rgb),.1);border-color:var(--green)}
+body.light .accel-rank-badge.r1{background:#fef08a;color:#854d0e}
+body.light .accel-rank-badge.r2{background:#e2e8f0;color:#334155}
+body.light .accel-rank-badge.r3{background:#fed7aa;color:#9a3412}
+body.light .accel-src-pill.gps{background:#fef3c7;color:#b45309}
+
+
 
