@@ -2755,6 +2755,42 @@ body.light .hill-item{background:#fff}
   body:not(.landscape-mode) #screen-home .pintasan-chev{font-size:14px!important}
   body:not(.landscape-mode) #screen-home .sm-hide{display:inline!important}
 }
+.accel-run-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:8px 10px;
+  border-radius:10px;
+  background:rgba(255,255,255,.04);
+  border:1px solid var(--border);
+  cursor:pointer;
+  transition:border-color .18s ease, background .18s ease;
+}
+.accel-run-row.active{
+  border-color:var(--green);
+  background:rgba(var(--green-rgb),.1);
+}
+body.light .accel-run-row{
+  background:#f8fafc;
+  border-color:#d4dbe3;
+}
+body.light .accel-run-row.active{
+  background:rgba(var(--green-rgb),.12);
+  border-color:var(--green);
+}
+#accelDynoCanvas{
+  background:rgba(0,0,0,.18);
+  border:1px solid var(--border);
+}
+body.light #accelDynoCanvas{
+  background:#f1f5f9;
+  border-color:#cbd5e1;
+}
+body.light #spCompassDial{
+  background:rgba(var(--green-rgb),.1)!important;
+  border-color:rgba(var(--green-rgb),.55)!important;
+}
 </style>
 
 
@@ -4018,12 +4054,25 @@ function motoImgFallback(img){
       <button class="dash-link-btn" id="lastTripBtn" onclick="">Lihat ringkasan <span>›</span></button>
     </div>
 
-    <div class="dash-card">
-      <div class="dash-card-hdr"><span class="hdr-chip" style="background:rgba(var(--green-rgb),.14);color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>LOKASI MOTOR</div>
+    <div class="dash-card" id="locMotorCard">
+      <div class="dash-card-hdr" style="justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:6px"><span class="hdr-chip" style="background:rgba(var(--green-rgb),.14);color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>LOKASI MOTOR</div>
+        <span id="locSmartDistPill" style="display:none;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(var(--green-rgb),.14);color:var(--green)">—</span>
+      </div>
       <div style="font-size:10px;color:var(--muted);margin-bottom:4px">Parkir terakhir</div>
-      <div class="loc-addr" id="locAddr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;vertical-align:-1px;margin-right:2px"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Lokasi belum tersedia</div>
-      <div class="loc-time" id="locTime">—</div>
-      <button class="dash-primary-btn" onclick="navigateToParked()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px;margin-right:3px"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>Temukan Motor</button>
+      <div style="display:flex;align-items:flex-start;gap:8px">
+        <div style="flex:1;min-width:0">
+          <div class="loc-addr" id="locAddr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;vertical-align:-1px;margin-right:2px"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Lokasi belum tersedia</div>
+          <div id="locParkNoteBadge" style="display:none;margin-top:4px;font-size:10.5px;font-weight:700;color:var(--warning)"></div>
+          <div class="loc-time" id="locTime">—</div>
+          <div id="locParkTimerRow" style="display:none;margin-top:3px;font-size:10.5px;font-weight:700;color:#29b6f6"></div>
+        </div>
+        <img id="locParkThumb" alt="Foto parkir" onclick="openSmartParkModal()" style="display:none;width:48px;height:48px;border-radius:10px;object-fit:cover;border:1px solid var(--border);cursor:pointer;flex-shrink:0">
+      </div>
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <button class="dash-primary-btn" style="flex:1.25;margin-top:0" onclick="navigateToParked()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px;margin-right:3px"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>Temukan</button>
+        <button type="button" class="btn-std-sm" style="flex:1;min-height:38px;border-radius:10px;font-size:11.5px;font-weight:700" onclick="openSmartParkModal()">🅿️ Parkir Pintar</button>
+      </div>
     </div>
 
     <div class="dash-card">
@@ -4067,6 +4116,16 @@ function motoImgFallback(img){
         <div class="pintasan-item" onclick="openRangeCalcModal()">
           <div class="pintasan-ico" style="background:rgba(255,167,38,.16);color:#ffa726"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
           <div><div class="pintasan-title">Kalkulator Jarak</div><div class="pintasan-sub">Estimasi jarak &amp; eco speed</div></div>
+          <div class="pintasan-chev">›</div>
+        </div>
+        <div class="pintasan-item" onclick="openAccelModal()">
+          <div class="pintasan-ico" style="background:rgba(255,82,82,.16);color:#ff5252"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></div>
+          <div><div class="pintasan-title">Uji Akselerasi (0–60)</div><div class="pintasan-sub" id="pintasanAccelSub">Timer 0–60 km/j, 100m &amp; peak daya</div></div>
+          <div class="pintasan-chev">›</div>
+        </div>
+        <div class="pintasan-item" onclick="openRouteImportModal()">
+          <div class="pintasan-ico" style="background:rgba(41,182,246,.16);color:#29b6f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+          <div><div class="pintasan-title">Impor Rute GPX / KML</div><div class="pintasan-sub">Muat track &amp; waypoint touring ke peta</div></div>
           <div class="pintasan-chev">›</div>
         </div>
         <div class="pintasan-item" onclick="openSetupWizard(0)">
@@ -4884,8 +4943,9 @@ function motoImgFallback(img){
 
       <div style="padding:8px 20px max(16px,calc(12px + env(safe-area-inset-bottom,0px)));display:flex;flex-direction:column;gap:8px;flex-shrink:0;border-top:1px solid var(--border);background:var(--bg)">
         <div style="display:flex;gap:8px">
-          <button onclick="tpClearAll()" style="flex:1;min-height:44px;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:12px;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">Reset</button>
-          <button onclick="calculateTripPlan()" style="flex:2;min-height:44px;padding:12px;background:var(--teal);border:none;border-radius:12px;color:var(--on-primary);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8" y2="11.01"/><line x1="12" y1="11" x2="12" y2="11.01"/><line x1="16" y1="11" x2="16" y2="11.01"/><line x1="8" y1="15" x2="8" y2="15.01"/><line x1="12" y1="15" x2="12" y2="15.01"/><line x1="16" y1="15" x2="16" y2="15.01"/></svg></span>Hitung Rencana Trip</button>
+          <button onclick="tpClearAll()" style="flex:0.9;min-height:44px;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:12px;color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit">Reset</button>
+          <button onclick="openRouteImportModal()" style="flex:1.1;min-height:44px;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:12px;color:#29b6f6;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">📂 GPX / KML</button>
+          <button onclick="calculateTripPlan()" style="flex:1.8;min-height:44px;padding:12px;background:var(--teal);border:none;border-radius:12px;color:var(--on-primary);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8" y2="11.01"/><line x1="12" y1="11" x2="12" y2="11.01"/><line x1="16" y1="11" x2="16" y2="11.01"/><line x1="8" y1="15" x2="8" y2="15.01"/><line x1="12" y1="15" x2="12" y2="15.01"/><line x1="16" y1="15" x2="16" y2="15.01"/></svg></span>Hitung Trip</button>
         </div>
         <button id="tpStartBtn" onclick="tpStartFirstLeg()" style="display:none;width:100%;min-height:46px;padding:13px;background:var(--green);border:none;border-radius:12px;color:var(--on-primary);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;align-items:center;justify-content:center;gap:6px"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>Mulai Navigasi ke Titik 1</span></button>
       </div>
@@ -5579,6 +5639,173 @@ function motoImgFallback(img){
   </div>
 </div>
 
+<!-- ══ UJI AKSELERASI & DYNO TELEMETRY ══ -->
+<div class="np-sheet-bg" id="accelDynoSheet" onclick="if(event.target===this)closeAccelModal()">
+  <div class="np-sheet">
+    <div class="np-sheet-hdr">
+      <div class="np-sheet-title"><span class="ui-ico" style="color:#ff5252"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></span>Uji Akselerasi &amp; Dyno</div>
+      <button class="np-sheet-close" aria-label="Tutup Uji Akselerasi" onclick="closeAccelModal()">✕</button>
+    </div>
+    <div class="np-sheet-body">
+      <div class="molis-stat-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+        <div>
+          <div style="font-size:10px;color:var(--muted);font-weight:700" id="accelSrcLbl">SUMBER TELEMETRI: MENUNGGU</div>
+          <div style="display:flex;align-items:baseline;gap:6px;margin-top:2px">
+            <span id="accelLiveSpd" style="font-family:'Rajdhani',sans-serif;font-size:36px;font-weight:800;line-height:1;color:var(--text)">0</span>
+            <span style="font-size:12px;color:var(--muted);font-weight:700">km/j</span>
+            <span id="accelLivePwr" style="font-size:12px;color:#00e5ff;font-weight:700;margin-left:6px">— W</span>
+          </div>
+        </div>
+        <div style="text-align:right">
+          <div id="accelStateBadge" style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(255,255,255,.08);color:var(--muted)">SIAP</div>
+          <div id="accelTimerVal" style="font-family:'Rajdhani',sans-serif;font-size:28px;font-weight:800;color:var(--green);margin-top:2px">0.00 dtk</div>
+        </div>
+      </div>
+
+      <div class="chg-kpi-grid" id="accelSplitsGrid">
+        <div class="chg-kpi"><div class="chg-kpi-lbl">0–30 km/j</div><div class="chg-kpi-val" id="acSplit30">—</div></div>
+        <div class="chg-kpi"><div class="chg-kpi-lbl">0–50 km/j</div><div class="chg-kpi-val" id="acSplit50">—</div></div>
+        <div class="chg-kpi"><div class="chg-kpi-lbl">0–60 km/j</div><div class="chg-kpi-val" id="acSplit60" style="color:var(--green)">—</div></div>
+        <div class="chg-kpi"><div class="chg-kpi-lbl">0–80 km/j</div><div class="chg-kpi-val" id="acSplit80">—</div></div>
+        <div class="chg-kpi"><div class="chg-kpi-lbl">0–100 m</div><div class="chg-kpi-val" id="acSplit100m">—</div></div>
+        <div class="chg-kpi"><div class="chg-kpi-lbl">Peak Daya / Top Spd</div><div class="chg-kpi-val" id="acPeakMeta">—</div></div>
+      </div>
+
+      <div class="molis-stat-card" style="padding:10px;margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:10.5px;font-weight:700">
+          <span>Kurva Kecepatan (km/j) &amp; Daya (W)</span>
+          <span id="accelChartHint" style="color:var(--muted);font-weight:500">Live / Run terpilih</span>
+        </div>
+        <canvas id="accelDynoCanvas" style="width:100%;height:140px;display:block;border-radius:8px"></canvas>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <button id="accelArmBtn" class="modal-btn primary" style="flex:1.5;min-height:48px" onclick="accelArmToggle()">⚡ Siapkan Start (Arm)</button>
+        <button id="accelFinishBtn" class="btn-std" style="flex:1;min-height:48px;display:none" onclick="accelStopAndSave(false)">⏹ Selesai</button>
+        <button class="btn-std" style="flex:0.8;min-height:48px" onclick="accelResetCurrent()">Reset</button>
+      </div>
+
+      <div class="molis-stat-card" style="margin-bottom:0">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <div style="font-size:11.5px;font-weight:700">🏆 Rekor Pribadi &amp; Riwayat Uji</div>
+          <span id="accelPbSummary" style="font-size:10px;color:var(--green);font-weight:700"></span>
+        </div>
+        <div id="accelRunsList" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PARKIR PINTAR (CATATAN, FOTO, TIMER & KOMPAS GPS) ══ -->
+<div class="np-sheet-bg" id="smartParkSheet" onclick="if(event.target===this)closeSmartParkModal()">
+  <div class="np-sheet">
+    <div class="np-sheet-hdr">
+      <div class="np-sheet-title"><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>Parkir Pintar &amp; Pencari Motor</div>
+      <button class="np-sheet-close" aria-label="Tutup Parkir Pintar" onclick="closeSmartParkModal()">✕</button>
+    </div>
+    <div class="np-sheet-body">
+      <div class="molis-stat-card" style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+        <div id="spCompassDial" style="width:62px;height:62px;border-radius:50%;border:2px solid rgba(var(--green-rgb),.45);background:rgba(var(--green-rgb),.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative">
+          <svg id="spCompassArrow" viewBox="0 0 24 24" width="32" height="32" style="transition:transform .2s ease-out"><polygon points="12,2 18,20 12,16 6,20" fill="var(--green)" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>
+        </div>
+        <div style="flex:1;min-width:0">
+          <div id="spDistBig" style="font-family:'Rajdhani',sans-serif;font-size:24px;font-weight:800;line-height:1.1;color:var(--text)">Belum dipin</div>
+          <div id="spBearingSub" style="font-size:11px;color:var(--muted);margin-top:2px">Simpan lokasi parkir atau tunggu GPS HP</div>
+          <div id="spAddrSub" style="font-size:10.5px;color:var(--green);font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <button class="modal-btn primary" style="flex:1;min-height:48px" onclick="spPinNow()">📍 Pin Lokasi Sekarang</button>
+        <button class="btn-std" style="flex:1;min-height:48px" onclick="closeSmartParkModal();navigateToParked()">🧭 Rute ke Motor</button>
+      </div>
+
+      <div class="uuid-field" style="margin-bottom:6px">
+        <label>Catatan Lantai / Blok / Tiang Parkir</label>
+        <input id="spNoteInput" type="text" placeholder="Contoh: Basement B2 · Tiang C14" oninput="spSaveMetaFromUi()" style="font-family:inherit">
+      </div>
+      <div class="preset-row" style="margin-bottom:10px">
+        <button type="button" class="preset-btn" onclick="spAppendPresetNote('Basement B1')">Lantai B1</button>
+        <button type="button" class="preset-btn" onclick="spAppendPresetNote('Basement B2')">Lantai B2</button>
+        <button type="button" class="preset-btn" onclick="spAppendPresetNote('Outdoor')">Outdoor</button>
+        <button type="button" class="preset-btn" onclick="spAppendPresetNote('Dekat Lift')">Dekat Lift</button>
+      </div>
+
+      <div class="molis-stat-card" style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:11.5px;font-weight:700">📸 Foto Tempat Parkir</span>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="btn-std-sm" style="min-height:36px" onclick="document.getElementById('spPhotoInput').click()">Ambil / Pilih Foto</button>
+            <button type="button" id="spPhotoDelBtn" class="btn-std-sm" style="min-height:36px;display:none;color:var(--danger)" onclick="spClearPhoto()">Hapus</button>
+          </div>
+          <input id="spPhotoInput" type="file" accept="image/*" capture="environment" style="display:none" onchange="spHandlePhotoSelected(this)">
+        </div>
+        <img id="spPhotoPreview" alt="Preview foto parkir" style="display:none;width:100%;max-height:190px;object-fit:cover;border-radius:10px;border:1px solid var(--border)">
+        <div id="spPhotoEmpty" style="font-size:11px;color:var(--muted)">Belum ada foto. Foto dikompresi otomatis &amp; tersimpan aman di perangkat.</div>
+      </div>
+
+      <div class="molis-stat-card" style="margin-bottom:0">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <span style="font-size:11.5px;font-weight:700">⏱️ Timer &amp; Estimasi Tarif Parkir</span>
+          <label style="display:flex;align-items:center;gap:6px;font-size:11px;cursor:pointer">
+            <input id="spTimerChk" type="checkbox" style="width:18px;height:18px" onchange="spToggleTimer(this.checked)">
+            <span>Aktif</span>
+          </label>
+        </div>
+        <div class="chg-kpi-grid" style="margin-bottom:8px">
+          <div class="chg-kpi"><div class="chg-kpi-lbl">Durasi Parkir</div><div class="chg-kpi-val" id="spElapsedVal">00:00:00</div></div>
+          <div class="chg-kpi"><div class="chg-kpi-lbl">Estimasi Tarif</div><div class="chg-kpi-val" id="spCostVal" style="color:#29b6f6">Rp 0</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="uuid-field" style="flex:1;margin-bottom:0">
+            <label>Tarif per Jam (Rp)</label>
+            <input id="spTariffInput" type="number" min="0" step="500" value="2000" oninput="spSaveMetaFromUi()" style="font-family:inherit">
+          </div>
+          <div style="display:flex;gap:4px;padding-top:16px">
+            <button type="button" class="preset-btn" onclick="spSetTariff(0)">Gratis</button>
+            <button type="button" class="preset-btn" onclick="spSetTariff(2000)">2rb</button>
+            <button type="button" class="preset-btn" onclick="spSetTariff(3000)">3rb</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ IMPOR RUTE TOURING GPX / KML ══ -->
+<div class="np-sheet-bg" id="routeImportSheet" onclick="if(event.target===this)closeNpSheet('routeImportSheet')">
+  <div class="np-sheet">
+    <div class="np-sheet-hdr">
+      <div class="np-sheet-title"><span class="ui-ico" style="color:#29b6f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>Impor Rute GPX / KML</div>
+      <button class="np-sheet-close" aria-label="Tutup Impor Rute" onclick="closeNpSheet('routeImportSheet')">✕</button>
+    </div>
+    <div class="np-sheet-body">
+      <div class="molis-stat-card" style="margin-bottom:10px">
+        <div style="font-size:12px;font-weight:700;margin-bottom:4px">Muat Jalur Touring dari File GPX atau KML</div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.45">
+          Pilih file <b>.gpx</b> atau <b>.kml</b> untuk memuat jalur langsung ke peta navigasi lengkap dengan profil elevasi &amp; estimasi baterai, atau kirim titik-titiknya ke <b>Trip Planner</b> agar otomatis dicari SPKLU di sepanjang rute.
+        </div>
+      </div>
+
+      <input id="routeGpxKmlInput" type="file" accept=".gpx,.kml,application/gpx+xml,application/vnd.google-earth.kml+xml,text/xml,application/xml" style="display:none" onchange="handleRouteGpxKmlFile(this)">
+      <button class="modal-btn primary" style="width:100%;min-height:48px;margin-bottom:10px" onclick="document.getElementById('routeGpxKmlInput').click()">📂 Pilih File GPX / KML</button>
+
+      <div id="riPreviewBox" style="display:none">
+        <div class="chg-kpi-grid" style="margin-bottom:8px">
+          <div class="chg-kpi"><div class="chg-kpi-lbl">Nama Rute</div><div class="chg-kpi-val" id="riNameVal" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div></div>
+          <div class="chg-kpi"><div class="chg-kpi-lbl">Jarak Total</div><div class="chg-kpi-val" id="riDistVal" style="color:var(--green)">— km</div></div>
+          <div class="chg-kpi"><div class="chg-kpi-lbl">Titik Jalur / Wpt</div><div class="chg-kpi-val" id="riPtsVal">—</div></div>
+          <div class="chg-kpi"><div class="chg-kpi-lbl">Elevasi Naik / Turun</div><div class="chg-kpi-val" id="riElevVal">—</div></div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="modal-btn primary" style="flex:1.2;min-height:48px" onclick="riLoadToMapNav()">🗺️ Tampilkan di Peta</button>
+          <button class="btn-std" style="flex:1;min-height:48px" onclick="riSendToTripPlanner()">📍 Ke Trip Planner</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ══ ANALITIK DEVELOPER (AKSES KHUSUS — TERSEMBUNYI DARI USER BIASA) ══ -->
 <div class="np-sheet-bg" id="devStatsSheet" onclick="if(event.target===this)closeNpSheet('devStatsSheet')">
   <div class="np-sheet">
@@ -5804,6 +6031,11 @@ function motoImgFallback(img){
         <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');openTripPlanner()">
           <span class="nm-action-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span>
           <div class="nm-action-copy"><div class="nm-action-title">Trip Planner</div><div class="nm-action-sub">Rencanakan rute multi-tujuan &amp; titik cas otomatis</div></div>
+          <span class="nm-action-chev">›</span>
+        </button>
+        <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');openRouteImportModal()">
+          <span class="nm-action-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+          <div class="nm-action-copy"><div class="nm-action-title">Impor Rute GPX / KML</div><div class="nm-action-sub">Muat track &amp; waypoint touring ke peta atau Trip Planner</div></div>
           <span class="nm-action-chev">›</span>
         </button>
         <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');openFavPanel()">
@@ -6177,6 +6409,16 @@ function motoImgFallback(img){
       <div class="akun-card" onclick="openChargeMonitorModal()">
         <div class="akun-card-ico" style="background:rgba(0,229,255,.14);color:#00e5ff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
         <div><div class="akun-card-title">Monitor &amp; Log Cas</div><div class="akun-card-sub">Alarm target SOC &amp; riwayat biaya</div></div>
+        <div class="akun-card-chev">›</div>
+      </div>
+      <div class="akun-card" onclick="openAccelModal()">
+        <div class="akun-card-ico" style="background:rgba(255,82,82,.14);color:#ff5252"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></div>
+        <div><div class="akun-card-title">Uji Akselerasi</div><div class="akun-card-sub">Timer 0–60 km/j, 100m &amp; dyno peak</div></div>
+        <div class="akun-card-chev">›</div>
+      </div>
+      <div class="akun-card" onclick="openSmartParkModal()">
+        <div class="akun-card-ico" style="background:rgba(var(--green-rgb),.14);color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+        <div><div class="akun-card-title">Parkir Pintar</div><div class="akun-card-sub">Foto, lantai, timer tarif &amp; kompas</div></div>
         <div class="akun-card-chev">›</div>
       </div>
     </div>
@@ -11186,18 +11428,28 @@ async function updateLocationCardNew(){
   const raw = localStorage.getItem(PARKED_KEY);
   const addrEl = document.getElementById('locAddr');
   const timeEl = document.getElementById('locTime');
-  if(!raw){ addrEl.textContent='📍 Lokasi belum tersedia'; timeEl.textContent='—'; return; }
+  if(!raw){
+    if(addrEl) addrEl.textContent='📍 Lokasi belum tersedia';
+    if(timeEl) timeEl.textContent='—';
+    if(typeof _spRefreshHomeCardExtras==='function') _spRefreshHomeCardExtras();
+    return;
+  }
   const d = JSON.parse(raw);
   const ago = Math.round((Date.now()-d.ts)/60000);
   const agoStr = ago < 60 ? `${ago} menit lalu` : `${Math.floor(ago/60)} jam ${ago%60} menit lalu`;
   const autoTag = d.auto ? 'Otomatis · ' : '';
-  timeEl.textContent = autoTag + new Date(d.ts).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' • '+new Date(d.ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+' ('+agoStr+')';
+  if(timeEl) timeEl.textContent = autoTag + new Date(d.ts).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' • '+new Date(d.ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+' ('+agoStr+')';
 
   const key = d.lat.toFixed(4)+','+d.lng.toFixed(4);
   const cacheKey = 'geocode_'+key;
   const cached = localStorage.getItem(cacheKey);
-  if(cached){ addrEl.textContent='📍 '+cached; return; }
-  addrEl.textContent = `📍 ${d.lat.toFixed(5)}, ${d.lng.toFixed(5)}`; // fallback sementara nunggu geocode
+  if(cached){
+    if(addrEl) addrEl.textContent='📍 '+cached;
+    if(typeof _spRefreshHomeCardExtras==='function') _spRefreshHomeCardExtras();
+    return;
+  }
+  if(addrEl) addrEl.textContent = `📍 ${d.lat.toFixed(5)}, ${d.lng.toFixed(5)}`; // fallback sementara nunggu geocode
+  if(typeof _spRefreshHomeCardExtras==='function') _spRefreshHomeCardExtras();
   if(_lastGeocodedKey===key) return; // udah pernah dicoba di sesi ini, jangan spam request
   _lastGeocodedKey = key;
   try{
@@ -11210,7 +11462,7 @@ async function updateLocationCardNew(){
       localStorage.setItem(cacheKey, addr);
       // Cuma update kalau kartu masih nunjuk koordinat yg sama (belum keburu ganti)
       const stillSame = localStorage.getItem(PARKED_KEY) && JSON.parse(localStorage.getItem(PARKED_KEY)).lat.toFixed(4)+','+JSON.parse(localStorage.getItem(PARKED_KEY)).lng.toFixed(4) === key;
-      if(stillSame) document.getElementById('locAddr').textContent = '📍 '+addr;
+      if(stillSame && document.getElementById('locAddr')) document.getElementById('locAddr').textContent = '📍 '+addr;
     }
   }catch(e){ /* diemin — tetap tampil koordinat mentah */ }
 }
@@ -22265,6 +22517,7 @@ function updateSpeedo(spd){
   const arc=document.getElementById('speedArc'); if(arc) arc.style.strokeDashoffset=314*(1-pct);
   const needle=document.getElementById('needle'); if(needle) needle.setAttribute('transform',`rotate(${-90+pct*180} 120 130)`);
   if(typeof updateHeroSpeedGauge === 'function') updateHeroSpeedGauge(spd);
+  if(typeof _accelOnTelemetryTick === 'function') _accelOnTelemetryTick(spd, 'motor');
   // speedoVal text dihandle oleh animSpdTo() untuk efek roller
 }
 
@@ -24664,6 +24917,11 @@ function initMap(){
     recordTripPoint(userLng,userLat);
     if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(false);
     if(typeof _gesitsLiveFeaturesOnGeo==='function') _gesitsLiveFeaturesOnGeo();
+    if(typeof _spRefreshHomeCardExtras==='function') _spRefreshHomeCardExtras();
+    if(typeof _spRefreshModalLive==='function') _spRefreshModalLive();
+    if(typeof _accelOnTelemetryTick==='function' && userSpeedKmh!=null && !(isConnected && window._spdAt && (Date.now()-window._spdAt)<3500)){
+      _accelOnTelemetryTick(userSpeedKmh, 'gps');
+    }
     fetchHomeWeather(); // update cuaca Home kalau TTL sudah lewat
     // Pastikan nama lokasi Home & HUD langsung di-resolve saat GPS sudah fix (tidak bergantung pada toggle AT+NAV)
     {
@@ -40702,6 +40960,7 @@ function _commitParkedLocation(lat, lng, opts){
   localStorage.setItem(PARKED_KEY, JSON.stringify(data));
   updateParkedCard();
   if(typeof updateLocationCardNew === 'function') updateLocationCardNew();
+  if(typeof _spOnParkedLocationCommitted === 'function') _spOnParkedLocationCommitted(data);
 }
 
 function saveParkedLocation(opts){
@@ -41767,6 +42026,19 @@ function confirmAppBackupRestore(mode){
           bArr.forEach(x=>{ if(x && !seen.has(String(x.ts))){ seen.add(String(x.ts)); merged.push(x); } });
           merged.sort((a,b)=>(b.ts||0)-(a.ts||0));
           localStorage.setItem('bm_charge_log', JSON.stringify(merged));
+        }catch(e){}
+      } else if(k === 'gesits_accel_runs'){
+        try{
+          const bArr = JSON.parse(String(v));
+          const lArr = JSON.parse(localStorage.getItem('gesits_accel_runs') || '[]');
+          const seen = new Set(lArr.map(x=>String(x&&x.id||x&&x.ts)));
+          const merged = lArr.slice();
+          bArr.forEach(x=>{
+            const rk = String(x&&x.id||x&&x.ts);
+            if(x && rk && !seen.has(rk)){ seen.add(rk); merged.push(x); }
+          });
+          merged.sort((a,b)=>(b.ts||0)-(a.ts||0));
+          localStorage.setItem('gesits_accel_runs', JSON.stringify(merged.slice(0,30)));
         }catch(e){}
       } else if(localStorage.getItem(k) === null){
         localStorage.setItem(k, String(v));
@@ -45029,6 +45301,871 @@ function _dashDrawLiveBadges(ctx, variant, C, spd){
   }catch(e){}
 })();
 
+</script>
+<script id="gesits-extra-features-v1">
+// ══════════════════════════════════════════════════════════════════════════
+// 1. UJI AKSELERASI & DYNO TELEMETRY (0-30, 0-50, 0-60, 0-80, 0-100m)
+// ══════════════════════════════════════════════════════════════════════════
+const ACCEL_RUNS_KEY = 'gesits_accel_runs';
+let _accelState = 'idle'; // 'idle' | 'armed' | 'running' | 'done'
+let _accelStartPerf = 0;
+let _accelLastSamplePerf = 0;
+let _accelLastSpdMs = 0;
+let _accelDistM = 0;
+let _accelPeakSpd = 0;
+let _accelPeakPower = 0;
+let _accelPeakCurrent = 0;
+let _accelSamples = []; // {t, v, w}
+let _accelSplits = { s30: null, s50: null, s60: null, s80: null, d100: null, d100Spd: null };
+let _accelRafId = null;
+let _accelSelectedRunId = null;
+let _accelZeroHoldSince = 0;
+
+function _accelLoadRuns(){
+  try{
+    const arr = JSON.parse(localStorage.getItem(ACCEL_RUNS_KEY) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  }catch(e){ return []; }
+}
+function _accelSaveRuns(arr){
+  try{ localStorage.setItem(ACCEL_RUNS_KEY, JSON.stringify((arr || []).slice(0, 30))); }catch(e){}
+}
+function _accelGetLiveTelemetry(){
+  const now = Date.now();
+  const hasMotorSpd = !!(typeof isConnected!=='undefined' && isConnected && window._spdAt && (now - window._spdAt) < 4000 && typeof motoData!=='undefined' && Number.isFinite(Number(motoData.spd)));
+  const hasGpsSpd = !!(typeof userSpeedKmh!=='undefined' && userSpeedKmh!=null && Number.isFinite(Number(userSpeedKmh)) && (now - (typeof userSpeedTs!=='undefined'?userSpeedTs:0)) < 5000);
+  const spd = hasMotorSpd ? Math.max(0, Number(motoData.spd)) : (hasGpsSpd ? Math.max(0, Number(userSpeedKmh)) : 0);
+  const vbat = typeof getEffVbat==='function' ? Number(getEffVbat() || 0) : 0;
+  const ibatRaw = typeof getEffIbat==='function' ? Number(getEffIbat()) : NaN;
+  const ibat = Number.isFinite(ibatRaw) ? Math.abs(ibatRaw) : 0;
+  const powerW = (vbat > 10 && Number.isFinite(ibatRaw)) ? Math.round(vbat * ibat) : null;
+  const src = hasMotorSpd ? 'BLE MOTOR' : (hasGpsSpd ? 'GPS LIVE' : 'MENUNGGU KONEKSI / GPS');
+  return { spd, vbat, ibat, powerW, src, active: hasMotorSpd || hasGpsSpd };
+}
+function _accelRefreshPintasanSub(){
+  const el = document.getElementById('pintasanAccelSub');
+  if(!el) return;
+  const runs = _accelLoadRuns();
+  const best60 = runs.map(r=>r.s60).filter(v=>typeof v==='number'&&v>0).sort((a,b)=>a-b)[0];
+  if(best60){
+    el.textContent = `PB 0–60: ${best60.toFixed(2)} dtk · ${runs.length} rekaman`;
+  } else {
+    el.textContent = 'Timer 0–60 km/j, 100m & peak daya';
+  }
+}
+function openAccelModal(){
+  openNpSheet('accelDynoSheet');
+  _accelRenderSplitsUi();
+  _accelRenderRunsList();
+  _accelSyncHeaderTelemetry();
+  _accelStartUiLoop();
+}
+function closeAccelModal(){
+  closeNpSheet('accelDynoSheet');
+  if(_accelState !== 'running'){
+    _accelStopUiLoop();
+  }
+}
+function _accelStartUiLoop(){
+  if(_accelRafId) return;
+  const step = () => {
+    const sheetOpen = document.getElementById('accelDynoSheet')?.classList.contains('show');
+    if(!sheetOpen && _accelState !== 'running'){
+      _accelRafId = null;
+      return;
+    }
+    const tel = _accelGetLiveTelemetry();
+    if(_accelState === 'running'){
+      _accelProcessSample(tel.spd, tel.powerW, tel.ibat, performance.now());
+    }
+    if(sheetOpen) _accelSyncHeaderTelemetry(tel);
+    _accelRafId = requestAnimationFrame(step);
+  };
+  _accelRafId = requestAnimationFrame(step);
+}
+function _accelStopUiLoop(){
+  if(_accelRafId){ cancelAnimationFrame(_accelRafId); _accelRafId = null; }
+}
+function _accelSyncHeaderTelemetry(tel){
+  const t = tel || _accelGetLiveTelemetry();
+  const srcEl = document.getElementById('accelSrcLbl');
+  const spdEl = document.getElementById('accelLiveSpd');
+  const pwrEl = document.getElementById('accelLivePwr');
+  const badgeEl = document.getElementById('accelStateBadge');
+  const tmrEl = document.getElementById('accelTimerVal');
+  const armBtn = document.getElementById('accelArmBtn');
+  const finBtn = document.getElementById('accelFinishBtn');
+  if(srcEl) srcEl.textContent = 'SUMBER: ' + t.src;
+  if(spdEl) spdEl.textContent = Math.round(t.spd);
+  if(pwrEl) pwrEl.textContent = t.powerW != null ? `${t.powerW} W (${t.ibat.toFixed(0)} A)` : '— W';
+
+  const mapBadge = {
+    idle: { txt:'SIAP', bg:'rgba(148,163,184,.16)', col:'var(--muted)' },
+    armed: { txt:'MENUNGGU GAS (ARMED)', bg:'rgba(255,167,38,.18)', col:'var(--warning)' },
+    running: { txt:'MEREKAM...', bg:'rgba(var(--green-rgb),.2)', col:'var(--green)' },
+    done: { txt:'SELESAI', bg:'rgba(41,182,246,.2)', col:'#29b6f6' }
+  }[_accelState];
+  if(badgeEl && mapBadge){
+    badgeEl.textContent = mapBadge.txt;
+    badgeEl.style.background = mapBadge.bg;
+    badgeEl.style.color = mapBadge.col;
+  }
+  if(tmrEl){
+    const elapsed = _accelState === 'running'
+      ? (performance.now() - _accelStartPerf) / 1000
+      : (_accelState === 'done' && _accelSamples.length ? _accelSamples[_accelSamples.length-1].t : 0);
+    tmrEl.textContent = elapsed.toFixed(2) + ' dtk';
+  }
+  if(armBtn){
+    if(_accelState === 'armed'){
+      armBtn.textContent = 'Batalkan Arm';
+    } else if(_accelState === 'running'){
+      armBtn.style.display = 'none';
+    } else {
+      armBtn.style.display = '';
+      armBtn.textContent = '⚡ Siapkan Start (Arm)';
+    }
+  }
+  if(finBtn) finBtn.style.display = (_accelState === 'running') ? '' : 'none';
+}
+function accelArmToggle(){
+  if(_accelState === 'armed'){
+    _accelState = 'idle';
+    _accelSyncHeaderTelemetry();
+    showToast('Timer dibatalkan');
+    return;
+  }
+  const tel = _accelGetLiveTelemetry();
+  if(!tel.active){
+    showToast('⚠️ Hubungkan motor BLE atau tunggu sinyal GPS aktif dulu');
+    return;
+  }
+  if(tel.spd > 2.0){
+    showToast('⚠️ Hentikan motor (< 2 km/j) sebelum Start Arm');
+    return;
+  }
+  _accelResetData();
+  _accelState = 'armed';
+  _accelSelectedRunId = null;
+  _accelRenderSplitsUi();
+  _accelDrawChart(_accelSamples);
+  _accelStartUiLoop();
+  _accelSyncHeaderTelemetry(tel);
+  showToast('🏁 Timer siap! Tarik gas untuk memulai pengukuran');
+}
+function _accelResetData(){
+  _accelStartPerf = 0;
+  _accelLastSamplePerf = 0;
+  _accelLastSpdMs = 0;
+  _accelDistM = 0;
+  _accelPeakSpd = 0;
+  _accelPeakPower = 0;
+  _accelPeakCurrent = 0;
+  _accelSamples = [];
+  _accelSplits = { s30: null, s50: null, s60: null, s80: null, d100: null, d100Spd: null };
+  _accelZeroHoldSince = 0;
+}
+function accelResetCurrent(){
+  _accelState = 'idle';
+  _accelSelectedRunId = null;
+  _accelResetData();
+  _accelRenderSplitsUi();
+  _accelDrawChart([]);
+  _accelSyncHeaderTelemetry();
+}
+function _accelOnTelemetryTick(spd, srcType){
+  if(_accelState !== 'armed' && _accelState !== 'running') return;
+  const tel = _accelGetLiveTelemetry();
+  const useSpd = Number.isFinite(Number(spd)) ? Math.max(0, Number(spd)) : tel.spd;
+  const nowPerf = performance.now();
+  if(_accelState === 'armed'){
+    if(useSpd >= 1.5){
+      _accelState = 'running';
+      _accelStartPerf = nowPerf;
+      _accelLastSamplePerf = nowPerf;
+      _accelLastSpdMs = 0;
+      _accelDistM = 0;
+      _accelSamples = [{ t: 0, v: useSpd, w: tel.powerW || 0 }];
+      _accelProcessSample(useSpd, tel.powerW, tel.ibat, nowPerf);
+      _accelSyncHeaderTelemetry(tel);
+    }
+    return;
+  }
+  _accelProcessSample(useSpd, tel.powerW, tel.ibat, nowPerf);
+}
+function _accelProcessSample(spdKmh, powerW, ibat, nowPerf){
+  if(_accelState !== 'running') return;
+  const dt = Math.max(0, (nowPerf - _accelLastSamplePerf) / 1000);
+  const tSec = Math.max(0, (nowPerf - _accelStartPerf) / 1000);
+  const spdMs = spdKmh / 3.6;
+  const prevDist = _accelDistM;
+  const prevSample = _accelSamples.length ? _accelSamples[_accelSamples.length - 1] : { t: 0, v: 0, w: 0 };
+
+  if(dt > 0 && dt < 2.0){
+    _accelDistM += ((_accelLastSpdMs + spdMs) * 0.5) * dt;
+  }
+  _accelLastSamplePerf = nowPerf;
+  _accelLastSpdMs = spdMs;
+
+  if(spdKmh > _accelPeakSpd) _accelPeakSpd = spdKmh;
+  if(powerW != null && powerW > _accelPeakPower) _accelPeakPower = powerW;
+  if(ibat > _accelPeakCurrent) _accelPeakCurrent = ibat;
+
+  const interpTime = (targetKmh) => {
+    if(spdKmh < targetKmh || prevSample.v >= targetKmh) return tSec;
+    const span = spdKmh - prevSample.v;
+    const frac = span > 0.01 ? (targetKmh - prevSample.v) / span : 1;
+    return prevSample.t + frac * (tSec - prevSample.t);
+  };
+  if(_accelSplits.s30 === null && spdKmh >= 30) _accelSplits.s30 = interpTime(30);
+  if(_accelSplits.s50 === null && spdKmh >= 50) _accelSplits.s50 = interpTime(50);
+  if(_accelSplits.s60 === null && spdKmh >= 60) _accelSplits.s60 = interpTime(60);
+  if(_accelSplits.s80 === null && spdKmh >= 80) _accelSplits.s80 = interpTime(80);
+  if(_accelSplits.d100 === null && _accelDistM >= 100){
+    const spanD = _accelDistM - prevDist;
+    const fracD = spanD > 0.01 ? (100 - prevDist) / spanD : 1;
+    _accelSplits.d100 = prevSample.t + fracD * (tSec - prevSample.t);
+    _accelSplits.d100Spd = Math.round(spdKmh);
+  }
+
+  // Rekam titik kurva maksimal tiap ~120ms agar ringan namun halus
+  if(!_accelSamples.length || (tSec - prevSample.t) >= 0.12){
+    _accelSamples.push({ t: Number(tSec.toFixed(2)), v: Number(spdKmh.toFixed(1)), w: Math.round(powerW || 0) });
+    if(document.getElementById('accelDynoSheet')?.classList.contains('show')){
+      _accelRenderSplitsUi();
+      _accelDrawChart(_accelSamples);
+    }
+  }
+
+  // Auto-stop bila motor berhenti lagi setelah melewati 20 km/j atau durasi > 45 dtk
+  if(_accelPeakSpd >= 20 && spdKmh < 2.5){
+    if(!_accelZeroHoldSince) _accelZeroHoldSince = nowPerf;
+    else if((nowPerf - _accelZeroHoldSince) > 1200) accelStopAndSave(true);
+  } else {
+    _accelZeroHoldSince = 0;
+  }
+  if(tSec >= 45){
+    accelStopAndSave(true);
+  }
+}
+function accelStopAndSave(auto){
+  if(_accelState !== 'running') return;
+  _accelState = 'done';
+  _accelSyncHeaderTelemetry();
+  _accelRenderSplitsUi();
+  _accelDrawChart(_accelSamples);
+  if(_accelPeakSpd < 12){
+    showToast(auto ? 'Run dibatalkan (kecepatan puncak < 12 km/j)' : 'Run dihentikan (belum mencapai 12 km/j)');
+    return;
+  }
+  const run = {
+    id: 'ac_' + Date.now(),
+    ts: Date.now(),
+    s30: _accelSplits.s30 ? Number(_accelSplits.s30.toFixed(2)) : null,
+    s50: _accelSplits.s50 ? Number(_accelSplits.s50.toFixed(2)) : null,
+    s60: _accelSplits.s60 ? Number(_accelSplits.s60.toFixed(2)) : null,
+    s80: _accelSplits.s80 ? Number(_accelSplits.s80.toFixed(2)) : null,
+    d100: _accelSplits.d100 ? Number(_accelSplits.d100.toFixed(2)) : null,
+    d100Spd: _accelSplits.d100Spd || null,
+    topSpd: Number(_accelPeakSpd.toFixed(1)),
+    peakW: Math.round(_accelPeakPower || 0),
+    peakA: Number((_accelPeakCurrent || 0).toFixed(1)),
+    samples: _accelSamples.slice(0, 180)
+  };
+  const runs = _accelLoadRuns();
+  runs.unshift(run);
+  _accelSaveRuns(runs);
+  _accelSelectedRunId = run.id;
+  _accelRenderRunsList();
+  _accelRefreshPintasanSub();
+  showToast('🏆 Uji akselerasi tersimpan! Top ' + run.topSpd + ' km/j');
+}
+function _accelRenderSplitsUi(runObj){
+  const r = runObj || {
+    s30: _accelSplits.s30, s50: _accelSplits.s50, s60: _accelSplits.s60,
+    s80: _accelSplits.s80, d100: _accelSplits.d100, d100Spd: _accelSplits.d100Spd,
+    topSpd: _accelPeakSpd, peakW: _accelPeakPower
+  };
+  const fmt = (v) => (typeof v === 'number' && v > 0) ? v.toFixed(2) + ' dtk' : '—';
+  const set = (id, val) => { const el = document.getElementById(id); if(el) el.textContent = val; };
+  set('acSplit30', fmt(r.s30));
+  set('acSplit50', fmt(r.s50));
+  set('acSplit60', fmt(r.s60));
+  set('acSplit80', fmt(r.s80));
+  set('acSplit100m', r.d100 ? `${r.d100.toFixed(2)} dtk${r.d100Spd ? ' ('+r.d100Spd+' km/j)' : ''}` : '—');
+  set('acPeakMeta', (r.topSpd > 0 || r.peakW > 0) ? `${r.peakW ? r.peakW+'W' : '—'} · ${Math.round(r.topSpd||0)} km/j` : '—');
+}
+function _accelDrawChart(samples){
+  const cv = document.getElementById('accelDynoCanvas');
+  if(!cv) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth || 300, h = cv.clientHeight || 140;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const light = document.body.classList.contains('light');
+  ctx.clearRect(0, 0, w, h);
+
+  const padL = 28, padR = 10, padT = 12, padB = 18;
+  const pw = Math.max(40, w - padL - padR), ph = Math.max(30, h - padT - padB);
+  ctx.strokeStyle = light ? 'rgba(15,23,42,0.1)' : 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 1;
+  for(let i = 0; i <= 3; i++){
+    const y = padT + (ph * i / 3);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+  }
+  if(!Array.isArray(samples) || samples.length < 2){
+    ctx.fillStyle = light ? '#64748b' : '#78909c';
+    ctx.font = '600 11px Inter,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Tekan Siapkan Start lalu tarik gas untuk merekam kurva', w / 2, h / 2 + 4);
+    return;
+  }
+  const maxT = Math.max(1, samples[samples.length - 1].t || 1);
+  const maxV = Math.max(60, ...samples.map(s => s.v || 0));
+  const maxW = Math.max(1000, ...samples.map(s => s.w || 0));
+  const xOf = (t) => padL + (t / maxT) * pw;
+  const yV = (v) => padT + ph - (v / maxV) * ph;
+  const yW = (p) => padT + ph - (p / maxW) * ph;
+
+  ctx.fillStyle = light ? '#475569' : '#94a3b8';
+  ctx.font = '600 9px Inter,sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText(Math.round(maxV), padL - 4, padT + 6);
+  ctx.fillText('0', padL - 4, padT + ph + 3);
+  ctx.textAlign = 'right';
+  ctx.fillText(maxT.toFixed(1) + 's', w - padR, h - 4);
+
+  // Power curve (cyan dashed)
+  if(samples.some(s => (s.w || 0) > 0)){
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = light ? '#0284c7' : '#00e5ff';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    samples.forEach((s, idx) => {
+      const x = xOf(s.t), y = yW(s.w || 0);
+      if(idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.restore();
+  }
+  // Speed curve (green fill + line)
+  const colSpd = light ? '#15803d' : '#00e676';
+  ctx.beginPath();
+  samples.forEach((s, idx) => {
+    const x = xOf(s.t), y = yV(s.v || 0);
+    if(idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = colSpd;
+  ctx.lineWidth = 2.4;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+}
+function _accelRenderRunsList(){
+  const listEl = document.getElementById('accelRunsList');
+  const pbEl = document.getElementById('accelPbSummary');
+  if(!listEl) return;
+  const runs = _accelLoadRuns();
+  const pb60 = runs.map(r=>r.s60).filter(v=>typeof v==='number'&&v>0).sort((a,b)=>a-b)[0];
+  if(pbEl) pbEl.textContent = pb60 ? `PB 0–60: ${pb60.toFixed(2)} dtk` : '';
+  if(!runs.length){
+    listEl.innerHTML = '<div style="font-size:11px;color:var(--muted)">Belum ada riwayat uji akselerasi.</div>';
+    if(_accelState === 'idle') _accelDrawChart([]);
+    return;
+  }
+  listEl.innerHTML = runs.map(r => {
+    const active = _accelSelectedRunId === r.id;
+    const dt = new Date(r.ts).toLocaleDateString('id-ID',{day:'numeric',month:'short'}) + ' ' + new Date(r.ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+    const s60Str = r.s60 ? `0–60: <b>${r.s60.toFixed(2)}s</b>` : (r.s50 ? `0–50: <b>${r.s50.toFixed(2)}s</b>` : `Top <b>${r.topSpd} km/j</b>`);
+    return `<div class="accel-run-row ${active?'active':''}" onclick="accelSelectRun('${r.id}')">
+      <div style="min-width:0;flex:1">
+        <div style="font-size:11.5px;font-weight:700;color:var(--text)">${s60Str} · ${r.d100 ? r.d100.toFixed(2)+'s/100m' : r.topSpd+' km/j'}</div>
+        <div style="font-size:10px;color:var(--muted)">${dt}${r.peakW ? ' · Peak '+r.peakW+'W' : ''}</div>
+      </div>
+      <button type="button" class="btn-std-sm" style="min-height:32px;color:var(--danger)" onclick="event.stopPropagation();accelDeleteRun('${r.id}')">Hapus</button>
+    </div>`;
+  }).join('');
+}
+function accelSelectRun(id){
+  const r = _accelLoadRuns().find(x => x.id === id);
+  if(!r) return;
+  _accelSelectedRunId = id;
+  _accelRenderSplitsUi(r);
+  _accelDrawChart(r.samples || []);
+  const hint = document.getElementById('accelChartHint');
+  if(hint) hint.textContent = new Date(r.ts).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  _accelRenderRunsList();
+}
+function accelDeleteRun(id){
+  const next = _accelLoadRuns().filter(x => x.id !== id);
+  _accelSaveRuns(next);
+  if(_accelSelectedRunId === id) _accelSelectedRunId = null;
+  _accelRenderRunsList();
+  _accelRefreshPintasanSub();
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// 2. PARKIR PINTAR (FOTO, CATATAN LANTAI, TIMER TARIF & KOMPAS GPS)
+// ══════════════════════════════════════════════════════════════════════════
+const SMART_PARK_KEY = 'gesits_smart_park';
+let _spTimerTick = null;
+let _spDeviceHeading = null;
+let _spOrientBound = false;
+
+function _spLoadMeta(){
+  try{ return JSON.parse(localStorage.getItem(SMART_PARK_KEY) || '{}') || {}; }catch(e){ return {}; }
+}
+function _spSaveMeta(obj){
+  try{ localStorage.setItem(SMART_PARK_KEY, JSON.stringify(obj || {})); }catch(e){
+    showToast('⚠️ Penyimpanan penuh — coba hapus foto parkir');
+  }
+}
+function _spFormatElapsed(ms){
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+}
+function _spCalcCost(ms, tariffPerHr){
+  const rate = Math.max(0, Number(tariffPerHr) || 0);
+  if(!rate || ms <= 60000) return 0;
+  const hrs = Math.max(1, Math.ceil(ms / 3600000));
+  return hrs * rate;
+}
+function _spCompassLabel(deg){
+  const dirs = ['Utara','Timur Laut','Timur','Tenggara','Selatan','Barat Daya','Barat','Barat Laut'];
+  return dirs[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
+}
+function _spOnParkedLocationCommitted(data){
+  const meta = _spLoadMeta();
+  const movedFar = meta.lat != null && meta.lng != null && typeof haversine==='function'
+    ? haversine(meta.lat, meta.lng, data.lat, data.lng) > 35 : true;
+  if(movedFar){
+    meta.lat = data.lat; meta.lng = data.lng;
+    meta.note = ''; meta.photo = '';
+    meta.timerOn = true;
+    meta.startedAt = data.ts || Date.now();
+  } else {
+    meta.lat = data.lat; meta.lng = data.lng;
+    if(!meta.startedAt) meta.startedAt = data.ts || Date.now();
+  }
+  _spSaveMeta(meta);
+  _spRefreshHomeCardExtras();
+  _spRefreshModalLive();
+}
+function openSmartParkModal(){
+  openNpSheet('smartParkSheet');
+  _spBindCompassOrientation();
+  const meta = _spLoadMeta();
+  const parkedRaw = localStorage.getItem(PARKED_KEY);
+  const parked = parkedRaw ? JSON.parse(parkedRaw) : null;
+
+  const noteEl = document.getElementById('spNoteInput');
+  if(noteEl) noteEl.value = meta.note || '';
+  const tarEl = document.getElementById('spTariffInput');
+  if(tarEl) tarEl.value = meta.tariff != null ? meta.tariff : 2000;
+  const chkEl = document.getElementById('spTimerChk');
+  if(chkEl) chkEl.checked = meta.timerOn !== false && !!(parked || meta.startedAt);
+
+  _spRenderPhotoUi(meta.photo || '');
+  _spRefreshModalLive();
+  clearInterval(_spTimerTick);
+  _spTimerTick = setInterval(_spRefreshModalLive, 1000);
+}
+function closeSmartParkModal(){
+  closeNpSheet('smartParkSheet');
+  clearInterval(_spTimerTick);
+  _spTimerTick = null;
+}
+function _spBindCompassOrientation(){
+  if(_spOrientBound) return;
+  _spOrientBound = true;
+  window.addEventListener('deviceorientation', (e)=>{
+    let hdg = null;
+    if(typeof e.webkitCompassHeading === 'number') hdg = e.webkitCompassHeading;
+    else if(e.alpha != null && Number.isFinite(e.alpha)) hdg = (360 - e.alpha) % 360;
+    if(hdg != null){
+      _spDeviceHeading = hdg;
+      if(document.getElementById('smartParkSheet')?.classList.contains('show')) _spRefreshModalLive();
+    }
+  }, { passive:true });
+}
+function spPinNow(){
+  if(userLat == null || userLng == null){
+    saveParkedLocation({ auto:false, reason:'manual', notifyToast:true });
+    showToast('📍 Mengambil GPS sekarang...');
+    return;
+  }
+  _commitParkedLocation(userLat, userLng, { auto:false, reason:'manual' });
+  const meta = _spLoadMeta();
+  meta.lat = userLat; meta.lng = userLng;
+  meta.startedAt = Date.now();
+  meta.timerOn = true;
+  _spSaveMeta(meta);
+  const chk = document.getElementById('spTimerChk'); if(chk) chk.checked = true;
+  _spRefreshModalLive();
+  _spRefreshHomeCardExtras();
+  showToast('📍 Lokasi parkir & timer diperbarui');
+}
+function spSaveMetaFromUi(){
+  const meta = _spLoadMeta();
+  meta.note = (document.getElementById('spNoteInput')?.value || '').trim().slice(0, 80);
+  meta.tariff = Math.max(0, parseInt(document.getElementById('spTariffInput')?.value || '0', 10) || 0);
+  _spSaveMeta(meta);
+  _spRefreshHomeCardExtras();
+  _spRefreshModalLive();
+}
+function spAppendPresetNote(txt){
+  const el = document.getElementById('spNoteInput');
+  if(!el) return;
+  const cur = el.value.trim();
+  el.value = cur ? (cur.includes(txt) ? cur : cur + ' · ' + txt) : txt;
+  spSaveMetaFromUi();
+}
+function spToggleTimer(checked){
+  const meta = _spLoadMeta();
+  meta.timerOn = !!checked;
+  if(checked && !meta.startedAt) meta.startedAt = Date.now();
+  _spSaveMeta(meta);
+  _spRefreshModalLive();
+  _spRefreshHomeCardExtras();
+}
+function spSetTariff(val){
+  const el = document.getElementById('spTariffInput');
+  if(el) el.value = val;
+  spSaveMetaFromUi();
+}
+function spHandlePhotoSelected(inp){
+  const f = inp && inp.files && inp.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 640;
+      const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(img.width * scale));
+      cv.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      const dataUrl = cv.toDataURL('image/jpeg', 0.72);
+      const meta = _spLoadMeta();
+      meta.photo = dataUrl;
+      _spSaveMeta(meta);
+      _spRenderPhotoUi(dataUrl);
+      _spRefreshHomeCardExtras();
+      showToast('📸 Foto lokasi parkir tersimpan');
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(f);
+  inp.value = '';
+}
+function spClearPhoto(){
+  const meta = _spLoadMeta();
+  meta.photo = '';
+  _spSaveMeta(meta);
+  _spRenderPhotoUi('');
+  _spRefreshHomeCardExtras();
+}
+function _spRenderPhotoUi(dataUrl){
+  const prev = document.getElementById('spPhotoPreview');
+  const empty = document.getElementById('spPhotoEmpty');
+  const delBtn = document.getElementById('spPhotoDelBtn');
+  if(dataUrl){
+    if(prev){ prev.src = dataUrl; prev.style.display = 'block'; }
+    if(empty) empty.style.display = 'none';
+    if(delBtn) delBtn.style.display = '';
+  } else {
+    if(prev){ prev.removeAttribute('src'); prev.style.display = 'none'; }
+    if(empty) empty.style.display = 'block';
+    if(delBtn) delBtn.style.display = 'none';
+  }
+}
+function _spRefreshModalLive(){
+  const parkedRaw = localStorage.getItem(PARKED_KEY);
+  const parked = parkedRaw ? JSON.parse(parkedRaw) : null;
+  const meta = _spLoadMeta();
+  const distEl = document.getElementById('spDistBig');
+  const brgEl = document.getElementById('spBearingSub');
+  const addrEl = document.getElementById('spAddrSub');
+  const arrowEl = document.getElementById('spCompassArrow');
+  const elapEl = document.getElementById('spElapsedVal');
+  const costEl = document.getElementById('spCostVal');
+
+  if(!parked){
+    if(distEl) distEl.textContent = 'Lokasi belum dipin';
+    if(brgEl) brgEl.textContent = 'Ketuk "Pin Lokasi Sekarang" saat memarkir motor';
+    if(addrEl) addrEl.textContent = '';
+  } else {
+    if(userLat != null && userLng != null && typeof haversine==='function'){
+      const distM = haversine(userLat, userLng, parked.lat, parked.lng);
+      const distStr = distM < 1000 ? `${Math.round(distM)} meter` : `${(distM/1000).toFixed(2)} km`;
+      const brg = typeof _offlineBearing==='function' ? _offlineBearing(userLat, userLng, parked.lat, parked.lng) : 0;
+      const rel = _spDeviceHeading != null ? (brg - _spDeviceHeading) : (userHeading != null ? (brg - userHeading) : brg);
+      if(distEl) distEl.textContent = distStr + ' dari Anda';
+      if(brgEl) brgEl.textContent = `Arah ${Math.round(brg)}° (${_spCompassLabel(brg)})${_spDeviceHeading!=null?' · Kompas aktif':''}`;
+      if(arrowEl) arrowEl.style.transform = `rotate(${Math.round(rel)}deg)`;
+    } else {
+      if(distEl) distEl.textContent = `${parked.lat.toFixed(5)}, ${parked.lng.toFixed(5)}`;
+      if(brgEl) brgEl.textContent = 'Menunggu sinyal GPS HP untuk jarak & arah';
+    }
+    const locAddr = document.getElementById('locAddr')?.textContent || '';
+    if(addrEl) addrEl.textContent = meta.note ? `🏷️ ${meta.note}` : locAddr;
+  }
+
+  const startTs = meta.startedAt || (parked && parked.ts) || null;
+  if(meta.timerOn !== false && startTs){
+    const ms = Math.max(0, Date.now() - startTs);
+    const tariff = meta.tariff != null ? meta.tariff : 2000;
+    if(elapEl) elapEl.textContent = _spFormatElapsed(ms);
+    if(costEl) costEl.textContent = 'Rp ' + _spCalcCost(ms, tariff).toLocaleString('id-ID');
+  } else {
+    if(elapEl) elapEl.textContent = 'Nonaktif';
+    if(costEl) costEl.textContent = 'Rp 0';
+  }
+}
+function _spRefreshHomeCardExtras(){
+  const parkedRaw = localStorage.getItem(PARKED_KEY);
+  const parked = parkedRaw ? JSON.parse(parkedRaw) : null;
+  const meta = _spLoadMeta();
+  const noteBadge = document.getElementById('locParkNoteBadge');
+  const timerRow = document.getElementById('locParkTimerRow');
+  const thumb = document.getElementById('locParkThumb');
+  const distPill = document.getElementById('locSmartDistPill');
+
+  if(noteBadge){
+    if(meta.note){ noteBadge.textContent = '🏷️ ' + meta.note; noteBadge.style.display = 'block'; }
+    else { noteBadge.style.display = 'none'; }
+  }
+  if(thumb){
+    if(meta.photo){ thumb.src = meta.photo; thumb.style.display = 'block'; }
+    else { thumb.style.display = 'none'; }
+  }
+  if(distPill){
+    if(parked && userLat != null && userLng != null && typeof haversine==='function'){
+      const d = haversine(userLat, userLng, parked.lat, parked.lng);
+      distPill.textContent = d < 1000 ? `${Math.round(d)} m` : `${(d/1000).toFixed(1)} km`;
+      distPill.style.display = 'inline-block';
+    } else {
+      distPill.style.display = 'none';
+    }
+  }
+  if(timerRow){
+    const startTs = meta.startedAt || (parked && parked.ts) || null;
+    if(parked && meta.timerOn !== false && startTs){
+      const ms = Math.max(0, Date.now() - startTs);
+      const mins = Math.floor(ms / 60000);
+      const dur = mins < 60 ? `${mins} mnt` : `${Math.floor(mins/60)}j ${mins%60}m`;
+      const tariff = meta.tariff != null ? meta.tariff : 2000;
+      const cost = _spCalcCost(ms, tariff);
+      timerRow.textContent = `⏱️ ${dur}${cost > 0 ? ' · Est. Rp ' + cost.toLocaleString('id-ID') : ''}`;
+      timerRow.style.display = 'block';
+    } else {
+      timerRow.style.display = 'none';
+    }
+  }
+}
+setInterval(_spRefreshHomeCardExtras, 30000);
+
+// ══════════════════════════════════════════════════════════════════════════
+// 3. IMPOR RUTE GPX & KML KE PETA NAVIGASI & TRIP PLANNER
+// ══════════════════════════════════════════════════════════════════════════
+let _riParsedRoute = null;
+
+function openRouteImportModal(){
+  openNpSheet('routeImportSheet');
+}
+async function handleRouteGpxKmlFile(inp){
+  const file = inp && inp.files && inp.files[0];
+  if(!file) return;
+  try{
+    const text = await file.text();
+    const parsed = _parseRouteGpxKml(text, file.name);
+    if(!parsed || parsed.coords.length < 2){
+      throw new Error('Tidak ditemukan jalur koordinat (>= 2 titik) di dalam file');
+    }
+    _riParsedRoute = parsed;
+    document.getElementById('riNameVal').textContent = parsed.name;
+    document.getElementById('riDistVal').textContent = parsed.distKm.toFixed(1) + ' km';
+    document.getElementById('riPtsVal').textContent = `${parsed.coords.length} titik · ${parsed.waypoints.length} wpt`;
+    document.getElementById('riElevVal').textContent = parsed.hasElev ? `⬆️ ${Math.round(parsed.climb)}m · ⬇️ ${Math.round(parsed.descent)}m` : 'Otomatis saat muat';
+    document.getElementById('riPreviewBox').style.display = 'block';
+    showToast(`✅ Rute "${parsed.name}" terbaca (${parsed.distKm.toFixed(1)} km)`);
+  }catch(e){
+    showToast('⚠️ Gagal baca rute: ' + (e && e.message ? e.message : 'Format tidak valid'));
+  }finally{
+    if(inp) inp.value = '';
+  }
+}
+function _parseRouteGpxKml(xmlText, fileName){
+  const doc = new DOMParser().parseFromString(String(xmlText || ''), 'text/xml');
+  if(!doc || doc.getElementsByTagName('parsererror').length) throw new Error('File XML GPX/KML tidak valid');
+  const isKml = /\.kml$/i.test(fileName || '') || doc.getElementsByTagName('kml').length > 0;
+  let routeName = (fileName || 'Rute Impor').replace(/\.(gpx|kml)$/i, '');
+  const coords = [];
+  const eles = [];
+  const waypoints = [];
+
+  if(isKml){
+    const docName = doc.querySelector('Document > name, Folder > name');
+    if(docName && docName.textContent.trim()) routeName = docName.textContent.trim();
+    const placemarks = doc.getElementsByTagName('Placemark');
+    for(let i = 0; i < placemarks.length; i++){
+      const pm = placemarks[i];
+      const nm = pm.querySelector('name')?.textContent?.trim() || ('Titik ' + (i + 1));
+      const ls = pm.getElementsByTagName('LineString');
+      for(let j = 0; j < ls.length; j++){
+        const raw = ls[j].getElementsByTagName('coordinates')[0]?.textContent || '';
+        raw.trim().split(/\s+/).forEach(tok => {
+          const parts = tok.split(',').map(Number);
+          if(parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])){
+            coords.push([parts[0], parts[1]]);
+            eles.push(parts.length >= 3 && Number.isFinite(parts[2]) ? parts[2] : null);
+          }
+        });
+      }
+      const pt = pm.getElementsByTagName('Point');
+      for(let j = 0; j < pt.length; j++){
+        const raw = pt[j].getElementsByTagName('coordinates')[0]?.textContent || '';
+        const parts = raw.trim().split(',').map(Number);
+        if(parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])){
+          waypoints.push({ label: nm, lng: parts[0], lat: parts[1] });
+        }
+      }
+    }
+    if(coords.length < 2 && waypoints.length >= 2){
+      waypoints.forEach(w => { coords.push([w.lng, w.lat]); eles.push(null); });
+    }
+  } else {
+    const trkName = doc.querySelector('trk > name, rte > name, metadata > name');
+    if(trkName && trkName.textContent.trim()) routeName = trkName.textContent.trim();
+    let pts = doc.getElementsByTagName('trkpt');
+    if(!pts.length) pts = doc.getElementsByTagName('rtept');
+    for(let i = 0; i < pts.length; i++){
+      const p = pts[i];
+      const lat = Number(p.getAttribute('lat')), lon = Number(p.getAttribute('lon'));
+      if(Number.isFinite(lat) && Number.isFinite(lon)){
+        coords.push([lon, lat]);
+        const eNode = p.getElementsByTagName('ele')[0];
+        const eVal = eNode ? Number(eNode.textContent) : NaN;
+        eles.push(Number.isFinite(eVal) ? eVal : null);
+      }
+    }
+    const wpts = doc.getElementsByTagName('wpt');
+    for(let i = 0; i < wpts.length; i++){
+      const w = wpts[i];
+      const lat = Number(w.getAttribute('lat')), lon = Number(w.getAttribute('lon'));
+      if(Number.isFinite(lat) && Number.isFinite(lon)){
+        const nm = w.getElementsByTagName('name')[0]?.textContent?.trim() || ('Waypoint ' + (i + 1));
+        waypoints.push({ label: nm, lng: lon, lat });
+      }
+    }
+    if(coords.length < 2 && waypoints.length >= 2){
+      waypoints.forEach(w => { coords.push([w.lng, w.lat]); eles.push(null); });
+    }
+  }
+
+  let distM = 0, climb = 0, descent = 0;
+  let hasElev = eles.filter(x => x !== null).length >= Math.max(2, coords.length * 0.5);
+  for(let i = 1; i < coords.length; i++){
+    distM += haversine(coords[i-1][1], coords[i-1][0], coords[i][1], coords[i][0]);
+    if(hasElev && eles[i] !== null && eles[i-1] !== null){
+      const d = eles[i] - eles[i-1];
+      if(d > 0.5) climb += d; else if(d < -0.5) descent += Math.abs(d);
+    }
+  }
+  return { name: routeName, coords, eles, waypoints, distKm: distM / 1000, distM, hasElev, climb, descent };
+}
+function _riBuildTurnSteps(coords, distM, name){
+  if(coords.length < 2) return [];
+  const spMs = 38 / 3.6;
+  const brg = (a, b) => typeof _offlineBearing==='function' ? _offlineBearing(a[1], a[0], b[1], b[0]) : 0;
+  const steps = [];
+  let accD = 0, prevB = brg(coords[0], coords[1]);
+  let cur = { distance: 0, duration: 0, name: name || 'Jalur Impor', maneuver: { type:'depart', modifier:'straight', location: coords[0] }, instruction: 'Ikuti jalur impor' };
+  const stride = Math.max(1, Math.floor(coords.length / 80));
+  for(let i = stride; i < coords.length; i += stride){
+    const prev = coords[Math.max(0, i - stride)], curr = coords[i];
+    const segD = haversine(prev[1], prev[0], curr[1], curr[0]);
+    accD += segD;
+    const b = brg(prev, curr);
+    const delta = ((b - prevB + 540) % 360) - 180;
+    if(Math.abs(delta) >= 28 && cur.distance > 40){
+      cur.duration = cur.distance / spMs;
+      steps.push(cur);
+      const t = typeof _offlineTurnText==='function' ? _offlineTurnText(delta) : { modifier: delta > 0 ? 'right' : 'left', text: delta > 0 ? 'Belok kanan' : 'Belok kiri' };
+      cur = { distance: segD, duration: 0, name: name || '', maneuver: { type:'turn', modifier: t.modifier, location: prev }, instruction: t.text };
+    } else {
+      cur.distance += segD;
+    }
+    prevB = b;
+  }
+  cur.duration = cur.distance / spMs;
+  steps.push(cur);
+  steps.push({ distance: 0, duration: 0, name: '', maneuver: { type:'arrive', modifier:'straight', location: coords[coords.length - 1] }, instruction: 'Tiba di akhir jalur' });
+  return steps;
+}
+function riLoadToMapNav(){
+  if(!_riParsedRoute) return;
+  const p = _riParsedRoute;
+  closeNpSheet('routeImportSheet');
+  closeTripPlanner();
+  switchTab('navigasi', document.querySelectorAll('.tab')[2]);
+  setTimeout(()=>{
+    if(!mapInstance){ showToast('Peta belum siap'); return; }
+    const simpCoords = (typeof simplifyPath==='function' && p.coords.length > 900) ? simplifyPath(p.coords, 900) : p.coords.slice();
+    const endPt = simpCoords[simpCoords.length - 1];
+    destLng = endPt[0]; destLat = endPt[1]; destLabel = p.name;
+    if(destMarker) destMarker.remove();
+    const el = document.createElement('div');
+    el.innerHTML = `<svg width="32" height="40" viewBox="0 0 32 40" xmlns="http://www.w3.org/2000/svg"><path d="M16 0 C7.16 0 0 7.16 0 16 C0 28 16 40 16 40 C16 40 32 28 32 16 C32 7.16 24.84 0 16 0Z" fill="#ff3d3d"/><circle cx="16" cy="16" r="7" fill="white"/></svg>`;
+    el.style.cssText = 'width:32px;height:40px;cursor:pointer';
+    destMarker = new mapboxgl.Marker({ element:el, anchor:'bottom' }).setLngLat([destLng, destLat]).addTo(mapInstance);
+
+    const durSec = Math.max(60, Math.round(p.distM / (38 / 3.6)));
+    const steps = _riBuildTurnSteps(simpCoords, p.distM, p.name);
+    allRoutes = [{ distance: p.distM, duration: durSec, geometry: { type:'LineString', coordinates: simpCoords }, legs: [{ distance: p.distM, duration: durSec, steps }], imported: true }];
+    selectedRouteIdx = 0;
+
+    document.getElementById('destName').textContent = p.name;
+    document.getElementById('destPanel').style.display = 'flex';
+    document.getElementById('routeBar').style.display = 'none';
+    document.getElementById('mapPreviewBtn').style.display = 'flex';
+    document.getElementById('destPanel').classList.add('compact');
+    setDestPanelMinimized(false, false);
+
+    applySelectedRoute(false);
+    showToast(`🗺️ Track "${p.name}" dimuat ke peta (${p.distKm.toFixed(1)} km)`);
+  }, 320);
+}
+function riSendToTripPlanner(){
+  if(!_riParsedRoute) return;
+  const p = _riParsedRoute;
+  const pts = [];
+  if(p.waypoints && p.waypoints.length >= 2){
+    p.waypoints.slice(0, 8).forEach((w, idx) => pts.push({ label: w.label, lng: w.lng, lat: w.lat, isStart: idx === 0 }));
+  } else {
+    const count = Math.min(6, Math.max(2, Math.ceil(p.distKm / 18) + 1));
+    for(let i = 0; i < count; i++){
+      const idx = Math.min(p.coords.length - 1, Math.round((i / (count - 1)) * (p.coords.length - 1)));
+      const c = p.coords[idx];
+      const lbl = i === 0 ? `Start ${p.name}` : (i === count - 1 ? `Finish ${p.name}` : `Titik ${i} (${p.name})`);
+      pts.push({ label: lbl, lng: c[0], lat: c[1], isStart: i === 0 });
+    }
+  }
+  tpWaypoints = pts;
+  tpLastPlan = null;
+  closeNpSheet('routeImportSheet');
+  switchTab('navigasi', document.querySelectorAll('.tab')[2]);
+  setTimeout(()=>{ openTripPlanner(); showToast(`📍 ${pts.length} titik dari "${p.name}" dimuat ke Trip Planner`); }, 300);
+}
+
+_accelRefreshPintasanSub();
+_spRefreshHomeCardExtras();
 </script>
 <script id="flutter-m3-motion-v1">
 (function(){
