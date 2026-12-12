@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.110",
-  "versionCode": 91,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.110/GesitsDashboard-v1.0.1.110-vc91-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.110",
-  "notes": "- Optimize performance and thermal relief in cockpit mode"
+  "version": "1.0.1.111",
+  "versionCode": 92,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.111/GesitsDashboard-v1.0.1.111-vc92-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.111",
+  "notes": "- Add leaderboard and sharing features to acceleration test"
 }
