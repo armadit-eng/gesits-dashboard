@@ -10176,5 +10176,19 @@
         "notes": "Jl. Fatmawati, Taba Jemekeh, Kec. Lubuk Linggau Tim. I, Kota Lubuklinggau, Sumatera S",
         "sourceLabel": "GMap Molis",
         "isMolisFriendly": true
+    },
+    {
+        "id": "gm_molis_pln_ulp_leuwiliang_65642",
+        "name": "PLN ULP Leuwiliang",
+        "operatorName": "PLN / SPKLU",
+        "lat": -6.564235,
+        "lng": 106.678002,
+        "socketType": "Type 2 (AC 22 kW) / SPKLU",
+        "powerKw": 22,
+        "isUserAdded": false,
+        "distanceKm": null,
+        "notes": "Jl. Raya Cibungbulang - Bogor No.62, Girimulya, Kec. Cibungbulang, Kabupaten Bogor, Jawa Barat 16630",
+        "sourceLabel": "GMap Molis",
+        "isMolisFriendly": true
     }
 ]

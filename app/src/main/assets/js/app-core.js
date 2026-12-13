@@ -16399,6 +16399,26 @@ function initMap(){
     if(typeof _refreshNav3dMarkerPose==='function') _refreshNav3dMarkerPose();
     if(typeof _refreshKonvoi3dMarkersPose==='function') _refreshKonvoi3dMarkersPose();
   });
+  let _spkluMoveTimer = null;
+  mapInstance.on('moveend', ()=>{
+    if(!mapInstance || !mapInstance.getCenter) return;
+    if(!(chargingActive || (typeof getNavLayers==='function' && getNavLayers().chargingStatus !== false))) return;
+    if(typeof mapInstance.getZoom==='function' && mapInstance.getZoom() < 8) return;
+    if(_spkluMoveTimer) clearTimeout(_spkluMoveTimer);
+    _spkluMoveTimer = setTimeout(()=>{
+      _spkluMoveTimer = null;
+      if(!mapInstance || !mapInstance.getCenter) return;
+      if(!(chargingActive || (typeof getNavLayers==='function' && getNavLayers().chargingStatus !== false))) return;
+      if(typeof fetchChargingStations !== 'function') return;
+      const c = mapInstance.getCenter();
+      if(!c || !Number.isFinite(c.lat) || !Number.isFinite(c.lng)) return;
+      if(_lastViewportSpkluCenter){
+        const movedM = haversine(_lastViewportSpkluCenter.lat, _lastViewportSpkluCenter.lng, c.lat, c.lng);
+        if(movedM < 12000) return;
+      }
+      fetchChargingStations({ quiet: true, noFit: true, centerLat: c.lat, centerLng: c.lng, viewportAuto: true });
+    }, 750);
+  });
   mapInstance.on('styleimagemissing', e=>{
     if(e && e.id && e.id.startsWith('charging-status-') && typeof _registerSingleChargingIcon==='function'){
       _registerSingleChargingIcon(mapInstance, e.id);
@@ -18901,19 +18921,23 @@ function renderSpkluSheetList(){
     wrap.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:20px 0">Belum ada data SPKLU di sekitar sini (coba aktifkan GPS atau Import/Sync data).</div>';
     return;
   }
-  wrap.innerHTML = list.slice(0,12).map((el,i)=>{
-    const distKm=(el.dist/1000).toFixed(1);
+  const sorted = (userLat!=null && userLng!=null)
+    ? list.map((el, origIdx)=>({ el, origIdx, dist: haversine(userLat,userLng,el.lat,el.lon) })).sort((a,b)=>a.dist-b.dist)
+    : list.map((el, origIdx)=>({ el, origIdx, dist: el.dist || 0 }));
+  wrap.innerHTML = sorted.slice(0,25).map(({ el, origIdx, dist })=>{
+    const idx = origIdx;
+    const distKm=(dist/1000).toFixed(1);
     const tagTxt = el.userAdded && !el.isMolis ? 'catatanmu' : (el.isMolis ? (el.sourceLabel || 'Molis') : '');
     const chk = molisGetCheckin(el);
     const isBroken = chk ? chk.status === 'broken' : !el.available;
     const chkHtml = molisCheckinBadgeHtml(el, true);
-    return `<div class="np-list-item" style="cursor:pointer" onclick="routeToSpkluFromSheet(${i})">
+    return `<div class="np-list-item" style="cursor:pointer" onclick="routeToSpkluFromSheet(${idx})">
       <div class="np-list-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
       <div style="flex:1;min-width:0">
         <div class="np-list-name">${escapeHtml(el.name)} ${chkHtml}</div>
         <div class="np-list-sub">${distKm} km${el.maxKw?' · maks '+el.maxKw+'kW':''}${el.opCount?' · '+el.opCount+' konektor':''}${el.types?' · '+escapeHtml(el.types):''}${tagTxt?' · '+escapeHtml(tagTxt):''}</div>
       </div>
-      <button type="button" class="btn-std-sm" onclick="event.stopPropagation();openStationCheckin(${i})" title="Lapor status stasiun" style="padding:5px 8px;font-size:11px">📝</button>
+      <button type="button" class="btn-std-sm" onclick="event.stopPropagation();openStationCheckin(${idx})" title="Lapor status stasiun" style="padding:5px 8px;font-size:11px">📝</button>
       <div class="np-list-badge" style="${!isBroken?'':'background:rgba(255,82,82,.14);color:var(--danger)'}">●</div>
       <div style="color:var(--muted);font-size:14px;margin-left:2px">›</div>
     </div>`;
@@ -18961,9 +18985,9 @@ async function openSpkluModal(){
     }
     return;
   }
-  if(!lastChargingResults || !lastChargingResults.length){
+  if(!lastChargingResults || !lastChargingResults.length || !_lastSpkluFetchAroundUser){
     document.getElementById('spkluSheetList').innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:20px 0">Mencari SPKLU terdekat…</div>';
-    await fetchChargingStations({ quiet: true, noFit: !chargingActive });
+    await fetchChargingStations({ quiet: true, noFit: !chargingActive, aroundUserOnly: true });
   }
   renderSpkluSheetList();
 }
@@ -19189,6 +19213,46 @@ function clearSearch(){
 }
 function hideSearchResults(){document.getElementById('searchResults').style.display='none';}
 
+async function _searchLocalSpkluMatches(query){
+  const q = String(query || '').trim().toLowerCase();
+  if(q.length < 3) return [];
+  const tokens = q.split(/\s+/).filter(t => t && !['spklu','splu','charging','molis','cas','stasiun'].includes(t));
+  const checkTokens = tokens.length ? tokens : q.split(/\s+/).filter(Boolean);
+  if(!checkTokens.length) return [];
+  const pool = _molisDedupList([
+    ...(typeof userSpkluElements === 'function' ? userSpkluElements() : []),
+    ...(typeof getAllMolisElements === 'function' ? await getAllMolisElements().catch(()=>[]) : []),
+    ...(Array.isArray(_liveSpkluViewportCache) ? _liveSpkluViewportCache : []),
+    ...(Array.isArray(lastChargingResults) ? lastChargingResults : [])
+  ]);
+  const scored = [];
+  for(const el of pool){
+    if(!el || !Number.isFinite(Number(el.lat)) || !Number.isFinite(Number(el.lon))) continue;
+    const hay = `${el.name || ''} ${el.operator || ''} ${el.addr || ''}`.toLowerCase();
+    let matched = 0;
+    for(const t of checkTokens){ if(hay.includes(t)) matched++; }
+    if(!matched) continue;
+    if(checkTokens.length > 1 && matched < Math.min(2, checkTokens.length) && !hay.includes(q)) continue;
+    const distM = (userLat != null && userLng != null) ? haversine(userLat, userLng, Number(el.lat), Number(el.lon)) : 0;
+    const score = (hay.includes(q) ? 500 : 0) + matched * 120 + (el.name && el.name.toLowerCase().includes(checkTokens[0]) ? 60 : 0) - Math.min(40, distM / 10000);
+    scored.push({ el, distM, score });
+  }
+  scored.sort((a,b) => b.score - a.score || a.distM - b.distM);
+  return scored.slice(0, 5).map(({ el, distM }) => {
+    const distTxt = (userLat != null && userLng != null) ? `${(distM / 1000).toFixed(1)} km · ` : '';
+    const kwTxt = el.maxKw ? `${el.maxKw} kW · ` : '';
+    const srcTxt = el.isMolis ? (el.sourceLabel || 'Molis') : (el.fromOsm ? 'OSM' : 'SPKLU');
+    return {
+      icon: '⚡',
+      isSpklu: true,
+      label: el.name || 'SPKLU',
+      sublabel: `${distTxt}${kwTxt}${srcTxt}${el.addr ? ' · ' + el.addr : ''}`,
+      lng: Number(el.lon),
+      lat: Number(el.lat)
+    };
+  });
+}
+
 let _geoSeq = 0;   // penanda pencarian terbaru: hasil dari pencarian lama diabaikan
 async function geocodeSearch(query){
   query = String(query||'').trim();
@@ -19228,9 +19292,8 @@ async function geocodeSearch(query){
   const gCoords = parseGoogleMapsLink(urlToParse);
   if(gCoords){
     const _gName = extractGmapsPlaceName(urlToParse);
-    const _esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     showSearchResults([{
-      label: _gName ? _esc(_gName) : 'Dari Google Maps',
+      label: _gName || 'Dari Google Maps',
       sublabel:`${gCoords.lat.toFixed(5)}, ${gCoords.lng.toFixed(5)}`,
       lng:gCoords.lng, lat:gCoords.lat,
     }]);
@@ -19255,17 +19318,27 @@ async function geocodeSearch(query){
     }
   }
 
-  if(MAP_PROVIDER==='mapbox' && !MAPBOX_TOKEN) return;
+  const spkluMatches = !isGmapsLink ? await _searchLocalSpkluMatches(query).catch(()=>[]) : [];
+  if(mySeq !== _geoSeq) return;
+
+  if(MAP_PROVIDER==='mapbox' && !MAPBOX_TOKEN){
+    if(spkluMatches.length){ showSearchResults(spkluMatches); }
+    return;
+  }
   try{
     for(let qi=0; qi<queries.length; qi++){
       const results = await geocodeOne(queries[qi]);
       if(mySeq !== _geoSeq) return;
-      if(results.length){
+      if(results.length || spkluMatches.length){
         // Hasil dari alamat (bukan nama persis) hanya perkiraan → beri tanda
         if(gmapsQueries && gmapsQueries[qi] && gmapsQueries[qi].approx){
           results.forEach(r=>{ r.sublabel = '≈ Perkiraan dari alamat · '+(r.sublabel||''); });
         }
-        showSearchResults(results); return;
+        const combined = [...spkluMatches];
+        results.forEach(r => {
+          if(!combined.some(c => haversine(c.lat, c.lng, r.lat, r.lng) < 80)) combined.push(r);
+        });
+        showSearchResults(combined); return;
       }
     }
     if(isGmapsLink){
@@ -19274,6 +19347,7 @@ async function geocodeSearch(query){
       showSearchResults([]);
     }
   }catch(e){
+    if(spkluMatches.length){ showSearchResults(spkluMatches); return; }
     log('Geocode error: '+e.message,'err');
     showSearchResults([], 'Gagal mencari (cek koneksi internet)');
   }
@@ -19506,8 +19580,8 @@ function showSearchResults(items, emptyMsg){
   }
   el.innerHTML=items.map((it,i)=>`
     <div class="search-result-item" onclick="selectSearchResult(${i})">
-      <div class="sri-icon">📍</div>
-      <div><div class="sri-name">${it.label}</div><div class="sri-addr">${it.sublabel||''}</div></div>
+      <div class="sri-icon">${it.icon||'📍'}</div>
+      <div><div class="sri-name">${escapeHtml(it.label)}</div><div class="sri-addr">${escapeHtml(it.sublabel||'')}</div></div>
     </div>`).join('');
   el._items=items;
   el.style.display='block';
@@ -27664,6 +27738,20 @@ async function shareTripToStrava(i){
 // ═══════════════════════════════════════════
 let chargingActive=false, chargingMarkers=[];
 let lastChargingResults=[]; // hasil pencarian SPKLU terakhir, dipakai juga oleh Trip Planner
+const _ocmSpkluCache = {};
+let _liveSpkluViewportCache = [];
+let _lastViewportSpkluCenter = null;
+let _lastSpkluFetchAroundUser = true;
+function _cacheLiveSpkluItems(items){
+  if(!Array.isArray(items) || !items.length) return;
+  for(const item of items){
+    if(!item || !Number.isFinite(Number(item.lat)) || !Number.isFinite(Number(item.lon))) continue;
+    const lat = Number(item.lat), lon = Number(item.lon);
+    if(_liveSpkluViewportCache.some(e => Math.abs(e.lat - lat) < 0.00045 && Math.abs(e.lon - lon) < 0.00045 && haversine(e.lat, e.lon, lat, lon) < 50)) continue;
+    _liveSpkluViewportCache.push(Object.assign({}, item, { lat, lon }));
+    if(_liveSpkluViewportCache.length > 600) _liveSpkluViewportCache.shift();
+  }
+}
 function clearChargingMarkers(){
   chargingMarkers.forEach(m=>m.remove());
   chargingMarkers=[];
@@ -27673,8 +27761,9 @@ async function toggleChargingStations(){
   chargingActive = !chargingActive;
   (document.getElementById('modeCharging')&&document.getElementById('modeCharging').classList.toggle('active', chargingActive));
   if(chargingActive){
-    if(userLat===null){ showToast('Menunggu lokasi GPS...'); }
-    else await fetchChargingStations();
+    const c = mapInstance.getCenter ? mapInstance.getCenter() : null;
+    if(userLat===null && !c){ showToast('Menunggu lokasi GPS...'); }
+    else await fetchChargingStations({ noFit: !!userPannedMap });
   } else {
     clearChargingMarkers();
   }
@@ -27723,7 +27812,7 @@ function fetchOsmSpklu(lat,lng){
   const key=lat.toFixed(2)+','+lng.toFixed(2), c=_osmSpkluCache[key];
   if(c && c.data && Date.now()-c.ts<600000) return Promise.resolve(c.data);
   if(c && c.pending) return c.pending;
-  const q='[out:json][timeout:12];(node["amenity"="charging_station"](around:50000,'+lat+','+lng+');way["amenity"="charging_station"](around:50000,'+lat+','+lng+'););out center tags 80;';
+  const q='[out:json][timeout:12];(node["amenity"="charging_station"](around:60000,'+lat+','+lng+');way["amenity"="charging_station"](around:60000,'+lat+','+lng+'););out center tags 150;';
   const pending=new Promise(resolve=>{
     let left=OVERPASS_SERVERS.length, done=false;
     const fail=()=>{ if(--left===0 && !done){ done=true; delete _osmSpkluCache[key]; resolve(null); } };
@@ -27740,36 +27829,81 @@ function fetchOsmSpklu(lat,lng){
   return pending;
 }
 
-async function fetchChargingStations(opts){
-  if(userLat===null||userLng===null) return;
-  const quiet = !!(opts && opts.quiet);
-  const noFit = !!(opts && opts.noFit);
-  if(chargingActive || !noFit) clearChargingMarkers();
-  if(!quiet) showToast('🔍 Mencari SPKLU & Molis terdekat...');
-  // OpenChargeMap — database SPKLU paling lengkap untuk Indonesia
-  // distance dalam KM, maxresults dibatasi biar peta nggak penuh
+async function fetchOcmSpklu(lat, lng){
+  const key = lat.toFixed(2) + ',' + lng.toFixed(2);
+  const c = _ocmSpkluCache[key];
+  if(c && c.data && Date.now() - c.ts < 600000) return c.data;
+  if(c && c.pending) return c.pending;
   const params = new URLSearchParams({
     output: 'json',
     countrycode: 'ID',
-    latitude: userLat,
-    longitude: userLng,
-    distance: 75,
+    latitude: lat,
+    longitude: lng,
+    distance: 80,
     distanceunit: 'KM',
-    maxresults: 40,
+    maxresults: 120,
     compact: 'true',
     verbose: 'false'
   });
   if(OCM_API_KEY) params.set('key', OCM_API_KEY);
   const url = `https://api.openchargemap.io/v3/poi/?${params.toString()}`;
+  const pending = (async ()=>{
+    try{
+      let data;
+      try{
+        data = await _smartFetchJson(url, { timeoutMs: 15000 });
+      }catch(nativeErr){
+        const res = await fetch(url);
+        if(!res.ok) throw new Error('HTTP ' + res.status);
+        data = await res.json();
+      }
+      const arr = Array.isArray(data) ? data : [];
+      _ocmSpkluCache[key] = { ts: Date.now(), data: arr };
+      return arr;
+    }catch(err){
+      delete _ocmSpkluCache[key];
+      throw err;
+    }
+  })();
+  _ocmSpkluCache[key] = { ts: 0, data: null, pending };
+  return pending;
+}
+
+async function fetchChargingStations(opts){
+  const o = opts || {};
+  const mapC = (mapInstance && mapInstance.getCenter) ? mapInstance.getCenter() : null;
+  const aroundUser = !!o.aroundUserOnly;
+  let qLat = null, qLng = null;
+  if(Number.isFinite(Number(o.centerLat)) && Number.isFinite(Number(o.centerLng))){
+    qLat = Number(o.centerLat); qLng = Number(o.centerLng);
+  } else if(aroundUser && userLat != null && userLng != null){
+    qLat = userLat; qLng = userLng;
+  } else if(mapC && (userPannedMap || userLat == null)){
+    qLat = mapC.lat; qLng = mapC.lng;
+  } else if(userLat != null && userLng != null){
+    qLat = userLat; qLng = userLng;
+  } else if(mapC){
+    qLat = mapC.lat; qLng = mapC.lng;
+  }
+  if(qLat === null || qLng === null) return;
+
+  const quiet = !!o.quiet;
+  const noFit = !!o.noFit;
+  const viewportAuto = !!o.viewportAuto;
+  const searchAroundUser = (userLat != null && userLng != null && haversine(userLat, userLng, qLat, qLng) < 5000);
+  _lastViewportSpkluCenter = { lat: qLat, lng: qLng };
+  _lastSpkluFetchAroundUser = aroundUser || searchAroundUser;
+
+  if(chargingActive && (!viewportAuto || !noFit)) clearChargingMarkers();
+  else if(chargingActive && viewportAuto) clearChargingMarkers();
+  if(!quiet) showToast('🔍 Mencari SPKLU & Molis di area peta...');
 
   try{
-    const molisPromise = getNearbyMolisElements(userLat, userLng, 75000).catch(()=>[]);
-    const osmPromise = fetchOsmSpklu(userLat,userLng).catch(()=>null);   // sumber tambahan, jalan paralel
+    const molisPromise = getNearbyMolisElements(qLat, qLng, 80000).catch(()=>[]);
+    const osmPromise = fetchOsmSpklu(qLat, qLng).catch(()=>null);   // sumber tambahan, jalan paralel
     let data = [], ocmFailed = false, ocmErrObj = null;
     try{
-      const res = await fetch(url, {headers: OCM_API_KEY ? {'X-API-Key': OCM_API_KEY} : {}});
-      if(!res.ok) throw new Error('HTTP '+res.status);
-      data = await res.json();
+      data = await fetchOcmSpklu(qLat, qLng);
     }catch(ocmErr){
       ocmFailed = true; ocmErrObj = ocmErr;
     }
@@ -27786,6 +27920,7 @@ async function fetchChargingStations(opts){
     }
 
     let elements = [];
+    const liveDiscoveries = [];
     const pushUnique = (item)=>{
       if(!item || !item.lat || !item.lon) return false;
       if(elements.some(e=>haversine(e.lat,e.lon,item.lat,item.lon)<60)) return false;
@@ -27805,7 +27940,7 @@ async function fetchChargingStations(opts){
       const maxKw = conns.reduce((m,c)=>Math.max(m, c.PowerKW||0), 0);
       const opCount = conns.length;
       const available = conns.some(c=>(c.StatusType&&c.StatusType.IsOperational)===true) || (poi.StatusType&&poi.StatusType.IsOperational)!==false;
-      const ok = pushUnique({
+      const item = {
         lat: (poi.AddressInfo&&poi.AddressInfo.Latitude),
         lon: (poi.AddressInfo&&poi.AddressInfo.Longitude),
         name: (poi.AddressInfo&&poi.AddressInfo.Title) || (poi.OperatorInfo&&poi.OperatorInfo.Title) || 'SPKLU',
@@ -27816,24 +27951,35 @@ async function fetchChargingStations(opts){
         opCount,
         available,
         usageCost: poi.UsageCost || '',
-        dist: 0
-      });
-      if(ok) ocmAdded++;
+        dist: 0,
+        fromOcm: true
+      };
+      if(item.lat && item.lon) liveDiscoveries.push(item);
+      if(pushUnique(item)) ocmAdded++;
     });
 
     // Tambahkan SPKLU dari OSM, buang yang dobel (jarak < 60 m dari titik yang sudah ada)
     let osmAdded = 0;
-    osmEls.forEach(o=>{ if(pushUnique(o)) osmAdded++; });
+    osmEls.forEach(o=>{
+      if(o && o.lat && o.lon) liveDiscoveries.push(o);
+      if(pushUnique(o)) osmAdded++;
+    });
+    _cacheLiveSpkluItems(liveDiscoveries);
 
-    // Hitung jarak & urutkan terdekat; kalau dalam 75 km kosong, ambil terdekat dari seluruh DB Molis
-    elements = elements.map(el=>({...el, dist: haversine(userLat,userLng,el.lat,el.lon)}))
-      .sort((a,b)=>a.dist-b.dist).slice(0,40);
+    // Urutkan berdasarkan jarak dari pusat pencarian (qLat,qLng), simpan hingga 120 titik agar area padat tidak terpotong
+    const refLat = (userLat != null && userLng != null) ? userLat : qLat;
+    const refLng = (userLat != null && userLng != null) ? userLng : qLng;
+    elements = elements.map(el=>({
+      ...el,
+      _qDist: haversine(qLat, qLng, el.lat, el.lon),
+      dist: haversine(refLat, refLng, el.lat, el.lon)
+    })).sort((a,b)=>a._qDist - b._qDist).slice(0, 120);
 
     if(!elements.length){
       const allMolis = await getAllMolisElements();
       if(allMolis.length){
-        elements = allMolis.map(el=>({...el, dist: haversine(userLat,userLng,el.lat,el.lon)}))
-          .sort((a,b)=>a.dist-b.dist).slice(0,15);
+        elements = allMolis.map(el=>({...el, dist: haversine(refLat, refLng, el.lat, el.lon)}))
+          .sort((a,b)=>a.dist-b.dist).slice(0,25);
       }
     }
 
@@ -27842,12 +27988,22 @@ async function fetchChargingStations(opts){
       return;
     }
 
-    // Simpan untuk dipakai trip planner (auto-suggest SPKLU di rute)
-    lastChargingResults = elements;
+    // Simpan untuk dipakai trip planner & SPKLU terdekat (hanya timpa jika bukan sekadar auto-pan saat sheet terdekat pakai lokasi user)
+    if(!viewportAuto || !lastChargingResults.length){
+      lastChargingResults = elements;
+    } else {
+      lastChargingResults = _molisDedupList([...lastChargingResults, ...elements]).map(el => ({
+        ...el,
+        dist: haversine(refLat, refLng, el.lat, el.lon)
+      }));
+    }
     if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
 
     if(mapInstance && (chargingActive || !noFit)){
-      elements.forEach((el,idx)=>{
+      const markerList = elements;
+      markerList.forEach((el)=>{
+        const foundIdx = lastChargingResults.findIndex(x => Math.abs(x.lat - el.lat) < 0.00045 && Math.abs(x.lon - el.lon) < 0.00045);
+        const targetIdx = foundIdx >= 0 ? foundIdx : 0;
         const distKm=(el.dist/1000).toFixed(1);
         const chkHtml = molisCheckinBadgeHtml(el, false);
         const statusTxt = el.isMolis
@@ -27866,8 +28022,8 @@ async function fetchChargingStations(opts){
             ${el.usageCost?`<div style="font-size:11px;color:var(--muted);margin-top:2px">Biaya: ${escapeHtml(el.usageCost)}</div>`:''}
             <div style="font-size:11px;margin-top:2px">${statusTxt}</div>
             <div class="spklu-popup-actions">
-              <button class="spklu-route-btn" onclick="routeToSpkluFromSheet(${idx})">${svgIco('nav',13)} Rute</button>
-              <button class="spklu-checkin-btn" onclick="openStationCheckin(${idx})">📝 Lapor</button>
+              <button class="spklu-route-btn" onclick="routeToSpkluFromSheet(${targetIdx})">${svgIco('nav',13)} Rute</button>
+              <button class="spklu-checkin-btn" onclick="openStationCheckin(${targetIdx})">📝 Lapor</button>
             </div>`);
         const m=new mapboxgl.Marker({element:makeChargingMarkerEl(el)})
           .setLngLat([el.lon,el.lat])
@@ -27889,9 +28045,9 @@ async function fetchChargingStations(opts){
 
       if(!noFit){
         _setUserPannedMap(true);
-        const bounds=elements.reduce((b,el)=>b.extend([el.lon,el.lat]),
+        const bounds=elements.slice(0,25).reduce((b,el)=>b.extend([el.lon,el.lat]),
           new mapboxgl.LngLatBounds([elements[0].lon,elements[0].lat],[elements[0].lon,elements[0].lat]));
-        if(userLat) bounds.extend([userLng,userLat]);
+        if(userLat!=null && searchAroundUser) bounds.extend([userLng,userLat]);
         mapInstance.fitBounds(bounds,{padding:60,maxZoom:13});
       }
     }
@@ -28231,6 +28387,7 @@ async function updateChargingStatusMapLayer(opts){
     const allMolis = await getAllMolisElements().catch(()=>[]);
     const userEls = (typeof userSpkluElements === 'function') ? userSpkluElements() : [];
     const liveEls = Array.isArray(lastChargingResults) ? lastChargingResults : [];
+    const cachedLiveEls = Array.isArray(_liveSpkluViewportCache) ? _liveSpkluViewportCache : [];
     const merged = [];
     const pushItem = (item)=>{
       if(!item || !Number.isFinite(Number(item.lat)) || !Number.isFinite(Number(item.lon))) return;
@@ -28241,6 +28398,7 @@ async function updateChargingStatusMapLayer(opts){
 
     userEls.forEach(pushItem);
     liveEls.forEach(pushItem);
+    cachedLiveEls.forEach(pushItem);
     allMolis.forEach(pushItem);
 
     // Sertakan check-in komunitas di luar daftar Molis/OCM yang sudah ada
