@@ -1844,7 +1844,7 @@ public class MainActivity extends Activity {
                             lastSavedMediaMime = mime;
                         } catch (Exception ignored) {}
                         runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                            "Video motovlog tersimpan di DCIM/GESITS", Toast.LENGTH_SHORT).show());
+                            "Video tersimpan di DCIM/GESITS", Toast.LENGTH_SHORT).show());
                         return path;
                     } else if (videoWriteUri != null) {
                         Uri doneUri = videoWriteUri;
@@ -1860,7 +1860,7 @@ public class MainActivity extends Activity {
                         lastSavedMediaUri = doneUri;
                         lastSavedMediaMime = videoWriteMime;
                         runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                            "Video motovlog tersimpan di DCIM/GESITS", Toast.LENGTH_SHORT).show());
+                            "Video tersimpan di DCIM/GESITS", Toast.LENGTH_SHORT).show());
                         return "DCIM/GESITS";
                     }
                 } catch (Exception e) {
@@ -1902,6 +1902,29 @@ public class MainActivity extends Activity {
                         Toast.makeText(MainActivity.this,
                             "Tidak ada aplikasi Galeri. Cek folder DCIM/GESITS", Toast.LENGTH_LONG).show();
                     }
+                }
+            });
+            return true;
+        }
+
+        @JavascriptInterface
+        public boolean shareLastSavedMedia(String title) {
+            final Uri targetUri = lastSavedMediaUri;
+            final String targetMime = (lastSavedMediaMime != null && !lastSavedMediaMime.isEmpty())
+                ? lastSavedMediaMime : "video/mp4";
+            if (targetUri == null) return false;
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_SEND);
+                    intent.setType(targetMime);
+                    intent.putExtra(Intent.EXTRA_STREAM, targetUri);
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(intent,
+                        (title != null && !title.isEmpty()) ? title : "Bagikan media"));
+                } catch (Exception e) {
+                    android.util.Log.e("shareLastSavedMedia", "Error: " + e.getMessage());
+                    Toast.makeText(MainActivity.this,
+                        "Share gagal: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 }
             });
             return true;

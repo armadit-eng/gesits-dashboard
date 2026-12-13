@@ -18912,36 +18912,304 @@ function recalcRangeEstimator(){
   }
 }
 
-// ── SPKLU Terdekat (reuse fetchChargingStations / lastChargingResults) ──
-function renderSpkluSheetList(){
+// ── SPKLU Terdekat, Pencarian, Filter Tipe Colokan & Favorit ──
+const SPKLU_FAV_KEY = 'spklu_favorites_v1';
+let _spkluFilter = 'all';
+let _spkluSearchQuery = '';
+let _spkluRenderedList = [];
+let _spkluSearchTimer = null;
+
+function _spkluFavKeyFor(el){
+  if(!el) return '';
+  if(typeof molisStationKey === 'function'){
+    const k = molisStationKey(el);
+    if(k) return k;
+  }
+  const lat = Number(el.lat), lon = Number(el.lon);
+  if(Number.isFinite(lat) && Number.isFinite(lon)) return `sp_${lat.toFixed(4)}_${lon.toFixed(4)}`;
+  return '';
+}
+function getSpkluFavMap(){
+  try{
+    const raw = JSON.parse(localStorage.getItem(SPKLU_FAV_KEY) || '{}');
+    return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+  }catch(e){ return {}; }
+}
+function saveSpkluFavMap(map){
+  try{ localStorage.setItem(SPKLU_FAV_KEY, JSON.stringify(map || {})); }catch(e){}
+}
+function isSpkluFavorite(el, favMap){
+  const k = _spkluFavKeyFor(el);
+  if(!k) return false;
+  const m = favMap || getSpkluFavMap();
+  if(m[k]) return true;
+  const lat = Number(el.lat), lon = Number(el.lon);
+  if(!Number.isFinite(lat) || !Number.isFinite(lon)) return false;
+  return Object.values(m).some(f => f && Math.abs(Number(f.lat) - lat) < 0.00045 && Math.abs(Number(f.lon) - lon) < 0.00045 && haversine(Number(f.lat), Number(f.lon), lat, lon) < 45);
+}
+function toggleSpkluFavoriteByObj(el){
+  if(!el || !Number.isFinite(Number(el.lat)) || !Number.isFinite(Number(el.lon))) return false;
+  const map = getSpkluFavMap();
+  const k = _spkluFavKeyFor(el);
+  const lat = Number(el.lat), lon = Number(el.lon);
+  let removed = false;
+  if(k && map[k]){
+    delete map[k];
+    removed = true;
+  } else {
+    for(const existingK of Object.keys(map)){
+      const f = map[existingK];
+      if(f && Math.abs(Number(f.lat) - lat) < 0.00045 && Math.abs(Number(f.lon) - lon) < 0.00045 && haversine(Number(f.lat), Number(f.lon), lat, lon) < 45){
+        delete map[existingK];
+        removed = true;
+      }
+    }
+  }
+  if(!removed && k){
+    map[k] = {
+      id: el.id || k,
+      name: el.name || 'SPKLU',
+      operator: el.operator || '',
+      addr: el.addr || '',
+      types: el.types || '',
+      maxKw: el.maxKw || 0,
+      opCount: el.opCount || 0,
+      lat,
+      lon,
+      available: el.available !== false,
+      usageCost: el.usageCost || '',
+      isMolis: !!el.isMolis,
+      isMolisFriendly: el.isMolisFriendly !== false,
+      sourceLabel: el.sourceLabel || (el.fromOsm ? 'OSM' : (el.fromOcm ? 'OCM' : 'Favorit')),
+      addedAt: Date.now()
+    };
+  }
+  saveSpkluFavMap(map);
+  _syncSpkluFilterUi();
+  if(document.getElementById('spkluSheet')?.classList.contains('show')) renderSpkluSheetList();
+  if(typeof updateChargingStatusMapLayer === 'function') updateChargingStatusMapLayer({ force: true });
+  if(_chargingLayerPopup && _chargingLayerPopupKey && _chargingLayerStationMap[_chargingLayerPopupKey]){
+    _chargingLayerPopup.setHTML(_chargingLayerPopupHtml(_chargingLayerStationMap[_chargingLayerPopupKey], _chargingLayerPopupKey));
+  }
+  if(chargingActive && mapInstance && typeof chargingMarkers !== 'undefined'){
+    chargingMarkers.forEach(m => {
+      const pp = m.getPopup && m.getPopup();
+      if(pp && pp.isOpen && pp.isOpen()){
+        const ll = m.getLngLat && m.getLngLat();
+        if(ll && haversine(ll.lat, ll.lng, lat, lon) < 50){
+          const btn = pp.getElement && pp.getElement()?.querySelector('.spklu-popup-fav-btn');
+          if(btn){
+            btn.classList.toggle('active', !removed);
+            btn.textContent = !removed ? '⭐ Favorit' : '☆ Favorit';
+          }
+        }
+      }
+    });
+  }
+  showToast(!removed ? '⭐ Disimpan ke SPKLU Favorit' : 'Dihapus dari SPKLU Favorit');
+  return !removed;
+}
+function _syncSpkluFilterUi(){
+  const favCount = Object.keys(getSpkluFavMap()).length;
+  const favBtn = document.getElementById('spkluFavFilterBtn');
+  if(favBtn) favBtn.textContent = favCount ? `⭐ Favorit (${favCount})` : '⭐ Favorit';
+  document.querySelectorAll('#spkluFilterRow .spklu-filter-pill').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.filter === _spkluFilter);
+  });
+  const clr = document.getElementById('spkluSearchClear');
+  if(clr) clr.style.display = _spkluSearchQuery ? 'flex' : 'none';
+}
+function setSpkluFilter(filter){
+  _spkluFilter = filter || 'all';
+  _syncSpkluFilterUi();
+  renderSpkluSheetList();
+}
+function onSpkluSearchInput(val){
+  _spkluSearchQuery = String(val || '').trim();
+  const clr = document.getElementById('spkluSearchClear');
+  if(clr) clr.style.display = _spkluSearchQuery ? 'flex' : 'none';
+  if(_spkluSearchTimer) clearTimeout(_spkluSearchTimer);
+  _spkluSearchTimer = setTimeout(()=>{ _spkluSearchTimer = null; renderSpkluSheetList(); }, 160);
+}
+function clearSpkluSearch(){
+  _spkluSearchQuery = '';
+  const inp = document.getElementById('spkluSearchInput');
+  if(inp) inp.value = '';
+  _syncSpkluFilterUi();
+  renderSpkluSheetList();
+}
+function _spkluMatchesConnectorFilter(el, filter, favMap){
+  if(!el) return false;
+  if(filter === 'fav') return isSpkluFavorite(el, favMap);
+  if(filter === 'all') return true;
+  const types = String(el.types || '').toLowerCase();
+  const kw = Number(el.maxKw) || 0;
+  if(filter === 'splu'){
+    return !!el.isMolis || /splu|schuko|colokan|rumah|tukar|baterai|swap|domestic|wall/i.test(types);
+  }
+  if(filter === 'type2'){
+    return /type\s*2|mennekes|type\s*1|j1772|\bac\b/i.test(types) || (kw >= 3.5 && kw <= 25 && !/ccs|chademo|dc/i.test(types));
+  }
+  if(filter === 'dc'){
+    return /ccs|chademo|gb\/?t|\bdc\b|fast/i.test(types) || kw >= 25;
+  }
+  return true;
+}
+
+async function renderSpkluSheetList(){
   const wrap = document.getElementById('spkluSheetList');
   if(!wrap) return;
-  const list = (typeof lastChargingResults!=='undefined' ? lastChargingResults : []) || [];
-  if(!list.length){
+  _syncSpkluFilterUi();
+  const favMap = getSpkluFavMap();
+  const favList = Object.values(favMap).filter(Boolean);
+  const q = _spkluSearchQuery.toLowerCase();
+  const needFullPool = q.length >= 2 || _spkluFilter === 'fav' || _spkluFilter !== 'all' || userLat == null;
+
+  let pool = [];
+  if(needFullPool){
+    const allMolis = (typeof getAllMolisElements === 'function') ? await getAllMolisElements().catch(()=>[]) : [];
+    pool = _molisDedupList([
+      ...favList,
+      ...(typeof userSpkluElements === 'function' ? userSpkluElements() : []),
+      ...(Array.isArray(lastChargingResults) ? lastChargingResults : []),
+      ...(Array.isArray(_liveSpkluViewportCache) ? _liveSpkluViewportCache : []),
+      ...allMolis
+    ]);
+  } else {
+    pool = _molisDedupList([
+      ...favList,
+      ...(typeof userSpkluElements === 'function' ? userSpkluElements() : []),
+      ...(Array.isArray(lastChargingResults) ? lastChargingResults : []),
+      ...(Array.isArray(_liveSpkluViewportCache) ? _liveSpkluViewportCache : [])
+    ]);
+  }
+
+  if(!pool.length){
+    _spkluRenderedList = [];
     wrap.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:20px 0">Belum ada data SPKLU di sekitar sini (coba aktifkan GPS atau Import/Sync data).</div>';
     return;
   }
-  const sorted = (userLat!=null && userLng!=null)
-    ? list.map((el, origIdx)=>({ el, origIdx, dist: haversine(userLat,userLng,el.lat,el.lon) })).sort((a,b)=>a.dist-b.dist)
-    : list.map((el, origIdx)=>({ el, origIdx, dist: el.dist || 0 }));
-  wrap.innerHTML = sorted.slice(0,25).map(({ el, origIdx, dist })=>{
-    const idx = origIdx;
-    const distKm=(dist/1000).toFixed(1);
-    const tagTxt = el.userAdded && !el.isMolis ? 'catatanmu' : (el.isMolis ? (el.sourceLabel || 'Molis') : '');
+
+  const refLat = (userLat != null && userLng != null) ? userLat : (mapInstance && mapInstance.getCenter ? mapInstance.getCenter().lat : null);
+  const refLng = (userLat != null && userLng != null) ? userLng : (mapInstance && mapInstance.getCenter ? mapInstance.getCenter().lng : null);
+  const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+
+  const filtered = [];
+  for(const el of pool){
+    if(!el || !Number.isFinite(Number(el.lat)) || !Number.isFinite(Number(el.lon))) continue;
+    if(!_spkluMatchesConnectorFilter(el, _spkluFilter, favMap)) continue;
+    let searchScore = 0;
+    if(tokens.length){
+      const hay = `${el.name || ''} ${el.operator || ''} ${el.addr || ''} ${el.types || ''} ${el.sourceLabel || ''}`.toLowerCase();
+      let matched = 0;
+      for(const t of tokens){ if(hay.includes(t)) matched++; }
+      if(matched < tokens.length && !hay.includes(q)) continue;
+      searchScore = (hay.includes(q) ? 500 : 0) + matched * 100 + ((el.name || '').toLowerCase().includes(tokens[0]) ? 80 : 0);
+    }
+    const dist = (refLat != null && refLng != null) ? haversine(refLat, refLng, Number(el.lat), Number(el.lon)) : (el.dist || 0);
+    const fav = isSpkluFavorite(el, favMap);
+    filtered.push({ el, dist, fav, searchScore });
+  }
+
+  if(!filtered.length){
+    _spkluRenderedList = [];
+    const emptyNote = _spkluFilter === 'fav'
+      ? 'Belum ada SPKLU Favorit. Tekan ☆ di kartu stasiun atau popup peta untuk menyimpan.'
+      : 'Tidak ada SPKLU yang cocok dengan pencarian/filter ini.';
+    wrap.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:12px;padding:20px 8px">${emptyNote}</div>`;
+    return;
+  }
+
+  filtered.sort((a,b)=>{
+    if(tokens.length && b.searchScore !== a.searchScore) return b.searchScore - a.searchScore;
+    if(!tokens.length && _spkluFilter === 'all' && a.fav !== b.fav) return a.fav ? -1 : 1;
+    return a.dist - b.dist;
+  });
+
+  const shown = filtered.slice(0, 30);
+  _spkluRenderedList = shown.map(x => x.el);
+
+  wrap.innerHTML = shown.map(({ el, dist, fav }, idx)=>{
+    const distKm = (refLat != null && refLng != null) ? (dist/1000).toFixed(1) + ' km' : `${Number(el.lat).toFixed(3)}, ${Number(el.lon).toFixed(3)}`;
+    const tagTxt = el.userAdded && !el.isMolis ? 'catatanmu' : (el.isMolis ? (el.sourceLabel || 'Molis') : (el.fromOsm ? 'OSM' : (el.fromOcm ? 'OCM' : '')));
     const chk = molisGetCheckin(el);
     const isBroken = chk ? chk.status === 'broken' : !el.available;
     const chkHtml = molisCheckinBadgeHtml(el, true);
-    return `<div class="np-list-item" style="cursor:pointer" onclick="routeToSpkluFromSheet(${idx})">
+    return `<div class="np-list-item" style="cursor:pointer" onclick="routeToSpkluRendered(${idx})">
       <div class="np-list-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
       <div style="flex:1;min-width:0">
-        <div class="np-list-name">${escapeHtml(el.name)} ${chkHtml}</div>
-        <div class="np-list-sub">${distKm} km${el.maxKw?' · maks '+el.maxKw+'kW':''}${el.opCount?' · '+el.opCount+' konektor':''}${el.types?' · '+escapeHtml(el.types):''}${tagTxt?' · '+escapeHtml(tagTxt):''}</div>
+        <div class="np-list-name">${fav ? '<span style="color:#facc15">⭐</span> ' : ''}${escapeHtml(el.name)} ${chkHtml}</div>
+        <div class="np-list-sub">${distKm}${el.maxKw?' · maks '+el.maxKw+'kW':''}${el.opCount?' · '+el.opCount+' konektor':''}${el.types?' · '+escapeHtml(el.types):''}${tagTxt?' · '+escapeHtml(tagTxt):''}</div>
       </div>
-      <button type="button" class="btn-std-sm" onclick="event.stopPropagation();openStationCheckin(${idx})" title="Lapor status stasiun" style="padding:5px 8px;font-size:11px">📝</button>
+      <div class="spklu-act-group">
+        <button type="button" class="spklu-fav-btn${fav?' active':''}" onclick="event.stopPropagation();toggleSpkluFavoriteRendered(${idx})" title="${fav?'Hapus dari Favorit':'Simpan ke Favorit'}">${fav?'⭐':'☆'}</button>
+        <button type="button" class="btn-std-sm" onclick="event.stopPropagation();focusSpkluRenderedOnMap(${idx})" title="Lihat titik di peta" style="padding:5px 7px;font-size:11px;min-height:34px">📍</button>
+        <button type="button" class="btn-std-sm" onclick="event.stopPropagation();openStationCheckinRendered(${idx})" title="Lapor status stasiun" style="padding:5px 7px;font-size:11px;min-height:34px">📝</button>
+      </div>
       <div class="np-list-badge" style="${!isBroken?'':'background:rgba(255,82,82,.14);color:var(--danger)'}">●</div>
-      <div style="color:var(--muted);font-size:14px;margin-left:2px">›</div>
     </div>`;
   }).join('');
+}
+function routeToSpkluRendered(idx){
+  const el = _spkluRenderedList[idx];
+  if(!el) return;
+  if(userLng==null || userLat==null){
+    focusSpkluRenderedOnMap(idx);
+    showToast('⚠️ GPS belum aktif — menampilkan titik di peta');
+    return;
+  }
+  closeNpSheet('spkluSheet');
+  selectDestination(el.lon, el.lat, el.name);
+  showToast('🧭 Membuat rute ke '+el.name);
+}
+function focusSpkluRenderedOnMap(idx){
+  const el = _spkluRenderedList[idx];
+  if(!el) return;
+  closeNpSheet('spkluSheet');
+  if(typeof switchTab === 'function'){
+    const navTab = document.querySelectorAll('.tab')[2];
+    if(navTab && lastActiveTab !== 'navigasi') switchTab('navigasi', navTab);
+  }
+  if(mapInstance){
+    _setUserPannedMap(true);
+    _cacheLiveSpkluItems([el]);
+    if(typeof updateChargingStatusMapLayer === 'function') updateChargingStatusMapLayer({ force: true });
+    mapInstance.flyTo({ center: [Number(el.lon), Number(el.lat)], zoom: 15.5, pitch: 0, duration: 650 });
+    const k = String(_spkluFavKeyFor(el)).replace(/[^a-zA-Z0-9_.:-]/g, '_');
+    setTimeout(()=>{
+      if(!mapInstance) return;
+      if(_chargingLayerPopup){ try{ _chargingLayerPopup.remove(); }catch(e){} }
+      const item = _chargingLayerStationMap[k] || el;
+      if(!_chargingLayerStationMap[k]) _chargingLayerStationMap[k] = item;
+      _chargingLayerPopupKey = k;
+      _chargingLayerPopup = new mapboxgl.Popup({ offset: 18, closeButton: true, closeOnClick: true, maxWidth: '280px' })
+        .setLngLat([Number(item.lon), Number(item.lat)])
+        .setHTML(_chargingLayerPopupHtml(item, k))
+        .addTo(mapInstance);
+      _chargingLayerPopup.on('close', ()=>{ if(_chargingLayerPopupKey===k) _chargingLayerPopupKey = null; });
+    }, 500);
+  }
+}
+function openStationCheckinRendered(idx){
+  const el = _spkluRenderedList[idx];
+  if(!el) return;
+  openStationCheckinByObj(el);
+}
+function toggleSpkluFavoriteRendered(idx){
+  const el = _spkluRenderedList[idx];
+  if(!el) return;
+  toggleSpkluFavoriteByObj(el);
+}
+function toggleSpkluFavoriteLayerKey(key){
+  const el = _chargingLayerStationMap[key];
+  if(!el) return;
+  toggleSpkluFavoriteByObj(el);
+}
+function toggleSpkluFavoriteByMarkerIdx(idx){
+  const list = (typeof lastChargingResults!=='undefined' ? lastChargingResults : []) || [];
+  const el = list[idx];
+  if(!el) return;
+  toggleSpkluFavoriteByObj(el);
 }
 function routeToSpkluFromSheet(idx){
   const list = (typeof lastChargingResults!=='undefined' ? lastChargingResults : []) || [];
@@ -18976,13 +19244,9 @@ async function openSpkluModal(){
   (document.getElementById('sideSpkluBtn')&&document.getElementById('sideSpkluBtn').classList.add('active'));
   refreshMolisUiStatus();
   _renderSpkluAheadBanner();
+  _syncSpkluFilterUi();
   if(userLat==null){
-    const molisAll = await getAllMolisElements();
-    if(molisAll.length){
-      document.getElementById('spkluSheetList').innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:16px 0">Menunggu lokasi GPS untuk mengurutkan jarak… ('+molisAll.length+' titik Molis siap)</div>';
-    } else {
-      document.getElementById('spkluSheetList').innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:20px 0">Menunggu lokasi GPS…</div>';
-    }
+    await renderSpkluSheetList();
     return;
   }
   if(!lastChargingResults || !lastChargingResults.length || !_lastSpkluFetchAroundUser){
@@ -27140,6 +27404,764 @@ function _bindReplayChartSeek(){
   c.addEventListener('pointercancel', stopDrag);
 }
 
+function _replayBuildGpsFallbackRows(cleanPath, trip){
+  if(!Array.isArray(cleanPath) || cleanPath.length < 2) return [];
+  const soc0 = (trip && trip.socStart != null && Number.isFinite(Number(trip.socStart))) ? Number(trip.socStart) : null;
+  const soc1 = (trip && trip.socEnd != null && Number.isFinite(Number(trip.socEnd))) ? Number(trip.socEnd) : null;
+  const rows = [];
+  for(let i = 0; i < cleanPath.length; i++){
+    const cur = cleanPath[i];
+    let spdKmh = 0;
+    if(i > 0){
+      const prev = cleanPath[i - 1];
+      const dtS = Math.max(0.5, cur[2] - prev[2]);
+      const dM = _replayDistMeters(prev[0], prev[1], cur[0], cur[1]);
+      spdKmh = Math.min(130, Math.max(0, (dM / dtS) * 3.6));
+    }
+    const frac = cleanPath.length > 1 ? i / (cleanPath.length - 1) : 0;
+    const soc = (soc0 != null && soc1 != null) ? (soc0 + (soc1 - soc0) * frac) : soc0;
+    rows.push([cur[2], spdKmh, null, 0, soc, null, null, null, null, null, null, null]);
+  }
+  return rows;
+}
+function exportCurrentReplayGpx(){
+  const idx = _replayState && _replayState.tripIdx;
+  if(idx == null){ showToast('Tidak ada rute trip aktif untuk diekspor'); return; }
+  exportTripGpx(idx);
+}
+
+// ══════════════════════════════════════════════════════════
+// EKSPOR & KIRIM VIDEO ANIMASI TRIP REPLAY (MP4 9:16)
+// ══════════════════════════════════════════════════════════
+let _replayVideoCfg = { durSec: 12, fps: 30 };
+let _replayVideoResult = { blob: null, filename: '', mime: 'video/mp4', savedNative: false };
+window._replayVideoBusy = false;
+let _replayVideoCancelFlag = false;
+let _replayFallbackMarkerCanvas = null;
+
+function setReplayVideoDuration(sec){
+  const v = [8, 12, 18].includes(Number(sec)) ? Number(sec) : 12;
+  _replayVideoCfg.durSec = v;
+  document.querySelectorAll('#replayVideoDurRow .replay-video-dur-btn').forEach(btn=>{
+    btn.classList.toggle('active', Number(btn.dataset.dur) === v);
+  });
+}
+function _setReplayVideoStage(stage){
+  const s = document.getElementById('replayVideoSetup');
+  const p = document.getElementById('replayVideoProgress');
+  const d = document.getElementById('replayVideoDone');
+  if(s) s.style.display = stage === 'setup' ? 'block' : 'none';
+  if(p) p.style.display = stage === 'progress' ? 'block' : 'none';
+  if(d) d.style.display = stage === 'done' ? 'block' : 'none';
+}
+function openReplayVideoExport(){
+  if(!_replayState || !_replayState.rows || _replayState.rows.length < 2){
+    showToast('Data trip belum cukup untuk dijadikan video');
+    return;
+  }
+  stopTripReplay();
+  _replayVideoCancelFlag = false;
+  window._replayVideoBusy = false;
+  setReplayVideoDuration(_replayVideoCfg.durSec || 12);
+  const metricNames = { spd:'Kecepatan', power:'Daya', soc:'SOC', alt:'Elevasi', temp:'Suhu' };
+  const mLbl = metricNames[_replayState.metric || 'spd'] || 'Kecepatan';
+  const modeLbl = _replayState.cameraMode === '2d' ? '2D Rute' : '3D Navigasi';
+  const hint = document.getElementById('replayVideoSetupHint');
+  if(hint){
+    hint.textContent = `Tampilan aktif: ${modeLbl} · Grafik ${mLbl}. Format 720×1280 MP4.`;
+  }
+  _setReplayVideoStage('setup');
+  const modal = document.getElementById('replayVideoModal');
+  if(modal) modal.classList.add('show');
+}
+function closeReplayVideoModal(){
+  if(window._replayVideoBusy) return;
+  const modal = document.getElementById('replayVideoModal');
+  if(modal) modal.classList.remove('show');
+}
+function cancelReplayVideoExport(){
+  _replayVideoCancelFlag = true;
+  const txt = document.getElementById('replayVideoProgTxt');
+  if(txt) txt.textContent = 'Membatalkan…';
+}
+function _waitReplayMapRender(map){
+  return new Promise(resolve=>{
+    let settled = false;
+    const done = ()=>{ if(settled) return; settled = true; resolve(); };
+    const timer = setTimeout(done, 48);
+    if(map && typeof map.once === 'function'){
+      try{
+        map.once('render', ()=>{ clearTimeout(timer); requestAnimationFrame(done); });
+        if(typeof map.triggerRepaint === 'function') map.triggerRepaint();
+      }catch(e){
+        clearTimeout(timer);
+        requestAnimationFrame(done);
+      }
+    } else {
+      requestAnimationFrame(()=>{ clearTimeout(timer); done(); });
+    }
+  });
+}
+function _roundRectPath(ctx, x, y, w, h, r){
+  const rr = Math.min(r, w * 0.5, h * 0.5);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+function _drawReplayVideoPin(ctx, x, y, label, bgColor, fgColor){
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, 16, 0, Math.PI * 2);
+  ctx.fillStyle = bgColor;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#070c14';
+  ctx.stroke();
+  ctx.font = '800 15px Inter,Arial,sans-serif';
+  ctx.fillStyle = fgColor;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y + 0.5);
+  ctx.restore();
+}
+function _drawReplayVideoFallbackMap(ctx, W, mapH, path, pos, curTs){
+  const bg = ctx.createLinearGradient(0, 0, 0, mapH);
+  bg.addColorStop(0, '#091322');
+  bg.addColorStop(1, '#0d1b2e');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, mapH);
+
+  ctx.strokeStyle = 'rgba(56,189,248,0.08)';
+  ctx.lineWidth = 1;
+  for(let gx = 0; gx <= W; gx += 72){
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, mapH); ctx.stroke();
+  }
+  for(let gy = 0; gy <= mapH; gy += 72){
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+  }
+  if(!path || path.length < 2) return;
+
+  let minLng = Infinity, maxLng = -Infinity, minLat = Infinity, maxLat = -Infinity;
+  for(let i = 0; i < path.length; i++){
+    if(path[i][0] < minLng) minLng = path[i][0];
+    if(path[i][0] > maxLng) maxLng = path[i][0];
+    if(path[i][1] < minLat) minLat = path[i][1];
+    if(path[i][1] > maxLat) maxLat = path[i][1];
+  }
+  const midLatRad = ((minLat + maxLat) * 0.5) * Math.PI / 180;
+  const cosLat = Math.max(0.25, Math.cos(midLatRad));
+  const spanX = Math.max(0.0008, (maxLng - minLng) * cosLat);
+  const spanY = Math.max(0.0008, (maxLat - minLat));
+  const padX = 74, padTop = 138, padBot = 128;
+  const boxW = W - padX * 2, boxH = mapH - padTop - padBot;
+  const sc = Math.min(boxW / spanX, boxH / spanY);
+  const drawW = spanX * sc, drawH = spanY * sc;
+  const offX = padX + (boxW - drawW) * 0.5;
+  const offY = padTop + (boxH - drawH) * 0.5;
+  const toXY = (lng, lat) => [
+    offX + ((lng - minLng) * cosLat) * sc,
+    offY + (maxLat - lat) * sc
+  ];
+
+  // Full route base
+  ctx.save();
+  ctx.beginPath();
+  for(let i = 0; i < path.length; i++){
+    const [x, y] = toXY(path[i][0], path[i][1]);
+    if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(15,23,42,0.85)'; ctx.lineWidth = 14; ctx.stroke();
+  ctx.strokeStyle = 'rgba(41,121,255,0.55)'; ctx.lineWidth = 8; ctx.stroke();
+
+  // Traversed glow trail
+  if(pos){
+    const segIdx = Math.max(0, Math.min(path.length - 1, pos[2] || 0));
+    const [px, py] = toXY(pos[0], pos[1]);
+    ctx.beginPath();
+    const [x0, y0] = toXY(path[0][0], path[0][1]);
+    ctx.moveTo(x0, y0);
+    if(curTs > path[0][2]){
+      for(let i = 1; i <= segIdx; i++){
+        const [tx, ty] = toXY(path[i][0], path[i][1]);
+        ctx.lineTo(tx, ty);
+      }
+      ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = 'rgba(0,230,118,0.32)'; ctx.lineWidth = 16; ctx.stroke();
+    ctx.strokeStyle = '#00e676'; ctx.lineWidth = 7; ctx.stroke();
+  }
+  ctx.restore();
+
+  const [sx, sy] = toXY(path[0][0], path[0][1]);
+  const [ex, ey] = toXY(path[path.length - 1][0], path[path.length - 1][1]);
+  _drawReplayVideoPin(ctx, sx, sy, 'S', '#00e676', '#05150e');
+  _drawReplayVideoPin(ctx, ex, ey, 'F', '#ff5252', '#ffffff');
+
+  if(pos){
+    const [px, py] = toXY(pos[0], pos[1]);
+    const br = _replayBearingAt(curTs, path, 18);
+    if(!_replayFallbackMarkerCanvas) _replayFallbackMarkerCanvas = document.createElement('canvas');
+    _replayFallbackMarkerCanvas.dataset.cssW = '104';
+    _replayFallbackMarkerCanvas.dataset.cssH = '104';
+    _drawGesits3dMarker(_replayFallbackMarkerCanvas, br, 32, isMotoCargoMode());
+    const glow = ctx.createRadialGradient(px, py, 6, px, py, 46);
+    glow.addColorStop(0, 'rgba(0,230,118,0.36)');
+    glow.addColorStop(1, 'rgba(0,230,118,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(px, py, 46, 0, Math.PI * 2); ctx.fill();
+    ctx.drawImage(_replayFallbackMarkerCanvas, px - 52, py - 52, 104, 104);
+  }
+}
+function _drawReplayVideoFrame(ctx, W, H, meta){
+  const mapH = 820;
+  const rows = _replayState.rows || [];
+  const path = _replayState.mapPath || [];
+  const i = Math.max(0, Math.min(rows.length - 1, _replayState.idx || 0));
+  const r = rows[i] || [];
+  const curTs = Number.isFinite(_replayState.curTs) ? _replayState.curTs : Number(r[0] || 0);
+  const pos = path.length ? _replayPositionAt(curTs, path) : null;
+
+  ctx.fillStyle = '#070c14';
+  ctx.fillRect(0, 0, W, H);
+
+  // 1. Top Map Stage (0..820)
+  let drewLiveMap = false;
+  const map = _replayState.map;
+  if(map && _replayState.mapReady && typeof map.getCanvas === 'function'){
+    try{
+      const mc = map.getCanvas();
+      if(mc && mc.width > 0 && mc.height > 0){
+        const scale = Math.max(W / mc.width, mapH / mc.height);
+        const dw = mc.width * scale, dh = mc.height * scale;
+        const dx = (W - dw) * 0.5, dy = (mapH - dh) * 0.5;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(0, 0, W, mapH); ctx.clip();
+        ctx.drawImage(mc, 0, 0, mc.width, mc.height, dx, dy, dw, dh);
+
+        const cont = typeof map.getContainer === 'function' ? map.getContainer() : null;
+        const cw = Math.max(1, (cont && cont.clientWidth) ? cont.clientWidth : mc.width);
+        const ch = Math.max(1, (cont && cont.clientHeight) ? cont.clientHeight : mc.height);
+        const projectPt = (lng, lat) => {
+          const p = map.project([lng, lat]);
+          return [dx + (p.x / cw) * dw, dy + (p.y / ch) * dh];
+        };
+
+        if(_replayState.mapCoords && _replayState.mapCoords.length >= 2){
+          const c0 = _replayState.mapCoords[0];
+          const c1 = _replayState.mapCoords[_replayState.mapCoords.length - 1];
+          const [sx, sy] = projectPt(c0[0], c0[1]);
+          const [ex, ey] = projectPt(c1[0], c1[1]);
+          _drawReplayVideoPin(ctx, sx, sy, 'S', '#00e676', '#05150e');
+          _drawReplayVideoPin(ctx, ex, ey, 'F', '#ff5252', '#ffffff');
+        }
+        if(pos){
+          const [rx, ry] = projectPt(pos[0], pos[1]);
+          const glow = ctx.createRadialGradient(rx, ry, 6, rx, ry, 50);
+          glow.addColorStop(0, 'rgba(41,182,246,0.34)');
+          glow.addColorStop(1, 'rgba(41,182,246,0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(rx, ry, 50, 0, Math.PI * 2); ctx.fill();
+
+          const mEl = _replayState.mapMarker && typeof _replayState.mapMarker.getElement === 'function'
+            ? _replayState.mapMarker.getElement() : null;
+          const mCv = mEl ? mEl.querySelector('canvas.gesits-3d-canvas') : null;
+          if(mCv && mCv.width > 0 && mCv.height > 0){
+            ctx.drawImage(mCv, rx - 58, ry - 58, 116, 116);
+          } else {
+            ctx.beginPath(); ctx.arc(rx, ry, 13, 0, Math.PI * 2);
+            ctx.fillStyle = '#29b6f6'; ctx.fill();
+            ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+          }
+        }
+        ctx.restore();
+        drewLiveMap = true;
+      }
+    }catch(e){ drewLiveMap = false; }
+  }
+  if(!drewLiveMap){
+    _drawReplayVideoFallbackMap(ctx, W, mapH, path, pos, curTs);
+  }
+
+  // 2. Top & Bottom Map Scrims
+  const topScrim = ctx.createLinearGradient(0, 0, 0, 145);
+  topScrim.addColorStop(0, 'rgba(5,10,18,0.82)');
+  topScrim.addColorStop(1, 'rgba(5,10,18,0)');
+  ctx.fillStyle = topScrim;
+  ctx.fillRect(0, 0, W, 145);
+
+  const botScrim = ctx.createLinearGradient(0, mapH - 150, 0, mapH + 16);
+  botScrim.addColorStop(0, 'rgba(7,12,20,0)');
+  botScrim.addColorStop(0.75, 'rgba(7,12,20,0.92)');
+  botScrim.addColorStop(1, '#070c14');
+  ctx.fillStyle = botScrim;
+  ctx.fillRect(0, mapH - 150, W, 166);
+
+  // 3. Top Header Overlay
+  ctx.save();
+  _roundRectPath(ctx, 26, 26, 250, 52, 16);
+  ctx.fillStyle = 'rgba(7,14,24,0.82)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(41,182,246,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  ctx.font = '800 16px Inter,Arial,sans-serif';
+  ctx.fillStyle = '#00e676';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillText('⚡ GESITS REPLAY', 42, 36);
+  ctx.font = '600 13px Inter,Arial,sans-serif';
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillText(meta.dateLabel, 42, 57);
+
+  _roundRectPath(ctx, W - 186, 26, 160, 52, 16);
+  ctx.fillStyle = 'rgba(7,14,24,0.82)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(0,230,118,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.textAlign = 'right';
+  ctx.font = '800 20px Inter,Arial,sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(meta.distLabel, W - 40, 34);
+  ctx.font = '700 12px Inter,Arial,sans-serif';
+  ctx.fillStyle = '#7fd8ff';
+  ctx.fillText(_replayState.cameraMode === '2d' ? '2D RUTE' : '3D NAV', W - 40, 58);
+  ctx.restore();
+
+  // 4. Telemetry HUD (y: 815..955)
+  const spd = Number(r[1] || 0);
+  const regenW = Number(r[3] || 0);
+  const pwrW = _replayPowerW(r);
+  const socVal = r[4] != null ? Number(r[4]) : NaN;
+  const altVal = r[10] != null ? Number(r[10]) : NaN;
+  const tmot = Number(r[6]), tbat = Number(r[7]);
+
+  ctx.save();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = '800 72px Inter,Arial,sans-serif';
+  ctx.fillStyle = '#ffffff';
+  const spdStr = String(Math.round(spd));
+  ctx.fillText(spdStr, 28, 895);
+  const spdW = ctx.measureText(spdStr).width;
+  ctx.font = '700 20px Inter,Arial,sans-serif';
+  ctx.fillStyle = '#7fd8ff';
+  ctx.fillText('km/h', 34 + spdW, 892);
+
+  const thr = Number(r[11]);
+  ctx.font = '600 14px Inter,Arial,sans-serif';
+  ctx.fillStyle = '#94a3b8';
+  const subLeft = Number.isFinite(thr) ? `Throttle ${Math.round(thr)}%` : (_replayState.gpsFallbackMode ? 'Kecepatan GPS' : 'Telemetry BLE');
+  ctx.fillText(subLeft, 30, 922);
+
+  // 3 Telemetry Pills on the right
+  const pillW = 132, pillH = 82, pillGap = 10;
+  const pStartX = W - 26 - (pillW * 3 + pillGap * 2);
+  const drawHudPill = (px, lbl, val, valCol, sub) => {
+    _roundRectPath(ctx, px, 834, pillW, pillH, 14);
+    ctx.fillStyle = 'rgba(15,23,42,0.92)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.font = '700 11px Inter,Arial,sans-serif'; ctx.fillStyle = '#94a3b8';
+    ctx.fillText(lbl, px + 11, 844);
+    ctx.font = '800 22px Inter,Arial,sans-serif'; ctx.fillStyle = valCol;
+    ctx.fillText(val, px + 11, 862);
+    ctx.font = '600 11px Inter,Arial,sans-serif'; ctx.fillStyle = '#64748b';
+    ctx.fillText(sub, px + 11, 892);
+  };
+  const pwrText = regenW > 0 ? ('+' + Math.round(regenW) + 'W') : (pwrW != null ? Math.round(pwrW) + 'W' : '—');
+  const pwrCol = regenW > 0 ? '#00e676' : '#ffca28';
+  const vbat = Number(r[8]);
+  drawHudPill(pStartX, regenW > 0 ? 'REGEN' : 'DAYA', pwrText, pwrCol, (Number.isFinite(vbat) && vbat > 1) ? vbat.toFixed(1) + ' V' : 'Motor');
+  drawHudPill(pStartX + pillW + pillGap, 'BATERAI', Number.isFinite(socVal) ? Math.round(socVal) + '%' : '—', '#38bdf8', 'SOC');
+  const thirdLbl = (Number.isFinite(tmot) && tmot > 0) ? 'SUHU' : 'ELEVASI';
+  const thirdVal = (Number.isFinite(tmot) && tmot > 0) ? Math.round(tmot) + '°C' : (Number.isFinite(altVal) ? Math.round(altVal) + 'm' : '—');
+  const thirdSub = (Number.isFinite(tbat) && tbat > 0) ? ('Bat ' + Math.round(tbat) + '°C') : (Number.isFinite(altVal) ? 'mdpl' : 'Sensor');
+  drawHudPill(pStartX + (pillW + pillGap) * 2, thirdLbl, thirdVal, '#e2e8f0', thirdSub);
+  ctx.restore();
+
+  // 5. Animated Telemetry Chart Card (y: 944..1182)
+  const cx0 = 26, cy0 = 944, cw0 = W - 52, ch0 = 232;
+  ctx.save();
+  _roundRectPath(ctx, cx0, cy0, cw0, ch0, 18);
+  ctx.fillStyle = 'rgba(13,22,36,0.92)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(41,182,246,0.25)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  const metric = _replayState.metric || 'spd';
+  const mLabels = { spd:'GRAFIK KECEPATAN (km/h)', power:'GRAFIK DAYA (W)', soc:'GRAFIK BATERAI (SOC %)', alt:'GRAFIK ELEVASI (m)', temp:'GRAFIK SUHU (°C)' };
+  const valAt = (row) => {
+    if(metric === 'power'){ const rg = Number(row[3]||0); return rg > 0 ? -rg : Number(_replayPowerW(row)||0); }
+    if(metric === 'soc') return Number(row[4]||0);
+    if(metric === 'alt') return Number(row[10]||0);
+    if(metric === 'temp') return Number(row[6]||0);
+    return Number(row[1]||0);
+  };
+  const vals = rows.map(valAt).filter(Number.isFinite);
+  if(vals.length >= 2){
+    let mn = Math.min(...vals), mx = Math.max(...vals);
+    if(metric === 'power'){ mn = Math.min(0, mn); mx = Math.max(100, mx); }
+    if(mx - mn < 1){ mn -= 1; mx += 1; }
+    const padL = cx0 + 18, padR = cx0 + cw0 - 18, padT = cy0 + 44, padB = cy0 + ch0 - 24;
+    const pw = padR - padL, ph = padB - padT;
+    const xFor = j => padL + (j / (rows.length - 1)) * pw;
+    const yFor = v => padT + ph - ((v - mn) / (mx - mn)) * ph;
+
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.font = '800 12px Inter,Arial,sans-serif'; ctx.fillStyle = '#7fd8ff';
+    ctx.fillText(mLabels[metric] || 'GRAFIK KECEPATAN', padL, cy0 + 14);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#94a3b8';
+    const unit = metric === 'spd' ? ' km/h' : (metric === 'power' ? ' W' : (metric === 'soc' ? '%' : (metric === 'alt' ? ' m' : '°C')));
+    ctx.fillText(`Min ${Math.round(mn)}${unit} · Maks ${Math.round(mx)}${unit}`, padR, cy0 + 14);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
+    [0, 0.5, 1].forEach(f => {
+      const gy = padT + ph * f;
+      ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padR, gy); ctx.stroke();
+    });
+
+    const lineCol = metric === 'spd' ? '#29b6f6' : (metric === 'power' ? '#ffca28' : (metric === 'soc' ? '#00e676' : (metric === 'temp' ? '#ff5252' : '#2dd4bf')));
+    if(i > 0){
+      ctx.beginPath();
+      ctx.moveTo(xFor(0), padB);
+      for(let j = 0; j <= i; j++) ctx.lineTo(xFor(j), yFor(valAt(rows[j])));
+      ctx.lineTo(xFor(i), padB);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(0, padT, 0, padB);
+      grad.addColorStop(0, metric === 'soc' ? 'rgba(0,230,118,0.34)' : 'rgba(41,182,246,0.32)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad; ctx.fill();
+    }
+    ctx.beginPath();
+    for(let j = 0; j < rows.length; j++){
+      const x = xFor(j), y = yFor(valAt(rows[j]));
+      if(j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = lineCol; ctx.globalAlpha = 0.25; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke();
+    if(i > 0){
+      ctx.beginPath();
+      for(let j = 0; j <= i; j++){
+        const x = xFor(j), y = yFor(valAt(rows[j]));
+        if(j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.globalAlpha = 1; ctx.lineWidth = 4; ctx.stroke();
+    } else {
+      ctx.globalAlpha = 1;
+    }
+
+    const sx = xFor(i), sy = yFor(valAt(rows[i]));
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(sx, padT - 4); ctx.lineTo(sx, padB); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(sx, sy, 7, 0, Math.PI * 2);
+    ctx.fillStyle = lineCol; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  }
+  ctx.restore();
+
+  // 6. Bottom Progress Bar & Summary Footer (y: 1196..1260)
+  const tStart = Number.isFinite(_replayState.tStart) ? _replayState.tStart : Number(rows[0][0] || 0);
+  const tEnd = Number.isFinite(_replayState.tEnd) ? _replayState.tEnd : Number(rows[rows.length - 1][0] || 0);
+  const totalSec = Math.max(1, tEnd - tStart);
+  const elapsedSec = Math.max(0, Math.min(totalSec, curTs - tStart));
+  const prog = Math.max(0, Math.min(1, elapsedSec / totalSec));
+
+  ctx.save();
+  _roundRectPath(ctx, 26, 1196, W - 52, 8, 99);
+  ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
+  if(prog > 0.01){
+    _roundRectPath(ctx, 26, 1196, Math.max(12, (W - 52) * prog), 8, 99);
+    const pg = ctx.createLinearGradient(26, 0, W - 26, 0);
+    pg.addColorStop(0, '#29b6f6'); pg.addColorStop(1, '#00e676');
+    ctx.fillStyle = pg; ctx.fill();
+  }
+  ctx.textBaseline = 'top';
+  ctx.font = '700 13px Inter,Arial,sans-serif';
+  ctx.fillStyle = '#cbd5e1'; ctx.textAlign = 'left';
+  ctx.fillText(`${fmtReplaySec(elapsedSec)} / ${fmtReplaySec(totalSec)}`, 26, 1216);
+  ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'right';
+  ctx.fillText(meta.summaryLabel, W - 26, 1216);
+  ctx.restore();
+}
+function _buildReplayVideoMeta(){
+  const t = _replayState.trip || {};
+  const d = t.date ? new Date(t.date) : new Date();
+  const dateLabel = d.toLocaleDateString('id-ID', { day:'numeric', month:'short', year:'numeric' }) + ' · ' + d.toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
+  const distKm = Number(t.distance || 0);
+  const distLabel = distKm > 0 ? distKm.toFixed(1) + ' km' : 'Trip';
+  const parts = [];
+  if(Number(t.maxSpeed) > 0) parts.push('Top ' + Math.round(t.maxSpeed) + ' km/h');
+  if(Number(t.avgSpeed) > 0) parts.push('Avg ' + Math.round(t.avgSpeed) + ' km/h');
+  if(Number(t.efficiency) > 0) parts.push(Number(t.efficiency).toFixed(1) + ' Wh/km');
+  if(t.ridingScore != null) parts.push('Score ' + t.ridingScore);
+  return {
+    dateLabel,
+    distLabel,
+    summaryLabel: parts.length ? parts.join(' · ') : 'GESITS EV Dashboard'
+  };
+}
+async function _saveReplayVideoBlobNative(blob, filename, mimeType){
+  const hasChunked = window.Android
+    && typeof window.Android.startVideoWrite === 'function'
+    && typeof window.Android.appendVideoChunk === 'function'
+    && typeof window.Android.finalizeVideoWrite === 'function';
+  if(!hasChunked) return false;
+  const CHUNK_BYTES = 300000;
+  const started = window.Android.startVideoWrite(filename, mimeType || 'video/mp4');
+  if(started === false) return false;
+  let offset = 0;
+  while(offset < blob.size){
+    const slice = blob.slice(offset, offset + CHUNK_BYTES);
+    const buf = await slice.arrayBuffer();
+    const b64 = mvArrayBufferToBase64(buf);
+    const ok = window.Android.appendVideoChunk(b64);
+    if(ok === false) return false;
+    offset += CHUNK_BYTES;
+  }
+  const savedUri = window.Android.finalizeVideoWrite();
+  return !!savedUri;
+}
+async function startReplayVideoExport(){
+  if(window._replayVideoBusy) return;
+  const rows = _replayState.rows || [];
+  if(rows.length < 2){ showToast('Data trip belum cukup'); return; }
+
+  const W = 720, H = 1280, FPS = _replayVideoCfg.fps || 30, DUR = _replayVideoCfg.durSec || 12;
+  const totalFrames = Math.max(60, Math.round(DUR * FPS));
+  const tStart = Number.isFinite(_replayState.tStart) ? _replayState.tStart : Number(rows[0][0]);
+  const tEnd = Number.isFinite(_replayState.tEnd) ? _replayState.tEnd : Number(rows[rows.length - 1][0]);
+
+  const savedCtx = {
+    curTs: _replayState.curTs,
+    idx: _replayState.idx,
+    playing: _replayState.playing,
+    userPanned: _replayState.userPanned
+  };
+
+  window._replayVideoBusy = true;
+  _replayVideoCancelFlag = false;
+  _setReplayVideoStage('progress');
+  const progTxt = document.getElementById('replayVideoProgTxt');
+  const progFill = document.getElementById('replayVideoProgFill');
+  const previewCv = document.getElementById('replayVideoPreviewCanvas');
+  const previewCtx = previewCv ? previewCv.getContext('2d') : null;
+
+  const offCv = document.createElement('canvas');
+  offCv.width = W; offCv.height = H;
+  const offCtx = offCv.getContext('2d');
+  const meta = _buildReplayVideoMeta();
+
+  let encoder = null, muxer = null, outBlob = null, outMime = 'video/mp4', outExt = 'mp4';
+  try{
+    _replayState.userPanned = false;
+    _replayState.playing = true;
+    if(_replayState.map && _replayState.mapReady && _replayState.cameraMode === '2d' && _replayState.mapBounds){
+      _replayState.map.fitBounds(_replayState.mapBounds, { padding:{top:36,bottom:36,left:36,right:36}, maxZoom:16, duration:0 });
+    }
+
+    const canWebCodecs = (typeof VideoEncoder === 'function')
+      && (typeof VideoFrame === 'function')
+      && window.Mp4Muxer
+      && window.Mp4Muxer.Muxer;
+
+    if(canWebCodecs){
+      const { Muxer, ArrayBufferTarget } = window.Mp4Muxer;
+      muxer = new Muxer({
+        target: new ArrayBufferTarget(),
+        video: { codec:'avc', width:W, height:H, colorSpace:{ primaries:'bt709', transfer:'bt709', matrix:'bt709', fullRange:false } },
+        fastStart: 'in-memory',
+        firstTimestampBehavior: 'offset'
+      });
+      encoder = new VideoEncoder({
+        output: (chunk, cMeta) => {
+          const fixedMeta = cMeta ? { ...cMeta } : {};
+          if(!fixedMeta.decoderConfig){
+            fixedMeta.decoderConfig = { codec:'avc1.42001f', codedWidth:W, codedHeight:H };
+          } else if(!fixedMeta.decoderConfig.colorSpace){
+            fixedMeta.decoderConfig = { ...fixedMeta.decoderConfig };
+          }
+          if(!fixedMeta.decoderConfig.colorSpace){
+            fixedMeta.decoderConfig.colorSpace = { primaries:'bt709', transfer:'bt709', matrix:'bt709', fullRange:false };
+          }
+          const durUs = (typeof chunk.duration === 'number' && chunk.duration >= 0) ? chunk.duration : Math.round(1e6 / FPS);
+          const data = new Uint8Array(chunk.byteLength);
+          chunk.copyTo(data);
+          muxer.addVideoChunkRaw(data, chunk.type, chunk.timestamp, durUs, fixedMeta);
+        },
+        error: e => console.error('Replay VideoEncoder error:', e)
+      });
+      encoder.configure({
+        codec: 'avc1.42001f',
+        width: W,
+        height: H,
+        bitrate: 4_500_000,
+        framerate: FPS
+      });
+
+      const frameDurUs = Math.round(1e6 / FPS);
+      for(let f = 0; f < totalFrames; f++){
+        if(_replayVideoCancelFlag) throw new Error('CANCELLED');
+        const frac = totalFrames > 1 ? f / (totalFrames - 1) : 1;
+        _replayState.curTs = tStart + Math.max(0, tEnd - tStart) * frac;
+        _replayState.idx = _replayIdxForTs(_replayState.curTs, rows);
+        _replayState.lastTrailMs = 0;
+
+        if(_replayState.map && _replayState.mapReady){
+          _updateReplayMap(f === 0, f === 0 ? 0.033 : 0.11);
+          await _waitReplayMapRender(_replayState.map);
+        }
+
+        _drawReplayVideoFrame(offCtx, W, H, meta);
+        if(previewCtx && (f % 3 === 0 || f === totalFrames - 1)){
+          previewCtx.clearRect(0, 0, previewCv.width, previewCv.height);
+          previewCtx.drawImage(offCv, 0, 0, previewCv.width, previewCv.height);
+        }
+
+        const vf = new VideoFrame(offCv, { timestamp: Math.round(f * frameDurUs), duration: frameDurUs });
+        encoder.encode(vf, { keyFrame: (f % FPS === 0) });
+        vf.close();
+
+        while(encoder.encodeQueueSize > 8){
+          if(_replayVideoCancelFlag) throw new Error('CANCELLED');
+          await new Promise(r => setTimeout(r, 12));
+        }
+
+        const pct = Math.round(((f + 1) / totalFrames) * 94);
+        if(progTxt) progTxt.textContent = `Merender video… ${pct}% (${f + 1}/${totalFrames})`;
+        if(progFill) progFill.style.width = pct + '%';
+      }
+
+      if(progTxt) progTxt.textContent = 'Menyusun file MP4…';
+      if(progFill) progFill.style.width = '97%';
+      await encoder.flush();
+      muxer.finalize();
+      const buf = muxer.target.buffer;
+      if(!buf || !buf.byteLength) throw new Error('Buffer MP4 kosong');
+      outBlob = new Blob([buf], { type:'video/mp4' });
+      outMime = 'video/mp4'; outExt = 'mp4';
+    } else if(typeof offCv.captureStream === 'function' && typeof MediaRecorder === 'function'){
+      // Fallback MediaRecorder real-time jika browser/WebView lama tanpa WebCodecs
+      const stream = offCv.captureStream(FPS);
+      const candidates = ['video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp8','video/webm'];
+      const chosen = candidates.find(c => MediaRecorder.isTypeSupported(c)) || 'video/webm';
+      outMime = chosen.split(';')[0];
+      outExt = outMime === 'video/mp4' ? 'mp4' : 'webm';
+      const chunks = [];
+      const rec = new MediaRecorder(stream, { mimeType: chosen, videoBitsPerSecond: 4000000 });
+      rec.ondataavailable = e => { if(e.data && e.data.size > 0) chunks.push(e.data); };
+      const stoppedP = new Promise(res => { rec.onstop = res; });
+      rec.start();
+      const t0 = performance.now();
+      for(let f = 0; f < totalFrames; f++){
+        if(_replayVideoCancelFlag){ try{rec.stop();}catch(e){} throw new Error('CANCELLED'); }
+        const frac = totalFrames > 1 ? f / (totalFrames - 1) : 1;
+        _replayState.curTs = tStart + Math.max(0, tEnd - tStart) * frac;
+        _replayState.idx = _replayIdxForTs(_replayState.curTs, rows);
+        _replayState.lastTrailMs = 0;
+        if(_replayState.map && _replayState.mapReady) _updateReplayMap(f === 0, f === 0 ? 0.033 : 0.11);
+        _drawReplayVideoFrame(offCtx, W, H, meta);
+        if(previewCtx && (f % 3 === 0 || f === totalFrames - 1)){
+          previewCtx.clearRect(0, 0, previewCv.width, previewCv.height);
+          previewCtx.drawImage(offCv, 0, 0, previewCv.width, previewCv.height);
+        }
+        const pct = Math.round(((f + 1) / totalFrames) * 95);
+        if(progTxt) progTxt.textContent = `Merekam video… ${pct}%`;
+        if(progFill) progFill.style.width = pct + '%';
+        const targetMs = t0 + ((f + 1) * 1000 / FPS);
+        const waitMs = Math.max(4, targetMs - performance.now());
+        await new Promise(r => setTimeout(r, waitMs));
+      }
+      rec.stop();
+      await stoppedP;
+      outBlob = new Blob(chunks, { type: outMime });
+    } else {
+      throw new Error('Perangkat belum mendukung perekaman video canvas');
+    }
+
+    const d = (_replayState.trip && _replayState.trip.date) ? new Date(_replayState.trip.date) : new Date();
+    const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
+    const filename = `GESITS_Replay_${stamp}.${outExt}`;
+
+    let savedNative = false;
+    if(IS_NATIVE_ANDROID){
+      if(progTxt) progTxt.textContent = 'Menyimpan ke Galeri (DCIM/GESITS)…';
+      if(progFill) progFill.style.width = '99%';
+      savedNative = await _saveReplayVideoBlobNative(outBlob, filename, outMime);
+    }
+
+    _replayVideoResult = { blob: outBlob, filename, mime: outMime, savedNative };
+    const mb = (outBlob.size / (1024 * 1024)).toFixed(1);
+    const doneBadge = document.getElementById('replayVideoDoneBadge');
+    const doneMeta = document.getElementById('replayVideoDoneMeta');
+    const galBtn = document.getElementById('replayVideoGalBtn');
+    if(doneBadge) doneBadge.textContent = `✅ Video ${outExt.toUpperCase()} siap dibagikan`;
+    if(doneMeta){
+      doneMeta.textContent = `${DUR} dtk · 720×1280 · ${mb} MB` + (savedNative ? '\nTersimpan di Galeri (DCIM/GESITS)' : '');
+    }
+    if(galBtn){
+      galBtn.textContent = IS_NATIVE_ANDROID ? '🖼️ Buka di Galeri' : '💾 Unduh Video';
+    }
+    _setReplayVideoStage('done');
+  } catch(err){
+    if(err && err.message === 'CANCELLED'){
+      showToast('Render video dibatalkan');
+      _setReplayVideoStage('setup');
+    } else {
+      console.error('Replay video export error:', err);
+      showToast('Gagal membuat video: ' + ((err && err.message) || err));
+      _setReplayVideoStage('setup');
+    }
+  } finally {
+    try{ if(encoder && encoder.state !== 'closed') encoder.close(); }catch(e){}
+    window._replayVideoBusy = false;
+    _replayVideoCancelFlag = false;
+    _replayState.playing = false;
+    _replayState.userPanned = savedCtx.userPanned;
+    _replayState.curTs = savedCtx.curTs;
+    _replayState.idx = savedCtx.idx;
+    _replayState.lastTrailMs = 0;
+    renderTripReplay(true);
+  }
+}
+async function shareReplayVideo(){
+  const res = _replayVideoResult;
+  if(!res || !res.blob){ showToast('Video belum tersedia'); return; }
+  if(IS_NATIVE_ANDROID){
+    if(res.savedNative && window.Android && typeof window.Android.shareLastSavedMedia === 'function'){
+      const ok = window.Android.shareLastSavedMedia('Bagikan Video Trip Replay');
+      if(ok) return;
+    }
+    if(window.Android && typeof window.Android.shareVideo === 'function'){
+      if(res.blob.size > 900000){
+        showToast('Video tersimpan di DCIM/GESITS — bagikan dari Galeri bila terlalu besar');
+        mvOpenGallery();
+        return;
+      }
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const b64 = String(reader.result || '').split(',')[1] || '';
+        window.Android.shareVideo(b64, res.filename, res.mime);
+      };
+      reader.readAsDataURL(res.blob);
+      return;
+    }
+  }
+  const file = new File([res.blob], res.filename, { type: res.mime || 'video/mp4' });
+  if(navigator.share && navigator.canShare && navigator.canShare({ files:[file] })){
+    try{ await navigator.share({ files:[file], title:'GESITS Trip Replay' }); return; }catch(e){}
+  }
+  _downloadBlob(res.blob, res.filename);
+  showToast('📥 Video diunduh: ' + res.filename);
+}
+function openReplayVideoGallery(){
+  const res = _replayVideoResult;
+  if(IS_NATIVE_ANDROID){
+    mvOpenGallery();
+    return;
+  }
+  if(res && res.blob){
+    _downloadBlob(res.blob, res.filename);
+    showToast('📥 Video diunduh: ' + res.filename);
+  }
+}
 function openTripReplay(idx){
   let t;
   if(idx === 'current'){
@@ -27156,8 +28178,10 @@ function openTripReplay(idx){
   if(!t) return;
   stopTripReplay();
   _destroyReplayMap();
-  const rows=Array.isArray(t.telem)?t.telem.filter(r=>Array.isArray(r)&&r.length>=12&&Number.isFinite(Number(r[0]))):[];
   const cleanPath=_replayPathClean(t);
+  let rows=Array.isArray(t.telem)?t.telem.filter(r=>Array.isArray(r)&&r.length>=12&&Number.isFinite(Number(r[0]))):[];
+  const gpsFallbackMode = (!rows.length && cleanPath.length >= 2);
+  if(gpsFallbackMode) rows = _replayBuildGpsFallbackRows(cleanPath, t);
   const rowStart=rows.length?Number(rows[0][0]):0;
   const rowEnd=rows.length?Number(rows[rows.length-1][0]):0;
   let tStart=rowStart, tEnd=rowEnd;
@@ -27169,7 +28193,7 @@ function openTripReplay(idx){
   const hasTimeLead=(rows.length && (rowStart - tStart > 20));
   const savedStyle=(function(){ try{ const v=localStorage.getItem('replay_map_style'); return (v==='night'||v==='satellite'||v==='hybrid')?v:'day'; }catch(e){ return 'day'; } })();
   _replayState={
-    trip:t, rows:rows, idx:0, curTs:tStart, tStart:tStart, tEnd:tEnd, hasTimeLead:hasTimeLead,
+    trip:t, tripIdx:idx, gpsFallbackMode, rows:rows, idx:0, curTs:tStart, tStart:tStart, tEnd:tEnd, hasTimeLead:hasTimeLead,
     snapToken:0, snapped:false,
     rafId:null, lastFrameMs:0, lastDomMs:0, lastTrailMs:0,
     timer:null, playing:false,
@@ -27183,7 +28207,11 @@ function openTripReplay(idx){
   const no=document.getElementById('replayNoData');
   const stage=document.getElementById('replayStage');
   const seek=document.getElementById('replaySeek');
-  if(sub) sub.textContent=(t.isLive?'Trip Aktif · ':'')+new Date(t.date).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' · '+rows.length+' sample';
+  const gpxBtn=document.getElementById('replayExportGpxBtn');
+  if(gpxBtn) gpxBtn.style.display = (cleanPath.length >= 2) ? 'inline-flex' : 'none';
+  const vidBtn=document.getElementById('replayExportVideoBtn');
+  if(vidBtn) vidBtn.style.display = (rows.length >= 2) ? 'inline-flex' : 'none';
+  if(sub) sub.textContent=(t.isLive?'Trip Aktif · ':'')+new Date(t.date).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' · '+(gpsFallbackMode?`${cleanPath.length} titik GPS`:`${rows.length} sample`);
   if(!rows.length){ no.style.display='block'; stage.style.display='none'; }
   else {
     no.style.display='none'; stage.style.display='block';
@@ -27212,7 +28240,13 @@ function openTripReplay(idx){
   const sc=ov.querySelector('.replay-scroll');
   if(sc) sc.scrollTop=0;
 }
-function closeTripReplay(){ stopTripReplay(); _destroyReplayMap(); document.getElementById('tripReplayOverlay').classList.remove('show'); }
+function closeTripReplay(){
+  _replayVideoCancelFlag = true;
+  window._replayVideoBusy = false;
+  const vm = document.getElementById('replayVideoModal');
+  if(vm) vm.classList.remove('show');
+  stopTripReplay(); _destroyReplayMap(); document.getElementById('tripReplayOverlay').classList.remove('show');
+}
 function stopTripReplay(){
   if(_replayState.timer){clearInterval(_replayState.timer);_replayState.timer=null;}
   if(_replayState.rafId){cancelAnimationFrame(_replayState.rafId);_replayState.rafId=null;}
@@ -27315,11 +28349,13 @@ function _renderReplayTelemetryUi(){
   const viStr=(Number.isFinite(vbat)&&vbat>1) ? `${vbat.toFixed(1)}V · ${Number.isFinite(ibat)?ibat.toFixed(1)+'A':'—'}` : '— V · — A';
   set('replayVoltSub',(regenW>0?'REGEN W · ':'W · ')+viStr);
 
-  set('replaySoc',Number(r[4]||0).toFixed(0));
+  const socVal = r[4] != null ? Number(r[4]) : NaN;
+  set('replaySoc', Number.isFinite(socVal) ? socVal.toFixed(0) : '—');
   const instEff=(spd>=5 && pwrW>0 && regenW===0) ? (pwrW/spd) : null;
-  set('replayEffSub',instEff!=null ? `% · ${instEff.toFixed(0)} Wh/km` : '%');
+  set('replayEffSub',instEff!=null ? `% · ${instEff.toFixed(0)} Wh/km` : (Number.isFinite(socVal)?'%':'Tanpa BLE'));
 
-  set('replayAlt',Number(r[10]||0).toFixed(1));
+  const altVal = r[10] != null ? Number(r[10]) : NaN;
+  set('replayAlt', Number.isFinite(altVal) ? altVal.toFixed(1) : '—');
   const tmot=Number(r[6]), tbat=Number(r[7]);
   set('replayTempSub',`m · MOT ${Number.isFinite(tmot)&&tmot>0?Math.round(tmot)+'°':'—'} · BAT ${Number.isFinite(tbat)&&tbat>0?Math.round(tbat)+'°':'—'}`);
 
@@ -28024,6 +29060,7 @@ async function fetchChargingStations(opts){
             <div class="spklu-popup-actions">
               <button class="spklu-route-btn" onclick="routeToSpkluFromSheet(${targetIdx})">${svgIco('nav',13)} Rute</button>
               <button class="spklu-checkin-btn" onclick="openStationCheckin(${targetIdx})">📝 Lapor</button>
+              <button class="spklu-popup-fav-btn${isSpkluFavorite(el)?' active':''}" onclick="toggleSpkluFavoriteByMarkerIdx(${targetIdx})">${isSpkluFavorite(el)?'⭐ Favorit':'☆ Favorit'}</button>
             </div>`);
         const m=new mapboxgl.Marker({element:makeChargingMarkerEl(el)})
           .setLngLat([el.lon,el.lat])
@@ -28273,6 +29310,7 @@ function _chargingLayerPopupHtml(el, key){
     : meta.statusKey === 'perm' ? 'var(--info-ui)'
     : 'var(--muted)';
   const safeKey = String(key).replace(/'/g, "\\'");
+  const fav = isSpkluFavorite(el);
   return `<div style="font-size:13px;font-weight:700"><span style="color:${statusColor}">${svgIco('zap',14)}</span> ${escapeHtml(el.name || 'SPKLU Molis')}</div>
     ${chkHtml ? `<div>${chkHtml}</div>` : `<div style="font-size:10.5px;color:${statusColor};margin-top:3px;font-weight:600">${escapeHtml(meta.statusTitle)}</div>`}
     <div style="font-size:11px;color:var(--muted);margin-top:3px">Provider: ${el.operator?escapeHtml(el.operator):'tidak diketahui'}</div>
@@ -28282,6 +29320,7 @@ function _chargingLayerPopupHtml(el, key){
     <div class="spklu-popup-actions">
       <button class="spklu-route-btn" onclick="routeToSpkluByLayerKey('${safeKey}')">${svgIco('nav',13)} Rute</button>
       <button class="spklu-checkin-btn" onclick="openStationCheckinByLayerKey('${safeKey}')">📝 Lapor</button>
+      <button class="spklu-popup-fav-btn${fav?' active':''}" onclick="toggleSpkluFavoriteLayerKey('${safeKey}')">${fav?'⭐ Favorit':'☆ Favorit'}</button>
     </div>`;
 }
 
@@ -28396,6 +29435,8 @@ async function updateChargingStatusMapLayer(opts){
       merged.push(Object.assign({}, item, { lat, lon }));
     };
 
+    const favEls = Object.values(getSpkluFavMap());
+    favEls.forEach(pushItem);
     userEls.forEach(pushItem);
     liveEls.forEach(pushItem);
     cachedLiveEls.forEach(pushItem);
