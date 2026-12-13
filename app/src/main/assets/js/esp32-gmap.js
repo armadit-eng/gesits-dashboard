@@ -3414,10 +3414,35 @@ function konvoiSendPing(){
 }
 
 function konvoiNavigateTo(lat, lng, label){
+  const nLat = Number(lat), nLng = Number(lng);
+  if(!Number.isFinite(nLat) || !Number.isFinite(nLng)){
+    showToast('Koordinat tujuan belum tersedia');
+    return;
+  }
   closeNpSheet('konvoiSheet');
-  const navTab = document.querySelectorAll('.tab')[2];
-  if(typeof switchTab === 'function' && navTab) switchTab('navigasi', navTab);
-  setTimeout(()=>{ if(typeof setDestination==='function') setDestination(lng, lat, label); }, 260);
+  const navTab = document.querySelectorAll('#bottomTabs .tab')[2] || document.querySelectorAll('.tab')[2];
+  if(typeof switchTab === 'function') switchTab('navigasi', navTab || null);
+  let tries = 0;
+  const applyDest = ()=>{
+    if(typeof mapInstance !== 'undefined' && mapInstance && typeof setDestination === 'function'){
+      setDestination(nLng, nLat, label || 'Tujuan Konvoi');
+      if(typeof userLat === 'undefined' || userLat == null){
+        const metaEl = document.getElementById('destMeta');
+        if(metaEl) metaEl.textContent = 'Titik ditandai · menunggu GPS untuk rute';
+      }
+      return;
+    }
+    if(++tries < 20) setTimeout(applyDest, 180);
+  };
+  setTimeout(applyDest, 220);
+}
+function konvoiNavigateMember(memberId){
+  const m = _konvoiState && _konvoiState.members ? _konvoiState.members.get(memberId) : null;
+  if(!m || !Number.isFinite(Number(m.lat)) || !Number.isFinite(Number(m.lng))){
+    showToast('Lokasi anggota belum tersedia');
+    return;
+  }
+  konvoiNavigateTo(Number(m.lat), Number(m.lng), 'Konvoi: ' + (m.name || 'Anggota'));
 }
 
 function _compassLabelID(deg){
@@ -3486,7 +3511,7 @@ function _syncKonvoiUi(){
       const dTxt = (userLat != null) ? (haversine(userLat, userLng, k.lat, k.lng) >= 1000 ? (haversine(userLat, userLng, k.lat, k.lng)/1000).toFixed(1)+' km' : Math.round(haversine(userLat, userLng, k.lat, k.lng))+' m') : '';
       kumpulBox.style.display = 'flex';
       kumpulBox.innerHTML = `<div><b>📍 ${escapeHtml(k.label)}</b><div style="font-size:10.5px;color:var(--muted)">${dTxt ? 'Jarak '+dTxt : ''}</div></div>
-        <button type="button" class="konvoi-nav-btn" onclick="konvoiNavigateTo(${k.lat},${k.lng},'Titik Kumpul')">Arahkan</button>`;
+        <button type="button" class="konvoi-nav-btn" onclick="konvoiNavigateTo(${Number(k.lat)},${Number(k.lng)},'Titik Kumpul')">Arahkan</button>`;
     } else {
       kumpulBox.style.display = 'none';
     }
@@ -3515,7 +3540,7 @@ function _syncKonvoiUi(){
             <div class="konvoi-member-name">${escapeHtml(m.name)}</div>
             <div class="konvoi-member-sub">🔋 ${socStr} · ${m.spd || 0} km/j · ${distStr} ${dir} · ${ageStr}</div>
           </div>
-          <button type="button" class="konvoi-nav-btn" onclick="konvoiNavigateTo(${m.lat},${m.lng},'Konvoi: '+${JSON.stringify(m.name)})">🧭 Arahkan</button>
+          <button type="button" class="konvoi-nav-btn" data-member-id="${escapeHtml(String(m.id||''))}" onclick="konvoiNavigateMember(this.dataset.memberId)">🧭 Arahkan</button>
         </div>`;
       }).join('');
     }
