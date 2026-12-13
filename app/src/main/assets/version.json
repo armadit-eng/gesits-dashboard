@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.113",
-  "versionCode": 94,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.113/GesitsDashboard-v1.0.1.113-vc94-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.113",
-  "notes": "- Expand acceleration test & dyno telemetry features"
+  "version": "1.0.1.114",
+  "versionCode": 95,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.114/GesitsDashboard-v1.0.1.114-vc95-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.114",
+  "notes": "- Add robust convoy navigation and member tracking"
 }
