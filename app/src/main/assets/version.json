@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.114",
-  "versionCode": 95,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.114/GesitsDashboard-v1.0.1.114-vc95-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.114",
-  "notes": "- Add robust convoy navigation and member tracking"
+  "version": "1.0.1.115",
+  "versionCode": 96,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.115/GesitsDashboard-v1.0.1.115-vc96-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.115",
+  "notes": "- Add Android native bridge and update charging stations data"
 }
