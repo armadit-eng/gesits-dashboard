@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.116",
-  "versionCode": 97,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.116/GesitsDashboard-v1.0.1.116-vc97-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.116",
-  "notes": "- Penyempurnaan tampilan peta, rute, dan panduan navigasi"
+  "version": "1.0.1.117",
+  "versionCode": 98,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.117/GesitsDashboard-v1.0.1.117-vc98-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.117",
+  "notes": "- Add smooth flyover and adjustable duration to video replay"
 }
