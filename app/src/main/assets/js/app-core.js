@@ -27433,14 +27433,14 @@ function exportCurrentReplayGpx(){
 // ══════════════════════════════════════════════════════════
 // EKSPOR & KIRIM VIDEO ANIMASI TRIP REPLAY (MP4 9:16)
 // ══════════════════════════════════════════════════════════
-let _replayVideoCfg = { durSec: 12, fps: 30 };
+let _replayVideoCfg = { durSec: 15, fps: 30, skipIdle: true };
 let _replayVideoResult = { blob: null, filename: '', mime: 'video/mp4', savedNative: false };
 window._replayVideoBusy = false;
 let _replayVideoCancelFlag = false;
 let _replayFallbackMarkerCanvas = null;
 
 function setReplayVideoDuration(sec){
-  const v = [8, 12, 18].includes(Number(sec)) ? Number(sec) : 12;
+  const v = [10, 15, 25].includes(Number(sec)) ? Number(sec) : 15;
   _replayVideoCfg.durSec = v;
   document.querySelectorAll('#replayVideoDurRow .replay-video-dur-btn').forEach(btn=>{
     btn.classList.toggle('active', Number(btn.dataset.dur) === v);
@@ -27462,10 +27462,12 @@ function openReplayVideoExport(){
   stopTripReplay();
   _replayVideoCancelFlag = false;
   window._replayVideoBusy = false;
-  setReplayVideoDuration(_replayVideoCfg.durSec || 12);
+  setReplayVideoDuration(_replayVideoCfg.durSec || 15);
+  const skipChk = document.getElementById('replayVideoSkipIdleChk');
+  if(skipChk) skipChk.checked = (_replayVideoCfg.skipIdle !== false);
   const metricNames = { spd:'Kecepatan', power:'Daya', soc:'SOC', alt:'Elevasi', temp:'Suhu' };
   const mLbl = metricNames[_replayState.metric || 'spd'] || 'Kecepatan';
-  const modeLbl = _replayState.cameraMode === '2d' ? '2D Rute' : '3D Navigasi';
+  const modeLbl = _replayState.cameraMode === '2d' ? '2D Rute' : '3D Flyover';
   const hint = document.getElementById('replayVideoSetupHint');
   if(hint){
     hint.textContent = `Tampilan aktif: ${modeLbl} · Grafik ${mLbl}. Format 720×1280 MP4.`;
@@ -27484,21 +27486,34 @@ function cancelReplayVideoExport(){
   const txt = document.getElementById('replayVideoProgTxt');
   if(txt) txt.textContent = 'Membatalkan…';
 }
-function _waitReplayMapRender(map){
+function _waitReplayMapRender(map, maxTileWaitMs){
   return new Promise(resolve=>{
     let settled = false;
-    const done = ()=>{ if(settled) return; settled = true; resolve(); };
-    const timer = setTimeout(done, 48);
-    if(map && typeof map.once === 'function'){
+    const finish = ()=>{ if(settled) return; settled = true; resolve(); };
+    if(!map){
+      requestAnimationFrame(finish);
+      return;
+    }
+    const deadline = performance.now() + Math.max(40, maxTileWaitMs || 120);
+    const check = ()=>{
+      if(settled) return;
+      let loaded = true;
       try{
-        map.once('render', ()=>{ clearTimeout(timer); requestAnimationFrame(done); });
-        if(typeof map.triggerRepaint === 'function') map.triggerRepaint();
-      }catch(e){
-        clearTimeout(timer);
-        requestAnimationFrame(done);
+        if(typeof map.areTilesLoaded === 'function') loaded = map.areTilesLoaded();
+      }catch(e){ loaded = true; }
+      if(loaded || performance.now() >= deadline){
+        try{ if(typeof map.triggerRepaint === 'function') map.triggerRepaint(); }catch(e){}
+        requestAnimationFrame(finish);
+      } else {
+        setTimeout(check, 24);
       }
-    } else {
-      requestAnimationFrame(()=>{ clearTimeout(timer); done(); });
+    };
+    try{
+      if(typeof map.triggerRepaint === 'function') map.triggerRepaint();
+      map.once('render', () => requestAnimationFrame(check));
+      setTimeout(check, 24);
+    }catch(e){
+      requestAnimationFrame(finish);
     }
   });
 }
@@ -27617,7 +27632,7 @@ function _drawReplayVideoFallbackMap(ctx, W, mapH, path, pos, curTs){
     ctx.drawImage(_replayFallbackMarkerCanvas, px - 52, py - 52, 104, 104);
   }
 }
-function _drawReplayVideoFrame(ctx, W, H, meta){
+function _drawReplayVideoFrame(ctx, W, H, meta, videoFrac){
   const mapH = 820;
   const rows = _replayState.rows || [];
   const path = _replayState.mapPath || [];
@@ -27862,7 +27877,9 @@ function _drawReplayVideoFrame(ctx, W, H, meta){
   const tEnd = Number.isFinite(_replayState.tEnd) ? _replayState.tEnd : Number(rows[rows.length - 1][0] || 0);
   const totalSec = Math.max(1, tEnd - tStart);
   const elapsedSec = Math.max(0, Math.min(totalSec, curTs - tStart));
-  const prog = Math.max(0, Math.min(1, elapsedSec / totalSec));
+  const prog = (typeof videoFrac === 'number' && Number.isFinite(videoFrac))
+    ? Math.max(0, Math.min(1, videoFrac))
+    : Math.max(0, Math.min(1, elapsedSec / totalSec));
 
   ctx.save();
   _roundRectPath(ctx, 26, 1196, W - 52, 8, 99);
@@ -27919,15 +27936,170 @@ async function _saveReplayVideoBlobNative(blob, filename, mimeType){
   const savedUri = window.Android.finalizeVideoWrite();
   return !!savedUri;
 }
+function _buildReplayVideoTimeline(rows, path, tStart, tEnd, skipIdle){
+  const pts = [];
+  if(Array.isArray(path) && path.length >= 2){
+    for(let i = 0; i < path.length; i++){
+      pts.push({ ts: Number(path[i][2]), lng: Number(path[i][0]), lat: Number(path[i][1]) });
+    }
+  } else {
+    for(let i = 0; i < rows.length; i++){
+      pts.push({ ts: Number(rows[i][0]), lng: null, lat: null });
+    }
+  }
+  const cum = [0];
+  let totalW = 0;
+  for(let i = 1; i < pts.length; i++){
+    const a = pts[i - 1], b = pts[i];
+    const dt = Math.max(0.05, b.ts - a.ts);
+    let dM = 0;
+    if(a.lng != null && b.lng != null){
+      dM = _replayDistMeters(a.lng, a.lat, b.lng, b.lat);
+    } else {
+      const rA = rows[_replayIdxForTs(a.ts, rows)] || rows[0];
+      const rB = rows[_replayIdxForTs(b.ts, rows)] || rA;
+      const avgSpd = (Number(rA[1] || 0) + Number(rB[1] || 0)) * 0.5;
+      dM = (avgSpd / 3.6) * dt;
+    }
+    const vKmh = (dM / dt) * 3.6;
+    let w;
+    if(skipIdle){
+      if(dM >= 2.5 || vKmh >= 2.5){
+        w = Math.max(0.15, Math.min(20, dM / 12)) + Math.min(0.8, dt * 0.08);
+      } else {
+        // Kompres jeda parkir/macet total jadi sekejap agar video terus mengalir
+        w = Math.min(0.08, dt * 0.015);
+      }
+    } else {
+      w = dt;
+    }
+    totalW += w;
+    cum.push(totalW);
+  }
+  if(totalW <= 0){
+    return [{ ts: tStart, w: 0 }, { ts: tEnd, w: 1 }];
+  }
+  return pts.map((p, idx) => ({ ts: p.ts, w: cum[idx] / totalW }));
+}
+function _replayTsAtVideoFrac(timeline, frac){
+  if(!timeline || !timeline.length) return 0;
+  if(frac <= 0) return timeline[0].ts;
+  if(frac >= 1) return timeline[timeline.length - 1].ts;
+  let lo = 0, hi = timeline.length - 1;
+  while(lo < hi - 1){
+    const mid = (lo + hi) >> 1;
+    if(timeline[mid].w <= frac) lo = mid; else hi = mid;
+  }
+  const a = timeline[lo], b = timeline[hi];
+  const dw = Math.max(1e-9, b.w - a.w);
+  const f = Math.max(0, Math.min(1, (frac - a.w) / dw));
+  return a.ts + (b.ts - a.ts) * f;
+}
+function _replayBearingLookAheadMeters(ts, path, lookMeters){
+  if(!path || path.length < 2) return 0;
+  const p0 = _replayPositionAt(ts, path);
+  if(!p0) return 0;
+  let idx = Math.max(0, Math.min(path.length - 1, p0[2] || 0));
+  let dist = 0;
+  let prevLng = p0[0], prevLat = p0[1];
+  for(let k = idx + 1; k < path.length; k++){
+    const segD = _replayDistMeters(prevLng, prevLat, path[k][0], path[k][1]);
+    dist += segD;
+    prevLng = path[k][0]; prevLat = path[k][1];
+    if(dist >= lookMeters){
+      return _replayBearingPts(p0[0], p0[1], prevLng, prevLat);
+    }
+  }
+  // Dekat finish: ambil arah dari belakang agar tidak berputar liar di ujung
+  for(let k = idx; k >= 0; k--){
+    const backD = _replayDistMeters(path[k][0], path[k][1], p0[0], p0[1]);
+    if(backD >= 25){
+      return _replayBearingPts(path[k][0], path[k][1], p0[0], p0[1]);
+    }
+  }
+  return _replayBearingAt(ts, path, 18);
+}
+function _positionReplayMapForVideo(curTs, distKm, videoCam, isFirstFrame){
+  const map = _replayState.map;
+  const path = _replayState.mapPath || [];
+  const rows = _replayState.rows || [];
+  if(!map || !_replayState.mapReady || !path.length || !rows.length) return;
+  const pos = _replayPositionAt(curTs, path);
+  if(!pos) return;
+
+  // Update jejak rute hijau yg sudah dilalui
+  try{
+    const doneSrc = map.getSource('replay-route-done');
+    if(doneSrc && _replayState.mapCoords && _replayState.mapCoords.length){
+      const segIdx = Math.max(0, Math.min(_replayState.mapCoords.length - 1, pos[2] || 0));
+      const doneCoords = curTs <= path[0][2]
+        ? [_replayState.mapCoords[0], _replayState.mapCoords[0]]
+        : (curTs >= path[path.length - 1][2]
+          ? _replayState.mapCoords
+          : _replayState.mapCoords.slice(0, segIdx + 1).concat([[pos[0], pos[1]]]));
+      doneSrc.setData({ type:'Feature', geometry:{ type:'LineString', coordinates:doneCoords } });
+    }
+  }catch(e){}
+
+  if(_replayState.mapMarker){
+    _replayState.mapMarker.setLngLat([pos[0], pos[1]]);
+  }
+
+  const lookM = distKm >= 40 ? 280 : (distKm >= 15 ? 170 : (distKm >= 5 ? 110 : 65));
+  const targetBr = _replayBearingLookAheadMeters(curTs, path, lookM);
+  if(isFirstFrame || videoCam.bearing == null){
+    videoCam.bearing = targetBr;
+    videoCam.markerBearing = targetBr;
+  } else {
+    videoCam.bearing = _replayLerpAngle(videoCam.bearing, targetBr, 0.14);
+    videoCam.markerBearing = _replayLerpAngle(videoCam.markerBearing, targetBr, 0.30);
+  }
+  _replayState.camBearing = videoCam.bearing;
+  _replayState.markerBearing = videoCam.markerBearing;
+  _replayState.camLng = pos[0];
+  _replayState.camLat = pos[1];
+
+  // Ketinggian kamera flyover adaptif sesuai jarak trip
+  const flyZoom = distKm >= 45 ? 13.85 : (distKm >= 20 ? 14.45 : (distKm >= 8 ? 15.05 : 15.75));
+  if(_replayState.cameraMode === '3d'){
+    const cfg = get3dCamPoseConfig(_replayState.anglePreset || get3dCamAnglePreset());
+    const camBr = ((videoCam.bearing + cfg.offsetDeg) % 360 + 360) % 360;
+    _replayState.camZoom = flyZoom;
+    map.jumpTo({
+      center: [pos[0], pos[1]],
+      zoom: flyZoom,
+      pitch: Math.min(58, cfg.pitch),
+      bearing: camBr,
+      padding: { top: 60, bottom: 18, left: 0, right: 0 }
+    });
+  } else {
+    const overviewZoom = Math.max(11.8, flyZoom - 1.35);
+    map.jumpTo({
+      center: [pos[0], pos[1]],
+      zoom: overviewZoom,
+      pitch: 0,
+      bearing: 0,
+      padding: { top: 36, bottom: 24, left: 0, right: 0 }
+    });
+  }
+  _refreshReplayMarkerPose();
+}
 async function startReplayVideoExport(){
   if(window._replayVideoBusy) return;
   const rows = _replayState.rows || [];
   if(rows.length < 2){ showToast('Data trip belum cukup'); return; }
 
-  const W = 720, H = 1280, FPS = _replayVideoCfg.fps || 30, DUR = _replayVideoCfg.durSec || 12;
+  const skipChk = document.getElementById('replayVideoSkipIdleChk');
+  const skipIdle = skipChk ? !!skipChk.checked : (_replayVideoCfg.skipIdle !== false);
+  _replayVideoCfg.skipIdle = skipIdle;
+
+  const W = 720, H = 1280, FPS = _replayVideoCfg.fps || 30, DUR = _replayVideoCfg.durSec || 15;
   const totalFrames = Math.max(60, Math.round(DUR * FPS));
   const tStart = Number.isFinite(_replayState.tStart) ? _replayState.tStart : Number(rows[0][0]);
   const tEnd = Number.isFinite(_replayState.tEnd) ? _replayState.tEnd : Number(rows[rows.length - 1][0]);
+  const timeline = _buildReplayVideoTimeline(rows, _replayState.mapPath, tStart, tEnd, skipIdle);
+  const distKm = Number((_replayState.trip && _replayState.trip.distance) || 0);
+  const videoCam = { bearing: null, markerBearing: null };
 
   const savedCtx = {
     curTs: _replayState.curTs,
@@ -27953,9 +28125,6 @@ async function startReplayVideoExport(){
   try{
     _replayState.userPanned = false;
     _replayState.playing = true;
-    if(_replayState.map && _replayState.mapReady && _replayState.cameraMode === '2d' && _replayState.mapBounds){
-      _replayState.map.fitBounds(_replayState.mapBounds, { padding:{top:36,bottom:36,left:36,right:36}, maxZoom:16, duration:0 });
-    }
 
     const canWebCodecs = (typeof VideoEncoder === 'function')
       && (typeof VideoFrame === 'function')
@@ -28000,16 +28169,16 @@ async function startReplayVideoExport(){
       for(let f = 0; f < totalFrames; f++){
         if(_replayVideoCancelFlag) throw new Error('CANCELLED');
         const frac = totalFrames > 1 ? f / (totalFrames - 1) : 1;
-        _replayState.curTs = tStart + Math.max(0, tEnd - tStart) * frac;
+        _replayState.curTs = _replayTsAtVideoFrac(timeline, frac);
         _replayState.idx = _replayIdxForTs(_replayState.curTs, rows);
         _replayState.lastTrailMs = 0;
 
         if(_replayState.map && _replayState.mapReady){
-          _updateReplayMap(f === 0, f === 0 ? 0.033 : 0.11);
-          await _waitReplayMapRender(_replayState.map);
+          _positionReplayMapForVideo(_replayState.curTs, distKm, videoCam, f === 0);
+          await _waitReplayMapRender(_replayState.map, f === 0 ? 850 : 120);
         }
 
-        _drawReplayVideoFrame(offCtx, W, H, meta);
+        _drawReplayVideoFrame(offCtx, W, H, meta, frac);
         if(previewCtx && (f % 3 === 0 || f === totalFrames - 1)){
           previewCtx.clearRect(0, 0, previewCv.width, previewCv.height);
           previewCtx.drawImage(offCv, 0, 0, previewCv.width, previewCv.height);
@@ -28053,11 +28222,11 @@ async function startReplayVideoExport(){
       for(let f = 0; f < totalFrames; f++){
         if(_replayVideoCancelFlag){ try{rec.stop();}catch(e){} throw new Error('CANCELLED'); }
         const frac = totalFrames > 1 ? f / (totalFrames - 1) : 1;
-        _replayState.curTs = tStart + Math.max(0, tEnd - tStart) * frac;
+        _replayState.curTs = _replayTsAtVideoFrac(timeline, frac);
         _replayState.idx = _replayIdxForTs(_replayState.curTs, rows);
         _replayState.lastTrailMs = 0;
-        if(_replayState.map && _replayState.mapReady) _updateReplayMap(f === 0, f === 0 ? 0.033 : 0.11);
-        _drawReplayVideoFrame(offCtx, W, H, meta);
+        if(_replayState.map && _replayState.mapReady) _positionReplayMapForVideo(_replayState.curTs, distKm, videoCam, f === 0);
+        _drawReplayVideoFrame(offCtx, W, H, meta, frac);
         if(previewCtx && (f % 3 === 0 || f === totalFrames - 1)){
           previewCtx.clearRect(0, 0, previewCv.width, previewCv.height);
           previewCtx.drawImage(offCv, 0, 0, previewCv.width, previewCv.height);

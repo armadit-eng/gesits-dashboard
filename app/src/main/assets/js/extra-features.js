@@ -1612,15 +1612,48 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261211_2';
+const WHATS_NEW_REV = '20261213_1';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'head_unit',
+    id: 'replay_video',
     tag: 'BARU',
+    title: 'Kirim Video Animasi Trip Replay (MP4)',
+    locPath: 'Tab Akun › Riwayat Perjalanan › ▶ Replay › 🎬 Video',
+    desc: 'Render perjalanan tersimpan menjadi video vertikal 9:16 (peta flyover, motor 3D, dan grafik telemetry) siap kirim ke WhatsApp atau simpan ke Galeri.',
+    spotlightSel: '.akun-card[onclick*="openTripHistory"]',
+    tabIdx: 3,
+    tabName: 'akun',
+    openFn: () => { _markFeatureDiscovered('replay_video'); if(typeof openTripHistory==='function') openTripHistory(); }
+  },
+  {
+    id: 'spklu_filter_fav',
+    tag: 'BARU',
+    title: 'Cari, Filter Tipe & Favorit SPKLU',
+    locPath: 'Tab Navigasi › Tombol Petir ⚡ (SPKLU)',
+    desc: 'Cari SPKLU/SPLU di seluruh Indonesia, filter berdasarkan Favorit, SPLU PLN, AC Type 2, atau Fast DC, simpan titik favorit, serta tampilkan titik baru seperti PLN ULP Leuwiliang.',
+    spotlightSel: '#sideSpkluBtn',
+    tabIdx: 2,
+    tabName: 'navigasi',
+    openFn: () => { _markFeatureDiscovered('spklu_filter_fav'); switchTab('navigasi', document.querySelectorAll('.tab')[2]); if(typeof openSpkluModal==='function') openSpkluModal(); }
+  },
+  {
+    id: 'replay_gpx_gps',
+    tag: 'UPDATE',
+    title: 'Ekspor GPX & Replay Rute GPS-Only',
+    locPath: 'Riwayat Perjalanan › ▶ Replay › 📥 GPX',
+    desc: 'Trip yang direkam hanya dengan GPS (tanpa koneksi BLE motor) kini tetap bisa diputar di Replay 3D lengkap dengan grafik kecepatan dan tombol ekspor GPX.',
+    spotlightSel: '.akun-card[onclick*="openTripHistory"]',
+    tabIdx: 3,
+    tabName: 'akun',
+    openFn: () => { _markFeatureDiscovered('replay_gpx_gps'); if(typeof openTripHistory==='function') openTripHistory(); }
+  },
+  {
+    id: 'head_unit',
+    tag: 'FITUR',
     title: 'Mode Head-Unit Motor (Opsional · Pixel 3)',
     locPath: 'Tab Akun › Aplikasi › Mode Head-Unit Motor',
     desc: 'Opsi khusus jika HP dipasang permanen di motor: auto nyala & konek saat charger kontak ON, auto sleep saat OFF, opsi Home Launcher, Kokpit OLED hitam, dan panduan ADB anti-panas Pixel 3.',
@@ -1631,7 +1664,7 @@ const WHATS_NEW_FEATURES = [
   },
   {
     id: 'accel',
-    tag: 'BARU',
+    tag: 'FITUR',
     title: 'Uji Akselerasi & Dyno (0–100 km/j)',
     locPath: 'Home › Pintasan  atau  Tab Akun › Kendaraan',
     desc: 'Ukur waktu 0–30 s/d 0–100 km/j, drag 100m, 201m & 402m, peak daya (Watt), bagikan kartu hasil PNG, dan bersaing di Klasemen Komunitas.',
@@ -1642,7 +1675,7 @@ const WHATS_NEW_FEATURES = [
   },
   {
     id: 'smart_park',
-    tag: 'BARU',
+    tag: 'FITUR',
     title: 'Parkir Pintar (Foto, Lantai, Timer & Kompas)',
     locPath: 'Home › Kartu Lokasi Motor  atau  Tab Akun › Kendaraan',
     desc: 'Catat lantai/blok tiang parkir, simpan foto lokasi, pantau durasi & estimasi tarif per jam, serta arah kompas GPS menuju motor.',
@@ -1653,7 +1686,7 @@ const WHATS_NEW_FEATURES = [
   },
   {
     id: 'route_import',
-    tag: 'BARU',
+    tag: 'FITUR',
     title: 'Impor Rute Touring GPX & KML',
     locPath: 'Tab Navigasi › Menu ☰  atau  Trip Planner  atau  Home › Pintasan',
     desc: 'Muat file .gpx / .kml langsung ke peta lengkap dengan estimasi baterai & elevasi, atau kirim waypoint ke Trip Planner.',
@@ -1664,10 +1697,10 @@ const WHATS_NEW_FEATURES = [
   },
   {
     id: 'map_pan',
-    tag: 'UPDATE',
+    tag: 'FITUR',
     title: 'Peta HP Bebas Geser Saat Navigasi',
     locPath: 'Tab Navigasi (Peta Utama)',
-    desc: 'Sekarang peta HP tidak lagi menarik balik ke posisi rider saat digeser. Layar MID motor tetap mengunci rute rider secara real-time, dan tombol 🎯 di kanan bawah siap dipakai jika ingin kembali fokus ke motor.',
+    desc: 'Peta HP tidak lagi menarik balik ke posisi rider saat digeser. Layar MID motor tetap mengunci rute rider secara real-time, dan tombol 🎯 di kanan bawah siap dipakai jika ingin kembali fokus ke motor.',
     spotlightSel: '#btnRecenterMap, .map-side-ctrl',
     tabIdx: 2,
     tabName: 'navigasi',

@@ -2288,6 +2288,14 @@ body.light .accel-src-btn.active{background:rgba(var(--green-rgb),.12);border-co
   font-size:11px;color:var(--muted);line-height:1.45;
   padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--border);
 }
+.replay-video-toggle{
+  display:flex;align-items:flex-start;gap:9px;margin:0 0 10px;padding:9px 10px;
+  border-radius:10px;border:1px solid rgba(0,230,118,.3);background:rgba(0,230,118,.08);
+  font-size:11.5px;line-height:1.4;color:var(--text);cursor:pointer;
+}
+.replay-video-toggle input{
+  width:18px;height:18px;margin-top:1px;flex-shrink:0;accent-color:var(--green);
+}
 .replay-video-preview{
   width:135px;height:240px;border-radius:14px;display:block;margin:4px auto 10px;
   background:#070c14;border:1px solid rgba(41,182,246,.42);

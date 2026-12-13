@@ -4168,10 +4168,14 @@ window.uiSvg=function(name,size=14){
       <p style="margin-bottom:10px">Render animasi rute peta, motor 3D, dan grafik telemetry ke file video vertikal <strong>MP4 (9:16)</strong> siap kirim ke WhatsApp atau simpan ke Galeri.</p>
       <div class="replay-video-opt-lbl">Durasi Video</div>
       <div class="replay-video-dur-row" id="replayVideoDurRow">
-        <button type="button" class="replay-video-dur-btn" data-dur="8" onclick="setReplayVideoDuration(8)">8 dtk</button>
-        <button type="button" class="replay-video-dur-btn active" data-dur="12" onclick="setReplayVideoDuration(12)">12 dtk</button>
-        <button type="button" class="replay-video-dur-btn" data-dur="18" onclick="setReplayVideoDuration(18)">18 dtk</button>
+        <button type="button" class="replay-video-dur-btn" data-dur="10" onclick="setReplayVideoDuration(10)">10 dtk</button>
+        <button type="button" class="replay-video-dur-btn active" data-dur="15" onclick="setReplayVideoDuration(15)">15 dtk</button>
+        <button type="button" class="replay-video-dur-btn" data-dur="25" onclick="setReplayVideoDuration(25)">25 dtk</button>
       </div>
+      <label class="replay-video-toggle">
+        <input type="checkbox" id="replayVideoSkipIdleChk" checked>
+        <span><strong>Flyover Halus</strong> — lewati jeda berhenti/parkir lama agar animasi terus mengalir</span>
+      </label>
       <div class="replay-video-hint" id="replayVideoSetupHint">Menggunakan tampilan peta &amp; grafik yang sedang aktif di Replay.</div>
       <div class="modal-actions" style="margin-top:14px">
         <button type="button" class="modal-btn cancel" onclick="closeReplayVideoModal()">Batal</button>
