@@ -852,7 +852,7 @@ function motoImgFallback(img){
         </div>
         <div class="pintasan-item" id="pintasanAccelRow" onclick="openAccelModal()">
           <div class="pintasan-ico" style="background:rgba(255,82,82,.16);color:#ff5252"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></div>
-          <div><div class="pintasan-title">Uji Akselerasi (0–60)<span class="feat-new-pill" data-feat-badge="accel">Baru</span></div><div class="pintasan-sub" id="pintasanAccelSub">Timer 0–60 km/j, 100m &amp; peak daya</div></div>
+          <div><div class="pintasan-title">Uji Akselerasi &amp; Dyno<span class="feat-new-pill" data-feat-badge="accel">Baru</span></div><div class="pintasan-sub" id="pintasanAccelSub">Timer 0–100 km/j, 201m &amp; 402m</div></div>
           <div class="pintasan-chev">›</div>
         </div>
         <div class="pintasan-item" id="pintasanRouteImportRow" onclick="openRouteImportModal()">
@@ -2401,6 +2401,11 @@ function motoImgFallback(img){
           </div>
         </div>
 
+        <div class="accel-src-switch" id="accelSrcSwitch" role="group" aria-label="Sumber kecepatan Dyno">
+          <button type="button" id="accelSrcAutoBtn" class="accel-src-btn active" onclick="accelSetSourceMode('auto')">⚡ Otomatis (BLE / GPS)</button>
+          <button type="button" id="accelSrcGpsBtn" class="accel-src-btn" onclick="accelSetSourceMode('gps')">🛰️ Paksa GPS (Akurat Ban)</button>
+        </div>
+
         <div class="chg-kpi-grid accel-kpi-grid" id="accelSplitsGrid">
           <div class="chg-kpi"><div class="chg-kpi-lbl">0–30 km/j</div><div class="chg-kpi-val" id="acSplit30">—</div></div>
           <div class="chg-kpi"><div class="chg-kpi-lbl">0–50 km/j</div><div class="chg-kpi-val" id="acSplit50">—</div></div>
@@ -3345,7 +3350,7 @@ function motoImgFallback(img){
       </div>
       <div class="akun-card" onclick="openAccelModal()">
         <div class="akun-card-ico" style="background:rgba(255,82,82,.14);color:#ff5252"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></div>
-        <div><div class="akun-card-title">Uji Akselerasi<span class="feat-new-pill" data-feat-badge="accel">Baru</span></div><div class="akun-card-sub">Timer 0–60 km/j, 100m &amp; dyno peak</div></div>
+        <div><div class="akun-card-title">Uji Akselerasi &amp; Dyno<span class="feat-new-pill" data-feat-badge="accel">Baru</span></div><div class="akun-card-sub">0–100 km/j, 201m, 402m &amp; klasemen</div></div>
         <div class="akun-card-chev">›</div>
       </div>
       <div class="akun-card" onclick="openSmartParkModal()">

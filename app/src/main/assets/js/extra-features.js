@@ -2,6 +2,8 @@
 // 1. UJI AKSELERASI & DYNO TELEMETRY (0-100 km/j, 100m, 201m & 402m)
 // ══════════════════════════════════════════════════════════════════════════
 const ACCEL_RUNS_KEY = 'gesits_accel_runs';
+const ACCEL_SRC_MODE_KEY = 'gesits_dyno_src_mode';
+let _accelSourceMode = (()=>{ try{ return localStorage.getItem(ACCEL_SRC_MODE_KEY) === 'gps' ? 'gps' : 'auto'; }catch(e){ return 'auto'; } })();
 let _accelState = 'idle'; // 'idle' | 'armed' | 'running' | 'done'
 let _accelStartPerf = 0;
 let _accelLastSamplePerf = 0;
@@ -17,6 +19,22 @@ let _accelRafId = null;
 let _accelSelectedRunId = null;
 let _accelZeroHoldSince = 0;
 
+function _accelSyncSourceModeUi(){
+  const aBtn = document.getElementById('accelSrcAutoBtn');
+  const gBtn = document.getElementById('accelSrcGpsBtn');
+  if(aBtn) aBtn.classList.toggle('active', _accelSourceMode !== 'gps');
+  if(gBtn) gBtn.classList.toggle('active', _accelSourceMode === 'gps');
+}
+function accelSetSourceMode(mode){
+  if(_accelState === 'armed' || _accelState === 'running'){
+    showToast('⚠️ Hentikan atau Reset timer dulu sebelum mengganti sumber');
+    return;
+  }
+  _accelSourceMode = mode === 'gps' ? 'gps' : 'auto';
+  try{ localStorage.setItem(ACCEL_SRC_MODE_KEY, _accelSourceMode); }catch(e){}
+  _accelSyncSourceModeUi();
+  _accelSyncHeaderTelemetry();
+}
 function _accelLoadRuns(){
   try{
     const arr = JSON.parse(localStorage.getItem(ACCEL_RUNS_KEY) || '[]');
@@ -28,17 +46,23 @@ function _accelSaveRuns(arr){
 }
 function _accelGetLiveTelemetry(){
   const now = Date.now();
-  const hasMotorSpd = !!(typeof isConnected!=='undefined' && isConnected && window._spdAt && (now - window._spdAt) < 4000 && typeof motoData!=='undefined' && Number.isFinite(Number(motoData.spd)));
-  const gpsSpdAge = now - (typeof userSpeedTs!=='undefined' ? (userSpeedTs||0) : 0);
-  const hasGpsSpd = !!(typeof userSpeedKmh!=='undefined' && userSpeedKmh!=null && Number.isFinite(Number(userSpeedKmh)) && gpsSpdAge < 4500);
+  const forceGps = (_accelSourceMode === 'gps');
+  const rawMotorSpd = !!(typeof isConnected!=='undefined' && isConnected && window._spdAt && (now - window._spdAt) < 4000 && typeof motoData!=='undefined' && Number.isFinite(Number(motoData.spd)));
+  const hasMotorSpd = !forceGps && rawMotorSpd;
   const gpsAcc = (typeof userAcc!=='undefined' && Number.isFinite(Number(userAcc))) ? Number(userAcc) : 0;
-  const gpsFresh = (typeof userPosTs!=='undefined' && (now - (userPosTs||0)) < 6500 && gpsAcc > 0);
-  const spd = hasMotorSpd ? Math.max(0, Number(motoData.spd)) : (hasGpsSpd ? Math.max(0, Number(userSpeedKmh)) : 0);
+  const gpsPosAge = now - (typeof userPosTs!=='undefined' ? (userPosTs||0) : 0);
+  const gpsFresh = (gpsPosAge < 6500 && gpsAcc > 0);
+  const gpsLockedReady = (gpsPosAge < 5000 && gpsAcc > 0 && gpsAcc <= 35);
+  const gpsSpdAge = now - (typeof userSpeedTs!=='undefined' ? (userSpeedTs||0) : 0);
+  const rawGpsSpd = !!(typeof userSpeedKmh!=='undefined' && userSpeedKmh!=null && Number.isFinite(Number(userSpeedKmh)) && gpsSpdAge < 4500);
+  const hasGpsSpd = rawGpsSpd || gpsLockedReady;
+  const gpsSpdVal = rawGpsSpd ? Math.max(0, Number(userSpeedKmh)) : 0;
+  const spd = hasMotorSpd ? Math.max(0, Number(motoData.spd)) : (hasGpsSpd ? gpsSpdVal : 0);
   const vbat = typeof getEffVbat==='function' ? Number(getEffVbat() || 0) : 0;
   const ibatRaw = typeof getEffIbat==='function' ? Number(getEffIbat()) : NaN;
   const ibat = Number.isFinite(ibatRaw) ? Math.abs(ibatRaw) : 0;
   const powerW = (vbat > 10 && Number.isFinite(ibatRaw)) ? Math.round(vbat * ibat) : null;
-  const src = hasMotorSpd ? 'BLE MOTOR' : (hasGpsSpd ? 'GPS LIVE' : 'MENUNGGU KONEKSI / GPS');
+  const src = hasMotorSpd ? 'BLE MOTOR' : (hasGpsSpd ? (forceGps ? 'GPS PAKSA' : 'GPS LIVE') : 'MENUNGGU KONEKSI / GPS');
   return { spd, vbat, ibat, powerW, src, active: hasMotorSpd || hasGpsSpd, hasMotorSpd, gpsAcc, gpsFresh };
 }
 function _accelRefreshPintasanSub(){
@@ -55,13 +79,14 @@ function _accelRefreshPintasanSub(){
   } else if(best60){
     el.textContent = `PB 0–60: ${best60.toFixed(2)} dtk · ${runs.length} rekaman`;
   } else {
-    el.textContent = 'Timer 0–100 km/j, 201m, 402m & daya';
+    el.textContent = 'Timer 0–100 km/j, 201m & 402m';
   }
 }
 function openAccelModal(initialTab){
   _markFeatureDiscovered('accel');
   openNpSheet('accelDynoSheet');
   _accelLoadProfileToUi();
+  _accelSyncSourceModeUi();
   if(!_accelSelectedRunId){
     const runs = _accelLoadRuns();
     if(runs.length) _accelSelectedRunId = runs[0].id;
@@ -213,6 +238,7 @@ function accelResetCurrent(){
 }
 function _accelOnTelemetryTick(spd, srcType){
   if(_accelState !== 'armed' && _accelState !== 'running') return;
+  if(_accelSourceMode === 'gps' && srcType === 'motor') return;
   const tel = _accelGetLiveTelemetry();
   const useSpd = Number.isFinite(Number(spd)) ? Math.max(0, Number(spd)) : tel.spd;
   const nowPerf = performance.now();
@@ -324,10 +350,12 @@ function accelStopAndSave(auto){
     return;
   }
   const telNow = _accelGetLiveTelemetry();
+  const isDemoRun = (typeof _demoModeActive !== 'undefined' && !!_demoModeActive);
   const run = {
     id: 'ac_' + Date.now(),
     ts: Date.now(),
-    src: telNow.src && telNow.src.includes('BLE') ? 'BLE' : 'GPS',
+    src: telNow.hasMotorSpd ? 'BLE' : 'GPS',
+    demo: isDemoRun || undefined,
     s30: _accelSplits.s30 ? Number(_accelSplits.s30.toFixed(2)) : null,
     s50: _accelSplits.s50 ? Number(_accelSplits.s50.toFixed(2)) : null,
     s60: _accelSplits.s60 ? Number(_accelSplits.s60.toFixed(2)) : null,
@@ -690,7 +718,7 @@ function _accelMetricMeta(metric){
 }
 
 function _accelPickBestLocalRun(metric){
-  const runs = _accelLoadRuns();
+  const runs = _accelLoadRuns().filter(r => !r.demo);
   if(!runs.length) return null;
   const meta = _accelMetricMeta(metric);
   const valid = runs.filter(r=>{
@@ -727,6 +755,7 @@ function _accelBuildSubmissionPayload(run){
 
 function _accelPublishBoardEntry(run){
   if(!run){ showToast('Belum ada rekaman uji dyno untuk dikirim'); return; }
+  if(run.demo){ showToast('⚠️ Hasil Mode Demo tidak dapat dikirim ke Klasemen Komunitas'); return; }
   accelSaveProfile();
   const mqtt = _accelEnsureBoardMqtt();
   if(!mqtt){ showToast('Koneksi klasemen tidak tersedia'); return; }
@@ -1603,9 +1632,9 @@ const WHATS_NEW_FEATURES = [
   {
     id: 'accel',
     tag: 'BARU',
-    title: 'Uji Akselerasi & Dyno (0–60 km/j)',
+    title: 'Uji Akselerasi & Dyno (0–100 km/j)',
     locPath: 'Home › Pintasan  atau  Tab Akun › Kendaraan',
-    desc: 'Ukur waktu 0–30, 0–50, 0–60, 0–80 km/j, 0–100 m, peak daya (Watt), kurva dyno real-time, serta rekor pribadi otomatis.',
+    desc: 'Ukur waktu 0–30 s/d 0–100 km/j, drag 100m, 201m & 402m, peak daya (Watt), bagikan kartu hasil PNG, dan bersaing di Klasemen Komunitas.',
     spotlightSel: '#pintasanAccelRow',
     tabIdx: 0,
     tabName: 'home',

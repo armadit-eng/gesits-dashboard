@@ -16493,15 +16493,21 @@ function initMap(){
         userSpeedKmh = cleanKmh;
         userSpeedTs = nowGeo;
       }
-    } else if(userLat != null && acc <= 15 && prevAcc <= 15 && prevGeoAge >= 800 && prevGeoAge <= 4500){
-      const movedM = haversine(userLat, userLng, lat, lng);
-      const estKmh = (movedM / (prevGeoAge / 1000)) * 3.6;
-      if(movedM >= 5 && estKmh >= 3.5 && estKmh <= 145){
-        const cleanKmh = _geoEmaSpdKmh != null ? (_geoEmaSpdKmh * 0.4 + estKmh * 0.6) : estKmh;
-        _geoEmaSpdKmh = cleanKmh;
-        userSpeedKmh = cleanKmh;
-        userSpeedTs = nowGeo;
-      } else if(movedM < 3 && (nowGeo - prevSpdTs) > 2500){
+    } else if(acc <= 35){
+      if(userLat != null && prevAcc <= 15 && acc <= 15 && prevGeoAge >= 800 && prevGeoAge <= 4500){
+        const movedM = haversine(userLat, userLng, lat, lng);
+        const estKmh = (movedM / (prevGeoAge / 1000)) * 3.6;
+        if(movedM >= 5 && estKmh >= 3.5 && estKmh <= 145){
+          const cleanKmh = _geoEmaSpdKmh != null ? (_geoEmaSpdKmh * 0.4 + estKmh * 0.6) : estKmh;
+          _geoEmaSpdKmh = cleanKmh;
+          userSpeedKmh = cleanKmh;
+          userSpeedTs = nowGeo;
+        } else if(movedM < 3 && (nowGeo - prevSpdTs) > 1800){
+          _geoEmaSpdKmh = 0;
+          userSpeedKmh = 0;
+          userSpeedTs = nowGeo;
+        }
+      } else if(userSpeedKmh == null || (nowGeo - prevSpdTs) > 3500){
         _geoEmaSpdKmh = 0;
         userSpeedKmh = 0;
         userSpeedTs = nowGeo;
@@ -16532,7 +16538,8 @@ function initMap(){
     if(typeof _gesitsLiveFeaturesOnGeo==='function') _gesitsLiveFeaturesOnGeo();
     if(typeof _spRefreshHomeCardExtras==='function') _spRefreshHomeCardExtras();
     if(typeof _spRefreshModalLive==='function') _spRefreshModalLive();
-    if(typeof _accelOnTelemetryTick==='function' && userSpeedKmh!=null && !(isConnected && window._spdAt && (Date.now()-window._spdAt)<3500)){
+    const _dynoForceGps = (typeof _accelSourceMode !== 'undefined' && _accelSourceMode === 'gps');
+    if(typeof _accelOnTelemetryTick==='function' && userSpeedKmh!=null && (_dynoForceGps || !(isConnected && window._spdAt && (Date.now()-window._spdAt)<3500))){
       _accelOnTelemetryTick(userSpeedKmh, 'gps');
     }
     fetchHomeWeather(); // update cuaca Home kalau TTL sudah lewat
