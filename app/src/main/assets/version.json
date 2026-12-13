@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.115",
-  "versionCode": 96,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.115/GesitsDashboard-v1.0.1.115-vc96-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.115",
-  "notes": "- Add Android native bridge and update charging stations data"
+  "version": "1.0.1.116",
+  "versionCode": 97,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.116/GesitsDashboard-v1.0.1.116-vc97-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.116",
+  "notes": "- Penyempurnaan tampilan peta, rute, dan panduan navigasi"
 }
