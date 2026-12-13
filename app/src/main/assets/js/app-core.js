@@ -28007,14 +28007,14 @@ function _replayBearingLookAheadMeters(ts, path, lookMeters){
     dist += segD;
     prevLng = path[k][0]; prevLat = path[k][1];
     if(dist >= lookMeters){
-      return _replayBearingPts(p0[0], p0[1], prevLng, prevLat);
+      return _replayCalcBearing(p0[0], p0[1], prevLng, prevLat);
     }
   }
   // Dekat finish: ambil arah dari belakang agar tidak berputar liar di ujung
   for(let k = idx; k >= 0; k--){
     const backD = _replayDistMeters(path[k][0], path[k][1], p0[0], p0[1]);
     if(backD >= 25){
-      return _replayBearingPts(path[k][0], path[k][1], p0[0], p0[1]);
+      return _replayCalcBearing(path[k][0], path[k][1], p0[0], p0[1]);
     }
   }
   return _replayBearingAt(ts, path, 18);
