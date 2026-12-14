@@ -4882,10 +4882,11 @@ window.uiSvg=function(name,size=14){
 <div class="modal-overlay" id="resetTripNeedsConnModal">
   <div class="modal">
     <h3><span class="ui-ico" style="color:var(--warning)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>Motor Belum Konek</h3>
-    <p>Reset Trip butuh motor dalam keadaan <b>konek ke aplikasi</b> — kalau direset saat belum konek, data awal trip (ODO/SOC) bisa salah/gak akurat.</p>
-    <p style="margin-top:8px">Hubungkan dulu ke motor, baru reset trip.</p>
+    <p>Motor belum <b>konek ke aplikasi</b>. Yakin mau reset trip sekarang?</p>
+    <p style="margin-top:8px">Trip lama disimpan ke riwayat. ODO &amp; SOC awal trip baru diambil saat motor tersambung lagi.</p>
     <div class="modal-actions">
-      <button class="modal-btn cancel" onclick="closeModal('resetTripNeedsConnModal')">TUTUP</button>
+      <button class="modal-btn cancel" onclick="closeModal('resetTripNeedsConnModal')">BATAL</button>
+      <button class="modal-btn cancel" style="color:var(--warning)" onclick="closeModal('resetTripNeedsConnModal'); confirmResetTrip();">PAKSA RESET</button>
       <button class="modal-btn primary" onclick="closeModal('resetTripNeedsConnModal'); onBtClick();">HUBUNGKAN</button>
     </div>
   </div>
