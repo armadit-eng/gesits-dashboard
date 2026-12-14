@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.118",
-  "versionCode": 99,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.118/GesitsDashboard-v1.0.1.118-vc99-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.118",
-  "notes": "- Add Android native bridge detection and update configurations"
+  "version": "1.0.1.119",
+  "versionCode": 100,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.119/GesitsDashboard-v1.0.1.119-vc100-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.119",
+  "notes": "- Add mid_split dash mode and update map routing features"
 }
