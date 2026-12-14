@@ -3481,6 +3481,7 @@ function mvChooseOrientation(mode){
 }
 
 function openMotovlogScreen(){
+  if(typeof stopArMapsMode === 'function' && window.arMapsActive) stopArMapsMode({ silent:true });
   document.getElementById('motovlogScreen').style.display = 'flex';
   document.getElementById('motovlogShareBtn').style.display = 'none';
   const galBtn = document.getElementById('motovlogGalleryBtn');
@@ -16810,6 +16811,8 @@ function openModePetaModal(){
   const rcEl = document.getElementById('npTogRangeCircle');
   if(rcEl) rcEl.checked = !!(typeof getNavSettings==='function' && getNavSettings().rangeCircle);
   if(typeof _syncRainRadarUi==='function') _syncRainRadarUi();
+  const arEl = document.getElementById('npTogArMaps');
+  if(arEl) arEl.checked = !!window.arMapsActive;
   const isOsm = MAP_PROVIDER==='osm';
   const note = document.getElementById('offlineNotOsmNote');
   const dlUi = document.getElementById('offlineDownloadUi');
@@ -24304,6 +24307,9 @@ function syncNavFullscreenState(){
 const _FL_TAB_ORDER=['home','diagnosis','navigasi','akun','stats'];
 function switchTab(name,el){
   const prevTab = (typeof lastActiveTab === 'string' && lastActiveTab) ? lastActiveTab : 'home';
+  if(name !== 'navigasi' && typeof stopArMapsMode === 'function' && window.arMapsActive){
+    stopArMapsMode({ silent:true });
+  }
   lastActiveTab = name;
   document.querySelectorAll('.screen').forEach(s=>{
     s.classList.remove('active','fl-enter-rtl','fl-enter-ltr','fl-enter-fade');
@@ -26158,6 +26164,9 @@ function getNavCamOffset(){
     mapH = c ? c.clientHeight : 0;
   }catch(_){}
   if(!mapH || mapH < 100) mapH = window.innerHeight || 720;
+  if(window.arMapsActive && window.arMapViewMode === 'minimap'){
+    return [0, Math.max(18, Math.round(mapH * 0.14))];
+  }
   if(document.body.classList.contains('landscape-mode')){
     const dyLand = Math.max(24, Math.min(68, Math.round(mapH * 0.13)));
     return [0, dyLand];

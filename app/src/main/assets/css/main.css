@@ -3510,3 +3510,389 @@ body.light .hu-status-pill.off{
   .hu-status-grid{grid-template-columns:1fr}
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   MODE AR KAMERA + MAPS (AUGMENTED REALITY NAVIGATION)
+   ═══════════════════════════════════════════════════════════════ */
+.ar-cam-stage{
+  display:none;
+  position:absolute;
+  inset:0;
+  z-index:1;
+  background:#000;
+  overflow:hidden;
+  pointer-events:none;
+}
+.ar-cam-video{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  background:#000;
+}
+.ar-cam-video.is-mirrored{transform:scaleX(-1)}
+.ar-cam-scrim{
+  position:absolute;
+  inset:0;
+  background:linear-gradient(180deg, rgba(3,8,15,.62) 0%, rgba(3,8,15,.08) 28%, rgba(3,8,15,.06) 68%, rgba(3,8,15,.68) 100%);
+  pointer-events:none;
+}
+.ar-perm-card{
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  width:min(320px, calc(100% - 36px));
+  background:rgba(10,18,28,.92);
+  border:1px solid rgba(56,189,248,.35);
+  border-radius:18px;
+  padding:18px 16px;
+  text-align:center;
+  pointer-events:auto;
+  backdrop-filter:blur(12px);
+  box-shadow:0 16px 40px rgba(0,0,0,.6);
+  z-index:5;
+}
+.ar-perm-ico{font-size:32px;margin-bottom:8px}
+.ar-perm-title{font-size:14px;font-weight:800;color:#fff;margin-bottom:5px}
+.ar-perm-sub{font-size:11.5px;color:#b4c9d8;line-height:1.45;margin-bottom:14px}
+
+.ar-hud-overlay{
+  display:none;
+  position:absolute;
+  inset:0;
+  z-index:25;
+  pointer-events:none;
+  flex-direction:column;
+  justify-content:space-between;
+}
+.ar-hud-canvas{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:0;
+}
+.ar-top-stack{
+  position:relative;
+  z-index:2;
+  padding:max(10px, env(safe-area-inset-top, 10px)) 12px 0;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:6px;
+  max-width:560px;
+}
+.ar-glass-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  max-width:100%;
+  padding:6px 11px;
+  border-radius:12px;
+  background:rgba(10,16,24,.64);
+  border:1px solid rgba(255,255,255,.16);
+  backdrop-filter:blur(10px);
+  box-shadow:0 6px 20px rgba(0,0,0,.35);
+  color:#f8fafc;
+  font-size:11.5px;
+  font-weight:600;
+  pointer-events:auto;
+}
+.ar-tel-pill{
+  flex-wrap:wrap;
+  gap:6px;
+  padding:6px 11px;
+}
+.ar-dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#ff5252;
+  box-shadow:0 0 8px #ff5252;
+  flex-shrink:0;
+}
+.ar-dot.live{background:#00e676;box-shadow:0 0 8px #00e676}
+.ar-spd-chip b{
+  font-family:'Rajdhani',sans-serif;
+  font-size:17px;
+  font-weight:800;
+  color:#fff;
+  line-height:1;
+}
+.ar-spd-chip small{font-size:10px;color:#b4c9d8;font-weight:600}
+.ar-sep{opacity:.45}
+.ar-soc-chip{font-weight:800;color:#00e676}
+.ar-soc-chip.warn{color:#ffb74d}
+.ar-soc-chip.crit{color:#ff5252}
+.ar-pwr-chip{color:#e2e8f0}
+.ar-grade-chip{
+  padding:1px 6px;
+  border-radius:6px;
+  background:rgba(255,255,255,.1);
+  font-weight:700;
+  color:#7dd3fc;
+}
+.ar-hdg-chip{
+  margin-left:2px;
+  font-size:10.5px;
+  color:#cbd5e1;
+  font-weight:700;
+}
+.ar-cond-pill{
+  background:rgba(14,20,28,.68);
+  border-color:rgba(255,183,77,.28);
+}
+.ar-cond-dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#38bdf8;
+  flex-shrink:0;
+}
+.ar-cond-dot.warn{background:#ffb74d;box-shadow:0 0 8px #ffb74d}
+.ar-cond-dot.crit{background:#ff5252;box-shadow:0 0 8px #ff5252}
+.ar-cond-txt{
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:calc(100vw - 125px);
+}
+.ar-cond-badge{
+  padding:2px 7px;
+  border-radius:999px;
+  background:rgba(56,189,248,.18);
+  color:#7dd3fc;
+  font-size:10px;
+  font-weight:800;
+  flex-shrink:0;
+}
+.ar-nav-pill{
+  padding:7px 11px;
+  background:rgba(8,22,20,.74);
+  border-color:rgba(0,230,118,.38);
+  gap:9px;
+  min-width:min(310px, calc(100vw - 24px));
+}
+.ar-nav-ico{
+  width:30px;
+  height:30px;
+  border-radius:9px;
+  background:rgba(0,230,118,.2);
+  border:1px solid rgba(0,230,118,.42);
+  color:#00e676;
+  font-size:17px;
+  font-weight:900;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+.ar-nav-copy{flex:1;min-width:0}
+.ar-nav-main{
+  font-size:12.5px;
+  font-weight:800;
+  color:#ffffff;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.ar-nav-sub{
+  font-size:10.5px;
+  color:#cbd5e1;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.ar-nav-stop-btn{
+  border:none;
+  border-radius:8px;
+  background:rgba(255,82,82,.25);
+  border:1px solid rgba(255,82,82,.45);
+  color:#ff8a80;
+  font-size:11px;
+  font-weight:800;
+  padding:6px 10px;
+  min-height:32px;
+  cursor:pointer;
+  flex-shrink:0;
+}
+
+.ar-minimap-expand{
+  display:none;
+  position:absolute;
+  left:144px;
+  bottom:calc(206px + env(safe-area-inset-bottom, 0px));
+  z-index:30;
+  width:32px;
+  height:32px;
+  border-radius:10px;
+  background:rgba(9,16,26,.85);
+  border:1px solid rgba(56,189,248,.48);
+  color:#7dd3fc;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  pointer-events:auto;
+  box-shadow:0 4px 12px rgba(0,0,0,.45);
+}
+.ar-minimap-expand svg{width:15px;height:15px}
+#screen-navigasi.ar-active.ar-view-minimap .ar-minimap-expand{display:flex}
+
+.ar-bottom-dock{
+  position:relative;
+  z-index:4;
+  margin:0 auto max(10px, env(safe-area-inset-bottom, 10px));
+  padding:6px 8px;
+  border-radius:18px;
+  background:rgba(9,16,26,.78);
+  border:1px solid rgba(148,163,184,.24);
+  backdrop-filter:blur(12px);
+  box-shadow:0 10px 28px rgba(0,0,0,.48);
+  display:flex;
+  align-items:center;
+  gap:6px;
+  max-width:calc(100% - 20px);
+  overflow-x:auto;
+  scrollbar-width:none;
+  pointer-events:auto;
+}
+.ar-dock-btn{
+  min-width:52px;
+  min-height:44px;
+  padding:5px 9px;
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,.12);
+  background:rgba(255,255,255,.06);
+  color:#e2e8f0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  cursor:pointer;
+  font-family:inherit;
+  flex-shrink:0;
+}
+.ar-dock-btn svg{width:16px;height:16px}
+.ar-dock-btn span{font-size:9.5px;font-weight:700;line-height:1}
+.ar-dock-btn.active{
+  background:rgba(0,230,118,.18);
+  border-color:rgba(0,230,118,.55);
+  color:#00e676;
+}
+.ar-dock-btn.danger{
+  background:rgba(255,82,82,.18);
+  border-color:rgba(255,82,82,.45);
+  color:#ff8a80;
+}
+
+/* State aktif AR di #screen-navigasi */
+#screen-navigasi.ar-active .ar-cam-stage{display:block}
+#screen-navigasi.ar-active .ar-hud-overlay{display:flex}
+#screen-navigasi.ar-active #dashHUD,
+#screen-navigasi.ar-active #spdOverlay,
+#screen-navigasi.ar-active #navExtraHudDock,
+#screen-navigasi.ar-active .nav-stat-bar,
+#screen-navigasi.ar-active #navBackBtn,
+#screen-navigasi.ar-active #navSoundFab,
+#screen-navigasi.ar-active #mapPreviewBtn,
+#screen-navigasi.ar-active #rideLockFab,
+#screen-navigasi.ar-active #navQuickBtns,
+#screen-navigasi.ar-active #navActiveQuickBar,
+#screen-navigasi.ar-active #mapZoomCtrl,
+#screen-navigasi.ar-active #routeBar,
+#screen-navigasi.ar-active #navCleanBottomBar{
+  display:none!important;
+}
+#screen-navigasi.ar-active:not(.ar-search-open) #navSearchBar,
+#screen-navigasi.ar-active:not(.ar-search-open) #searchResults{
+  display:none!important;
+}
+#screen-navigasi.ar-active.ar-search-open #navSearchBar{
+  display:flex!important;
+  top:auto!important;
+  bottom:calc(74px + env(safe-area-inset-bottom, 0px))!important;
+  left:12px!important;
+  right:12px!important;
+  z-index:45!important;
+}
+#screen-navigasi.ar-active.ar-search-open #searchResults{
+  top:auto!important;
+  bottom:calc(126px + env(safe-area-inset-bottom, 0px))!important;
+  left:12px!important;
+  right:12px!important;
+  max-height:42vh!important;
+  z-index:46!important;
+}
+#screen-navigasi.ar-active #destPanel{
+  z-index:44!important;
+  bottom:calc(74px + env(safe-area-inset-bottom, 0px))!important;
+}
+#screen-navigasi.ar-active .rain-radar-pill{
+  z-index:29!important;
+  left:12px!important;
+  bottom:calc(74px + env(safe-area-inset-bottom, 0px))!important;
+}
+#screen-navigasi.ar-active.ar-view-minimap .rain-radar-pill{
+  left:184px!important;
+  max-width:calc(100% - 196px)!important;
+}
+
+/* 1) AR + Floating Live Mini-Map */
+#screen-navigasi.ar-active.ar-view-minimap #mapContainer{
+  position:absolute!important;
+  left:12px!important;
+  right:auto!important;
+  top:auto!important;
+  bottom:calc(74px + env(safe-area-inset-bottom, 0px))!important;
+  width:166px!important;
+  height:166px!important;
+  flex:none!important;
+  z-index:28!important;
+  border-radius:20px!important;
+  overflow:hidden!important;
+  border:1.5px solid rgba(56,189,248,.52)!important;
+  box-shadow:0 14px 32px rgba(0,0,0,.6)!important;
+}
+#screen-navigasi.ar-active.ar-view-minimap #mapAttribution{display:none!important}
+
+/* 2) Peta Transparan di atas Kamera Live */
+#screen-navigasi.ar-active.ar-view-blend #mapContainer{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  z-index:2!important;
+  opacity:var(--ar-map-opacity, 0.50)!important;
+}
+
+/* 3) HUD Saja (kamera penuh tanpa peta) */
+#screen-navigasi.ar-active.ar-view-hud #mapContainer{
+  position:absolute!important;
+  inset:0!important;
+  opacity:0!important;
+  pointer-events:none!important;
+  z-index:0!important;
+}
+
+/* Landscape penyesuaian AR */
+body.landscape-mode #screen-navigasi.ar-active .ar-top-stack{
+  padding:8px 14px 0;
+  gap:4px;
+}
+body.landscape-mode #screen-navigasi.ar-active.ar-view-minimap #mapContainer{
+  width:184px!important;
+  height:124px!important;
+  bottom:calc(66px + env(safe-area-inset-bottom, 0px))!important;
+}
+body.landscape-mode #screen-navigasi.ar-active.ar-view-minimap .ar-minimap-expand{
+  left:162px;
+  bottom:calc(156px + env(safe-area-inset-bottom, 0px));
+}
+body.landscape-mode #screen-navigasi.ar-active .ar-bottom-dock{
+  margin:0 12px max(8px, env(safe-area-inset-bottom, 8px)) auto;
+}
+
+

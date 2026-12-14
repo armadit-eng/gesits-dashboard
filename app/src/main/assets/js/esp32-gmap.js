@@ -1088,6 +1088,7 @@ function _syncNavMenuSheetUi(){
   }
   const prevRow = document.getElementById('nmPreviewRouteRow');
   if(prevRow) prevRow.style.display = (typeof routeActive !== 'undefined' && (routeActive || navActive)) ? 'flex' : 'none';
+  if(typeof _syncArMapsUi === 'function') _syncArMapsUi();
   _syncNavCleanBottomBar();
 }
 

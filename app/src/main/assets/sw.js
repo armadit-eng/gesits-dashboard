@@ -23,6 +23,7 @@ const SHELL_FILES = [
   './js/stats.js',
   './js/updater.js',
   './js/esp32-gmap.js',
+  './js/ar-maps.js',
   './js/extra-features.js',
   './js/motion.js',
   './charging_molis_indonesia.json',

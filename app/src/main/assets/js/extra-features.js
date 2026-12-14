@@ -1612,44 +1612,22 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261213_2';
+const WHATS_NEW_REV = '20261214_1';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'replay_video',
+    id: 'ar_maps',
     tag: 'BARU',
-    title: 'Kirim Video Animasi Trip Replay (MP4)',
-    locPath: 'Tab Akun › Riwayat Perjalanan › ▶ Replay › 🎬 Video',
-    desc: 'Render perjalanan tersimpan menjadi video vertikal 9:16 (peta flyover, motor 3D, dan grafik telemetry) siap kirim ke WhatsApp atau simpan ke Galeri.',
-    spotlightSel: '.akun-card[onclick*="openTripHistory"]',
-    tabIdx: 3,
-    tabName: 'akun',
-    openFn: () => { _markFeatureDiscovered('replay_video'); if(typeof openTripHistory==='function') openTripHistory(); }
-  },
-  {
-    id: 'spklu_filter_fav',
-    tag: 'BARU',
-    title: 'Cari, Filter Tipe & Favorit SPKLU',
-    locPath: 'Tab Navigasi › Tombol Petir ⚡ (SPKLU)',
-    desc: 'Cari SPKLU/SPLU di seluruh Indonesia, filter berdasarkan Favorit, SPLU PLN, AC Type 2, atau Fast DC, simpan titik favorit, serta tampilkan titik baru seperti PLN ULP Leuwiliang.',
-    spotlightSel: '#sideSpkluBtn',
+    title: 'Mode AR Kamera + Maps (Augmented Reality)',
+    locPath: 'Tab Navigasi › Tombol AR (samping peta) atau Mode Peta / Menu',
+    desc: 'Tampilkan kamera live di balik peta transparan atau Mini-Map, lengkap dengan proyeksi jalur AR, panah belokan 3D, beacon SPKLU/bahaya, dan HUD telemetry.',
+    spotlightSel: '#sideArBtn',
     tabIdx: 2,
     tabName: 'navigasi',
-    openFn: () => { _markFeatureDiscovered('spklu_filter_fav'); switchTab('navigasi', document.querySelectorAll('.tab')[2]); if(typeof openSpkluModal==='function') openSpkluModal(); }
-  },
-  {
-    id: 'replay_gpx_gps',
-    tag: 'UPDATE',
-    title: 'Ekspor GPX & Replay Rute GPS-Only',
-    locPath: 'Riwayat Perjalanan › ▶ Replay › 📥 GPX',
-    desc: 'Trip yang direkam hanya dengan GPS (tanpa koneksi BLE motor) kini tetap bisa diputar di Replay 3D lengkap dengan grafik kecepatan dan tombol ekspor GPX.',
-    spotlightSel: '.akun-card[onclick*="openTripHistory"]',
-    tabIdx: 3,
-    tabName: 'akun',
-    openFn: () => { _markFeatureDiscovered('replay_gpx_gps'); if(typeof openTripHistory==='function') openTripHistory(); }
+    openFn: () => { _markFeatureDiscovered('ar_maps'); switchTab('navigasi', document.querySelectorAll('.tab')[2]); if(typeof setArMapsMode==='function') setArMapsMode(true); }
   }
 ];
 

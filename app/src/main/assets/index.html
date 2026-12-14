@@ -1446,6 +1446,88 @@ function motoImgFallback(img){
 <!-- ══════ NAVIGASI — FULL SCREEN ══════ -->
 <div class="screen" id="screen-navigasi" style="position:relative;overflow:hidden">
 
+  <!-- ══ MODE AR KAMERA + MAPS ══ -->
+  <div id="arCamStage" class="ar-cam-stage" aria-hidden="true">
+    <video id="arCamVideo" class="ar-cam-video" autoplay playsinline muted></video>
+    <div id="arCamScrim" class="ar-cam-scrim"></div>
+    <div id="arCamPermCard" class="ar-perm-card" style="display:none">
+      <div class="ar-perm-ico">📷</div>
+      <div class="ar-perm-title" id="arCamPermTitle">Kamera AR membutuhkan akses kamera</div>
+      <div class="ar-perm-sub" id="arCamPermSub">Izinkan kamera agar tampilan jalan real-time muncul di belakang peta dan penunjuk AR.</div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button type="button" class="modal-btn primary" onclick="arRequestCamAndRetry()">Aktifkan Kamera</button>
+        <button type="button" class="btn-std-sm" onclick="stopArMapsMode()">Tutup AR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ AR HUD OVERLAY (Top telemetry + condition + turn guidance + bottom dock) ══ -->
+  <div id="arHudOverlay" class="ar-hud-overlay" aria-hidden="true">
+    <canvas id="arHudCanvas" class="ar-hud-canvas"></canvas>
+    <div class="ar-top-stack">
+      <!-- Baris 1: Telemetry ringkas ala smart-glasses -->
+      <div class="ar-glass-pill ar-tel-pill">
+        <span class="ar-dot" id="arLiveDot"></span>
+        <span class="ar-spd-chip"><b id="arHudSpd">0</b> <small>km/h</small></span>
+        <span class="ar-sep">·</span>
+        <span class="ar-soc-chip" id="arHudSoc">—%</span>
+        <span class="ar-sep">·</span>
+        <span class="ar-pwr-chip" id="arHudPwr">— W</span>
+        <span class="ar-sep">·</span>
+        <span class="ar-grade-chip" id="arHudGrade">0%</span>
+        <span class="ar-hdg-chip" id="arHudHdg">U 0°</span>
+      </div>
+      <!-- Baris 2: Kondisi jalan, tanjakan, cuaca & bahaya -->
+      <div class="ar-glass-pill ar-cond-pill" id="arCondPill">
+        <span class="ar-cond-dot" id="arCondDot"></span>
+        <span class="ar-cond-txt" id="arCondTxt">Mencari nama jalan…</span>
+        <span class="ar-cond-badge" id="arCondBadge" style="display:none">—</span>
+      </div>
+      <!-- Baris 3: Panduan belokan / tujuan aktif -->
+      <div class="ar-glass-pill ar-nav-pill" id="arNavPill">
+        <span class="ar-nav-ico" id="arNavIco">↑</span>
+        <div class="ar-nav-copy">
+          <div class="ar-nav-main" id="arNavMain">Mode Jelajah AR · Ketuk Cari untuk rute</div>
+          <div class="ar-nav-sub" id="arNavSub">Arahkan kamera ke depan jalan</div>
+        </div>
+        <button type="button" class="ar-nav-stop-btn" id="arNavStopBtn" onclick="stopNavigation()" style="display:none" title="Hentikan navigasi">Stop</button>
+      </div>
+    </div>
+
+    <!-- Floating expand button di pojok Mini-Map saat mode Mini-Map aktif -->
+    <button type="button" class="ar-minimap-expand" id="arMiniMapExpandBtn" onclick="cycleArMapViewMode()" title="Ubah tampilan peta AR">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+    </button>
+
+    <!-- Bottom AR Controls Dock -->
+    <div class="ar-bottom-dock">
+      <button type="button" class="ar-dock-btn danger" onclick="stopArMapsMode()" aria-label="Tutup Mode AR">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        <span>Tutup</span>
+      </button>
+      <button type="button" class="ar-dock-btn active" id="arViewModeBtn" onclick="cycleArMapViewMode()" aria-label="Ganti tampilan peta di layar kamera">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+        <span id="arViewModeLbl">Mini-Map</span>
+      </button>
+      <button type="button" class="ar-dock-btn" id="arOpacityBtn" onclick="cycleArMapOpacity()" style="display:none" aria-label="Ubah transparansi peta">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg>
+        <span id="arOpacityLbl">50%</span>
+      </button>
+      <button type="button" class="ar-dock-btn" onclick="arCalibrateHorizon()" aria-label="Kalibrasi arah dan horizon AR">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
+        <span>Kalibrasi</span>
+      </button>
+      <button type="button" class="ar-dock-btn" onclick="arToggleSearchBar()" aria-label="Cari tujuan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>Cari</span>
+      </button>
+      <button type="button" class="ar-dock-btn" onclick="switchArCameraFacing()" aria-label="Ganti kamera depan atau belakang">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3.17l-1.83-2H9L7.17 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M15 13a3 3 0 1 1-6 0"/><polyline points="17 11 15 13 13 11"/></svg>
+        <span>Kamera</span>
+      </button>
+    </div>
+  </div>
+
   <!-- ══ LANDSCAPE DASHBOARD HUD ══
        Semua elemen pointer-events:none kecuali yg perlu interaksi.
        Diatur via #dashHUD display:none (portrait) / flex (landscape).  -->
@@ -1626,6 +1708,7 @@ function motoImgFallback(img){
     <button type="button" class="nav-qa-btn" id="navQaAngleBtn" onclick="cycleNav3dAngle()">Belakang</button>
     <button type="button" class="nav-qa-btn" id="navQaCargoBtn" onclick="setMotoCargoMode(!isMotoCargoMode(),true)">Kosong</button>
     <button type="button" class="nav-qa-btn" id="navQaThemeBtn" onclick="toggleNavMapTheme()">Siang</button>
+    <button type="button" class="nav-qa-btn" id="navQaArBtn" onclick="toggleArMapsMode()">AR Cam</button>
     <button type="button" class="nav-qa-btn" id="navQaRadarBtn" onclick="toggleRainRadar()">Radar</button>
     <button type="button" class="nav-qa-btn" id="navQaAvasBtn" onclick="toggleAvasQuick()">AVAS</button>
     <button type="button" class="nav-qa-btn" id="navQaHazardBtn" onclick="openHazardReportSheet()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>Lapor</span></button>
@@ -1706,6 +1789,10 @@ function motoImgFallback(img){
     <button class="side-ctrl-btn" id="sideSpkluBtn" onclick="openSpkluModal()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
       <span>SPKLU</span>
+    </button>
+    <button class="side-ctrl-btn" id="sideArBtn" onclick="toggleArMapsMode()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3"/><path d="M7 13h1M16 13h1"/></svg>
+      <span>AR Maps</span>
     </button>
     <button class="side-ctrl-btn" id="sideRecenterBtn" onclick="recenterMap()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
@@ -1894,6 +1981,13 @@ function motoImgFallback(img){
       <div class="np-toggle-row">
         <span><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></span>Radius Jangkauan (Range) <span style="color:var(--muted);font-weight:500">(50% &amp; 90%)</span></span>
         <label class="dash-switch"><input type="checkbox" id="npTogRangeCircle" onchange="onNavSettingToggle('rangeCircle',this.checked)"><span class="dash-switch-track"></span></label>
+      </div>
+      <div class="np-toggle-row">
+        <div style="min-width:0;padding-right:10px">
+          <div><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3"/></svg></span>Mode AR Kamera + Maps <span class="feat-new-pill" data-feat-badge="ar_maps">Baru</span></div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px">Latar kamera live dengan overlay peta &amp; panah arah AR</div>
+        </div>
+        <label class="dash-switch"><input type="checkbox" id="npTogArMaps" onchange="closeNpSheet('modePetaSheet');setArMapsMode(this.checked)"><span class="dash-switch-track"></span></label>
       </div>
       <div class="np-toggle-row">
         <div style="min-width:0;padding-right:10px">
@@ -2957,6 +3051,11 @@ function motoImgFallback(img){
 
       <div class="nm-sec-lbl">Alat &amp; Fitur Navigasi</div>
       <div class="nm-action-list">
+        <button type="button" class="nm-action-row" id="nmArMapsRow" onclick="closeNpSheet('navMenuSheet');toggleArMapsMode()">
+          <span class="nm-action-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3"/></svg></span>
+          <div class="nm-action-copy"><div class="nm-action-title">Mode AR Kamera + Maps<span class="feat-new-pill" data-feat-badge="ar_maps">Baru</span></div><div class="nm-action-sub" id="nmArMapsSub">Kamera live dengan panah AR &amp; peta transparan/mini-map</div></div>
+          <span class="nm-action-chev">›</span>
+        </button>
         <button type="button" class="nm-action-row" id="nmPreviewRouteRow" onclick="closeNpSheet('navMenuSheet');previewFullRoute()" style="display:none">
           <span class="nm-action-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19c-2.2 0-3.5-1.6-3.5-3.7S5.8 12 8 12s4.5-1.4 4.5-3.5S11 5 8.8 5"/><circle cx="7" cy="19" r="1.8" fill="currentColor" stroke="none"/><circle cx="8.8" cy="5" r="1.8" fill="currentColor" stroke="none"/></svg></span>
           <div class="nm-action-copy"><div class="nm-action-title">Lihat Seluruh Rute</div><div class="nm-action-sub">Zoom keluar untuk cek jalur perjalanan</div></div>
@@ -5855,6 +5954,7 @@ const APP_VERSION_CODE = 107;
 </div>
 
 <script src="./js/esp32-gmap.js"></script>
+<script src="./js/ar-maps.js"></script>
 <script src="./js/extra-features.js"></script>
 <script src="./js/motion.js"></script>
 </body>
