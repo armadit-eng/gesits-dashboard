@@ -7313,10 +7313,10 @@ function updateLivePowerSummary(){
   if(socValEl && socBarEl){
     const _socNow = getEffSoc();
     if(tripStartSoc!==null && _socNow!==null){
-      const delta = Math.max(0, tripStartSoc - _socNow);
-      socValEl.textContent = delta>0 ? '-'+delta.toFixed(0)+'% ('+tripStartSoc.toFixed(0)+'% → '+_socNow.toFixed(0)+'%)' : '0%';
+      const delta = tripSocUsed(_socNow);
+      socValEl.textContent = (delta>0 ? '-'+delta.toFixed(0)+'%' : '0%')+' ('+tripStartSoc.toFixed(0)+'% → '+_socNow.toFixed(0)+'%'+(tripSocCharged>0?', cas +'+tripSocCharged.toFixed(0)+'%':'')+')';
       // Lebar bar relatif ke SOC awal trip (bukan 100%) biar keliatan jelas walau trip pendek
-      const pct = tripStartSoc>0 ? Math.min(100,(delta/tripStartSoc)*100) : 0;
+      const pct = tripStartSoc>0 ? Math.min(100,(delta/(tripStartSoc+tripSocCharged))*100) : 0;
       socBarEl.style.width = pct+'%';
     } else {
       socValEl.textContent = '—';
@@ -7366,8 +7366,32 @@ function getCombinedSoc(){
 }
 
 // SOC awal trip diambil dari SOC gabungan (baterai paralel → selisih antar baterai kecil).
+// Akumulasi kenaikan SoC (ngecas) selama trip. Disimpan agar cas saat app tertutup/putus tetap terdeteksi.
+let tripSocCharged = parseFloat(localStorage.getItem('trip_soc_charged')) || 0;
+let tripSocLast = parseFloat(localStorage.getItem('trip_soc_last'));
+function _saveTripSoc(){
+  localStorage.setItem('trip_soc_charged', tripSocCharged);
+  if(Number.isFinite(tripSocLast)) localStorage.setItem('trip_soc_last', tripSocLast);
+  else localStorage.removeItem('trip_soc_last');
+}
+function _resetTripSoc(){ tripSocCharged=0; tripSocLast=NaN; _saveTripSoc(); }
+function trackTripSoc(){
+  if(!isConnected || !socEverReceived || tripStartSoc===null) return;
+  if(typeof _demoSnapshot!=='undefined' && _demoSnapshot) return;
+  const v=getEffSoc();
+  if(v==null) return;
+  if(!Number.isFinite(tripSocLast)) tripSocLast=tripStartSoc;
+  const d=v-tripSocLast;
+  if(d>=3){ tripSocCharged+=d; tripSocLast=v; }  // naik >=3% dianggap ngecas (bukan fluktuasi)
+  else if(d<0) tripSocLast=v;
+  else return;
+  _saveTripSoc();
+}
+function tripSocUsed(now){ return Math.max(0, tripStartSoc + tripSocCharged - now); }
+
 function captureTripStartSocIfNeeded(){
-  if(tripStartSoc!==null || tripBaselineArmed) return;
+  trackTripSoc();
+  if(!isConnected || tripStartSoc!==null || tripBaselineArmed) return;
   const v=getEffSoc();
   if(v==null) return;
   tripStartSoc=v;
@@ -7377,7 +7401,7 @@ function captureTripStartSocIfNeeded(){
 function getTripEnergyFromSoc(){
   const _s=getEffSoc();
   if(tripStartSoc===null||_s===null) return null;
-  return Math.max(0,(tripStartSoc-_s)/100*getFullCapacityWh());
+  return tripSocUsed(_s)/100*getFullCapacityWh();
 }
 
 // ── EFISIENSI TRIP (SATU-SATUNYA SUMBER, dipakai di semua tempat) ──
@@ -7621,7 +7645,16 @@ function applyTripBaselineReset(){
   // jadi kita bisa nunggu momen DRIVE yg lebih presisi drpd asal ambil odo
   // sekarang). Kalau parkState null (gak diketahui/gak didukung) atau udah
   // DRIVE (mis. reset dipencet di tengah jalan), langsung capture spt biasa.
-  if(motoData.parkState === 'PARK'){
+  _resetTripSoc();
+  if(!isConnected){
+    // Jangan pakai ODO/SOC basi: kosongkan, nanti terisi dari data pertama setelah konek.
+    tripStartOdo = null; tripStartTime = null; tripStartSoc = null;
+    tripBaselineArmed = false;
+    localStorage.setItem('trip_baseline_armed', '0');
+    localStorage.removeItem('trip_start_odo');
+    localStorage.removeItem('trip_start_time');
+    localStorage.removeItem('trip_start_soc');
+  }else if(motoData.parkState === 'PARK'){
     tripStartOdo = null; tripStartTime = null; tripStartSoc = null;
     tripBaselineArmed = true;
     localStorage.setItem('trip_baseline_armed', '1');
@@ -8249,10 +8282,6 @@ function initTelemTabColors(){
 }
 
 function openResetTripModal(){
-  // Wajib konek dulu — kalau Reset dipencet saat motor belum konek, ODO/SOC
-  // yg dipakai buat baseline bisa basi/gak akurat (mis. nilai terakhir yg
-  // sempat diketahui, atau malah belum ada sama sekali). Drpd nebak-nebak
-  // & berpotensi ngaco, langsung tolak & arahkan user buat konek dulu.
   if(!isConnected){
     document.getElementById('resetTripNeedsConnModal').classList.add('show');
     return;
@@ -8329,7 +8358,8 @@ function resetTrip(){
       consumedAh: tripConsumedAh,
       energySource: 'Σ P×t',
       socStart: tripStartSoc,
-      socEnd: getEffSoc()!=null?getEffSoc():motoData.soc,
+      socEnd: getEffSoc()!=null?getEffSoc():(socEverReceived?motoData.soc:null),
+      socCharged: tripSocCharged,
       avgSpeed: avgSpd,
       maxSpeed: tripMaxSpeed,
       efficiency: eff,
@@ -8355,6 +8385,8 @@ function resetTrip(){
   applyTripBaselineReset();
   if(tripBaselineArmed){
     log(`Trip disimpan. Trip baru NUNGGU gigi DRIVE dulu sebelum mulai ngitung (motor lagi Park).`,'sys');
+  }else if(!isConnected){
+    log('Trip direset tanpa koneksi. ODO & SOC awal diambil saat motor tersambung.','sys');
   }else{
     log(`Trip direset. ODO: ${motoData.odo} km, SOC awal: ${motoData.soc}%`,'sys');
   }
@@ -24619,7 +24651,7 @@ function openTripReport(idx){
     const avgSpd = tripSpeedCount > 0 ? (tripSpeedSum/tripSpeedCount) : 0;
     t = {
       date: new Date().toISOString(), distance: dist, energyWh: tripEnergyWh, consumedAh: tripConsumedAh,
-      socStart: tripStartSoc, socEnd: getEffSoc()!=null?getEffSoc():motoData.soc, avgSpeed: avgSpd, maxSpeed: tripMaxSpeed,
+      socStart: tripStartSoc, socEnd: getEffSoc()!=null?getEffSoc():motoData.soc, socCharged: tripSocCharged, avgSpeed: avgSpd, maxSpeed: tripMaxSpeed,
       efficiency: (dist>0 && tripEnergyWh>0) ? tripEnergyWh/dist : null, // acuan: trip>0 & energi>0
       regenWh: tripRegenWh, maxRegenW: tripMaxRegenW, maxPowerW: tripMaxPowerW, chargeWh: tripChargeWh,
       maxCurrentA: tripMaxCurrentA, maxVbat: tripMaxVbat||null, minVbat: tripMinVbat, maxTbat: tripMaxTbat||null,
@@ -24761,8 +24793,9 @@ function _scoreLabel(score){
 // tengah trip), hasilnya nampilin "-0%" yg membingungkan/nutupin fakta
 // bahwa charging kejadian. Sekarang dibedain jelas: turun → "-X%", naik →
 // "+X% charging".
-function formatDeltaSoc(socStart, socEnd){
+function formatDeltaSoc(socStart, socEnd, socCharged){
   if(socStart==null || socEnd==null) return '—';
+  if(socCharged>0) return '-'+Math.max(0,socStart+socCharged-socEnd).toFixed(0)+'% ('+socStart.toFixed(0)+'→'+socEnd.toFixed(0)+'%, cas +'+socCharged.toFixed(0)+'%)';
   const diff = socStart - socEnd;
   if(diff >= 0) return '-'+diff.toFixed(0)+'% ('+socStart.toFixed(0)+'→'+socEnd.toFixed(0)+'%)';
   return '+'+Math.abs(diff).toFixed(0)+'% charging ('+socStart.toFixed(0)+'→'+socEnd.toFixed(0)+'%)';
@@ -24785,7 +24818,7 @@ function _buildTripReportHtml(t, replayKey){
   const durMinRaw = getTripDurationMin(t);
   const durMin = durMinRaw!=null ? Math.round(durMinRaw) : null;
   const durStr = durMin!=null ? String(Math.floor(durMin/60)).padStart(2,'0')+':'+String(durMin%60).padStart(2,'0') : '—';
-  const socUsed = (t.socStart!=null && t.socEnd!=null) ? Math.max(0, t.socStart-t.socEnd) : null;
+  const socUsed = (t.socStart!=null && t.socEnd!=null) ? Math.max(0, t.socStart+(t.socCharged||0)-t.socEnd) : null;
   const capacityAh = (t.energyWh && t.maxVbat) ? t.energyWh/((t.maxVbat+((t.minVbat||t.maxVbat)))/2) : null; // estimasi kasar Ah dari Wh/V rata-rata
   const consumptionAhKm = (capacityAh && t.distance>0.3) ? capacityAh/t.distance : null;
   const regenRatio = (t.regenWh && t.energyWh) ? (t.regenWh/(t.energyWh+t.regenWh))*100 : 0;
@@ -25109,8 +25142,8 @@ async function _renderTripCanvas(i, callback){
   const durStr = durMin!=null ? String(Math.floor(durMin/60)).padStart(2,'0')+':'+String(durMin%60).padStart(2,'0') : '—';
   const hasSoc = (t.socStart!=null && t.socEnd!=null);
   const socDelta = hasSoc ? (t.socEnd - t.socStart) : null; // negatif = terpakai, positif = charging
-  const socUsed = (socDelta!=null && socDelta<=0) ? Math.abs(socDelta) : 0;
-  const socGained = (socDelta!=null && socDelta>0) ? socDelta : 0;
+  const socUsed = socDelta!=null ? Math.max(0, (t.socCharged||0) - socDelta) : 0;
+  const socGained = (socDelta!=null && socDelta>0 && !t.socCharged) ? socDelta : 0;
   const validMinVbat = (t.minVbat!=null && t.minVbat>5)
     ? t.minVbat
     : (hasTelem ? (()=>{ const vs=t.telem.map(r=>Number(r[8])||0).filter(v=>v>5); return vs.length?Math.min(...vs):null; })() : null);
@@ -28867,7 +28900,7 @@ function renderTripHistory(){
     const scoreCls = t.ridingScore==null ? '' : (t.ridingScore>=80 ? '' : (t.ridingScore>=60 ? ' warn' : ' err'));
     const _dynCost = calcTripCost(t.energyWh);
     const costVal = t.costIDR ? 'Rp\u00a0'+Math.round(t.costIDR).toLocaleString('id-ID') : (_dynCost!=null ? 'Rp\u00a0'+Math.round(_dynCost).toLocaleString('id-ID') : '—');
-    const socTxt = formatDeltaSoc(t.socStart, t.socEnd);
+    const socTxt = formatDeltaSoc(t.socStart, t.socEnd, t.socCharged);
     const isCargo = t.cargoMode==='cargo';
     const selPos = _tripCompareSel.indexOf(i);
     const cmpCls = _tripCompareMode ? (' cmp-mode' + (selPos>=0 ? ' cmp-sel' : '')) : '';
