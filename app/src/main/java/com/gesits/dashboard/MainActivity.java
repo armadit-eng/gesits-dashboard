@@ -1083,11 +1083,6 @@ public class MainActivity extends Activity {
             try { NativeMapStreamer.setYieldToWebView(yield); } catch (Exception ignored) {}
         }
 
-        @JavascriptInterface
-        public String nativeMapStats() {
-            try { return NativeMapStreamer.getStatsString(); } catch (Exception ignored) { return "0,0,0"; }
-        }
-
         // Layar boleh mati selama peta native / head-unit tidur: lepas KEEP_SCREEN_ON & WebView keepScreenOn.
         @JavascriptInterface
         public void allowScreenOff() {
