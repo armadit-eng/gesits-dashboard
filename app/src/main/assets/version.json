@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.129",
-  "versionCode": 110,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.129/GesitsDashboard-v1.0.1.129-vc110-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.129",
-  "notes": "- Add compass canvas and navigation start button to AR HUD"
+  "version": "1.0.1.130",
+  "versionCode": 111,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.130/GesitsDashboard-v1.0.1.130-vc111-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.130",
+  "notes": "- Pembaruan stabilitas, perbaikan bug, dan peningkatan performa aplikasi."
 }
