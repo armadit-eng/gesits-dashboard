@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.120",
-  "versionCode": 101,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.120/GesitsDashboard-v1.0.1.120-vc101-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.120",
-  "notes": "- Improve PTT button visibility and service worker update flow"
+  "version": "1.0.1.121",
+  "versionCode": 102,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.121/GesitsDashboard-v1.0.1.121-vc102-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.121",
+  "notes": "- Add files via upload"
 }
