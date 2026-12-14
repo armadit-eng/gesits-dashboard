@@ -11306,6 +11306,16 @@ const MAPS_MAX_CHARS = 7000;
 let _lastWebGeoTs = 0, _lastWebGeoLat = null, _lastWebGeoLng = null, _lastWebGeoAcc = 999, _nativeGpsLogTs = 0;   // fix terakhir dari geolocation WebView (dedupe dengan GPS native)
 let _geoRejectStreak = 0, _geoEmaSpdKmh = null;
 let MAP_LAYOUT = localStorage.getItem('map_layout') === 'split' ? 'split' : 'full';
+// Mode Peta Jernih MID: ratakan noise ubin peta & lindungi ketajaman teks di batas 7000 karakter
+let MID_CLEAN_MAP = localStorage.getItem('mid_clean_map') !== '0';
+function setMidCleanMap(v){
+  MID_CLEAN_MAP = !!v;
+  try{ localStorage.setItem('mid_clean_map', MID_CLEAN_MAP ? '1' : '0'); }catch(e){}
+  const chk = document.getElementById('dashTogMidCleanMap');
+  if(chk) chk.checked = MID_CLEAN_MAP;
+  try{ if(_nativeMapOn) nativeMapPush(); }catch(e){}
+  try{ showToast(MID_CLEAN_MAP ? '✨ Peta Jernih MID aktif (hemat bit, teks lebih tajam)' : '🗺️ Peta Jernih MID dimatikan'); }catch(e){}
+}
 // Posisi rider di peta MID saat navigasi: 'low' (agak ke bawah, jalan di depan lebih luas) atau 'center'
 let RIDER_POS = localStorage.getItem('rider_pos') === 'center' ? 'center' : 'low';
 function setRiderPos(v){
@@ -11325,7 +11335,7 @@ function setMapLayout(v){
 function _mapLayoutUI(){
   document.querySelectorAll('#mapLayoutSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v === MAP_LAYOUT));
 }
-setTimeout(()=>{ _mapLayoutUI(); document.querySelectorAll('#riderPosSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v === RIDER_POS)); }, 0);
+setTimeout(()=>{ _mapLayoutUI(); document.querySelectorAll('#riderPosSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v === RIDER_POS)); const cm=document.getElementById('dashTogMidCleanMap'); if(cm) cm.checked=MID_CLEAN_MAP; }, 0);
 
 // Titik panah belokan (grid 44x44) — sama dengan bar navigasi
 function _navArrowPts(type, mod){
@@ -11360,20 +11370,27 @@ function _elevAheadProfile(n, stepM){
 // Panel kanan layout split untuk jalur cadangan (snapshot WebView). Padanan drawSplitPanel() di NativeMapStreamer.java.
 // SOC/range/kecepatan/jam TIDAK ditampilkan karena MID sudah punya di luar area AT+MAPS.
 function drawSplitPanelCanvas(ctx, x0, W, H, SC, nav){
-  const pw=W-x0, L=x0+8*SC, TW=pw-14*SC;
+  const pw=W-x0, L=x0+7*SC, TW=pw-12*SC;
   const CARD8=['UTARA','TIMUR LAUT','TIMUR','TENGGARA','SELATAN','BARAT DAYA','BARAT','BARAT LAUT'];
   ctx.save();
-  ctx.fillStyle='#0B1620'; ctx.fillRect(x0,0,pw,H);
-  ctx.fillStyle='#456477'; ctx.fillRect(x0,0,Math.max(2,2*SC),H);
+  ctx.fillStyle='#000000'; ctx.fillRect(x0,0,pw,H);
+  ctx.fillStyle='#334155'; ctx.fillRect(x0,0,Math.max(1.5,1.5*SC),H);
   ctx.textBaseline='middle'; ctx.textAlign='left'; ctx.lineJoin='round';
-  const font=s=>{ ctx.font=`900 ${Math.round(s)}px "Arial Black", Arial, sans-serif`; };
-  const fit=(txt,maxW,size,min)=>{ let s=Math.round(size); font(s); while(s>min && ctx.measureText(txt).width>maxW){ s-=1; font(s); } };
-  // teks tebal & tajam: isi + goresan tipis warna sama
+  const fontHero=s=>{ ctx.font=`900 ${Math.round(s)}px "Arial Black", Arial, sans-serif`; };
+  const fontBody=s=>{ ctx.font=`700 ${Math.round(s)}px Arial, sans-serif`; };
+  const fit=(txt,maxW,size,min,isHero)=>{ let s=Math.round(size); (isHero?fontHero:fontBody)(s); while(s>min && ctx.measureText(txt).width>maxW){ s-=1; (isHero?fontHero:fontBody)(s); } };
+  const TH=(txt,x,y,color,maxW)=>{
+    ctx.save();
+    if(maxW){ ctx.beginPath(); ctx.rect(x,y-18*SC,maxW,36*SC); ctx.clip(); }
+    ctx.fillStyle=color; ctx.strokeStyle=color; ctx.lineWidth=Math.max(0.55,0.7*SC);
+    const ry=Math.round(y);
+    ctx.strokeText(txt,x,ry); ctx.fillText(txt,x,ry); ctx.restore();
+  };
   const T=(txt,x,y,color,maxW)=>{
     ctx.save();
     if(maxW){ ctx.beginPath(); ctx.rect(x,y-16*SC,maxW,32*SC); ctx.clip(); }
-    ctx.fillStyle=color; ctx.strokeStyle=color; ctx.lineWidth=Math.max(0.6,0.75*SC);
-    ctx.strokeText(txt,x,y); ctx.fillText(txt,x,y); ctx.restore();
+    ctx.fillStyle=color;
+    ctx.fillText(txt,x,Math.round(y)); ctx.restore();
   };
   const hdgNow = (typeof userHeading!=='undefined' && userHeading!=null && Number.isFinite(userHeading)) ? ((userHeading%360)+360)%360 : 0;
   const card=CARD8[Math.floor((hdgNow+22.5)/45)%8];
@@ -11381,18 +11398,18 @@ function drawSplitPanelCanvas(ctx, x0, W, H, SC, nav){
   let ha=null; try{ ha = navActive ? hillAheadInfo() : null; }catch(e){}
   if(nav){
     const mType=((nav.step&&nav.step.maneuver&&nav.step.maneuver.type)||''), mod=((nav.step&&nav.step.maneuver&&nav.step.maneuver.modifier)||'');
-    const ACX=x0+30*SC, ACY=31*SC, S=(19*SC)/22;
+    const ACX=x0+28*SC, ACY=30*SC, S=(19*SC)/22;
     ctx.beginPath();
     _navArrowPts(mType,mod).forEach((p,i)=>{ const x=ACX+(p[0]-22)*S, y=ACY+(p[1]-22)*S; if(i) ctx.lineTo(x,y); else ctx.moveTo(x,y); });
     ctx.closePath();
     ctx.fillStyle = mType.toLowerCase()==='arrive' ? '#FFD740' : '#00F078'; ctx.fill();
-    ctx.strokeStyle='#FFFFFF'; ctx.lineWidth=Math.max(1.4,1.8*SC); ctx.stroke();
-    fit(nav.distStr||'', pw-66*SC, 30*SC, 18*SC); T(nav.distStr||'', x0+60*SC, 31*SC, '#FFFFFF');
+    ctx.strokeStyle='#FFFFFF'; ctx.lineWidth=Math.max(1.2,1.5*SC); ctx.stroke();
+    fit(nav.distStr||'', pw-62*SC, 29*SC, 18*SC, true); TH(nav.distStr||'', x0+57*SC, 30*SC, '#FFFFFF');
     const act=(nav.action||'Lanjutkan'), actTxt=act.charAt(0).toUpperCase()+act.slice(1);
-    fit(actTxt, TW, 18*SC, 12*SC); T(actTxt, L, 67*SC, '#FFFFFF', TW);
+    fit(actTxt, TW, 17*SC, 12*SC, false); T(actTxt, L, 66*SC, '#FFFFFF', TW);
     const nextStep=routeSteps[currentStepIdx+1];
     const road=(nextStep&&roadNameForStep(nextStep))||roadNameForStep(nav.step)||'';
-    if(road){ fit('KE '+road, TW, 13*SC, 11*SC); T('KE '+road, L, 87*SC, '#E3ECF2', TW); }
+    if(road){ fit('KE '+road, TW, 13*SC, 11.5*SC, false); T('KE '+road, L, 86*SC, '#F1F5F9', TW); }
     const remM=calcRemainingDist();
     if(remM!=null){
       let spd=null;
@@ -11404,27 +11421,28 @@ function drawSplitPanelCanvas(ctx, x0, W, H, SC, nav){
       const arr=new Date(Date.now()+min*60000);
       const sisa='SISA '+(remM>=1000?(remM/1000).toFixed(1)+' km':Math.round(remM)+' m');
       const etaT='ETA '+eta+'  '+p2(arr.getHours())+':'+p2(arr.getMinutes());
-      fit(sisa,TW,15*SC,11*SC); T(sisa,L,106*SC,'#FFFFFF',TW);
-      fit(etaT,TW,15*SC,11*SC); T(etaT,L,122*SC,'#8BFF98',TW);
+      fit(sisa,TW,14.5*SC,11*SC,false); T(sisa,L,105*SC,'#FFFFFF',TW);
+      fit(etaT,TW,14.5*SC,11*SC,false); T(etaT,L,122*SC,'#B9FFCC',TW);
     }
     const asc=(getNavSettings().socArrivalAlert!==false)?navArrivalSoc():null;
     if(asc){
       let tt='TIBA SOC '+Math.max(0,Math.round(asc.soc))+'%';
       if(asc.soc<SOC_ARR_SEARCH){ const sp=spkluAheadText(); if(sp) tt+='  '+sp; }
-      fit(tt,TW,15*SC,9*SC); T(tt,L,138*SC, asc.crit?'#FF5252':(asc.low?'#FFB300':'#FFFFFF'), TW);
+      fit(tt,TW,14.5*SC,9.5*SC,false); T(tt,L,138*SC, asc.crit?'#FF8A80':(asc.low?'#FFE082':'#FFFFFF'), TW);
     }
     // kartu profil ketinggian ke depan
-    const cx1=x0+6*SC, cx2=W-6*SC, cy1=148*SC, cy2=H-6*SC;
-    ctx.fillStyle='#10202B'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(cx1,cy1,cx2-cx1,cy2-cy1,5*SC) : ctx.rect(cx1,cy1,cx2-cx1,cy2-cy1); ctx.fill();
+    const cx1=x0+6*SC, cx2=W-5*SC, cy1=148*SC, cy2=H-5*SC;
+    ctx.fillStyle='#060B10'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(cx1,cy1,cx2-cx1,cy2-cy1,4*SC) : ctx.rect(cx1,cy1,cx2-cx1,cy2-cy1); ctx.fill();
+    ctx.strokeStyle='#1E293B'; ctx.lineWidth=Math.max(1,SC); ctx.stroke();
     const pr=_elevAheadProfile(20,150);
     if(pr){
       let label, lc;
-      if(ha){ label=hillShortText(ha); lc = ha.h.type==='UP' ? '#FFB300' : '#C9A8FF'; }
+      if(ha){ label=hillShortText(ha); lc = ha.h.type==='UP' ? '#FFE082' : '#E2CCFF'; }
       else {
         let up=0, dn=0; for(let i=1;i<pr.length;i++){ const dd=pr[i]-pr[i-1]; if(dd>0) up+=dd; else dn-=dd; }
-        label=((pr.length-1)*150/1000).toFixed(1)+'km: naik '+Math.round(up)+'m turun '+Math.round(dn)+'m'; lc='#D6E2EA';
+        label=((pr.length-1)*150/1000).toFixed(1)+'km: naik '+Math.round(up)+'m turun '+Math.round(dn)+'m'; lc='#F1F5F9';
       }
-      fit(label, cx2-cx1-10*SC, 13*SC, 9*SC); T(label, cx1+6*SC, cy1+12*SC, lc, cx2-cx1-10*SC);
+      fit(label, cx2-cx1-10*SC, 12.5*SC, 9.5*SC, false); T(label, cx1+5*SC, cy1+12*SC, lc, cx2-cx1-10*SC);
       const px1=cx1+8*SC, px2=cx2-8*SC, py1=cy1+24*SC, py2=cy2-7*SC;
       let mn=Math.min(...pr), mx=Math.max(...pr); const range=Math.max(20,mx-mn), base=mn-(range-(mx-mn))/2;
       const xs=pr.map((_,i)=>px1+(px2-px1)*i/(pr.length-1)), ys=pr.map(v=>py2-(v-base)/range*(py2-py1));
@@ -11436,19 +11454,19 @@ function drawSplitPanelCanvas(ctx, x0, W, H, SC, nav){
       }
       ctx.fillStyle='#FFFFFF'; ctx.beginPath(); ctx.arc(xs[0],ys[0],3.6*SC,0,Math.PI*2); ctx.fill();
     } else {
-      fit('ARAH '+card, cx2-cx1-12*SC, 15*SC, 10*SC); T('ARAH '+card, cx1+6*SC, cy1+18*SC, '#FFFFFF', cx2-cx1-12*SC);
-      if(alt!=null){ font(14*SC); T('ELEV '+alt+' m', cx1+6*SC, cy1+42*SC, '#B8C7D1'); }
+      fit('ARAH '+card, cx2-cx1-12*SC, 14.5*SC, 10*SC, false); T('ARAH '+card, cx1+6*SC, cy1+18*SC, '#FFFFFF', cx2-cx1-12*SC);
+      if(alt!=null){ fontBody(13.5*SC); T('ELEV '+alt+' m', cx1+6*SC, cy1+42*SC, '#CBD5E1'); }
     }
   } else {
     // free ride: arah mata angin, elevasi, lokasi, efisiensi
-    fit(card, TW, 28*SC, 16*SC); T(card, L, 24*SC, '#FFFFFF', TW);
-    font(14*SC); T(String(Math.round(hdgNow)).padStart(3,'0')+'°', L, 48*SC, '#B8C7D1');
-    font(12*SC); T('ELEVASI', L, 70*SC, '#B8C7D1');
-    const altT = alt!=null ? alt+' m' : '--'; fit(altT, TW, 24*SC, 14*SC); T(altT, L, 90*SC, '#FFFFFF', TW);
+    fit(card, TW, 26*SC, 16*SC, true); TH(card, L, 24*SC, '#FFFFFF', TW);
+    fontBody(14*SC); T(String(Math.round(hdgNow)).padStart(3,'0')+'°', L, 48*SC, '#CBD5E1');
+    fontBody(12*SC); T('ELEVASI', L, 70*SC, '#CBD5E1');
+    const altT = alt!=null ? alt+' m' : '--'; fit(altT, TW, 23*SC, 14*SC, true); TH(altT, L, 90*SC, '#FFFFFF', TW);
     const loc=(typeof _currentLocationName!=='undefined' && _currentLocationName) ? _currentLocationName : '';
-    if(loc){ fit(loc, TW, 14*SC, 11*SC); T(loc, L, 114*SC, '#E3ECF2', TW); }
+    if(loc){ fit(loc, TW, 13.5*SC, 11*SC, false); T(loc, L, 114*SC, '#F1F5F9', TW); }
     let ef=null; try{ const e=getTripEfficiencyData(); if(e && e.whKm!=null && Number.isFinite(e.whKm)) ef=Math.round(e.whKm); }catch(e){}
-    if(ef!=null){ font(12*SC); T('EFISIENSI', L, 140*SC, '#B8C7D1'); const t=ef+' Wh/km'; fit(t, TW, 22*SC, 14*SC); T(t, L, 162*SC, '#8BFF98', TW); }
+    if(ef!=null){ fontBody(12*SC); T('EFISIENSI', L, 140*SC, '#CBD5E1'); const t=ef+' Wh/km'; fit(t, TW, 21*SC, 14*SC, true); TH(t, L, 162*SC, '#B9FFCC', TW); }
   }
   ctx.restore();
 }
@@ -11485,7 +11503,7 @@ function nativeMapCfg(tiles){
       overlayTiles = hybSrc.tiles.map(u=>String(u).replace(/^(gcache|gdark|glabels):\/\//,''));
     }
   }catch(e){}
-  return JSON.stringify({ tiles, overlayTiles, style:currentStyle, night:currentStyle==='night', zoom:nativeMapZoom(), pm:localStorage.getItem('native_pm_mode')||'off', w:SNAP_W, h:SNAP_H, gps:true, layout:MAP_LAYOUT, rider:RIDER_POS });
+  return JSON.stringify({ tiles, overlayTiles, style:currentStyle, night:currentStyle==='night', zoom:nativeMapZoom(), pm:localStorage.getItem('native_pm_mode')||'off', w:SNAP_W, h:SNAP_H, gps:true, layout:MAP_LAYOUT, rider:RIDER_POS, cleanMid:MID_CLEAN_MAP, q:mapsQualityPct });
 }
 function shouldYieldNativeMapToWebView(){
   if(!NATIVE_MAP_ENABLED || !nativeMapBridgeOk()) return false;
@@ -11511,7 +11529,7 @@ function _syncNativeMapYield(force){
 function nativeMapStart(){
   const tiles = nativeMapTiles(); if(!tiles) return false;
   try{ Android.nativeMapStart(nativeMapCfg(tiles)); }catch(e){ return false; }
-  _nativeMapOn = true; _nativeMapCfgSig = currentStyle+'|'+SNAP_W+'x'+SNAP_H;
+  _nativeMapOn = true; _nativeMapCfgSig = currentStyle+'|'+SNAP_W+'x'+SNAP_H+'|'+(MID_CLEAN_MAP?1:0)+'|'+mapsQualityPct;
   _nativeMapYielded = null;
   _syncNativeMapYield(true);
   nativeMapPushRoute();
@@ -11554,10 +11572,17 @@ window.nativeMapSync = nativeMapSync;
 function nativeMapPush(){
   if(!_nativeMapOn) return;
   try{
-    const sig = currentStyle+'|'+SNAP_W+'x'+SNAP_H;
+    const sig = currentStyle+'|'+SNAP_W+'x'+SNAP_H+'|'+(MID_CLEAN_MAP?1:0)+'|'+mapsQualityPct;
     if(sig !== _nativeMapCfgSig){ const t = nativeMapTiles(); if(t){ Android.nativeMapStart(nativeMapCfg(t)); _nativeMapCfgSig = sig; } }
+    try{
+      if(typeof Android!=='undefined' && typeof Android.nativeMapStats==='function'){
+        const st = String(Android.nativeMapStats()||'').split(',');
+        const nq = parseInt(st[0],10)||0, nl = parseInt(st[1],10)||0, ns = parseInt(st[2],10)===1;
+        if(nl > 0){ _mapsLastQ = nq/100; _mapsLastLen = nl; _mapsLastSoft = ns; _updMapsQInfo(); }
+      }
+    }catch(_){}
     try{ _tripSumActive(); }catch(e){}            // akhiri kartu ringkasan bila motor jalan lagi / waktunya habis
-    const o = { zoom:nativeMapZoom(), style:currentStyle, night:currentStyle==='night', layout:MAP_LAYOUT, rider:RIDER_POS };
+    const o = { zoom:nativeMapZoom(), style:currentStyle, night:currentStyle==='night', layout:MAP_LAYOUT, rider:RIDER_POS, cleanMid:MID_CLEAN_MAP, q:mapsQualityPct };
     Object.assign(o, konvoiNativeData());
     const _rnOn = !!(navActive && typeof _rainRouteState!=='undefined' && _rainRouteState && _rainRouteState.detected && _rainRouteState.midText && (typeof getNavSettings!=='function' || getNavSettings().rainRouteAlert!==false));
     o.rain = _rnOn ? _rainRouteState.midText : '';
@@ -11810,17 +11835,18 @@ function mirrorRegionPreview(){
 // Kualitas JPEG snapshot AT+MAPS yang dipilih user (persen) = BATAS ATAS. Kalau tidak muat di
 // MAPS_MAX_CHARS, kualitas diturunkan otomatis per frame; nilai yang benar-benar terpakai tampil di pengaturan.
 let mapsQualityPct = (()=>{ try{ const v=parseInt(localStorage.getItem('gesits_maps_quality'),10); return (v>=10&&v<=100)?v:80; }catch(e){ return 80; } })();
-let _mapsLastQ=0, _mapsLastLen=0;
+let _mapsLastQ=0, _mapsLastLen=0, _mapsLastSoft=false;
 function _updMapsQInfo(){
   const l=document.getElementById('mapsQLabel'); if(l) l.textContent=mapsQualityPct+'%';
   const i=document.getElementById('mapsQInfo');
-  if(i) i.innerHTML=svgIco('info',13)+' Ini <b>batas atas</b> kualitas. Kalau gambar tidak muat di '+MAPS_MAX_CHARS+' karakter, kualitas diturunkan otomatis; resolusi lebih kecil = kualitas tinggi lebih mudah tercapai.'+
-    (_mapsLastLen?'<br>Terpakai sekarang: <b>'+Math.round(_mapsLastQ*100)+'%</b> · '+_mapsLastLen+' / '+MAPS_MAX_CHARS+' karakter':'<br>Angka "Terpakai" muncul setelah snapshot pertama terkirim (saat terhubung ke motor dan stream peta jalan).');
+  if(i) i.innerHTML=svgIco('info',13)+' Ini <b>batas atas</b> kualitas. Batas AT+MAPS firmware MID = '+MAPS_MAX_CHARS+' karakter (~5,2 KB); Mode Peta Jernih MID menjaga kualitas tetap tinggi agar teks tidak pecah.'+
+    (_mapsLastLen?'<br>Terpakai sekarang: <b>'+Math.round(_mapsLastQ*100)+'%</b> · '+_mapsLastLen+' / '+MAPS_MAX_CHARS+' karakter'+(_mapsLastSoft?' · <i>tile dihaluskan agar teks tetap tajam</i>':''):'<br>Angka "Terpakai" muncul setelah snapshot pertama terkirim (saat terhubung ke motor dan stream peta jalan).');
 }
 function setMapsQuality(v){
   mapsQualityPct=Math.max(10,Math.min(100,parseInt(v,10)||80));
   try{ localStorage.setItem('gesits_maps_quality',String(mapsQualityPct)); }catch(e){}
   if(typeof imageQuality!=='undefined') imageQuality=mapsQualityPct/100;
+  try{ if(_nativeMapOn) nativeMapPush(); }catch(e){}
   _updMapsQInfo();
 }
 document.addEventListener('DOMContentLoaded',()=>{ const el=document.getElementById('inMapsQuality'); if(el) el.value=mapsQualityPct; _updMapsQInfo(); });
@@ -23039,7 +23065,7 @@ async function snapMapToBase64(){
   return await new Promise(async resolve=>{
     const snap=document.createElement('canvas');
     snap.width=OUT_W; snap.height=OUT_H;
-    const ctx=snap.getContext('2d');
+    let ctx=snap.getContext('2d');
     const mw=canvas.width, mh=canvas.height;
     const ratio=MAPW/OUT_H;
     let sw,sh,sx,sy;
@@ -23052,6 +23078,10 @@ async function snapMapToBase64(){
       sy = Math.max(0, Math.min(mh-sh, mh/2 - 0.74*visFrac*sh));
     }
     ctx.drawImage(canvas,sx,sy,sw,sh,0,0,MAPW,OUT_H);
+
+    // Bungkus seluruh gambar overlay tajam (ikon, rute, rain pill, panel split, kompas) agar bila
+    // kualitas JPEG turun terlalu rendah (<36%), hanya layer tile peta yg dihaluskan — teks & ikon tetap tajam 100%.
+    async function drawSharpOverlays(){
 
     // ── Marker posisi dinamis (bukan selalu tengah) ──
     // project() mengembalikan koordinat dalam CSS px (relatif ke container),
@@ -23399,36 +23429,60 @@ async function snapMapToBase64(){
     }
 
     if(_tripSumActive()) drawTripSumCanvas(ctx, OUT_W, OUT_H, SC, _tripSumLines(_tripSum));   // kartu ringkasan menutupi frame
+    } // end drawSharpOverlays
+
+    await drawSharpOverlays();
+
     // ── Encode JPEG dengan quality adaptif ──
-    // Batas ukuran = MAPS_MAX_CHARS (7000); kualitas awal = pilihan user (mapsQualityPct), turun otomatis kalau tidak muat.
     const MAX=MAPS_MAX_CHARS;
     const qMax=mapsQualityPct/100;
-    let q=Math.min(imageQuality, qMax), b64;
-    for(let i=0;i<30;i++){
-      b64=snap.toDataURL('image/jpeg',q).split(',')[1];
-      if(b64.length<=MAX) break;
-      q=Math.max(0.01,q-0.03);
+    function encodeSnapFrom(cnv, startQ){
+      let qq=Math.min(startQ, qMax), enc='';
+      for(let i=0;i<30;i++){
+        enc=cnv.toDataURL('image/jpeg',qq).split(',')[1];
+        if(enc.length<=MAX) break;
+        qq=Math.max(0.01,qq-0.03);
+      }
+      while(enc&&enc.length>MAX&&qq>0.01){
+        qq=Math.max(0.01,qq-0.01);
+        enc=cnv.toDataURL('image/jpeg',qq).split(',')[1];
+      }
+      return { q: qq, b64: enc };
     }
-    while(b64&&b64.length>MAX&&q>0.01){
-      q=Math.max(0.01,q-0.01);
-      b64=snap.toDataURL('image/jpeg',q).split(',')[1];
-    }
-    // Kalau kualitas JPEG sudah sangat rendah (<20%), gambar jadi berblok & berantakan ("kaset VCD rusak").
-    // Coba versi yang diperhalus (kecilkan 60% lalu perbesar lagi, ukuran akhir tetap sama): detail halus hilang,
-    // tapi muat di batas karakter dengan kualitas JPEG jauh lebih tinggi sehingga tidak berblok. Dipakai hanya kalau lebih baik.
-    if(q<0.2){
+
+    let { q, b64 } = encodeSnapFrom(snap, imageQuality);
+    let usedSoft = false;
+    // Jika peta terlalu kompleks hingga kualitas JPEG jatuh (<36%), haluskan HANYA background peta (0.62×),
+    // lalu gambar ulang semua overlay teks/ikon/split-panel tajam di resolusi penuh!
+    if(q < 0.36 || !b64 || b64.length > MAX){
       try{
-        const sm=document.createElement('canvas'); sm.width=Math.max(1,Math.round(snap.width*0.6)); sm.height=Math.max(1,Math.round(snap.height*0.6));
-        const sctx=sm.getContext('2d'); sctx.imageSmoothingEnabled=true; sctx.imageSmoothingQuality='high'; sctx.drawImage(snap,0,0,sm.width,sm.height);
-        const up=document.createElement('canvas'); up.width=snap.width; up.height=snap.height;
-        const uctx=up.getContext('2d'); uctx.imageSmoothingEnabled=true; uctx.imageSmoothingQuality='high'; uctx.drawImage(sm,0,0,up.width,up.height);
-        let q2=Math.min(0.6,qMax), b2='';
-        for(let i=0;i<30;i++){ b2=up.toDataURL('image/jpeg',q2).split(',')[1]; if(b2.length<=MAX) break; q2=Math.max(0.01,q2-0.03); }
-        if(b2 && b2.length<=MAX && q2>q+0.1){ b64=b2; q=q2; }
+        const sm=document.createElement('canvas');
+        sm.width=Math.max(16,Math.round(MAPW*0.62));
+        sm.height=Math.max(16,Math.round(OUT_H*0.62));
+        const sctx=sm.getContext('2d');
+        sctx.imageSmoothingEnabled=true; sctx.imageSmoothingQuality='high';
+        sctx.drawImage(canvas,sx,sy,sw,sh,0,0,sm.width,sm.height);
+
+        const snap2=document.createElement('canvas');
+        snap2.width=OUT_W; snap2.height=OUT_H;
+        const ctx2=snap2.getContext('2d');
+        ctx2.imageSmoothingEnabled=true; ctx2.imageSmoothingQuality='high';
+        ctx2.drawImage(sm,0,0,sm.width,sm.height,0,0,MAPW,OUT_H);
+
+        // Gambar ulang seluruh overlay tajam di atas background peta yang halus
+        const origCtx = ctx;
+        ctx = ctx2;
+        await drawSharpOverlays();
+        ctx = origCtx;
+
+        const r2 = encodeSnapFrom(snap2, Math.min(0.75, qMax));
+        if(r2.b64 && r2.b64.length<=MAX && (!b64 || b64.length>MAX || r2.q > q + 0.04)){
+          b64 = r2.b64; q = r2.q; usedSoft = true;
+        }
       }catch(e){ console.warn('fallback smoothing gagal',e); }
     }
     imageQuality=q;
-    _mapsLastQ=q; _mapsLastLen=b64?b64.length:0; _updMapsQInfo();
+    _mapsLastQ=q; _mapsLastLen=b64?b64.length:0; _mapsLastSoft=usedSoft; _updMapsQInfo();
     if(b64&&b64.length<MAX*0.9&&imageQuality<qMax) imageQuality=Math.min(imageQuality+0.05,qMax);
     resolve(b64&&b64.length<=MAX?b64:null);
   });
@@ -24038,6 +24092,8 @@ function openSettings(){
     document.getElementById('customMapsRemoveBtn').style.display='inline-block';
   }
   renderSnapPresets();
+  const cmEl=document.getElementById('dashTogMidCleanMap'); if(cmEl) cmEl.checked=!!MID_CLEAN_MAP;
+  _updMapsQInfo();
   pickProvider(MAP_PROVIDER);
   document.getElementById('inMotorLeServiceUuid').value = localStorage.getItem('motor_le_service_uuid')||'';
   document.getElementById('inMotorLeCharUuid').value    = localStorage.getItem('motor_le_char_uuid')||'';
