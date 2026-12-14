@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.128",
-  "versionCode": 109,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.128/GesitsDashboard-v1.0.1.128-vc109-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.128",
-  "notes": "- Add clean map toggle and stats for MID streaming"
+  "version": "1.0.1.129",
+  "versionCode": 110,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.129/GesitsDashboard-v1.0.1.129-vc110-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.129",
+  "notes": "- Add compass canvas and navigation start button to AR HUD"
 }
