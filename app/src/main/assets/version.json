@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.122",
-  "versionCode": 103,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.122/GesitsDashboard-v1.0.1.122-vc103-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.122",
-  "notes": "- Pembaruan stabilitas, perbaikan bug, dan peningkatan performa aplikasi."
+  "version": "1.0.1.123",
+  "versionCode": 104,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.123/GesitsDashboard-v1.0.1.123-vc104-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.123",
+  "notes": "- Penyempurnaan pembacaan data & kecepatan kontroler Fardriver"
 }
