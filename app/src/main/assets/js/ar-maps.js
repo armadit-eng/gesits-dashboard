@@ -308,6 +308,8 @@
     if(qaBtn) qaBtn.classList.toggle('active', !!window.arMapsActive);
     const sideBtn = document.getElementById('sideArBtn');
     if(sideBtn) sideBtn.classList.toggle('active', !!window.arMapsActive);
+    const searchBtn = document.getElementById('arSearchBtn');
+    if(searchBtn) searchBtn.classList.toggle('active', !!(window.arMapsActive && _arSearchOpen));
   };
 
   function _syncArHudDom(now){
@@ -428,6 +430,7 @@
     const navIco = document.getElementById('arNavIco');
     const navMain = document.getElementById('arNavMain');
     const navSub = document.getElementById('arNavSub');
+    const startBtn = document.getElementById('arNavStartBtn');
     const stopBtn = document.getElementById('arNavStopBtn');
     const isNavigating = (typeof navActive !== 'undefined' && !!navActive && typeof routeSteps !== 'undefined' && Array.isArray(routeSteps) && routeSteps.length > 0);
     if(isNavigating){
@@ -443,11 +446,13 @@
       const etaTxt = (typeof lastEtaSec !== 'undefined') ? _fmtEta(lastEtaSec) : '— mnt';
       const destTxt = (typeof destLabel === 'string' && destLabel.trim()) ? destLabel.trim() : 'Tujuan';
       if(navSub) navSub.textContent = `${remDist != null ? _fmtDist(remDist) + ' tersisa' : 'Dalam perjalanan'} · ${etaTxt} · ${destTxt}`;
+      if(startBtn) startBtn.style.display = 'none';
       if(stopBtn) stopBtn.style.display = 'inline-flex';
     } else if(typeof routeCoords !== 'undefined' && Array.isArray(routeCoords) && routeCoords.length >= 2){
       if(navIco) navIco.textContent = '▶';
-      if(navMain) navMain.textContent = 'Rute siap · Tekuk atau ketuk Cari untuk mulai';
+      if(navMain) navMain.textContent = 'Rute siap · Ketuk Mulai untuk navigasi AR';
       if(navSub) navSub.textContent = (typeof destLabel === 'string' && destLabel.trim()) ? destLabel.trim() : 'Rute terpasang di peta';
+      if(startBtn) startBtn.style.display = 'inline-flex';
       if(stopBtn) stopBtn.style.display = 'none';
     } else {
       if(navIco) navIco.textContent = '↑';
@@ -455,6 +460,7 @@
       if(navSub) navSub.textContent = window.arMapViewMode === 'blend'
         ? 'Peta transparan menumpuk langsung di atas kamera live'
         : 'Arahkan kamera ke depan jalan';
+      if(startBtn) startBtn.style.display = 'none';
       if(stopBtn) stopBtn.style.display = 'none';
     }
   }
@@ -466,6 +472,10 @@
     if(typeof mapInstance === 'undefined' || !mapInstance) return;
     if(typeof userLat !== 'number' || typeof userLng !== 'number') return;
     const isNavigating = (typeof navActive !== 'undefined' && !!navActive);
+    if(!isNavigating){
+      const dp = document.getElementById('destPanel');
+      if(dp && dp.style.display === 'flex') return;
+    }
     const shouldFollow = isNavigating || (typeof userFollow !== 'undefined' && !!userFollow);
     if(!shouldFollow) return;
     try{
@@ -483,25 +493,34 @@
     }catch(_){}
   }
 
-  // Proyeksi titik dunia (East, North, Up dalam meter) ke koordinat layar canvas
-  function _projectWorld(eM, nM, uM, camHeadingDeg, camPitchDeg, w, h){
+  // Transformasi 3D kamera sebelum proyeksi (untuk near-plane clipping yang aman)
+  function _worldToCam3D(eM, nM, uM, camHeadingDeg, camPitchDeg){
     const hr = camHeadingDeg * Math.PI / 180;
     const fwdH = nM * Math.cos(hr) + eM * Math.sin(hr);
     const right = eM * Math.cos(hr) - nM * Math.sin(hr);
     const relUp = uM - 1.38; // tinggi kamera di helm / stang ~1.38m
-
-    // Putar sesuai kemiringan pitch kamera (positif = menunduk ke bawah)
     const pr = camPitchDeg * Math.PI / 180;
     const zCam = fwdH * Math.cos(pr) - relUp * Math.sin(pr);
     const yCam = relUp * Math.cos(pr) + fwdH * Math.sin(pr);
+    return { right, yCam, zCam };
+  }
 
-    if(zCam <= 1.2) return null;
-
+  function _cam3DToScreen(c3, w, h){
     const hFov = 62 * Math.PI / 180;
     const focal = (w * 0.5) / Math.tan(hFov * 0.5);
-    const sx = w * 0.5 + (right / zCam) * focal;
-    const sy = h * 0.46 - (yCam / zCam) * focal;
-    return { x: sx, y: sy, z: zCam, scale: Math.max(0.45, Math.min(1.6, 22 / zCam)) };
+    return {
+      x: w * 0.5 + (c3.right / c3.zCam) * focal,
+      y: h * 0.48 - (c3.yCam / c3.zCam) * focal,
+      z: c3.zCam,
+      scale: Math.max(0.42, Math.min(1.5, 20 / c3.zCam))
+    };
+  }
+
+  // Proyeksi titik dunia (East, North, Up dalam meter) ke koordinat layar canvas
+  function _projectWorld(eM, nM, uM, camHeadingDeg, camPitchDeg, w, h){
+    const c3 = _worldToCam3D(eM, nM, uM, camHeadingDeg, camPitchDeg);
+    if(c3.zCam <= 1.8) return null;
+    return _cam3DToScreen(c3, w, h);
   }
 
   function _geoToLocalM(lat, lng){
@@ -512,6 +531,100 @@
       n: (lat - lat0) * 111132,
       e: (lng - lng0) * 111320 * cosL
     };
+  }
+
+  function _findNearestRouteIdx(lat, lng, coords){
+    if(!coords || !coords.length || typeof haversine !== 'function') return 0;
+    const hint = Math.max(0, Math.min(coords.length - 1, Number(typeof nearestRouteIdx !== 'undefined' ? nearestRouteIdx : 0)));
+    const lo = Math.max(0, hint - 15);
+    const hi = Math.min(coords.length - 1, hint + 65);
+    let bestIdx = hint, bestD = Infinity;
+    for(let i = lo; i <= hi; i++){
+      const p = coords[i];
+      if(!p || p.length < 2) continue;
+      const d = haversine(lat, lng, p[1], p[0]);
+      if(d < bestD){ bestD = d; bestIdx = i; }
+    }
+    if(bestD > 55 && coords.length > (hi - lo + 1)){
+      for(let i = 0; i < coords.length; i++){
+        const p = coords[i];
+        if(!p || p.length < 2) continue;
+        const d = haversine(lat, lng, p[1], p[0]);
+        if(d < bestD){ bestD = d; bestIdx = i; }
+      }
+    }
+    return bestIdx;
+  }
+
+  // Sampling seragam sepanjang rute (setiap stepM meter) dari posisi user hingga maxDistM ke depan
+  function _sampleRouteAhead(coords, lat, lng, maxDistM, stepM){
+    if(!coords || coords.length < 2 || typeof haversine !== 'function') return [];
+    const nearIdx = _findNearestRouteIdx(lat, lng, coords);
+    const out = [];
+    let cum = 0;
+    let nextTarget = 4; // mulai 4m di depan agar tidak menumpuk di bawah layar
+    let prevLat = coords[nearIdx][1], prevLng = coords[nearIdx][0];
+    // Bila rider agak jauh dari titik nearIdx, mulai jalan dari titik terdekat ke rider
+    const dToNear = haversine(lat, lng, prevLat, prevLng);
+    if(dToNear > 4){
+      out.push({ lat: prevLat, lng: prevLng, distM: dToNear });
+      nextTarget = Math.max(4, dToNear + stepM);
+    }
+    for(let i = nearIdx + 1; i < coords.length && cum < maxDistM; i++){
+      const curLat = coords[i][1], curLng = coords[i][0];
+      const segLen = haversine(prevLat, prevLng, curLat, curLng);
+      if(segLen > 0.2){
+        while(cum + segLen >= nextTarget && nextTarget <= maxDistM){
+          const t = (nextTarget - cum) / segLen;
+          out.push({
+            lat: prevLat + (curLat - prevLat) * t,
+            lng: prevLng + (curLng - prevLng) * t,
+            distM: nextTarget
+          });
+          nextTarget += stepM;
+        }
+        cum += segLen;
+        prevLat = curLat;
+        prevLng = curLng;
+      }
+    }
+    return out;
+  }
+
+  // Klip daftar segmen 3D terhadap bidang depan kamera (z >= zNear) agar proyeksi tidak melompat liar
+  function _clipAndProjectPolyline3D(pts3D, w, h, zNear){
+    const runs = [];
+    let curRun = [];
+    function lerp3(a, b, t){
+      return {
+        right: a.right + (b.right - a.right) * t,
+        yCam: a.yCam + (b.yCam - a.yCam) * t,
+        zCam: a.zCam + (b.zCam - a.zCam) * t
+      };
+    }
+    for(let i = 0; i < pts3D.length; i++){
+      const p = pts3D[i];
+      const inP = p.zCam >= zNear;
+      if(i === 0){
+        if(inP) curRun.push(_cam3DToScreen(p, w, h));
+        continue;
+      }
+      const prev = pts3D[i - 1];
+      const inPrev = prev.zCam >= zNear;
+      if(inPrev && inP){
+        curRun.push(_cam3DToScreen(p, w, h));
+      } else if(inPrev && !inP){
+        const t = (zNear - prev.zCam) / (p.zCam - prev.zCam);
+        curRun.push(_cam3DToScreen(lerp3(prev, p, t), w, h));
+        if(curRun.length >= 2) runs.push(curRun);
+        curRun = [];
+      } else if(!inPrev && inP){
+        const t = (zNear - prev.zCam) / (p.zCam - prev.zCam);
+        curRun = [_cam3DToScreen(lerp3(prev, p, t), w, h), _cam3DToScreen(p, w, h)];
+      }
+    }
+    if(curRun.length >= 2) runs.push(curRun);
+    return runs;
   }
 
   function _drawRoundedPill(ctx, cx, cy, label, subLabel, accentCol, bgCol){
@@ -547,22 +660,40 @@
     ctx.restore();
   }
 
-  function _drawCompassRibbon(ctx, w, hdg){
+  function _drawCompassRibbon(hdg){
+    const cCanvas = document.getElementById('arCompassCanvas');
+    if(!cCanvas) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = cCanvas.clientWidth || 260;
+    const h = cCanvas.clientHeight || 30;
+    const tw = Math.round(w * dpr), th = Math.round(h * dpr);
+    if(cCanvas.width !== tw || cCanvas.height !== th){
+      cCanvas.width = tw;
+      cCanvas.height = th;
+    }
+    const ctx = cCanvas.getContext('2d');
+    if(!ctx) return;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
     const cx = w * 0.5;
-    const ribbonW = Math.min(260, w - 40);
+    const ribbonW = Math.max(160, w - 16);
     const left = cx - ribbonW * 0.5;
-    const y = 8;
+    const y = 2;
     const pxPerDeg = ribbonW / 90;
 
     ctx.save();
-    // Garis horizon tipis
-    ctx.fillStyle = 'rgba(8, 15, 26, 0.44)';
+    ctx.fillStyle = 'rgba(8, 15, 26, 0.58)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.roundRect(left - 8, y, ribbonW + 16, 22, 11);
+    ctx.roundRect(left - 6, y, ribbonW + 12, 21, 10.5);
     ctx.fill();
+    ctx.stroke();
 
     ctx.beginPath();
-    ctx.rect(left, y, ribbonW, 22);
+    ctx.rect(left, y, ribbonW, 21);
     ctx.clip();
 
     const startDeg = Math.floor((hdg - 45) / 15) * 15;
@@ -579,13 +710,13 @@
       if(lbl){
         ctx.fillStyle = nd === 0 ? '#00e676' : '#e2e8f0';
         ctx.font = '800 10px -apple-system,BlinkMacSystemFont,sans-serif';
-        ctx.fillText(lbl, tx, y + 11);
+        ctx.fillText(lbl, tx, y + 10.5);
       } else {
         ctx.strokeStyle = 'rgba(148,163,184,0.55)';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(tx, y + 7);
-        ctx.lineTo(tx, y + 15);
+        ctx.moveTo(tx, y + 6.5);
+        ctx.lineTo(tx, y + 14.5);
         ctx.stroke();
       }
     }
@@ -595,9 +726,9 @@
     ctx.save();
     ctx.fillStyle = '#00e676';
     ctx.beginPath();
-    ctx.moveTo(cx, y + 23);
-    ctx.lineTo(cx - 4, y + 28);
-    ctx.lineTo(cx + 4, y + 28);
+    ctx.moveTo(cx, y + 22);
+    ctx.lineTo(cx - 4, y + 27);
+    ctx.lineTo(cx + 4, y + 27);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
@@ -627,20 +758,23 @@
     const tgtPitch = Math.max(-15, Math.min(40, _arRawPitchDeg + _arCalibPitchDeg));
     _arSmoothPitchDeg += (tgtPitch - _arSmoothPitchDeg) * 0.18;
 
-    // 1. Compass Ribbon
-    _drawCompassRibbon(ctx, w, _arSmoothHeadingDeg);
+    // 1. Compass Ribbon pada canvas terpisah di puncak stack (anti-tabrakan dengan telemetry pill)
+    _drawCompassRibbon(_arSmoothHeadingDeg);
+
+    // Pitch efektif untuk proyeksi karpet jalan (minimal 12° menunduk agar jalur selalu terbentang wajar di paruh bawah)
+    const groundPitch = Math.max(12, _arSmoothPitchDeg);
 
     // 2. Horizon edge ticks halus
     const horizonPt = _projectWorld(
-      Math.sin(_arSmoothHeadingDeg * Math.PI / 180) * 100,
-      Math.cos(_arSmoothHeadingDeg * Math.PI / 180) * 100,
+      Math.sin(_arSmoothHeadingDeg * Math.PI / 180) * 120,
+      Math.cos(_arSmoothHeadingDeg * Math.PI / 180) * 120,
       1.38,
       _arSmoothHeadingDeg,
-      _arSmoothPitchDeg,
+      groundPitch,
       w,
       h
     );
-    if(horizonPt && horizonPt.y > 70 && horizonPt.y < h - 90){
+    if(horizonPt && horizonPt.y > 110 && horizonPt.y < h - 110){
       ctx.save();
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
       ctx.lineWidth = 1;
@@ -656,79 +790,68 @@
     const hasGps = (typeof userLat === 'number' && typeof userLng === 'number');
     if(!hasGps) return;
 
-    // 3. Proyeksi Jalur Rute & Target Pijakan/Chevron AR di Permukaan Jalan
+    // 3. Proyeksi Jalur Rute AR Tersampling Seragam + Near-Plane Clipping + Chevron Arah
     const hasRoute = (typeof routeCoords !== 'undefined' && Array.isArray(routeCoords) && routeCoords.length >= 2);
     if(hasRoute){
-      const startIdx = Math.max(0, Math.min(routeCoords.length - 1, Number(typeof nearestRouteIdx !== 'undefined' ? nearestRouteIdx : 0)));
-      const sampled = [];
-      let totalM = 0;
-      let prevLat = userLat, prevLng = userLng;
+      const routePts = _sampleRouteAhead(routeCoords, userLat, userLng, 120, 8);
+      if(routePts.length >= 2){
+        const pts3D = routePts.map(pt => {
+          const loc = _geoToLocalM(pt.lat, pt.lng);
+          return _worldToCam3D(loc.e, loc.n, 0, _arSmoothHeadingDeg, groundPitch);
+        });
+        const runs = _clipAndProjectPolyline3D(pts3D, w, h, 2.5);
 
-      for(let i = startIdx; i < routeCoords.length && totalM <= 165; i++){
-        const pt = routeCoords[i];
-        if(!pt || pt.length < 2) continue;
-        const seg = (typeof haversine === 'function') ? haversine(prevLat, prevLng, pt[1], pt[0]) : 0;
-        if(i > startIdx && seg < 3) continue;
-        totalM += seg;
-        prevLat = pt[1];
-        prevLng = pt[0];
-        if(totalM >= 3){
-          const loc = _geoToLocalM(pt[1], pt[0]);
-          const proj = _projectWorld(loc.e, loc.n, 0, _arSmoothHeadingDeg, _arSmoothPitchDeg, w, h);
-          if(proj) sampled.push({ ...proj, distM: totalM, lat: pt[1], lng: pt[0] });
+        for(let r = 0; r < runs.length; r++){
+          const run = runs[r];
+          if(run.length < 2) continue;
+
+          // Pita karpet AR bercahaya lembut (tanpa garis liar ke luar layar)
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(run[0].x, run[0].y);
+          for(let i = 1; i < run.length; i++){
+            ctx.lineTo(run[i].x, run[i].y);
+          }
+          ctx.strokeStyle = 'rgba(0, 230, 118, 0.24)';
+          ctx.lineWidth = 14;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(0, 230, 118, 0.90)';
+          ctx.lineWidth = 4.2;
+          ctx.stroke();
+          ctx.restore();
+
+          // Chevron arah berkedip halus di sepanjang pita jalan
+          const pulseIdx = Math.floor(((now % 1200) / 1200) * run.length);
+          for(let i = 1; i < run.length - 1; i += 2){
+            const p = run[i];
+            if(p.y < 145 || p.y > h - 85 || p.x < 12 || p.x > w - 12) continue;
+            const pNext = run[i + 1];
+            const ang = Math.atan2(pNext.y - p.y, pNext.x - p.x);
+            const sz = Math.max(5.5, 9 * p.scale);
+            const active = (i === pulseIdx || i === (pulseIdx + 1) % run.length);
+
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(ang);
+            ctx.beginPath();
+            ctx.moveTo(-sz * 0.55, -sz * 0.72);
+            ctx.lineTo(sz * 0.55, 0);
+            ctx.lineTo(-sz * 0.55, sz * 0.72);
+            ctx.strokeStyle = active ? '#ffffff' : 'rgba(167, 243, 208, 0.88)';
+            ctx.lineWidth = active ? 2.6 : 1.8;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+            ctx.restore();
+          }
         }
-      }
-
-      // Gambar pita jalan AR bercahaya
-      if(sampled.length >= 2){
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(sampled[0].x, sampled[0].y);
-        for(let i = 1; i < sampled.length; i++){
-          ctx.lineTo(sampled[i].x, sampled[i].y);
-        }
-        ctx.strokeStyle = 'rgba(0, 230, 118, 0.28)';
-        ctx.lineWidth = 20;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(0, 230, 118, 0.88)';
-        ctx.lineWidth = 5;
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // Gambar cincin target perspektif & panah chevron beranimasi (ala smart-glasses AR)
-      const pulsePhase = (now % 1400) / 1400;
-      for(let i = 0; i < sampled.length; i += 2){
-        const p = sampled[i];
-        if(p.y < 110 || p.y > h - 75 || p.x < -30 || p.x > w + 30) continue;
-        const rx = Math.max(9, 26 * p.scale);
-        const ry = Math.max(3.5, 9 * p.scale);
-        const isFront = (i === 0);
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fillStyle = isFront ? 'rgba(0, 230, 118, 0.24)' : 'rgba(255, 255, 255, 0.14)';
-        ctx.fill();
-        ctx.lineWidth = isFront ? 2.4 : 1.5;
-        ctx.strokeStyle = isFront
-          ? `rgba(0, 230, 118, ${(0.95 - pulsePhase * 0.35).toFixed(2)})`
-          : 'rgba(255, 255, 255, 0.72)';
-        ctx.stroke();
-
-        // Titik pusat & chevron kecil
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, Math.max(2.2, 4.2 * p.scale), 0, Math.PI * 2);
-        ctx.fillStyle = isFront ? '#00e676' : '#ffffff';
-        ctx.fill();
-        ctx.restore();
       }
     }
 
-    // 4. Beacon Belokan Berikutnya (atau Panah Tepi Layar jika di luar sudut pandang kamera)
+    // 4. Beacon Belokan Berikutnya (ikon manuver konsisten, tidak bertabrakan dengan arah panah)
     if(typeof navActive !== 'undefined' && navActive && typeof routeSteps !== 'undefined' && Array.isArray(routeSteps) && routeSteps.length){
       const idx = Math.max(0, Math.min(routeSteps.length - 1, Number(typeof currentStepIdx !== 'undefined' ? currentStepIdx : 0)));
       const step = routeSteps[idx];
@@ -743,13 +866,13 @@
           const act = (typeof maneuverActionID === 'function') ? maneuverActionID(step) : 'Belok';
           const capAct = act.charAt(0).toUpperCase() + act.slice(1);
 
-          if(Math.abs(diff) <= 30){
+          if(Math.abs(diff) <= 32){
             const loc = _geoToLocalM(mLat, mLng);
-            const gnd = _projectWorld(loc.e, loc.n, 0, _arSmoothHeadingDeg, _arSmoothPitchDeg, w, h);
-            const air = _projectWorld(loc.e, loc.n, 2.8, _arSmoothHeadingDeg, _arSmoothPitchDeg, w, h);
+            const gnd = _projectWorld(loc.e, loc.n, 0, _arSmoothHeadingDeg, groundPitch, w, h);
+            const air = _projectWorld(loc.e, loc.n, 2.8, _arSmoothHeadingDeg, groundPitch, w, h);
             if(gnd && air){
-              const cx = Math.max(70, Math.min(w - 70, air.x));
-              const cy = Math.max(135, Math.min(h - 140, air.y));
+              const cx = Math.max(76, Math.min(w - 76, air.x));
+              const cy = Math.max(170, Math.min(h - 140, air.y));
               ctx.save();
               ctx.strokeStyle = 'rgba(0, 230, 118, 0.72)';
               ctx.setLineDash([4, 4]);
@@ -759,21 +882,22 @@
               ctx.lineTo(Math.max(40, Math.min(w - 40, gnd.x)), Math.min(h - 90, gnd.y));
               ctx.stroke();
               ctx.restore();
-              _drawRoundedPill(ctx, cx, cy, `${ico} ${capAct}`, _fmtDist(dTurn), '#00e676', 'rgba(6, 24, 18, 0.86)');
+              _drawRoundedPill(ctx, cx, cy, `${ico} ${capAct}`, _fmtDist(dTurn), '#00e676', 'rgba(6, 24, 18, 0.88)');
             }
           } else {
-            // Di luar sudut pandang kamera → panah sisi kiri / kanan
+            // Di luar sudut pandang kamera: tampilkan ikon manuver asli + posisi relatif titik belok di sublabel
             const isLeft = diff < 0;
-            const ex = isLeft ? 74 : (w - 74);
-            const ey = h * 0.44;
+            const ex = isLeft ? 84 : (w - 84);
+            const ey = h * 0.48;
+            const degAbs = Math.abs(Math.round(diff));
             _drawRoundedPill(
               ctx,
               ex,
               ey,
-              isLeft ? `◀ ${capAct}` : `${capAct} ▶`,
-              `${_fmtDist(dTurn)} (${Math.abs(Math.round(diff))}°)`,
+              `${ico} ${capAct}`,
+              `${_fmtDist(dTurn)} · ${degAbs}° ${isLeft ? 'kiri' : 'kanan'}`,
               '#00e676',
-              'rgba(6, 24, 18, 0.86)'
+              'rgba(6, 24, 18, 0.88)'
             );
           }
         }
@@ -795,8 +919,8 @@
         for(let i = 0; i < topSpklu.length; i++){
           const item = topSpklu[i];
           const loc = _geoToLocalM(item.st.lat, item.st.lon);
-          const proj = _projectWorld(loc.e, loc.n, 3.6, _arSmoothHeadingDeg, _arSmoothPitchDeg, w, h);
-          if(!proj || proj.x < 45 || proj.x > w - 45 || proj.y < 120 || proj.y > h - 135) continue;
+          const proj = _projectWorld(loc.e, loc.n, 3.6, _arSmoothHeadingDeg, groundPitch, w, h);
+          if(!proj || proj.x < 45 || proj.x > w - 45 || proj.y < 145 || proj.y > h - 135) continue;
           const shortName = String(item.st.name || 'SPKLU').slice(0, 16);
           _drawRoundedPill(ctx, proj.x, proj.y, `⚡ ${shortName}`, _fmtDist(item.distM), '#38bdf8', 'rgba(8, 22, 36, 0.82)');
         }
@@ -817,8 +941,8 @@
             ? HAZARD_META[item.hz.type]
             : { icon: '⚠️', label: 'Bahaya', color: '#ffb74d' };
           const loc = _geoToLocalM(item.hz.lat, item.hz.lng);
-          const proj = _projectWorld(loc.e, loc.n, 1.8, _arSmoothHeadingDeg, _arSmoothPitchDeg, w, h);
-          if(!proj || proj.x < 45 || proj.x > w - 45 || proj.y < 125 || proj.y > h - 130) continue;
+          const proj = _projectWorld(loc.e, loc.n, 1.8, _arSmoothHeadingDeg, groundPitch, w, h);
+          if(!proj || proj.x < 45 || proj.x > w - 45 || proj.y < 145 || proj.y > h - 130) continue;
           _drawRoundedPill(ctx, proj.x, proj.y, `${meta.icon} ${meta.label}`, _fmtDist(item.distM), meta.color || '#ffb74d', 'rgba(30, 16, 10, 0.86)');
         }
       }
@@ -961,15 +1085,24 @@
     }
   };
 
+  window.closeArSearchBar = function(){
+    if(!_arSearchOpen) return;
+    _arSearchOpen = false;
+    window._syncArMapsUi();
+    try{ if(typeof hideSearchResults === 'function') hideSearchResults(); }catch(_){}
+  };
+
   window.arToggleSearchBar = function(){
     if(!window.arMapsActive) return;
     _arSearchOpen = !_arSearchOpen;
     window._syncArMapsUi();
     if(_arSearchOpen){
       setTimeout(() => {
-        const inp = document.getElementById('searchInput');
+        const inp = document.getElementById('navSearchInput');
         if(inp) inp.focus();
       }, 60);
+    } else {
+      try{ if(typeof hideSearchResults === 'function') hideSearchResults(); }catch(_){}
     }
   };
 

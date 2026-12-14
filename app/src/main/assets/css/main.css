@@ -3577,12 +3577,21 @@ body.light .hu-status-pill.off{
 .ar-top-stack{
   position:relative;
   z-index:2;
-  padding:max(10px, env(safe-area-inset-top, 10px)) 12px 0;
+  padding:max(8px, env(safe-area-inset-top, 8px)) 10px 0;
   display:flex;
   flex-direction:column;
   align-items:flex-start;
-  gap:6px;
+  gap:5px;
+  width:100%;
   max-width:560px;
+}
+.ar-compass-canvas{
+  width:min(280px, 100%);
+  height:30px;
+  align-self:center;
+  display:block;
+  pointer-events:none;
+  flex-shrink:0;
 }
 .ar-glass-pill{
   display:inline-flex;
@@ -3705,6 +3714,18 @@ body.light .hu-status-pill.off{
   overflow:hidden;
   text-overflow:ellipsis;
 }
+.ar-nav-start-btn{
+  border:1px solid rgba(0,230,118,.65);
+  border-radius:8px;
+  background:rgba(0,230,118,.26);
+  color:#a7f3d0;
+  font-size:11px;
+  font-weight:800;
+  padding:6px 11px;
+  min-height:32px;
+  cursor:pointer;
+  flex-shrink:0;
+}
 .ar-nav-stop-btn{
   border:none;
   border-radius:8px;
@@ -3744,25 +3765,27 @@ body.light .hu-status-pill.off{
   position:relative;
   z-index:4;
   margin:0 auto max(10px, env(safe-area-inset-bottom, 10px));
-  padding:6px 8px;
-  border-radius:18px;
-  background:rgba(9,16,26,.78);
+  padding:5px;
+  border-radius:16px;
+  background:rgba(9,16,26,.82);
   border:1px solid rgba(148,163,184,.24);
   backdrop-filter:blur(12px);
   box-shadow:0 10px 28px rgba(0,0,0,.48);
   display:flex;
   align-items:center;
-  gap:6px;
-  max-width:calc(100% - 20px);
-  overflow-x:auto;
-  scrollbar-width:none;
+  justify-content:space-between;
+  gap:4px;
+  width:calc(100% - 16px);
+  max-width:460px;
+  overflow:hidden;
   pointer-events:auto;
 }
 .ar-dock-btn{
-  min-width:52px;
+  flex:1 1 0;
+  min-width:0;
   min-height:44px;
-  padding:5px 9px;
-  border-radius:12px;
+  padding:5px 2px;
+  border-radius:11px;
   border:1px solid rgba(255,255,255,.12);
   background:rgba(255,255,255,.06);
   color:#e2e8f0;
@@ -3773,10 +3796,9 @@ body.light .hu-status-pill.off{
   gap:2px;
   cursor:pointer;
   font-family:inherit;
-  flex-shrink:0;
 }
-.ar-dock-btn svg{width:16px;height:16px}
-.ar-dock-btn span{font-size:9.5px;font-weight:700;line-height:1}
+.ar-dock-btn svg{width:15px;height:15px;flex-shrink:0}
+.ar-dock-btn span{font-size:9px;font-weight:700;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .ar-dock-btn.active{
   background:rgba(0,230,118,.18);
   border-color:rgba(0,230,118,.55);
@@ -3828,7 +3850,11 @@ body.light .hu-status-pill.off{
 }
 #screen-navigasi.ar-active #destPanel{
   z-index:44!important;
-  bottom:calc(74px + env(safe-area-inset-bottom, 0px))!important;
+  bottom:calc(68px + env(safe-area-inset-bottom, 0px))!important;
+  max-height:45vh!important;
+}
+#screen-navigasi.ar-active.ar-search-open #destPanel{
+  display:none!important;
 }
 #screen-navigasi.ar-active .rain-radar-pill{
   z-index:29!important;

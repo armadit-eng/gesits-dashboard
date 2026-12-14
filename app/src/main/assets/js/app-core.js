@@ -20232,6 +20232,7 @@ function setDestination(lng, lat, label){
   document.getElementById('destPanel').classList.add('compact');   // ringkas dulu: peta & rute tetap terlihat
   const _db=document.getElementById('destDetailBtn'); if(_db) _db.textContent='Detail ▾';
   setDestPanelMinimized(false,false);
+  if(typeof closeArSearchBar==='function') closeArSearchBar();
 
   // Fetch route
   if(userLat) fetchRoute(userLng,userLat,lng,lat);
@@ -22119,6 +22120,7 @@ function _startNavigationNow(){
   // gak relevan lagi pas lagi jalan, jadi disembunyikan biar peta lega
   document.getElementById('screen-navigasi').classList.add('nav-clean');
   document.getElementById('navSearchBar').style.display='none';
+  if(typeof closeArSearchBar==='function') closeArSearchBar();
   document.getElementById('navQuickBtns').style.display='none';
   toggleMapSideMore(false);
   if(typeof syncNavFullscreenState==='function') syncNavFullscreenState();

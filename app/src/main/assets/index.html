@@ -1465,6 +1465,7 @@ function motoImgFallback(img){
   <div id="arHudOverlay" class="ar-hud-overlay" aria-hidden="true">
     <canvas id="arHudCanvas" class="ar-hud-canvas"></canvas>
     <div class="ar-top-stack">
+      <canvas id="arCompassCanvas" class="ar-compass-canvas" aria-hidden="true"></canvas>
       <!-- Baris 1: Telemetry ringkas ala smart-glasses -->
       <div class="ar-glass-pill ar-tel-pill">
         <span class="ar-dot" id="arLiveDot"></span>
@@ -1490,6 +1491,7 @@ function motoImgFallback(img){
           <div class="ar-nav-main" id="arNavMain">Mode Jelajah AR · Ketuk Cari untuk rute</div>
           <div class="ar-nav-sub" id="arNavSub">Arahkan kamera ke depan jalan</div>
         </div>
+        <button type="button" class="ar-nav-start-btn" id="arNavStartBtn" onclick="startNavigation()" style="display:none" title="Mulai navigasi">Mulai</button>
         <button type="button" class="ar-nav-stop-btn" id="arNavStopBtn" onclick="stopNavigation()" style="display:none" title="Hentikan navigasi">Stop</button>
       </div>
     </div>
@@ -1517,7 +1519,7 @@ function motoImgFallback(img){
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
         <span>Kalibrasi</span>
       </button>
-      <button type="button" class="ar-dock-btn" onclick="arToggleSearchBar()" aria-label="Cari tujuan">
+      <button type="button" class="ar-dock-btn" id="arSearchBtn" onclick="arToggleSearchBar()" aria-label="Cari tujuan">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <span>Cari</span>
       </button>
