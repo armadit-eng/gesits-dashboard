@@ -11517,6 +11517,9 @@ function nativeMapPush(){
     try{ _tripSumActive(); }catch(e){}            // akhiri kartu ringkasan bila motor jalan lagi / waktunya habis
     const o = { zoom:nativeMapZoom(), style:currentStyle, night:currentStyle==='night', layout:MAP_LAYOUT, rider:RIDER_POS };
     Object.assign(o, konvoiNativeData());
+    const _rnOn = !!(navActive && typeof _rainRouteState!=='undefined' && _rainRouteState && _rainRouteState.detected && _rainRouteState.midText && (typeof getNavSettings!=='function' || getNavSettings().rainRouteAlert!==false));
+    o.rain = _rnOn ? _rainRouteState.midText : '';
+    o.rainHeavy = _rnOn ? !!_rainRouteState.heavy : false;
     if(MAP_LAYOUT==='split'){                       // data panel kanan (hanya perlu saat split)
       // SOC/range/kecepatan/jam sudah ada di MID (di luar AT+MAPS) → panel hanya berisi info peta/navigasi
       let ha=null; try{ ha = navActive ? hillAheadInfo() : null; }catch(e){}
@@ -22137,6 +22140,7 @@ function stopNavigation(keepMultiStops){
   nativeMapPushRoute(true);
   stopEtaTicker(); // hentikan ETA ticker
   { const _rh=document.getElementById('rbHill'); if(_rh) _rh.style.display='none'; const _rs=document.getElementById('rbSoc'); if(_rs) _rs.style.display='none'; const _rt=document.getElementById('rbTherm'); if(_rt) _rt.style.display='none'; const _rr=document.getElementById('rbRain'); if(_rr) _rr.style.display='none'; const _rhz=document.getElementById('rbHazard'); if(_rhz) _rhz.style.display='none'; _socWarnLevel=0; _spkluAhead=null; }
+  if(typeof _rainRouteState!=='undefined' && _rainRouteState){ _rainRouteState.detected=false; _rainRouteState.heavy=false; _rainRouteState.text=''; _rainRouteState.midText=''; _rainRouteState.lastMidSig=''; }
   _hillAlerted.clear();
   document.getElementById('routeBar').style.display='none';
   document.getElementById('mapRecenterBtn').classList.remove('nav-active');
@@ -23248,6 +23252,52 @@ async function snapMapToBase64(){
       ctx.save();
       ctx.beginPath();ctx.arc(cx,cy,R*0.68,0,Math.PI*2);
       ctx.fillStyle='#2196F3';ctx.fill();
+      ctx.restore();
+    }
+
+    // ── ALERT HUJAN DI RUTE — pil kompak di kiri-atas area peta (tidak menimpa rider/panel split) ──
+    const rainMidOn = navActive && typeof _rainRouteState!=='undefined' && _rainRouteState && _rainRouteState.detected && _rainRouteState.midText && (typeof getNavSettings!=='function' || getNavSettings().rainRouteAlert!==false);
+    if(rainMidOn){
+      const bannerOn = _mapAlertBanner && Date.now() < _mapAlertBanner.expireAt;
+      const rx = 4*SC, ry = (bannerOn ? 27*SC : 4*SC), rh = 20*SC;
+      const rTxt = String(_rainRouteState.midText);
+      const heavy = !!_rainRouteState.heavy;
+      const compassReserve = (mapsCompassOn ? 38*SC : 4*SC);
+      const maxPw = Math.max(70*SC, MAPW - rx - compassReserve);
+      const iconW = 15*SC, padL = 5*SC, padR = 6*SC;
+      let fs = Math.round(10.5*SC), fsMin = Math.round(8*SC);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, MAPW, OUT_H); ctx.clip();
+      ctx.font = `900 ${fs}px Arial`;
+      while(fs > fsMin && (padL + iconW + ctx.measureText(rTxt).width + padR) > maxPw){
+        fs = Math.max(fsMin, fs - Math.max(0.8, SC));
+        ctx.font = `900 ${fs}px Arial`;
+      }
+      const pw = Math.min(maxPw, padL + iconW + ctx.measureText(rTxt).width + padR);
+      roundRectPath(ctx, rx, ry, pw, rh, 5*SC);
+      ctx.fillStyle = heavy ? 'rgba(127, 29, 29, 0.92)' : 'rgba(11, 46, 78, 0.90)';
+      ctx.fill();
+      ctx.strokeStyle = heavy ? '#F87171' : '#38BDF8';
+      ctx.lineWidth = Math.max(1.2, 1.3*SC);
+      ctx.stroke();
+      // Ikon awan + titik hujan vektor (aman tanpa ketergantungan font emoji)
+      const ix = rx + padL + 6*SC, iy = ry + 8.2*SC, ir = 4.2*SC;
+      ctx.fillStyle = heavy ? '#FECACA' : '#BAE6FD';
+      ctx.beginPath();
+      ctx.arc(ix - ir*0.55, iy + ir*0.18, ir*0.56, 0, Math.PI*2);
+      ctx.arc(ix + ir*0.05, iy - ir*0.18, ir*0.68, 0, Math.PI*2);
+      ctx.arc(ix + ir*0.65, iy + ir*0.20, ir*0.50, 0, Math.PI*2);
+      ctx.fillRect(ix - ir*0.65, iy + ir*0.12, ir*1.30, ir*0.56);
+      ctx.fill();
+      ctx.strokeStyle = heavy ? '#FDE047' : '#38BDF8';
+      ctx.lineWidth = Math.max(1.2, 1.3*SC); ctx.lineCap = 'round';
+      for(let d = -1; d <= 1; d++){
+        const dx = ix + d * 3.1*SC;
+        ctx.beginPath(); ctx.moveTo(dx, iy + 3.8*SC); ctx.lineTo(dx - 1.1*SC, iy + 7.1*SC); ctx.stroke();
+      }
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(rTxt, rx + padL + iconW, ry + rh/2 + 0.4*SC, Math.max(20, pw - padL - iconW - padR));
       ctx.restore();
     }
 

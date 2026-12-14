@@ -1612,7 +1612,7 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261213_1';
+const WHATS_NEW_REV = '20261213_2';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
@@ -1650,61 +1650,6 @@ const WHATS_NEW_FEATURES = [
     tabIdx: 3,
     tabName: 'akun',
     openFn: () => { _markFeatureDiscovered('replay_gpx_gps'); if(typeof openTripHistory==='function') openTripHistory(); }
-  },
-  {
-    id: 'head_unit',
-    tag: 'FITUR',
-    title: 'Mode Head-Unit Motor (Opsional · Pixel 3)',
-    locPath: 'Tab Akun › Aplikasi › Mode Head-Unit Motor',
-    desc: 'Opsi khusus jika HP dipasang permanen di motor: auto nyala & konek saat charger kontak ON, auto sleep saat OFF, opsi Home Launcher, Kokpit OLED hitam, dan panduan ADB anti-panas Pixel 3.',
-    spotlightSel: '#akunHeadUnitCard',
-    tabIdx: 3,
-    tabName: 'akun',
-    openFn: () => openHeadUnitModal()
-  },
-  {
-    id: 'accel',
-    tag: 'FITUR',
-    title: 'Uji Akselerasi & Dyno (0–100 km/j)',
-    locPath: 'Home › Pintasan  atau  Tab Akun › Kendaraan',
-    desc: 'Ukur waktu 0–30 s/d 0–100 km/j, drag 100m, 201m & 402m, peak daya (Watt), bagikan kartu hasil PNG, dan bersaing di Klasemen Komunitas.',
-    spotlightSel: '#pintasanAccelRow',
-    tabIdx: 0,
-    tabName: 'home',
-    openFn: () => openAccelModal()
-  },
-  {
-    id: 'smart_park',
-    tag: 'FITUR',
-    title: 'Parkir Pintar (Foto, Lantai, Timer & Kompas)',
-    locPath: 'Home › Kartu Lokasi Motor  atau  Tab Akun › Kendaraan',
-    desc: 'Catat lantai/blok tiang parkir, simpan foto lokasi, pantau durasi & estimasi tarif per jam, serta arah kompas GPS menuju motor.',
-    spotlightSel: '#homeSmartParkBtn',
-    tabIdx: 0,
-    tabName: 'home',
-    openFn: () => openSmartParkModal()
-  },
-  {
-    id: 'route_import',
-    tag: 'FITUR',
-    title: 'Impor Rute Touring GPX & KML',
-    locPath: 'Tab Navigasi › Menu ☰  atau  Trip Planner  atau  Home › Pintasan',
-    desc: 'Muat file .gpx / .kml langsung ke peta lengkap dengan estimasi baterai & elevasi, atau kirim waypoint ke Trip Planner.',
-    spotlightSel: '#pintasanRouteImportRow',
-    tabIdx: 0,
-    tabName: 'home',
-    openFn: () => openRouteImportModal()
-  },
-  {
-    id: 'map_pan',
-    tag: 'FITUR',
-    title: 'Peta HP Bebas Geser Saat Navigasi',
-    locPath: 'Tab Navigasi (Peta Utama)',
-    desc: 'Peta HP tidak lagi menarik balik ke posisi rider saat digeser. Layar MID motor tetap mengunci rute rider secara real-time, dan tombol 🎯 di kanan bawah siap dipakai jika ingin kembali fokus ke motor.',
-    spotlightSel: '#btnRecenterMap, .map-side-ctrl',
-    tabIdx: 2,
-    tabName: 'navigasi',
-    openFn: () => { _markFeatureDiscovered('map_pan'); switchTab('navigasi', document.querySelectorAll('.tab')[2]); }
   }
 ];
 

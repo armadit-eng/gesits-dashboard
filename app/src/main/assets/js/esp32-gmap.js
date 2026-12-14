@@ -1416,25 +1416,42 @@ const _rainRouteState = {
   heavy: false,
   distKm: 0,
   text: '',
+  midText: '',
   lastVoiceTs: 0,
-  lastMidTs: 0
+  lastMidSig: ''
 };
 
 function _sampleRouteAheadPoints(minKm, maxKm){
   if(!Array.isArray(routeCoords) || routeCoords.length < 2) return [];
   const startIdx = Math.max(0, Math.min(routeCoords.length - 1, Number(nearestRouteIdx || 0)));
-  const targetsKm = [2.5, 6, 10, 15, 20].filter(k => k >= minKm && k <= maxKm);
+  const targetsKm = [0.2, 0.5, 1.0, 2.5, 6, 10, 15, 20].filter(k => k >= minKm && k <= maxKm);
   const out = [];
   let cumKm = 0, ti = 0;
   for(let i = startIdx + 1; i < routeCoords.length && ti < targetsKm.length; i++){
     const p0 = routeCoords[i - 1], p1 = routeCoords[i];
-    cumKm += haversine(p0[1], p0[0], p1[1], p1[0]) / 1000;
-    while(ti < targetsKm.length && cumKm >= targetsKm[ti]){
-      out.push({ lat: p1[1], lng: p1[0], distKm: cumKm });
+    const segKm = haversine(p0[1], p0[0], p1[1], p1[0]) / 1000;
+    const nextCum = cumKm + segKm;
+    while(ti < targetsKm.length && nextCum >= targetsKm[ti]){
+      const t = segKm > 0 ? Math.max(0, Math.min(1, (targetsKm[ti] - cumKm) / segKm)) : 1;
+      out.push({
+        lat: p0[1] + (p1[1] - p0[1]) * t,
+        lng: p0[0] + (p1[0] - p0[0]) * t,
+        distKm: targetsKm[ti]
+      });
       ti++;
     }
+    cumKm = nextCum;
   }
   return out;
+}
+
+function _formatRainAheadDist(distKm){
+  const km = Number(distKm || 0);
+  if(km < 1){
+    const m = Math.max(100, Math.round((km * 1000) / 50) * 50);
+    return { ui: m + ' m', mid: m + 'm', voice: m + ' meter' };
+  }
+  return { ui: km.toFixed(1) + ' km', mid: km.toFixed(1) + 'km', voice: km.toFixed(1) + ' kilometer' };
 }
 
 function _loadImageCors(url, timeoutMs=6000){
@@ -1508,7 +1525,10 @@ async function _probeRainViaTiles(samples){
 }
 
 async function _probeRainViaOpenMeteo(samples){
-  const pick = samples.slice(0, 3);
+  if(!samples.length) return { ok: false };
+  const cand = [samples[0], samples[Math.floor(samples.length / 2)], samples[samples.length - 1]];
+  const pick = [];
+  cand.forEach(p=>{ if(p && !pick.includes(p)) pick.push(p); });
   if(!pick.length) return { ok: false };
   const lats = pick.map(p => p.lat.toFixed(4)).join(',');
   const lngs = pick.map(p => p.lng.toFixed(4)).join(',');
@@ -1536,16 +1556,23 @@ async function _probeRainViaOpenMeteo(samples){
 
 function _applyRainRouteUi(){
   const el = document.getElementById('rbRain');
-  if(!el) return;
   const st = (typeof getNavSettings==='function') ? getNavSettings() : {};
-  if(!navActive || st.rainRouteAlert === false || !_rainRouteState.detected){
-    el.style.display = 'none';
-    el.classList.remove('heavy');
-    return;
+  const active = !!(navActive && st.rainRouteAlert !== false && _rainRouteState.detected);
+  if(el){
+    if(!active){
+      el.style.display = 'none';
+      el.classList.remove('heavy');
+    } else {
+      el.textContent = _rainRouteState.text;
+      el.classList.toggle('heavy', !!_rainRouteState.heavy);
+      el.style.display = 'inline-flex';
+    }
   }
-  el.textContent = _rainRouteState.text;
-  el.classList.toggle('heavy', !!_rainRouteState.heavy);
-  el.style.display = 'inline-flex';
+  const midSig = active ? (_rainRouteState.midText + '|' + (_rainRouteState.heavy ? 1 : 0)) : '';
+  if(midSig !== _rainRouteState.lastMidSig){
+    _rainRouteState.lastMidSig = midSig;
+    try{ if(typeof _nativeMapOn !== 'undefined' && _nativeMapOn && typeof nativeMapPush === 'function') nativeMapPush(); }catch(e){}
+  }
 }
 
 async function _rainRouteTick(force){
@@ -1553,19 +1580,27 @@ async function _rainRouteTick(force){
   const st = (typeof getNavSettings==='function') ? getNavSettings() : {};
   if(!navActive || !routeActive || st.rainRouteAlert === false){
     _rainRouteState.detected = false;
+    _rainRouteState.heavy = false;
+    _rainRouteState.text = '';
+    _rainRouteState.midText = '';
+    _applyRainRouteUi();
     if(el) el.style.display = 'none';
     return;
   }
   const now = Date.now();
-  const idxBucket = Math.floor((nearestRouteIdx || 0) / 12);
+  const idxBucket = Math.floor((nearestRouteIdx || 0) / 5);
   const key = (routeCoords ? routeCoords.length : 0) + '_' + idxBucket;
-  if(!force && (_rainRouteState.inFlight || (now - _rainRouteState.lastProbeTs < 50000 && _rainRouteState.lastKey === key))){
+  const minInterval = (_rainRouteState.detected && _rainRouteState.distKm < 2.0) ? 20000 : 50000;
+  if(!force && (_rainRouteState.inFlight || (now - _rainRouteState.lastProbeTs < minInterval && _rainRouteState.lastKey === key))){
     _applyRainRouteUi();
     return;
   }
-  const samples = _sampleRouteAheadPoints(2, 20);
+  const samples = _sampleRouteAheadPoints(0.15, 20);
   if(!samples.length){
     _rainRouteState.detected = false;
+    _rainRouteState.heavy = false;
+    _rainRouteState.text = '';
+    _rainRouteState.midText = '';
     _applyRainRouteUi();
     return;
   }
@@ -1579,20 +1614,22 @@ async function _rainRouteTick(force){
       _rainRouteState.detected = true;
       _rainRouteState.heavy = !!res.heavy;
       _rainRouteState.distKm = res.distKm;
-      const dStr = res.distKm.toFixed(1) + ' km';
-      _rainRouteState.text = (res.heavy ? '⛈️ Hujan lebat ' : '🌧️ Hujan ') + dStr + ' di depan';
+      const dFmt = _formatRainAheadDist(res.distKm);
+      _rainRouteState.text = (res.heavy ? '⛈️ Hujan lebat ' : '🌧️ Hujan ') + dFmt.ui + ' di depan';
+      _rainRouteState.midText = (res.heavy ? 'HUJAN LEBAT ' : 'HUJAN ') + dFmt.mid;
       if(now - _rainRouteState.lastVoiceTs > 240000){
         _rainRouteState.lastVoiceTs = now;
-        speakText(`Peringatan, terdeteksi hujan ${res.heavy ? 'lebat ' : ''}${res.distKm.toFixed(1)} kilometer di depan pada jalur rute.`);
+        speakText(`Peringatan, terdeteksi hujan ${res.heavy ? 'lebat ' : ''}${dFmt.voice} di depan pada jalur rute.`);
       }
-      if(now - _rainRouteState.lastMidTs > 60000 && typeof setMapAlert==='function'){
+      if(typeof MAP_LAYOUT !== 'undefined' && MAP_LAYOUT !== 'split' && typeof setMapAlert==='function' && (now - _rainRouteState.lastMidTs > 60000)){
         _rainRouteState.lastMidTs = now;
-        setMapAlert(`${res.heavy ? '⛈️ Hujan Lebat' : '🌧️ Hujan'} ~${dStr} di depan`, res.heavy ? '#ef4444' : '#0288d1', 12000);
+        setMapAlert(`${res.heavy ? '⛈️ Hujan Lebat' : '🌧️ Hujan'} ~${dFmt.ui} di depan`, res.heavy ? '#ef4444' : '#0288d1', 12000);
       }
     } else if(res && res.ok){
       _rainRouteState.detected = false;
       _rainRouteState.heavy = false;
       _rainRouteState.text = '';
+      _rainRouteState.midText = '';
     }
   }finally{
     _rainRouteState.inFlight = false;

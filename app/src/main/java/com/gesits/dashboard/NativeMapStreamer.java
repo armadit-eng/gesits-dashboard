@@ -138,6 +138,8 @@ public final class NativeMapStreamer {
     }
     private static volatile double pArrSoc = Double.NaN;            // perkiraan SOC saat tiba (%), dari JS
     private static volatile String pSpklu = "";                      // "SPKLU 4.2km" bila SOC tiba rendah
+    private static volatile String pRain = "";                       // "HUJAN 200m" / "HUJAN LEBAT 500m" dari JS
+    private static volatile boolean pRainHeavy = false;
     // Kartu ringkasan trip (tiba / akhiri trip): menutupi seluruh frame selama sumUntil, dikirim dari JS lewat update({sum:...}).
     private static volatile String sumTitle = "";
     private static volatile String[] sumTxt = null;
@@ -303,7 +305,7 @@ public final class NativeMapStreamer {
         try {
             JSONObject o = new JSONObject(json);
             JSONArray p = o.optJSONArray("pts");
-            if (p == null || p.length() < 4) { final Handler hh = h; if (hh != null) hh.post(() -> { route = null; routeKey = null; stepIdx = 0; rIdx = 0; distStep = -1; minDist = 1e9; }); return; }
+            if (p == null || p.length() < 4) { final Handler hh = h; if (hh != null) hh.post(() -> { route = null; routeKey = null; stepIdx = 0; rIdx = 0; distStep = -1; minDist = 1e9; pRain = ""; pRainHeavy = false; }); return; }
             int n = p.length() / 2;
             Route r = new Route();
             r.lng = new double[n]; r.lat = new double[n]; r.cum = new float[n];
@@ -418,6 +420,8 @@ public final class NativeMapStreamer {
             if (o.has("alt")) pAlt = o.optDouble("alt", Double.NaN);
             if (o.has("arr")) pArrSoc = o.optDouble("arr", Double.NaN);
             if (o.has("spklu")) pSpklu = o.optString("spklu", "");
+            if (o.has("rain")) pRain = o.optString("rain", "");
+            if (o.has("rainHeavy")) pRainHeavy = o.optBoolean("rainHeavy", false);
             if (o.has("eff")) pEff = o.optDouble("eff", -1);
             if (o.has("road")) pRoad = o.optString("road", "");
             if (o.has("prof")) {
@@ -1095,6 +1099,53 @@ public final class NativeMapStreamer {
             kp.setColor(0xFFFFFFFF);
             c.drawText(konvoiInfo, 9 * SC, 19 * SC, kp);
         }
+        if (navOn && !pRain.isEmpty()) {
+            final String rTxt = pRain;
+            final boolean heavy = pRainHeavy;
+            final float rx = 4f * SC;
+            final float ry = konvoiInfo.isEmpty() ? 4f * SC : 27f * SC;
+            final float rh = 20f * SC;
+            final float maxPw = Math.max(70f * SC, mapW - 8f * SC);
+            final float padL = 5f * SC, iconW = 15f * SC, padR = 6f * SC;
+            TextPaint rp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+            rp.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD));
+            float fs = 10.5f * SC, fsMin = 8f * SC;
+            rp.setTextSize(fs);
+            while (fs > fsMin && (padL + iconW + rp.measureText(rTxt) + padR) > maxPw) {
+                fs = Math.max(fsMin, fs - Math.max(0.8f, SC));
+                rp.setTextSize(fs);
+            }
+            float pw = Math.min(maxPw, padL + iconW + rp.measureText(rTxt) + padR);
+            android.graphics.RectF pill = new android.graphics.RectF(rx, ry, rx + pw, ry + rh);
+            Paint pf = new Paint(Paint.ANTI_ALIAS_FLAG);
+            pf.setStyle(Paint.Style.FILL);
+            pf.setColor(heavy ? 0xEB7F1D1D : 0xE60B2E4E);
+            c.drawRoundRect(pill, 5f * SC, 5f * SC, pf);
+            pf.setStyle(Paint.Style.STROKE);
+            pf.setStrokeWidth(Math.max(1.2f, 1.3f * SC));
+            pf.setColor(heavy ? 0xFFF87171 : 0xFF38BDF8);
+            c.drawRoundRect(pill, 5f * SC, 5f * SC, pf);
+            // Ikon awan + titik hujan vektor
+            float ix = rx + padL + 6f * SC, iy = ry + 8.2f * SC, ir = 4.2f * SC;
+            pf.setStyle(Paint.Style.FILL);
+            pf.setColor(heavy ? 0xFFFECACA : 0xFFBAE6FD);
+            c.drawCircle(ix - ir * 0.55f, iy + ir * 0.18f, ir * 0.56f, pf);
+            c.drawCircle(ix + ir * 0.05f, iy - ir * 0.18f, ir * 0.68f, pf);
+            c.drawCircle(ix + ir * 0.65f, iy + ir * 0.20f, ir * 0.50f, pf);
+            c.drawRect(ix - ir * 0.65f, iy + ir * 0.12f, ix + ir * 0.65f, iy + ir * 0.68f, pf);
+            pf.setStyle(Paint.Style.STROKE);
+            pf.setStrokeCap(Paint.Cap.ROUND);
+            pf.setStrokeWidth(Math.max(1.2f, 1.3f * SC));
+            pf.setColor(heavy ? 0xFFFDE047 : 0xFF38BDF8);
+            for (int d = -1; d <= 1; d++) {
+                float dx = ix + d * 3.1f * SC;
+                c.drawLine(dx, iy + 3.8f * SC, dx - 1.1f * SC, iy + 7.1f * SC, pf);
+            }
+            rp.setColor(0xFFFFFFFF);
+            Paint.FontMetrics fm = rp.getFontMetrics();
+            float tyText = ry + rh / 2f - (fm.ascent + fm.descent) / 2f;
+            c.drawText(rTxt, rx + padL + iconW, tyText, rp);
+        }
         c.restore();                                  // akhiri clip area peta
         if (split) drawSplitPanel(c, mapW, W, H, SC, st);
         else if (navOn) drawNavBar(c, W, H, SC, st);
@@ -1220,7 +1271,8 @@ public final class NativeMapStreamer {
 
     /** Potongan tanda tangan keadaan panel supaya frame dikirim ulang saat angkanya berubah (hanya mode split). */
     private static String panelSig() {
-        String base = (riderLow ? ",rL" : ",rC") + (sumActive() ? ",SUM" : "");
+        String base = (riderLow ? ",rL" : ",rC") + (sumActive() ? ",SUM" : "")
+                + (pRain.isEmpty() ? "" : ",R:" + pRain + ":" + (pRainHeavy ? 1 : 0));
         if (!"split".equals(layout)) return base;
         double[] pr = elevValid() ? profileAhead(20, 150) : pProf;
         boolean[] hu = { false };

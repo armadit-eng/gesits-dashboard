@@ -614,7 +614,7 @@ function updateWakeLock(){
 // (window.innerWidth < innerHeight), kita "paksa landscape" murni pakai
 // CSS transform:rotate(90deg) (class .force-rotate) — trik umum buat
 // nampilin konten landscape penuh layar di container yg dikunci portrait.
-const DASH_MODE_VARIANTS = ['horizon', 'fokus', 'ringkas', 'lengkap'];
+const DASH_MODE_VARIANTS = ['horizon', 'fokus', 'ringkas', 'lengkap', 'mid_split'];
 let dashModeActive  = false;
 let dashModeVariant = (function(){
   try{
@@ -728,8 +728,14 @@ function toggleDashModeVariant(){
   try{ localStorage.setItem('dashModeVariant_v2', dashModeVariant); }catch(e){}
   updateDashModeToggleLabel();
   if(dashModeActive){
-    if(dashModeVariant === 'horizon') dashDestroyMiniMap();
-    else dashInitMiniMap();
+    if(dashModeVariant === 'horizon'){
+      dashDestroyMiniMap();
+    } else {
+      dashResizeMiniMapContainer();
+      dashInitMiniMap();
+      dashMiniMapLastTs = 0;
+      if(dashMiniMap && dashMiniMapReady) dashSyncMiniMapRoute(true);
+    }
     dashModeLastSig = '';
     dashModeLastIdleTs = 0;
   }
@@ -737,7 +743,7 @@ function toggleDashModeVariant(){
 function updateDashModeToggleLabel(){
   const b = document.getElementById('dashModeToggleBtn');
   if(!b) return;
-  const labels = { horizon:'HORIZON', fokus:'FOKUS', ringkas:'RINGKAS', lengkap:'LENGKAP' };
+  const labels = { horizon:'HORIZON', fokus:'FOKUS', ringkas:'RINGKAS', lengkap:'LENGKAP', mid_split:'MID SPLIT' };
   b.textContent = labels[dashModeVariant] || 'HORIZON';
 }
 
@@ -788,9 +794,25 @@ function dashModeFrame(ts){
 // (220x220) & disembunyikan di luar layar (bukan display:none, biar WebGL-
 // nya tetap render), lalu canvas-nya di-drawImage ke lingkaran minimap.
 // Kalau gagal init (offline/no key), otomatis fallback ke isian polos.
-let dashMiniMap = null, dashMiniMapReady = false, dashMiniMapLastTs = 0;
+let dashMiniMap = null, dashMiniMapReady = false, dashMiniMapLastTs = 0, _dashMiniMapRouteMidStyle = null;
+
+function dashResizeMiniMapContainer(){
+  const el = document.getElementById('dashMiniMapContainer');
+  if(!el) return;
+  const isMidSplit = dashModeVariant === 'mid_split';
+  const targetW = isMidSplit ? '560px' : '220px';
+  const targetH = isMidSplit ? '500px' : '220px';
+  if(el.style.width !== targetW || el.style.height !== targetH){
+    el.style.width = targetW;
+    el.style.height = targetH;
+    if(dashMiniMap){
+      try{ dashMiniMap.resize(); }catch(e){}
+    }
+  }
+}
 
 function dashInitMiniMap(){
+  dashResizeMiniMapContainer();
   if(dashMiniMap || typeof mapboxgl === 'undefined') return;
   if(typeof canInitMap !== 'function' || !canInitMap()) return;
   try{
@@ -812,11 +834,18 @@ function dashInitMiniMap(){
     });
     dashMiniMap.on('load', ()=>{
       dashMiniMapReady=true;
+      _dashMiniMapRouteMidStyle = null;
       if(typeof _applyDarkMapContrastAnd3D==='function') _applyDarkMapContrastAnd3D(dashMiniMap, { isNight:(currentStyle||'day')==='night', add3d:false, sky:false });
-      dashSyncMiniMapRoute();
+      dashSyncMiniMapRoute(true);
+      dashModeLastSig = '';
+    });
+    dashMiniMap.on('idle', ()=>{
+      if(dashModeActive && dashModeVariant === 'mid_split'){
+        dashModeLastSig = '';
+      }
     });
     if(typeof _attachVectorFallback==='function'){
-      _attachVectorFallback(dashMiniMap, ()=>currentStyle||'day', ()=>{ dashMiniMapReady=true; dashSyncMiniMapRoute(); });
+      _attachVectorFallback(dashMiniMap, ()=>currentStyle||'day', ()=>{ dashMiniMapReady=true; _dashMiniMapRouteMidStyle=null; dashSyncMiniMapRoute(true); dashModeLastSig=''; });
     } else {
       dashMiniMap.on('error', e=>console.warn('dashMiniMap tile error (fallback ke isian polos):', (e&&e.error)||e));
     }
@@ -829,33 +858,65 @@ function dashInitMiniMap(){
 function dashDestroyMiniMap(){
   // Dimatikan pas keluar Mode Dashboard — jaga kuota tile & baterai/CPU.
   if(dashMiniMap){ try{ dashMiniMap.remove(); }catch(e){} }
-  dashMiniMap=null; dashMiniMapReady=false;
+  dashMiniMap=null; dashMiniMapReady=false; _dashMiniMapRouteMidStyle=null;
 }
 
-function dashSyncMiniMapRoute(){
+function dashSyncMiniMapRoute(forceRestyle){
   // Minimap HUD memakai GEOMETRI RUTE YANG SAMA dengan peta Navigasi utama.
   // Jadi tidak ada rute kedua yang dihitung khusus untuk HUD.
-  if(!dashMiniMap || !dashMiniMapReady || !routeCoords || routeCoords.length < 2) return;
+  if(!dashMiniMap || !dashMiniMapReady) return;
+  const isMidSplit = dashModeVariant === 'mid_split';
+  const hasRoute = !!(typeof routeCoords !== 'undefined' && routeCoords && routeCoords.length >= 2);
   try{
+    const emptyFc = {type:'FeatureCollection',features:[]};
+    if(!hasRoute){
+      if(dashMiniMap.getSource('hud-route')) dashMiniMap.getSource('hud-route').setData(emptyFc);
+      if(dashMiniMap.getSource('hud-dest')) dashMiniMap.getSource('hud-dest').setData(emptyFc);
+      return;
+    }
     const fc={type:'FeatureCollection',features:[{
       type:'Feature',
       properties:{},
       geometry:{type:'LineString',coordinates:routeCoords}
     }]};
+    const destCoord = routeCoords[routeCoords.length - 1];
+    const destFc = isMidSplit && destCoord && destCoord.length >= 2
+      ? {type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[destCoord[0],destCoord[1]]}}]}
+      : emptyFc;
+
     if(dashMiniMap.getSource('hud-route')){
       dashMiniMap.getSource('hud-route').setData(fc);
+      if(dashMiniMap.getSource('hud-dest')) dashMiniMap.getSource('hud-dest').setData(destFc);
+      if(forceRestyle || _dashMiniMapRouteMidStyle !== isMidSplit){
+        _dashMiniMapRouteMidStyle = isMidSplit;
+        if(dashMiniMap.getLayer('hud-route-casing')){
+          dashMiniMap.setPaintProperty('hud-route-casing','line-color', isMidSplit ? '#FFFFFF' : 'rgba(0,0,0,.70)');
+          dashMiniMap.setPaintProperty('hud-route-casing','line-width', isMidSplit ? 9 : 7);
+        }
+        if(dashMiniMap.getLayer('hud-route-line')){
+          dashMiniMap.setPaintProperty('hud-route-line','line-color', isMidSplit ? '#2979FF' : '#00e676');
+          dashMiniMap.setPaintProperty('hud-route-line','line-width', isMidSplit ? 5.5 : 4.5);
+          dashMiniMap.setPaintProperty('hud-route-line','line-opacity', isMidSplit ? 1 : 0.95);
+        }
+      }
     }else{
       const beforeId=(typeof _findRouteBeforeLabelId==='function') ? _findRouteBeforeLabelId(dashMiniMap) : undefined;
+      _dashMiniMapRouteMidStyle = isMidSplit;
       dashMiniMap.addSource('hud-route',{type:'geojson',data:fc});
       dashMiniMap.addLayer({
         id:'hud-route-casing', type:'line', source:'hud-route',
         layout:{'line-cap':'round','line-join':'round'},
-        paint:{'line-color':'rgba(0,0,0,.70)','line-width':7}
+        paint:{'line-color': isMidSplit ? '#FFFFFF' : 'rgba(0,0,0,.70)','line-width': isMidSplit ? 9 : 7}
       }, beforeId);
       dashMiniMap.addLayer({
         id:'hud-route-line', type:'line', source:'hud-route',
         layout:{'line-cap':'round','line-join':'round'},
-        paint:{'line-color':'#00e676','line-width':4.5,'line-opacity':.95}
+        paint:{'line-color': isMidSplit ? '#2979FF' : '#00e676','line-width': isMidSplit ? 5.5 : 4.5,'line-opacity': isMidSplit ? 1 : 0.95}
+      }, beforeId);
+      dashMiniMap.addSource('hud-dest',{type:'geojson',data:destFc});
+      dashMiniMap.addLayer({
+        id:'hud-dest-dot', type:'circle', source:'hud-dest',
+        paint:{'circle-radius':6.5,'circle-color':'#E53935','circle-stroke-width':2.5,'circle-stroke-color':'#FFFFFF'}
       }, beforeId);
     }
   }catch(e){ console.warn('dashSyncMiniMapRoute:',e); }
@@ -865,15 +926,25 @@ function dashUpdateMiniMap(heading){
   if(!dashMiniMap){ dashInitMiniMap(); return; }
   if(!dashMiniMapReady || userLat==null || userLng==null) return;
   dashSyncMiniMapRoute();
+  const isMidSplit = dashModeVariant === 'mid_split';
   const now=Date.now();
-  if(now-dashMiniMapLastTs<700) return; // throttle — jumpTo tiap frame bikin lag
+  const throttleMs = isMidSplit ? 250 : 700;
+  if(now-dashMiniMapLastTs<throttleMs) return; // throttle — jumpTo tiap frame bikin lag
   dashMiniMapLastTs=now;
   try{
-    // Saat navigasi aktif, zoom sedikit lebih dekat agar jalur di sekitar
-    // kendaraan terbaca jelas. Mode Hemat Data tetap mengikuti getMapStyle()
-    // sehingga jika raster offline sudah di-cache, minimap ikut offline.
-    const zoom=navActive ? 16.7 : 15.5;
-    dashMiniMap.jumpTo({ center:[userLng,userLat], zoom, bearing:heading }); // heading-up
+    let zoom = navActive ? 16.7 : 15.5;
+    let offY = 0;
+    if(isMidSplit){
+      if(typeof nativeMapZoom === 'function') zoom = nativeMapZoom();
+      const navOn = !!(navActive || (typeof routeCoords!=='undefined' && routeCoords.length>=2 && typeof routeSteps!=='undefined' && routeSteps.length>0));
+      const riderLow = (typeof RIDER_POS === 'undefined') ? true : (RIDER_POS === 'low');
+      if(navOn && riderLow){
+        const el = dashMiniMap.getContainer();
+        const ch = (el && el.clientHeight) || 500;
+        offY = Math.round(0.24 * ch);
+      }
+    }
+    dashMiniMap.jumpTo({ center:[userLng,userLat], zoom, bearing:heading, offset:[0, offY] }); // heading-up
   }catch(e){}
 }
 
@@ -1209,6 +1280,7 @@ function dashModeDrawHUD(ctx){
   const variant = DASH_MODE_VARIANTS.indexOf(dashModeVariant)!==-1 ? dashModeVariant : 'horizon';
   const isHorizon = variant==='horizon';
   const isFokus = variant==='fokus';
+  const isMidSplit = variant==='mid_split';
   const full = variant==='lengkap';
 
   const socRaw = getEffSoc();
@@ -1289,6 +1361,186 @@ function dashModeDrawHUD(ctx){
     (typeof routeCoords!=='undefined' && routeCoords.length>=2 &&
      typeof routeSteps!=='undefined' && routeSteps.length>0)
   ));
+
+  if(isMidSplit){
+    // ══ MODE MID SPLIT: Desain persis tampilan Split Mode yang dikirim ke MID ══
+    const mapW = Math.round(w / 2);
+    const SC = Math.min(w / 350, h / 220);
+    const navObj = (navActive && typeof navTextShort === 'function')
+      ? navTextShort()
+      : (dashNavRunning && dashNav && typeof routeSteps !== 'undefined' && routeSteps[dashNav.stepIndex]
+          ? { distStr: String(dashNav.distStr || '').replace(' ', ''), action: dashNav.instr, step: routeSteps[dashNav.stepIndex] }
+          : null);
+    const navOn = !!navObj;
+    const riderLow = (typeof RIDER_POS === 'undefined') ? true : (RIDER_POS === 'low');
+
+    dashUpdateMiniMap(heading);
+
+    // Separuh Kiri: Peta Navigasi Live (heading-up + rute biru putih + marker MID)
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, mapW, h); ctx.clip();
+    const mapBg = (typeof currentStyle !== 'undefined' && currentStyle === 'day4') ? '#F2EFE9' : '#161A23';
+    ctx.fillStyle = mapBg;
+    ctx.fillRect(0, 0, mapW, h);
+
+    let mx = mapW / 2;
+    let my = (navOn && riderLow) ? h * 0.74 : h * 0.5;
+    let mapDrawn = false;
+    let projConv = null;
+
+    if(dashMiniMap && dashMiniMapReady && gps){
+      try{
+        const mc = dashMiniMap.getCanvas();
+        const mw = mc.width, mh = mc.height;
+        if(mw > 0 && mh > 0){
+          const ratio = mapW / h;
+          let sw, sh, sx, sy;
+          if(mw / mh > ratio){ sh = mh; sw = sh * ratio; sx = (mw - sw) / 2; sy = 0; }
+          else { sw = mw; sh = sw / ratio; sx = 0; sy = (mh - sh) / 2; }
+          ctx.drawImage(mc, sx, sy, sw, sh, 0, 0, mapW, h);
+          mapDrawn = true;
+          const cEl = dashMiniMap.getContainer();
+          const dprX = mw / ((cEl && cEl.clientWidth) || mw);
+          const dprY = mh / ((cEl && cEl.clientHeight) || mh);
+          const scaleX = mapW / sw, scaleY = h / sh;
+          projConv = (lo, la) => {
+            const p = dashMiniMap.project([lo, la]);
+            return [(p.x * dprX - sx) * scaleX, (p.y * dprY - sy) * scaleY];
+          };
+          const mp = projConv(userLng, userLat);
+          if(mp[0] >= 0 && mp[0] <= mapW && mp[1] >= 0 && mp[1] <= h){
+            mx = mp[0]; my = mp[1];
+          }
+        }
+      }catch(e){}
+    }
+
+    if(!mapDrawn){
+      // Grid peta fallback saat offline / tile belum siap
+      ctx.strokeStyle = 'rgba(69,100,119,0.22)';
+      ctx.lineWidth = 1;
+      for(let gx = 48; gx < mapW; gx += 64){ ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+      for(let gy = 48; gy < h; gy += 64){ ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(mapW, gy); ctx.stroke(); }
+    }
+
+    // Titik anggota konvoi jika aktif
+    let konvoiInfoTxt = '';
+    if(typeof _konvoiCfg !== 'undefined' && _konvoiCfg && _konvoiCfg.active && typeof konvoiNativeData === 'function'){
+      try{
+        const kd = konvoiNativeData();
+        konvoiInfoTxt = kd && kd.konvoiInfo ? kd.konvoiInfo : '';
+        if(projConv && kd && Array.isArray(kd.konvoi)){
+          kd.konvoi.forEach(m => {
+            const pt = projConv(m.lo, m.la);
+            if(pt[0] < -24 || pt[0] > mapW + 24 || pt[1] < -24 || pt[1] > h + 24) return;
+            ctx.save();
+            ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(pt[0], pt[1], 11 * SC * 0.45, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#7B1FA2'; ctx.beginPath(); ctx.arc(pt[0], pt[1], 9 * SC * 0.45, 0, Math.PI * 2); ctx.fill();
+            ctx.font = `900 ${Math.round(11 * SC * 0.45)}px Arial,sans-serif`;
+            ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(String(m.n || '?'), pt[0], pt[1] + 1);
+            ctx.restore();
+          });
+        }
+      }catch(e){}
+    }
+
+    // Marker rider persis NativeMapStreamer.drawMarker()
+    const R = 8.5 * SC;
+    if(gps && typeof userAcc === 'number' && userAcc > 0 && (Date.now() - (userPosTs || 0)) < 5000){
+      const mpp = 156543.03392 * Math.cos(userLat * Math.PI / 180) / Math.pow(2, (typeof nativeMapZoom === 'function' ? nativeMapZoom() : 16) + 1);
+      const accPx = userAcc / Math.max(0.05, mpp);
+      if(accPx > 12 * SC){
+        const rr = Math.min(accPx, mapW * 0.22);
+        ctx.save();
+        ctx.fillStyle = 'rgba(41,121,255,0.18)'; ctx.beginPath(); ctx.arc(mx, my, rr, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(41,121,255,0.50)'; ctx.lineWidth = Math.max(1, SC); ctx.stroke();
+        ctx.restore();
+      }
+    }
+    if(navOn){
+      const ah = R * 1.4, aw = R * 0.9;
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.fillStyle = 'rgba(41,121,255,0.25)';
+      ctx.beginPath(); ctx.arc(0, 0, R * 0.45, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0, -ah);
+      ctx.lineTo(aw, ah * 0.5);
+      ctx.lineTo(0, ah * 0.2);
+      ctx.lineTo(-aw, ah * 0.5);
+      ctx.closePath();
+      ctx.fillStyle = '#2979FF'; ctx.fill();
+      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = Math.max(1.5, R * 0.15); ctx.lineJoin = 'round'; ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.fillStyle = 'rgba(33,150,243,0.22)'; ctx.beginPath(); ctx.arc(mx, my, R * 1.1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(mx, my, R * 0.82, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1E88E5'; ctx.beginPath(); ctx.arc(mx, my, R * 0.55, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    if(konvoiInfoTxt){
+      ctx.save();
+      ctx.font = `700 ${Math.round(11 * SC * 0.55)}px Arial,sans-serif`;
+      const tw = ctx.measureText(konvoiInfoTxt).width + 18;
+      ctx.fillStyle = 'rgba(0,0,0,0.80)';
+      ctx.fillRect(74, 14, tw, 28);
+      ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(konvoiInfoTxt, 83, 28);
+      ctx.restore();
+    }
+    const dashRainOn = navOn && typeof _rainRouteState !== 'undefined' && _rainRouteState && _rainRouteState.detected && _rainRouteState.midText && (typeof getNavSettings !== 'function' || getNavSettings().rainRouteAlert !== false);
+    if(dashRainOn){
+      const rx = 74, ry = konvoiInfoTxt ? 48 : 14, rh = 28;
+      const maxPw = Math.max(100, mapW - rx - 10);
+      const rTxt = String(_rainRouteState.midText);
+      const heavy = !!_rainRouteState.heavy;
+      const padL = 8, iconW = 22, padR = 9;
+      let fs = 13, fsMin = 10;
+      ctx.save();
+      ctx.font = `900 ${fs}px Arial,sans-serif`;
+      while(fs > fsMin && (padL + iconW + ctx.measureText(rTxt).width + padR) > maxPw){
+        fs -= 1;
+        ctx.font = `900 ${fs}px Arial,sans-serif`;
+      }
+      const pw = Math.min(maxPw, padL + iconW + ctx.measureText(rTxt).width + padR);
+      if(typeof roundRectPath === 'function') roundRectPath(ctx, rx, ry, pw, rh, 7);
+      else { ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(rx, ry, pw, rh, 7); else ctx.rect(rx, ry, pw, rh); }
+      ctx.fillStyle = heavy ? 'rgba(127, 29, 29, 0.92)' : 'rgba(11, 46, 78, 0.90)';
+      ctx.fill();
+      ctx.strokeStyle = heavy ? '#F87171' : '#38BDF8';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      const ix = rx + padL + 8, iy = ry + 11.5, ir = 5.5;
+      ctx.fillStyle = heavy ? '#FECACA' : '#BAE6FD';
+      ctx.beginPath();
+      ctx.arc(ix - ir * 0.55, iy + ir * 0.18, ir * 0.56, 0, Math.PI * 2);
+      ctx.arc(ix + ir * 0.05, iy - ir * 0.18, ir * 0.68, 0, Math.PI * 2);
+      ctx.arc(ix + ir * 0.65, iy + ir * 0.20, ir * 0.50, 0, Math.PI * 2);
+      ctx.fillRect(ix - ir * 0.65, iy + ir * 0.12, ir * 1.30, ir * 0.56);
+      ctx.fill();
+      ctx.strokeStyle = heavy ? '#FDE047' : '#38BDF8';
+      ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      for(let d = -1; d <= 1; d++){
+        const dx = ix + d * 4.0;
+        ctx.beginPath(); ctx.moveTo(dx, iy + 5); ctx.lineTo(dx - 1.5, iy + 9.5); ctx.stroke();
+      }
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(rTxt, rx + padL + iconW, ry + rh / 2 + 0.5, Math.max(30, pw - padL - iconW - padR));
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Separuh Kanan: Panel Split MID persis drawSplitPanelCanvas()
+    if(typeof drawSplitPanelCanvas === 'function'){
+      drawSplitPanelCanvas(ctx, mapW, w, h, SC, navObj);
+    }
+    ctx.restore();
+    return;
+  }
 
   if(isHorizon){
     // ══ MODE HORIZON: Cockpit EV Observatorium Astronomi + Telemetry Kontras Tinggi ══
