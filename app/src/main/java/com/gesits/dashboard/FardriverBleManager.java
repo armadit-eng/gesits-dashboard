@@ -561,7 +561,7 @@ public class FardriverBleManager {
                 if (n != null) {
                     notifyChar = n;
                     chosenSvc = svc;
-                    for (UUID wUuid : new UUID[]{FD_CHAR_FFE2, FD_CHAR_FFF2, FD_CHAR_FFE1, FD_CHAR_FFEC}) {
+                    for (UUID wUuid : new UUID[]{FD_CHAR_FFEC, FD_CHAR_FFE2, FD_CHAR_FFF2, FD_CHAR_FFE1}) {
                         BluetoothGattCharacteristic w = svc.getCharacteristic(wUuid);
                         if (isWriteCapable(w)) { writeChar = w; break; }
                     }
