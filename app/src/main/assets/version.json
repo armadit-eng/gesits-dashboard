@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.119",
-  "versionCode": 100,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.119/GesitsDashboard-v1.0.1.119-vc100-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.119",
-  "notes": "- Add mid_split dash mode and update map routing features"
+  "version": "1.0.1.120",
+  "versionCode": 101,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.120/GesitsDashboard-v1.0.1.120-vc101-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.120",
+  "notes": "- Improve PTT button visibility and service worker update flow"
 }
