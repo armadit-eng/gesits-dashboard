@@ -803,7 +803,7 @@ public final class NativeMapStreamer {
 
     private static String key(int z, int x, int y) { return effectiveStyle() + "/" + z + "/" + x + "/" + y; }
 
-    /** Haluskan noise bangunan/latar pada tile OSM siang agar hemat bit JPEG namun jalan & teks tetap tajam. */
+    /** Haluskan noise bangunan/latar pada tile OSM siang agar hemat bit JPEG namun jalan & batas tepinya kontras jelas di TFT. */
     static Bitmap toCleanDayTile(Bitmap src) {
         if (src == null) return null;
         final int w = src.getWidth(), h = src.getHeight();
@@ -822,24 +822,28 @@ public final class NativeMapStreamer {
             final int lum = (r + g + b) / 3;
 
             int nr, ng, nb;
-            if (mn >= 249 && sat <= 8) {
-                // Jalan putih murni -> putih seragam (#FFFFFF)
+            if (mn >= 244 && sat <= 10) {
+                // Jalan beraspal putih -> putih bersih (#FFFFFF) kontras terhadap tanah abu sedang
                 nr = 255; ng = 255; nb = 255;
-            } else if (mx < 150 && sat < 45) {
-                // Teks nama jalan / ikon gelap -> pertegas sedikit kontrasnya
-                nr = (r * 3) / 4; ng = (g * 3) / 4; nb = (b * 3) / 4;
+            } else if (mx < 155 && sat < 45) {
+                // Teks nama jalan, rel, & ikon gelap -> pertegas ketajaman
+                nr = (r * 2) / 3; ng = (g * 2) / 3; nb = (b * 2) / 3;
+            } else if (sat <= 9 && lum >= 145 && lum <= 243) {
+                // Garis tepi jalan (casing) & gang abu netral -> gelapkan agar garis jalan tetap tegas di layar TFT terang
+                int v = Math.max(92, Math.min(164, Math.round(lum * 0.62f)));
+                nr = v - 4; ng = v; nb = v + 6;
             } else if (b > r + 12 && b >= g - 4 && sat >= 14) {
-                // Sungai / danau / laut -> biru datar bersih (#A8D2EB)
-                nr = 168; ng = 210; nb = 235;
+                // Sungai / danau / laut -> biru datar bersih (#90C4E8)
+                nr = 144; ng = 196; nb = 232;
             } else if (g > r + 8 && g > b + 6 && sat >= 12) {
-                // Taman / area hijau -> hijau datar bersih (#CEE4C2)
-                nr = 206; ng = 228; nb = 194;
-            } else if (sat >= 38 && (r - b) >= 28 && lum > 135) {
-                // Jalan utama / arteri / tol -> biarkan jelas terlihat
-                nr = r; ng = g; nb = b;
-            } else if (lum >= 204 && sat <= 24) {
-                // Latar tanah, bangunan, & arsir abu-abu muda -> ratakan jadi abu hangat seragam (#E4E7E1)
-                nr = 228; ng = 231; nb = 225;
+                // Taman / area hijau -> hijau datar teduh (#B6D6A6)
+                nr = 182; ng = 214; nb = 166;
+            } else if (sat >= 26 && (r - b) >= 22 && lum > 120) {
+                // Jalan utama / arteri / tol (oranye-kuning) -> pertahankan & pertegas kontrasnya
+                nr = Math.min(255, r + 8); ng = g; nb = Math.max(0, b - 20);
+            } else if (lum >= 190 && sat <= 28) {
+                // Latar tanah krem & noise bangunan -> ratakan jadi abu sedang (#C8D0D8) agar jalan putih & garis tepi menonjol
+                nr = 200; ng = 208; nb = 216;
             } else {
                 nr = r; ng = g; nb = b;
             }
@@ -1392,10 +1396,10 @@ public final class NativeMapStreamer {
     private static void drawMarker(Canvas c, float cx, float cy, float SC, boolean navOn, float accPx) {
         final float R = ("split".equals(layout) ? 8.5f : 10f) * SC;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        if (accPx > 12f * SC) {                         // halo akurasi GPS proporsional: dibatasi agar tidak menutup separuh peta
-            float rr = Math.min(accPx, mapWidth() * 0.22f);
-            p.setStyle(Paint.Style.FILL); p.setColor(0x302979FF); c.drawCircle(cx, cy, rr, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, SC)); p.setColor(0x802979FF); c.drawCircle(cx, cy, rr, p);
+        if (accPx > 12f * SC) {                         // halo akurasi GPS proporsional: dibuat tipis agar tidak menutupi jalan di sekitar motor
+            float rr = Math.min(accPx, mapWidth() * ("split".equals(layout) ? 0.14f : 0.18f));
+            p.setStyle(Paint.Style.FILL); p.setColor(0x182979FF); c.drawCircle(cx, cy, rr, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, SC)); p.setColor(0x552979FF); c.drawCircle(cx, cy, rr, p);
         }
         if (navOn) {                                   // panah biru (heading-up → selalu menghadap atas)
             float ah = R * 1.4f, aw = R * 0.9f;
