@@ -9885,7 +9885,7 @@ async function _fdSetupWebGatt(){
   try{
     const services = await _fdServer.getPrimaryServices(FD_SERVICE_FFE0);
     for(const svc of services){
-      await pickFromService(svc, [FD_CHAR_FFEC, FD_CHAR_FFE1], [CHAR_FFE2_UUID, JK_CHAR_WRITE_UUID, FD_CHAR_FFE1]);
+      await pickFromService(svc, [FD_CHAR_FFEC, FD_CHAR_FFE1], [FD_CHAR_FFEC, CHAR_FFE2_UUID, JK_CHAR_WRITE_UUID, FD_CHAR_FFE1]);
       if(_fdNotifyChar) break;
     }
   }catch(e){}
@@ -10005,11 +10005,17 @@ window.onFardriverConnected = function(name){
   _fdUpdatePairUI();
   showToast('🎛️ Fardriver tersambung');
   log('Fardriver: tersambung ✓ — menunggu stream frame 0xAA (FFEC/FFE1)...','sys');
-  _fdNoDataTimer = setTimeout(()=>{
-    if(!fardriverData.connected || fardriverData.lastRxAt > _fdConnectedAt) return;
-    log('Fardriver: belum ada stream masuk — mengirim trigger status 0x07 (pastikan kontak motor ON)...','sys');
-    _fdWriteHex('AA07F8000000A956');
-  }, 2200);
+  // Keep-alive tiap 1 detik (seperti app resmi Fardriver) agar controller terus mengirim data.
+  let _fdTick = 0;
+  _fdNoDataTimer = setInterval(()=>{
+    if(!fardriverData.connected){ clearInterval(_fdNoDataTimer); return; }
+    _fdWriteHex('AA13EC07095F18E7');
+    // Belum ada frame valid: kirim juga trigger status 0x07 tiap 3 detik.
+    if(++_fdTick % 3 === 0 && _fdFrameLogCount === 0){
+      log('Fardriver: belum ada frame valid — kirim trigger 0x07 (pastikan kontak motor ON)...','sys');
+      _fdWriteHex('AA07F8000000A956');
+    }
+  }, 1000);
   if(typeof window.onHeadUnitConnectionEvent === 'function') window.onHeadUnitConnectionEvent(true, 'fardriver');
 };
 
