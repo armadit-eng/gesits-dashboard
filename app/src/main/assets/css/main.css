@@ -801,6 +801,7 @@ body.light .trip-cmp-toggle{background:#ffffff;border-color:#cbd4de;color:#17202
 .dest-fav-btn{background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:9px;width:32px;height:32px;cursor:pointer;flex-shrink:0;font-size:15px;display:flex;align-items:center;justify-content:center}
 
 /* ── CHARGING MARKER ── */
+.mapboxgl-popup,.maplibregl-popup{z-index:25}
 .mapboxgl-popup-content{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:10px 12px;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:280px}
 .mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip,.mapboxgl-popup-anchor-bottom-left .mapboxgl-popup-tip,.mapboxgl-popup-anchor-bottom-right .mapboxgl-popup-tip{border-top-color:var(--card2)}
 .mapboxgl-popup-anchor-top .mapboxgl-popup-tip,.mapboxgl-popup-anchor-top-left .mapboxgl-popup-tip,.mapboxgl-popup-anchor-top-right .mapboxgl-popup-tip{border-bottom-color:var(--card2)}
@@ -811,7 +812,7 @@ body.light .trip-cmp-toggle{background:#ffffff;border-color:#cbd4de;color:#17202
 .maplibregl-popup-anchor-top .maplibregl-popup-tip,.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,.maplibregl-popup-anchor-top-right .maplibregl-popup-tip{border-bottom-color:var(--card2)}
 .maplibregl-popup-anchor-left .maplibregl-popup-tip{border-right-color:var(--card2)}
 .maplibregl-popup-anchor-right .maplibregl-popup-tip{border-left-color:var(--card2)}
-.maplibregl-popup-close-button,.mapboxgl-popup-close-button{color:var(--muted);font-size:18px;padding:2px 8px}
+.maplibregl-popup-close-button,.mapboxgl-popup-close-button{color:var(--muted);font-size:18px;padding:2px 8px;min-width:28px;min-height:28px}
 .maplibregl-popup-close-button:hover,.mapboxgl-popup-close-button:hover{background:transparent;color:var(--text)}
 .pc-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:1;padding:7px 6px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:11px;font-weight:700;cursor:pointer}
 .pc-btn.pri{flex:1.6;background:var(--accent);color:#fff;border:0}

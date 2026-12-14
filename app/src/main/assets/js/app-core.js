@@ -212,6 +212,9 @@ async function hydratePwaApkBannerInfo(){
       const clean = _humanizeChangelogLines(release.notes);
       if(clean.length) sub.textContent = 'Terbaru: ' + clean[0];
     }
+    if(!IS_NATIVE_ANDROID && typeof APP_VERSION !== 'undefined' && _compareVersions(release.tag, APP_VERSION) > 0 && 'serviceWorker' in navigator){
+      try{ navigator.serviceWorker.getRegistration().then(r => { if(r) r.update(); }); }catch(_){}
+    }
   }catch(e){}
 }
 
@@ -20122,6 +20125,8 @@ async function showMapPlaceCard(lng,lat,point){
   c.straightKm=(userLat!=null&&userLng!=null)?haversine(userLat,userLng,c.lat,c.lng)/1000:null;
   _placePopup=new mapboxgl.Popup({offset:14,closeButton:true,maxWidth:'280px'})
     .setLngLat([c.lng,c.lat]).setHTML(_placeCardHTML(c,true)).addTo(mapInstance);
+  _placePopup.on('close', ()=>{ _placePopup=null; try{ if(typeof _pttPaint==='function') _pttPaint(); }catch(e){} });
+  try{ if(typeof _pttPaint==='function') _pttPaint(); }catch(e){}
   // rute + ETA berjalan paralel dgn reverse geocode; kartu di-render ulang begitu datanya masuk
   _placeRouteInfo(c).then(()=>{ if(_placeCard===c && _placePopup) _placePopup.setHTML(_placeCardHTML(c,false)); });
   // 2) nama/alamat lengkap lewat reverse geocode (Mapbox, cadangan Nominatim)

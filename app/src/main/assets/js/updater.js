@@ -10,7 +10,7 @@ let pendingSW = null;
 
 if ('serviceWorker' in navigator && !IS_NATIVE_ANDROID) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
       .then(reg => {
         console.log('SW registered:', reg.scope);
 
@@ -27,6 +27,11 @@ if ('serviceWorker' in navigator && !IS_NATIVE_ANDROID) {
               showUpdateBanner(newWorker);
             }
           });
+        });
+
+        setTimeout(() => { try { reg.update(); } catch (e) {} }, 4000);
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && navigator.onLine) { try { reg.update(); } catch (e) {} }
         });
       })
       .catch(err => console.warn('SW failed:', err));

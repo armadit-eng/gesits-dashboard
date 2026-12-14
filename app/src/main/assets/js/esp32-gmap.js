@@ -3386,29 +3386,73 @@ function _pttPaint(){
   _intercomSync();
   const b = document.getElementById('pttFab');
   if(!b) return;
-  b.style.display = _konvoiCfg.active ? 'block' : 'none';
+  const navSc = document.getElementById('screen-navigasi');
+  const onNav = !!(navSc && navSc.classList.contains('active'));
+  const placeOpen = !!(typeof _placePopup !== 'undefined' && _placePopup);
+  const destPanel = document.getElementById('destPanel');
+  const destOpen = !!(destPanel && destPanel.style.display !== 'none');
+  const modalOpen = !!document.querySelector('.modal-overlay.show, .np-sheet-bg.show, #rideLockOverlay.show');
+  const show = !!(_konvoiCfg.active && (_pttRec || (onNav && !placeOpen && !destOpen && !modalOpen)));
+  b.style.display = show ? 'inline-flex' : 'none';
+  if(!show) return;
+  const navClean = !!(navSc && navSc.classList.contains('nav-clean'));
+  b.style.bottom = navClean ? 'calc(88px + env(safe-area-inset-bottom,0px))' : '70px';
   b.textContent = _pttRec ? '⏹ Kirim' : '🎙 Bicara';
-  b.style.background = _pttRec ? '#e53935' : '#0288d1';
+  b.style.background = _pttRec ? '#e53935' : 'rgba(2,136,209,0.94)';
 }
 async function pttToggle(){
-  if(_pttRec){ _pttRec.stop(); return; }
+  if(_pttRec){ try{ if(_pttRec.state !== 'inactive') _pttRec.stop(); }catch(e){} return; }
   if(_pttBusy || !_konvoiCfg.active) return;
+  if(!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function'){
+    showToast('Browser ini belum mendukung rekaman suara interkom');
+    return;
+  }
   _pttBusy = true;
   try{
     const stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
-    const rec = new MediaRecorder(stream, { audioBitsPerSecond:16000 });
+    const candTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
+    const pickedMime = (typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function')
+      ? (candTypes.find(t => { try{ return MediaRecorder.isTypeSupported(t); }catch(_){ return false; } }) || '')
+      : '';
+    let rec;
+    try{
+      const opts = { audioBitsPerSecond: 16000 };
+      if(pickedMime) opts.mimeType = pickedMime;
+      rec = new MediaRecorder(stream, opts);
+    }catch(_){
+      rec = pickedMime ? new MediaRecorder(stream, { mimeType: pickedMime }) : new MediaRecorder(stream);
+    }
     const parts = [];
-    const timer = setTimeout(()=>{ if(rec.state==='recording') rec.stop(); }, 8000);
-    rec.ondataavailable = e=>{ if(e.data.size) parts.push(e.data); };
+    let approxBytes = 0;
+    let autoStopping = false;
+    const timer = setTimeout(()=>{ if(rec.state==='recording'){ autoStopping = true; rec.stop(); } }, 7000);
+    rec.ondataavailable = e=>{
+      if(e.data && e.data.size){
+        parts.push(e.data);
+        approxBytes += e.data.size;
+        if(!autoStopping && approxBytes >= 95000 && rec.state === 'recording'){
+          autoStopping = true;
+          try{ rec.stop(); }catch(_){}
+        }
+      }
+    };
     rec.onstop = async()=>{
       clearTimeout(timer);
       stream.getTracks().forEach(t=>t.stop());
       _pttRec = null; _pttPaint();
-      const blob = new Blob(parts, { type:rec.mimeType });
-      if(!blob.size || blob.size > 60000){ showToast('Rekaman kosong atau terlalu besar'); return; }
-      if(_konvoiCtrl({ type:'voice', mime:blob.type, data:await _blobToBase64(blob) })) showToast('🎙 Suara terkirim');
+      const outMime = rec.mimeType || pickedMime || (parts[0] && parts[0].type) || 'audio/webm';
+      const blob = new Blob(parts, { type: outMime });
+      if(!blob.size || blob.size < 250){
+        showToast('Rekaman kosong — ketuk Bicara lalu tahan minimal 1 detik');
+        return;
+      }
+      if(blob.size > 120000){
+        showToast('Rekaman terlalu panjang untuk interkom — coba lebih singkat');
+        return;
+      }
+      if(_konvoiCtrl({ type:'voice', mime:blob.type || outMime, data:await _blobToBase64(blob) })) showToast('🎙 Suara terkirim');
     };
-    rec.start();
+    try{ rec.start(250); }catch(_){ rec.start(); }
     _pttRec = rec; _pttPaint();
   }catch(e){
     console.error('[INTERKOM]', (e && e.message) || String(e));
@@ -3429,8 +3473,8 @@ function _pttPlayNext(){
 }
 function _pttReceive(d){
   if(_intercomCode) return;   // diputar oleh layanan native
-  const mime = String(d.mime || '');
-  if(!/^audio\/[\w.+-]+(;\s*codecs=[\w.,]+)?$/.test(mime) || typeof d.data !== 'string' || d.data.length > 90000) return;
+  const mime = String(d.mime || '').trim();
+  if(!/^audio\/[\w.+-]+(?:\s*;\s*codecs=["']?[\w.,-]+["']?)?$/i.test(mime) || typeof d.data !== 'string' || d.data.length > 170000) return;
   if(_pttQueue.length >= 5) _pttQueue.shift();
   _pttQueue.push({ by:String(d.by || 'Anggota').replace(/[<>&"']/g,'').slice(0,24), url:`data:${mime};base64,${d.data}` });
   _pttPlayNext();
@@ -3438,9 +3482,11 @@ function _pttReceive(d){
 setTimeout(()=>{
   const b = document.createElement('button');
   b.id = 'pttFab'; b.type = 'button'; b.onclick = pttToggle;
-  b.style.cssText = 'display:none;position:fixed;left:20px;bottom:230px;z-index:550;min-width:96px;min-height:64px;border:0;border-radius:20px;color:#fff;font-weight:700;font-size:16px';
-  document.body.appendChild(b);
-  setInterval(_pttPaint, 1000);
+  b.style.cssText = 'display:none;position:absolute;left:10px;bottom:70px;z-index:16;align-items:center;justify-content:center;gap:6px;min-width:94px;min-height:44px;padding:0 14px;border:1px solid rgba(255,255,255,0.22);border-radius:999px;color:#fff;font-weight:700;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,0.35);backdrop-filter:blur(8px)';
+  const host = document.getElementById('screen-navigasi') || document.body;
+  if(host === document.body) b.style.position = 'fixed';
+  host.appendChild(b);
+  setInterval(_pttPaint, 500);
 }, 1500);
 
 function konvoiSendPing(){
