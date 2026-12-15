@@ -16591,7 +16591,7 @@ function initMap(){
       if(_altBaseline === null) _altBaseline = userAltitude; // baseline blm keisi (mis. GPS fix baru dapat setelah trip udah jalan)
       _trackAltitudeTrend(userAltitude);
     }
-    userMarker.setLngLat([userLng,userLat]);
+    userMarker.setLngLat((window.arMapsActive && navActive && Array.isArray(window._arDisplayPos) && window._arDisplayPos.length === 2) ? window._arDisplayPos : [userLng,userLat]);
     if(navActive && !localStorage.getItem(MARKER_KEY)){
       if(typeof getNavCursorStyle==='function' && getNavCursorStyle()==='rider3d'){
         if(typeof _refreshNav3dMarkerPose==='function') _refreshNav3dMarkerPose();
@@ -26156,7 +26156,6 @@ function getNav3dCamera(headingDeg){
   return { bearing: ((h + cfg.offsetDeg) % 360 + 360) % 360, pitch: cfg.pitch };
 }
 function getNavCamOffset(){
-  if(!navActive) return [0, 0];
   let mapH = 0;
   try{
     const c = mapInstance && typeof mapInstance.getContainer === 'function' ? mapInstance.getContainer() : null;
@@ -26169,6 +26168,7 @@ function getNavCamOffset(){
   if(window.arMapsActive && window.arMapViewMode === 'blend'){
     return [0, Math.round(mapH * (window._arMapFlatActive ? 0.22 : 0.34))];
   }
+  if(!navActive) return [0, 0];
   if(document.body.classList.contains('landscape-mode')){
     const dyLand = Math.max(24, Math.min(68, Math.round(mapH * 0.13)));
     return [0, dyLand];
