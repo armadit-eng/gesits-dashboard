@@ -959,6 +959,7 @@
       _renderArCanvas(now);
       _syncArHudDom(now);
       _syncArMiniMapFollow(now);
+      _stepArRecording(now);
       _arRafId = requestAnimationFrame(step);
     };
     _arRafId = requestAnimationFrame(step);
@@ -970,6 +971,816 @@
       _arRafId = null;
     }
   }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // REKAM VIDEO MODE AR (Kamera + Peta + Jalur AR 3D + Compass + Smart HUD + Mic)
+  // ══════════════════════════════════════════════════════════════════════════
+  const AR_REC_FPS = 30;
+  let _arRecActive = false;
+  let _arRecStarting = false;
+  let _arRecCanvas = null;
+  let _arRecCtx = null;
+  let _arRecW = 576;
+  let _arRecH = 1280;
+  let _arRecUseWebCodecs = false;
+  let _arRecVideoEncoder = null;
+  let _arRecAudioEncoder = null;
+  let _arRecMuxer = null;
+  let _arRecVideoChunksCache = [];
+  let _arRecEncodeCount = 0;
+  let _arRecStartPerfMs = 0;
+  let _arRecLastEncodeMs = 0;
+  let _arRecStartMs = 0;
+  let _arRecTimerId = null;
+  let _arRecAudioCtx = null;
+  let _arRecAudioProc = null;
+  let _arRecAudioSrc = null;
+  let _arRecAudioTrack = null;
+  let _arRecAudioSamples = 0;
+  let _arRecAudioFailed = false;
+  let _arRecMediaRecorder = null;
+  let _arRecChunks = [];
+  let _arRecMime = 'video/mp4';
+  let _arRecLastBlob = null;
+  let _arRecLastFilename = '';
+  let _arRecDoneTimer = null;
+
+  function _arWebCodecsOk(){
+    return typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined' && typeof window.Mp4Muxer !== 'undefined';
+  }
+  function _arHasNativeMic(){
+    return !!(window.Android && typeof window.Android.startNativeMicCapture === 'function');
+  }
+
+  function _calcArRecDims(){
+    const scr = document.getElementById('screen-navigasi');
+    const vw = (scr && scr.clientWidth) || window.innerWidth || 360;
+    const vh = (scr && scr.clientHeight) || window.innerHeight || 780;
+    let scale = Math.min(1, 1280 / Math.max(vw, vh));
+    const estW = vw * scale;
+    const estH = vh * scale;
+    if(estW * estH > 900000){
+      scale *= Math.sqrt(900000 / (estW * estH));
+    }
+    const w = Math.max(320, Math.round((vw * scale) / 16) * 16);
+    const h = Math.max(320, Math.round((vh * scale) / 16) * 16);
+    return { w, h };
+  }
+
+  function _syncArRecUi(){
+    const scr = document.getElementById('screen-navigasi');
+    if(scr) scr.classList.toggle('ar-recording', _arRecActive);
+
+    const btn = document.getElementById('arRecBtn');
+    const ico = document.getElementById('arRecBtnIco');
+    const lbl = document.getElementById('arRecBtnLbl');
+    const badge = document.getElementById('arRecBadge');
+    if(btn) btn.classList.toggle('recording', _arRecActive);
+    if(badge) badge.style.display = _arRecActive ? 'flex' : 'none';
+    if(ico){
+      ico.innerHTML = _arRecActive
+        ? '<rect x="6.5" y="6.5" width="11" height="11" rx="2.4" fill="#ff5252" stroke="none"/>'
+        : '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5" fill="#ff5252" stroke="none"/>';
+    }
+    if(lbl && !_arRecActive){
+      lbl.textContent = _arRecStarting ? 'Siap…' : 'Rekam';
+    }
+  }
+
+  function _updArRecTimer(){
+    const secs = Math.max(0, Math.floor((Date.now() - _arRecStartMs) / 1000));
+    const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+    const ss = String(secs % 60).padStart(2, '0');
+    const txt = mm + ':' + ss;
+    const badgeTxt = document.getElementById('arRecBadgeTxt');
+    if(badgeTxt) badgeTxt.textContent = 'REC ' + txt;
+    const lbl = document.getElementById('arRecBtnLbl');
+    if(lbl && _arRecActive) lbl.textContent = txt;
+  }
+
+  function _drawTextTrunc(ctx, text, x, y, maxW){
+    let t = String(text || '');
+    if(maxW > 12 && ctx.measureText(t).width > maxW){
+      while(t.length > 1 && ctx.measureText(t + '…').width > maxW){
+        t = t.slice(0, -1);
+      }
+      t += '…';
+    }
+    ctx.fillText(t, x, y);
+  }
+
+  function _drawArHudPillsOnRec(ctx, W, H, scrW, scrH){
+    const sc = W / Math.max(1, scrW);
+    const padX = 10 * sc;
+    let curY = 44 * sc; // di bawah arCompassCanvas
+    const maxPillW = Math.min(540 * sc, W - padX * 2);
+
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+
+    // 1. Telemetry Pill
+    const spd = (document.getElementById('arHudSpd')?.textContent || '0').trim();
+    const soc = (document.getElementById('arHudSoc')?.textContent || '—%').trim();
+    const pwr = (document.getElementById('arHudPwr')?.textContent || '— W').trim();
+    const grd = (document.getElementById('arHudGrade')?.textContent || '0%').trim();
+    const hdg = (document.getElementById('arHudHdg')?.textContent || 'U 0°').trim();
+    const telTxt = `${spd} km/h  ·  ${soc}  ·  ${pwr}  ·  ${grd}  ·  ${hdg}`;
+    ctx.font = `700 ${Math.round(11.5 * sc)}px -apple-system,BlinkMacSystemFont,sans-serif`;
+    const telW = Math.min(maxPillW, ctx.measureText(telTxt).width + 32 * sc);
+    const telH = 28 * sc;
+    ctx.beginPath();
+    ctx.roundRect(padX, curY, telW, telH, 10 * sc);
+    ctx.fillStyle = 'rgba(10, 16, 24, 0.72)';
+    ctx.fill();
+    ctx.lineWidth = Math.max(1, sc);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.stroke();
+
+    const liveOn = document.getElementById('arLiveDot')?.classList.contains('live');
+    ctx.beginPath();
+    ctx.arc(padX + 12 * sc, curY + telH * 0.5, 3.8 * sc, 0, Math.PI * 2);
+    ctx.fillStyle = liveOn ? '#00e676' : '#ff5252';
+    ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    _drawTextTrunc(ctx, telTxt, padX + 21 * sc, curY + telH * 0.5, telW - 28 * sc);
+    curY += telH + 5 * sc;
+
+    // 2. Kondisi Jalan / Tanjakan / Cuaca / Bahaya
+    const condTxt = (document.getElementById('arCondTxt')?.textContent || '').trim();
+    const badgeEl = document.getElementById('arCondBadge');
+    const badgeTxt = (badgeEl && badgeEl.style.display !== 'none') ? badgeEl.textContent.trim() : '';
+    if(condTxt){
+      ctx.font = `600 ${Math.round(11 * sc)}px -apple-system,BlinkMacSystemFont,sans-serif`;
+      const bw = badgeTxt ? (ctx.measureText(badgeTxt).width + 18 * sc) : 0;
+      const cw = Math.min(maxPillW, ctx.measureText(condTxt).width + 32 * sc + bw);
+      const ch = 26 * sc;
+      ctx.beginPath();
+      ctx.roundRect(padX, curY, cw, ch, 10 * sc);
+      ctx.fillStyle = 'rgba(14, 20, 28, 0.74)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 183, 77, 0.34)';
+      ctx.stroke();
+
+      const cDot = document.getElementById('arCondDot');
+      ctx.beginPath();
+      ctx.arc(padX + 12 * sc, curY + ch * 0.5, 3.6 * sc, 0, Math.PI * 2);
+      ctx.fillStyle = cDot?.classList.contains('crit') ? '#ff5252' : (cDot?.classList.contains('warn') ? '#ffb74d' : '#38bdf8');
+      ctx.fill();
+
+      ctx.fillStyle = '#f8fafc';
+      _drawTextTrunc(ctx, condTxt, padX + 21 * sc, curY + ch * 0.5, cw - 30 * sc - bw);
+      if(badgeTxt){
+        const bx = padX + cw - bw - 4 * sc;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+        ctx.beginPath();
+        ctx.roundRect(bx, curY + 4 * sc, bw - 2 * sc, ch - 8 * sc, 7 * sc);
+        ctx.fill();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = `800 ${Math.round(9.5 * sc)}px -apple-system,BlinkMacSystemFont,sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(badgeTxt, bx + (bw - 2 * sc) * 0.5, curY + ch * 0.5);
+        ctx.textAlign = 'left';
+      }
+      curY += ch + 5 * sc;
+    }
+
+    // 3. Panduan Navigasi Aktif
+    const navIco = (document.getElementById('arNavIco')?.textContent || '↑').trim();
+    const navMain = (document.getElementById('arNavMain')?.textContent || '').trim();
+    const navSub = (document.getElementById('arNavSub')?.textContent || '').trim();
+    if(navMain){
+      const nw = Math.min(maxPillW, Math.max(250 * sc, maxPillW * 0.92));
+      const nh = 44 * sc;
+      ctx.beginPath();
+      ctx.roundRect(padX, curY, nw, nh, 12 * sc);
+      ctx.fillStyle = 'rgba(8, 22, 20, 0.78)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0, 230, 118, 0.44)';
+      ctx.stroke();
+
+      const icoSz = 28 * sc;
+      ctx.beginPath();
+      ctx.roundRect(padX + 8 * sc, curY + (nh - icoSz) * 0.5, icoSz, icoSz, 8 * sc);
+      ctx.fillStyle = 'rgba(0, 230, 118, 0.22)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0, 230, 118, 0.5)';
+      ctx.stroke();
+
+      ctx.fillStyle = '#00e676';
+      ctx.font = `900 ${Math.round(15 * sc)}px -apple-system,BlinkMacSystemFont,sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(navIco, padX + 8 * sc + icoSz * 0.5, curY + nh * 0.5);
+      ctx.textAlign = 'left';
+
+      const tx = padX + 8 * sc + icoSz + 8 * sc;
+      const tw = nw - (tx - padX) - 10 * sc;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `800 ${Math.round(12 * sc)}px -apple-system,BlinkMacSystemFont,sans-serif`;
+      _drawTextTrunc(ctx, navMain, tx, curY + 15 * sc, tw);
+      if(navSub){
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = `600 ${Math.round(10 * sc)}px -apple-system,BlinkMacSystemFont,sans-serif`;
+        _drawTextTrunc(ctx, navSub, tx, curY + 31 * sc, tw);
+      }
+    }
+
+    // 4. Tag kecil pojok kanan-atas ("GESITS AR")
+    ctx.textAlign = 'right';
+    ctx.font = `800 ${Math.round(9.5 * sc)}px -apple-system,BlinkMacSystemFont,sans-serif`;
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+    ctx.fillText('GESITS AR', W - 10 * sc, 16 * sc);
+
+    ctx.restore();
+  }
+
+  function _drawArRecFrame(now){
+    if(!_arRecCanvas || !_arRecCtx) return;
+    const ctx = _arRecCtx;
+    const W = _arRecW;
+    const H = _arRecH;
+    const scr = document.getElementById('screen-navigasi');
+    const scrRect = scr ? scr.getBoundingClientRect() : null;
+    const scrW = (scrRect && scrRect.width > 0) ? scrRect.width : (window.innerWidth || 360);
+    const scrH = (scrRect && scrRect.height > 0) ? scrRect.height : (window.innerHeight || 780);
+    const scaleX = W / scrW;
+    const scaleY = H / scrH;
+
+    // 1. Live Camera Video (cover-fit + mirror kalau kamera depan)
+    ctx.fillStyle = '#050a12';
+    ctx.fillRect(0, 0, W, H);
+    const video = document.getElementById('arCamVideo');
+    if(video && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0){
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const coverScale = Math.max(W / vw, H / vh);
+      const dw = vw * coverScale;
+      const dh = vh * coverScale;
+      const dx = (W - dw) * 0.5;
+      const dy = (H - dh) * 0.5;
+      ctx.save();
+      if(_arFacing === 'user'){
+        ctx.translate(W, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, dx, dy, dw, dh);
+      ctx.restore();
+    }
+
+    // 2. Scrim lembut agar overlay AR tetap kontras
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, 'rgba(3, 8, 15, 0.56)');
+    grad.addColorStop(0.28, 'rgba(3, 8, 15, 0.06)');
+    grad.addColorStop(0.72, 'rgba(3, 8, 15, 0.06)');
+    grad.addColorStop(1, 'rgba(3, 8, 15, 0.58)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // 3. Layer Peta (Blend Transparan atau Mini-Map pojok kiri-bawah)
+    try{
+      if(window.arMapViewMode !== 'hud' && typeof mapInstance !== 'undefined' && mapInstance && typeof mapInstance.getCanvas === 'function'){
+        const mapCanvas = mapInstance.getCanvas();
+        if(mapCanvas && mapCanvas.width > 0 && mapCanvas.height > 0){
+          if(window.arMapViewMode === 'blend'){
+            ctx.save();
+            ctx.globalAlpha = _arOpacity;
+            ctx.drawImage(mapCanvas, 0, 0, W, H);
+            ctx.restore();
+          } else if(window.arMapViewMode === 'minimap'){
+            const mapEl = document.getElementById('mapContainer');
+            const mr = mapEl ? mapEl.getBoundingClientRect() : null;
+            let mx, my, mw, mh;
+            if(mr && scrRect && mr.width > 10 && mr.height > 10){
+              mx = (mr.left - scrRect.left) * scaleX;
+              my = (mr.top - scrRect.top) * scaleY;
+              mw = mr.width * scaleX;
+              mh = mr.height * scaleY;
+            } else {
+              mw = 166 * scaleX;
+              mh = 166 * scaleY;
+              mx = 12 * scaleX;
+              my = H - mh - 74 * scaleY;
+            }
+            const rad = 20 * scaleX;
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(mx, my, mw, mh, rad);
+            ctx.clip();
+            ctx.drawImage(mapCanvas, mx, my, mw, mh);
+            ctx.restore();
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(mx, my, mw, mh, rad);
+            ctx.lineWidth = Math.max(1.5, 1.5 * scaleX);
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+    }catch(_){}
+
+    // 4. AR 3D Canvas (karpet rute, chevron, beacon belokan, SPKLU, bahaya)
+    try{
+      const hudCv = document.getElementById('arHudCanvas');
+      if(hudCv && hudCv.width > 0 && hudCv.height > 0){
+        ctx.drawImage(hudCv, 0, 0, W, H);
+      }
+    }catch(_){}
+
+    // 5. Compass Ribbon di atas
+    try{
+      const cmpCv = document.getElementById('arCompassCanvas');
+      if(cmpCv && cmpCv.width > 0 && cmpCv.height > 0){
+        const cw = Math.min(280 * scaleX, W * 0.72);
+        const ch = (cmpCv.height / cmpCv.width) * cw;
+        ctx.drawImage(cmpCv, (W - cw) * 0.5, 8 * scaleY, cw, ch);
+      }
+    }catch(_){}
+
+    // 6. Smart-Glasses HUD Pills (Telemetry, Kondisi Jalan/Hujan/Tanjakan, Navigasi)
+    try{
+      _drawArHudPillsOnRec(ctx, W, H, scrW, scrH);
+    }catch(_){}
+  }
+
+  function _stepArRecording(now){
+    if(!_arRecActive) return;
+    _drawArRecFrame(now);
+    if(_arRecUseWebCodecs && _arRecVideoEncoder && _arRecVideoEncoder.state === 'configured'){
+      const minStepMs = (1000 / AR_REC_FPS) - 2;
+      if((now - _arRecLastEncodeMs) >= minStepMs && _arRecVideoEncoder.encodeQueueSize <= 4){
+        _arRecLastEncodeMs = now;
+        try{
+          const tsUs = Math.max(0, Math.round((now - _arRecStartPerfMs) * 1000));
+          const frame = new VideoFrame(_arRecCanvas, { timestamp: tsUs, duration: Math.round(1e6 / AR_REC_FPS) });
+          const keyFrame = (_arRecEncodeCount % (AR_REC_FPS * 2)) === 0;
+          _arRecVideoEncoder.encode(frame, { keyFrame });
+          frame.close();
+          _arRecEncodeCount++;
+        }catch(e){
+          console.warn('AR VideoEncoder encode skip:', e);
+        }
+      }
+    }
+  }
+
+  function _arArrayBufToBase64(buf){
+    let bin = '';
+    const bytes = new Uint8Array(buf);
+    const step = 8192;
+    for(let i = 0; i < bytes.length; i += step){
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    }
+    return btoa(bin);
+  }
+
+  function _showArRecDonePill(text){
+    const pill = document.getElementById('arRecDonePill');
+    const txt = document.getElementById('arRecDoneTxt');
+    const gal = document.getElementById('arRecGalleryBtn');
+    const shr = document.getElementById('arRecShareBtn');
+    if(txt) txt.textContent = text || 'Video AR tersimpan';
+    const isNative = !!(window.Android && typeof window.Android.openLastMediaInGallery === 'function');
+    if(gal) gal.style.display = isNative ? 'inline-block' : 'none';
+    if(shr) shr.style.display = (isNative || !!navigator.share) ? 'inline-block' : 'none';
+    if(pill) pill.style.display = 'flex';
+    clearTimeout(_arRecDoneTimer);
+    _arRecDoneTimer = setTimeout(() => {
+      const p = document.getElementById('arRecDonePill');
+      if(p) p.style.display = 'none';
+    }, 8000);
+  }
+
+  window.arDismissRecDonePill = function(){
+    clearTimeout(_arRecDoneTimer);
+    const p = document.getElementById('arRecDonePill');
+    if(p) p.style.display = 'none';
+  };
+
+  window.arOpenLastVideo = function(){
+    if(window.Android && typeof window.Android.openLastMediaInGallery === 'function'){
+      try{ window.Android.openLastMediaInGallery(); }catch(_){}
+    }
+  };
+
+  window.arShareLastVideo = async function(){
+    if(window.Android && typeof window.Android.shareLastSavedMedia === 'function'){
+      try{
+        if(window.Android.shareLastSavedMedia('Rekaman AR GESITS')) return;
+      }catch(_){}
+    }
+    if(_arRecLastBlob && navigator.share){
+      try{
+        const f = new File([_arRecLastBlob], _arRecLastFilename || 'GESITS_AR.mp4', { type: _arRecLastBlob.type || 'video/mp4' });
+        await navigator.share({ files: [f], title: 'Rekaman AR GESITS' });
+      }catch(_){}
+    }
+  };
+
+  async function _saveArVideoBlob(blob, ext, mime){
+    _arRecLastBlob = blob;
+    const filename = 'GESITS_AR_' + Date.now() + '.' + ext;
+    _arRecLastFilename = filename;
+
+    const hasChunked = window.Android
+      && typeof window.Android.startVideoWrite === 'function'
+      && typeof window.Android.appendVideoChunk === 'function'
+      && typeof window.Android.finalizeVideoWrite === 'function';
+
+    if(hasChunked){
+      const CHUNK = 300000;
+      try{
+        const ok = window.Android.startVideoWrite(filename, mime || 'video/mp4');
+        if(ok === false) throw new Error('startVideoWrite gagal');
+        let off = 0;
+        while(off < blob.size){
+          const buf = await blob.slice(off, off + CHUNK).arrayBuffer();
+          const appended = window.Android.appendVideoChunk(_arArrayBufToBase64(buf));
+          if(appended === false) throw new Error('appendVideoChunk gagal');
+          off += CHUNK;
+        }
+        const uri = window.Android.finalizeVideoWrite();
+        if(uri === '') throw new Error('finalizeVideoWrite gagal');
+        _showArRecDonePill('🎬 Video AR tersimpan');
+        if(_arRecAudioFailed && typeof showToast === 'function'){
+          showToast('⚠️ Video AR tersimpan tanpa suara');
+        }
+        return;
+      }catch(e){
+        console.error('AR simpan video chunked gagal:', e);
+        if(typeof showToast === 'function') showToast('Gagal menyimpan video AR: ' + (e.message || e));
+        return;
+      }
+    }
+
+    if(window.Android && typeof window.Android.saveVideo === 'function'){
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if(!reader.result) return;
+        const b64 = String(reader.result).split(',')[1];
+        window.Android.saveVideo(b64, filename, mime || 'video/mp4');
+        _showArRecDonePill('🎬 Video AR tersimpan');
+      };
+      reader.readAsDataURL(blob);
+      return;
+    }
+
+    // Fallback browser
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    _showArRecDonePill('🎬 Video AR diunduh');
+  }
+
+  function _cleanupArAudio(){
+    try{
+      if(_arHasNativeMic() && typeof window.Android.stopNativeMicCapture === 'function'){
+        window.Android.stopNativeMicCapture();
+        window.onNativeAudioChunk = null;
+      }
+    }catch(_){}
+    try{ if(_arRecAudioProc){ _arRecAudioProc.disconnect(); _arRecAudioProc.onaudioprocess = null; } }catch(_){}
+    try{ if(_arRecAudioSrc) _arRecAudioSrc.disconnect(); }catch(_){}
+    try{ if(_arRecAudioCtx) _arRecAudioCtx.close().catch(()=>{}); }catch(_){}
+    if(_arRecAudioTrack){
+      try{ _arRecAudioTrack.stop(); }catch(_){}
+    }
+    _arRecAudioProc = null;
+    _arRecAudioSrc = null;
+    _arRecAudioCtx = null;
+    _arRecAudioTrack = null;
+  }
+
+  function _teardownArWebCodecs(){
+    _cleanupArAudio();
+    try{ if(_arRecVideoEncoder && _arRecVideoEncoder.state !== 'closed') _arRecVideoEncoder.close(); }catch(_){}
+    try{ if(_arRecAudioEncoder && _arRecAudioEncoder.state !== 'closed') _arRecAudioEncoder.close(); }catch(_){}
+    _arRecVideoEncoder = null;
+    _arRecAudioEncoder = null;
+    _arRecMuxer = null;
+    _arRecVideoChunksCache = [];
+    _arRecUseWebCodecs = false;
+  }
+
+  async function _requestMicReadyIfNative(){
+    if(!_arHasNativeMic()) return true;
+    if(!window.Android || typeof window.Android.requestMicPermission !== 'function') return true;
+    return await new Promise(resolve => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if(!settled){ settled = true; resolve(false); }
+      }, 2500);
+      const prev = window.onMicPermissionResult;
+      window.onMicPermissionResult = (granted) => {
+        try{ if(typeof prev === 'function') prev(granted); }catch(_){}
+        if(!settled){
+          settled = true;
+          clearTimeout(timer);
+          resolve(!!granted);
+        }
+      };
+      try{ window.Android.requestMicPermission(); }catch(_){
+        clearTimeout(timer);
+        resolve(false);
+      }
+    });
+  }
+
+  async function _startArWebCodecs(micAllowed){
+    const { Muxer, ArrayBufferTarget } = window.Mp4Muxer;
+    const useNativeMic = _arHasNativeMic() && micAllowed;
+    let audioRate = 44100;
+    let audioCh = 1;
+    let hasAudio = false;
+
+    if(typeof AudioEncoder !== 'undefined' && typeof AudioData !== 'undefined'){
+      if(useNativeMic){
+        hasAudio = true;
+      } else if(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function'){
+        try{
+          const aStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const at = aStream.getAudioTracks()[0];
+          if(at){
+            _arRecAudioTrack = at;
+            _arRecAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            _arRecAudioSrc = _arRecAudioCtx.createMediaStreamSource(new MediaStream([at]));
+            audioRate = _arRecAudioCtx.sampleRate;
+            audioCh = Math.max(1, Math.min(2, _arRecAudioSrc.channelCount || 1));
+            hasAudio = true;
+          }
+        }catch(_){
+          hasAudio = false;
+        }
+      }
+    }
+
+    _arRecMuxer = new Muxer({
+      target: new ArrayBufferTarget(),
+      video: {
+        codec: 'avc',
+        width: _arRecW,
+        height: _arRecH,
+        colorSpace: { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false }
+      },
+      audio: hasAudio ? { codec: 'aac', numberOfChannels: audioCh, sampleRate: audioRate } : undefined,
+      fastStart: 'in-memory',
+      firstTimestampBehavior: 'offset'
+    });
+
+    _arRecVideoChunksCache = [];
+    _arRecVideoEncoder = new VideoEncoder({
+      output: (chunk, meta) => {
+        const fixedMeta = meta ? { ...meta } : {};
+        if(!fixedMeta.decoderConfig){
+          fixedMeta.decoderConfig = { codec: 'avc1.42001f', codedWidth: _arRecW, codedHeight: _arRecH };
+        } else if(!fixedMeta.decoderConfig.colorSpace){
+          fixedMeta.decoderConfig = { ...fixedMeta.decoderConfig };
+        }
+        if(!fixedMeta.decoderConfig.colorSpace){
+          fixedMeta.decoderConfig.colorSpace = { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false };
+        }
+        const dur = (typeof chunk.duration === 'number' && chunk.duration >= 0) ? chunk.duration : Math.round(1e6 / AR_REC_FPS);
+        const data = new Uint8Array(chunk.byteLength);
+        chunk.copyTo(data);
+        _arRecVideoChunksCache.push({ data, type: chunk.type, timestamp: chunk.timestamp, duration: dur, meta: fixedMeta });
+        _arRecMuxer.addVideoChunkRaw(data, chunk.type, chunk.timestamp, dur, fixedMeta);
+      },
+      error: e => console.error('AR VideoEncoder error:', e)
+    });
+    _arRecVideoEncoder.configure({
+      codec: 'avc1.42001f',
+      width: _arRecW,
+      height: _arRecH,
+      bitrate: 5_000_000,
+      framerate: AR_REC_FPS
+    });
+
+    _arRecAudioFailed = false;
+    if(hasAudio){
+      _arRecAudioEncoder = new AudioEncoder({
+        output: (chunk, meta) => _arRecMuxer.addAudioChunk(chunk, meta),
+        error: e => {
+          console.warn('AR AudioEncoder error:', e);
+          _arRecAudioFailed = true;
+        }
+      });
+      _arRecAudioEncoder.configure({
+        codec: 'mp4a.40.2',
+        numberOfChannels: audioCh,
+        sampleRate: audioRate,
+        bitrate: 128000
+      });
+      _arRecAudioSamples = 0;
+
+      if(useNativeMic){
+        window.onNativeAudioChunk = (b64Pcm) => {
+          if(!_arRecActive || !_arRecUseWebCodecs || !_arRecAudioEncoder || _arRecAudioEncoder.state !== 'configured') return;
+          try{
+            const bin = atob(b64Pcm);
+            const len = bin.length;
+            const bytes = new Uint8Array(len);
+            for(let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+            const view = new DataView(bytes.buffer);
+            const nSamp = len / 2;
+            const f32 = new Float32Array(nSamp);
+            for(let i = 0; i < nSamp; i++) f32[i] = view.getInt16(i * 2, true) / 32768;
+            const frames = nSamp / audioCh;
+            const tsUs = Math.round((_arRecAudioSamples / audioRate) * 1e6);
+            const ad = new AudioData({ format: 'f32', sampleRate: audioRate, numberOfFrames: frames, numberOfChannels: audioCh, timestamp: tsUs, data: f32 });
+            _arRecAudioEncoder.encode(ad);
+            ad.close();
+            _arRecAudioSamples += frames;
+          }catch(_){}
+        };
+        window.onNativeMicError = () => { _arRecAudioFailed = true; };
+        window.Android.startNativeMicCapture();
+      } else if(_arRecAudioSrc && _arRecAudioCtx){
+        _arRecAudioProc = _arRecAudioCtx.createScriptProcessor(4096, audioCh, audioCh);
+        _arRecAudioProc.onaudioprocess = (ev) => {
+          if(!_arRecActive || !_arRecAudioEncoder || _arRecAudioEncoder.state !== 'configured') return;
+          const inp = ev.inputBuffer;
+          const frames = inp.length;
+          const nCh = inp.numberOfChannels;
+          const inter = new Float32Array(frames * nCh);
+          for(let c = 0; c < nCh; c++){
+            const chD = inp.getChannelData(c);
+            for(let i = 0; i < frames; i++) inter[i * nCh + c] = chD[i];
+          }
+          const tsUs = Math.round((_arRecAudioSamples / audioRate) * 1e6);
+          try{
+            const ad = new AudioData({ format: 'f32', sampleRate: audioRate, numberOfFrames: frames, numberOfChannels: nCh, timestamp: tsUs, data: inter });
+            _arRecAudioEncoder.encode(ad);
+            ad.close();
+          }catch(_){}
+          _arRecAudioSamples += frames;
+        };
+        _arRecAudioSrc.connect(_arRecAudioProc);
+        const gain0 = _arRecAudioCtx.createGain();
+        gain0.gain.value = 0;
+        _arRecAudioProc.connect(gain0);
+        gain0.connect(_arRecAudioCtx.destination);
+      }
+    }
+
+    _arRecUseWebCodecs = true;
+    _arRecEncodeCount = 0;
+    _arRecMime = 'video/mp4';
+    _arRecStartPerfMs = performance.now();
+    _arRecLastEncodeMs = 0;
+  }
+
+  async function _startArLegacyRecorder(){
+    if(typeof _arRecCanvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined'){
+      throw new Error('Perangkat tidak mendukung perekaman video canvas');
+    }
+    const stream = _arRecCanvas.captureStream(AR_REC_FPS);
+    const tracks = stream.getVideoTracks();
+    if(!_arHasNativeMic() && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function'){
+      try{
+        const aStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const at = aStream.getAudioTracks()[0];
+        if(at){ _arRecAudioTrack = at; tracks.push(at); }
+      }catch(_){}
+    }
+    const combined = new MediaStream(tracks);
+    const candidates = ['video/mp4;codecs=avc1,mp4a', 'video/mp4;codecs=h264,aac', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const chosen = candidates.find(c => { try{ return MediaRecorder.isTypeSupported(c); }catch(_){ return false; } }) || 'video/webm';
+    _arRecMime = chosen.split(';')[0];
+    _arRecChunks = [];
+    _arRecMediaRecorder = new MediaRecorder(combined, { mimeType: chosen });
+    _arRecMediaRecorder.ondataavailable = e => { if(e.data && e.data.size > 0) _arRecChunks.push(e.data); };
+    _arRecMediaRecorder.onstop = () => {
+      const ext = _arRecMime === 'video/mp4' ? 'mp4' : 'webm';
+      const blob = new Blob(_arRecChunks, { type: _arRecMime });
+      _arRecChunks = [];
+      _cleanupArAudio();
+      if(blob.size > 0) _saveArVideoBlob(blob, ext, _arRecMime);
+    };
+    if(_arRecMime === 'video/mp4') _arRecMediaRecorder.start();
+    else _arRecMediaRecorder.start(1000);
+    _arRecUseWebCodecs = false;
+  }
+
+  async function _stopArWebCodecs(){
+    _cleanupArAudio();
+    try{ if(_arRecVideoEncoder && _arRecVideoEncoder.state !== 'closed') await _arRecVideoEncoder.flush(); }catch(e){ console.warn('AR flush video:', e); }
+    try{ if(_arRecAudioEncoder && _arRecAudioEncoder.state !== 'closed') await _arRecAudioEncoder.flush(); }catch(e){ console.warn('AR flush audio:', e); _arRecAudioFailed = true; }
+
+    try{
+      if(_arRecMuxer) _arRecMuxer.finalize();
+      const buf = _arRecMuxer ? _arRecMuxer.target.buffer : null;
+      if(buf && buf.byteLength > 0){
+        await _saveArVideoBlob(new Blob([buf], { type: 'video/mp4' }), 'mp4', 'video/mp4');
+      } else {
+        throw new Error('buffer kosong');
+      }
+    }catch(e){
+      console.warn('AR finalize muxer gagal, coba video-only:', e);
+      try{
+        const { Muxer, ArrayBufferTarget } = window.Mp4Muxer;
+        const fbMuxer = new Muxer({
+          target: new ArrayBufferTarget(),
+          video: { codec: 'avc', width: _arRecW, height: _arRecH, colorSpace: { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false } },
+          fastStart: 'in-memory',
+          firstTimestampBehavior: 'offset'
+        });
+        for(const item of _arRecVideoChunksCache){
+          fbMuxer.addVideoChunkRaw(item.data, item.type, item.timestamp, item.duration, item.meta);
+        }
+        fbMuxer.finalize();
+        const fbBuf = fbMuxer.target.buffer;
+        if(fbBuf && fbBuf.byteLength > 0){
+          _arRecAudioFailed = true;
+          await _saveArVideoBlob(new Blob([fbBuf], { type: 'video/mp4' }), 'mp4', 'video/mp4');
+        }
+      }catch(fbErr){
+        console.error('AR fallback video-only gagal:', fbErr);
+        if(typeof showToast === 'function') showToast('Gagal menyimpan rekaman AR');
+      }
+    } finally {
+      _teardownArWebCodecs();
+    }
+  }
+
+  window.startArRecording = async function(){
+    if(_arRecActive || _arRecStarting || !window.arMapsActive) return;
+    _arRecStarting = true;
+    window.arDismissRecDonePill();
+    _syncArRecUi();
+
+    try{
+      const dims = _calcArRecDims();
+      _arRecW = dims.w;
+      _arRecH = dims.h;
+      if(!_arRecCanvas) _arRecCanvas = document.createElement('canvas');
+      _arRecCanvas.width = _arRecW;
+      _arRecCanvas.height = _arRecH;
+      _arRecCtx = _arRecCanvas.getContext('2d');
+      _drawArRecFrame(performance.now());
+
+      const micAllowed = await _requestMicReadyIfNative();
+      if(!window.arMapsActive){
+        _arRecStarting = false;
+        _syncArRecUi();
+        return;
+      }
+
+      if(_arWebCodecsOk()){
+        try{
+          await _startArWebCodecs(micAllowed);
+        }catch(wcErr){
+          console.warn('AR WebCodecs gagal, fallback MediaRecorder:', wcErr);
+          _teardownArWebCodecs();
+          await _startArLegacyRecorder();
+        }
+      } else {
+        await _startArLegacyRecorder();
+      }
+
+      _arRecActive = true;
+      _arRecStarting = false;
+      _arRecStartMs = Date.now();
+      clearInterval(_arRecTimerId);
+      _arRecTimerId = setInterval(_updArRecTimer, 500);
+      _syncArRecUi();
+      _updArRecTimer();
+      if(typeof showToast === 'function') showToast('🔴 Merekam Mode AR (kamera + peta + HUD)');
+    }catch(err){
+      _arRecActive = false;
+      _arRecStarting = false;
+      _teardownArWebCodecs();
+      _syncArRecUi();
+      if(typeof showToast === 'function') showToast('Gagal mulai rekam AR: ' + (err.message || err));
+    }
+  };
+
+  window.stopArRecording = function(){
+    if(!_arRecActive) return;
+    _arRecActive = false;
+    clearInterval(_arRecTimerId);
+    _arRecTimerId = null;
+    _syncArRecUi();
+    if(typeof showToast === 'function') showToast('Menyimpan video AR…');
+    if(_arRecUseWebCodecs){
+      _stopArWebCodecs();
+    } else if(_arRecMediaRecorder && _arRecMediaRecorder.state !== 'inactive'){
+      try{ _arRecMediaRecorder.stop(); }catch(_){ _cleanupArAudio(); }
+    } else {
+      _cleanupArAudio();
+    }
+  };
+
+  window.toggleArRecording = function(){
+    if(_arRecActive) window.stopArRecording();
+    else window.startArRecording();
+  };
 
   window.setArMapsMode = function(enabled, opts){
     const want = !!enabled;
@@ -1001,6 +1812,7 @@
       }catch(_){}
 
       window._syncArMapsUi();
+      _syncArRecUi();
       _resizeMapSoon();
       _attachSensors();
       _startCameraStream();
@@ -1012,12 +1824,15 @@
         showToast(`📷 Mode AR Kamera + Maps aktif (${modeTxt})`);
       }
     } else {
+      if(_arRecActive) window.stopArRecording();
+      window.arDismissRecDonePill();
       window.arMapsActive = false;
       _arSearchOpen = false;
       _stopLoop();
       _detachSensors();
       _stopCameraStream();
       _showPermCard(false);
+      _syncArRecUi();
       window._syncArMapsUi();
       _resizeMapSoon();
       if(!silent && typeof showToast === 'function'){
@@ -1143,7 +1958,7 @@
     };
   }
 
-  // Pastikan stream kamera dilepas bersih saat halaman ditutup
+  // Pastikan stream kamera & rekaman dilepas bersih saat halaman ditutup
   window.addEventListener('pagehide', () => {
     if(window.arMapsActive) window.setArMapsMode(false, { silent: true });
   });

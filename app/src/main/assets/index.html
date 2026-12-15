@@ -1464,6 +1464,10 @@ function motoImgFallback(img){
   <!-- ══ AR HUD OVERLAY (Top telemetry + condition + turn guidance + bottom dock) ══ -->
   <div id="arHudOverlay" class="ar-hud-overlay" aria-hidden="true">
     <canvas id="arHudCanvas" class="ar-hud-canvas"></canvas>
+    <div class="ar-rec-badge" id="arRecBadge" style="display:none" aria-live="polite">
+      <span class="ar-rec-dot"></span>
+      <span id="arRecBadgeTxt">REC 00:00</span>
+    </div>
     <div class="ar-top-stack">
       <canvas id="arCompassCanvas" class="ar-compass-canvas" aria-hidden="true"></canvas>
       <!-- Baris 1: Telemetry ringkas ala smart-glasses -->
@@ -1501,6 +1505,14 @@ function motoImgFallback(img){
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
     </button>
 
+    <!-- Floating pill saat video AR selesai disimpan -->
+    <div class="ar-rec-done-pill" id="arRecDonePill" style="display:none">
+      <span id="arRecDoneTxt">Video AR tersimpan</span>
+      <button type="button" class="ar-rec-done-btn" id="arRecGalleryBtn" onclick="arOpenLastVideo()">Galeri</button>
+      <button type="button" class="ar-rec-done-btn primary" id="arRecShareBtn" onclick="arShareLastVideo()">Bagikan</button>
+      <button type="button" class="ar-rec-done-close" onclick="arDismissRecDonePill()" aria-label="Tutup notif">✕</button>
+    </div>
+
     <!-- Bottom AR Controls Dock -->
     <div class="ar-bottom-dock">
       <button type="button" class="ar-dock-btn danger" onclick="stopArMapsMode()" aria-label="Tutup Mode AR">
@@ -1526,6 +1538,10 @@ function motoImgFallback(img){
       <button type="button" class="ar-dock-btn" onclick="switchArCameraFacing()" aria-label="Ganti kamera depan atau belakang">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3.17l-1.83-2H9L7.17 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M15 13a3 3 0 1 1-6 0"/><polyline points="17 11 15 13 13 11"/></svg>
         <span>Kamera</span>
+      </button>
+      <button type="button" class="ar-dock-btn" id="arRecBtn" onclick="toggleArRecording()" aria-label="Rekam video Mode AR">
+        <svg id="arRecBtnIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5" fill="#ff5252" stroke="none"/></svg>
+        <span id="arRecBtnLbl">Rekam</span>
       </button>
     </div>
   </div>
