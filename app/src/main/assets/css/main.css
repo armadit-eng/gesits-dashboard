@@ -3891,6 +3891,41 @@ body.light .hu-status-pill.off{
 #screen-navigasi.ar-active.ar-recording .ar-compass-canvas{
   width:min(200px, calc(100% - 140px));
 }
+.ar-side-tools{
+  position:absolute;
+  right:10px;
+  top:54%;
+  transform:translateY(-50%);
+  z-index:30;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:6px;
+  pointer-events:auto;
+}
+.ar-side-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  min-height:36px;
+  padding:6px 10px;
+  border-radius:12px;
+  background:rgba(9,16,26,.82);
+  border:1px solid rgba(255,255,255,.18);
+  backdrop-filter:blur(10px);
+  color:#e2e8f0;
+  font-size:10.5px;
+  font-weight:800;
+  font-family:inherit;
+  cursor:pointer;
+  box-shadow:0 6px 18px rgba(0,0,0,.45);
+}
+.ar-side-pill svg{width:14px;height:14px;flex-shrink:0}
+.ar-side-pill.active{
+  background:rgba(0,230,118,.20);
+  border-color:rgba(0,230,118,.58);
+  color:#69f0ae;
+}
 
 /* State aktif AR di #screen-navigasi */
 #screen-navigasi.ar-active .ar-cam-stage{display:block}
@@ -3964,9 +3999,10 @@ body.light .hu-status-pill.off{
   border:1.5px solid rgba(56,189,248,.52)!important;
   box-shadow:0 14px 32px rgba(0,0,0,.6)!important;
 }
-#screen-navigasi.ar-active.ar-view-minimap #mapAttribution{display:none!important}
+#screen-navigasi.ar-active.ar-view-minimap #mapAttribution,
+#screen-navigasi.ar-active.ar-view-blend #mapAttribution{display:none!important}
 
-/* 2) Peta Transparan di atas Kamera Live */
+/* 2) Peta Transparan di atas Kamera Live — default horizontal mengikuti bidang jalan */
 #screen-navigasi.ar-active.ar-view-blend #mapContainer{
   position:absolute!important;
   inset:0!important;
@@ -3974,6 +4010,19 @@ body.light .hu-status-pill.off{
   height:100%!important;
   z-index:2!important;
   opacity:var(--ar-map-opacity, 0.50)!important;
+  transition:transform .24s ease;
+}
+#screen-navigasi.ar-active.ar-view-blend:not(.ar-search-open):not(.ar-dest-open):not(.ar-map-flat) #mapContainer{
+  top:auto!important;
+  bottom:-6%!important;
+  left:-60%!important;
+  right:auto!important;
+  width:220%!important;
+  height:118%!important;
+  transform-origin:50% 86%!important;
+  transform:perspective(540px) rotateX(42deg)!important;
+  -webkit-mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.35) 20%, #000 44%);
+  mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.35) 20%, #000 44%);
 }
 
 /* 3) HUD Saja (kamera penuh tanpa peta) */
@@ -3989,6 +4038,9 @@ body.light .hu-status-pill.off{
 body.landscape-mode #screen-navigasi.ar-active .ar-top-stack{
   padding:8px 14px 0;
   gap:4px;
+}
+body.landscape-mode #screen-navigasi.ar-active .ar-side-tools{
+  top:46%;
 }
 body.landscape-mode #screen-navigasi.ar-active.ar-view-minimap #mapContainer{
   width:184px!important;

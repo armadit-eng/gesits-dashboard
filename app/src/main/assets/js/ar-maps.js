@@ -11,9 +11,16 @@
   const AR_FACING_KEY      = 'gesits_ar_facing';
   const AR_CALIB_YAW_KEY   = 'gesits_ar_calib_yaw';
   const AR_CALIB_PITCH_KEY = 'gesits_ar_calib_pitch';
+  const AR_MAP_FLAT_KEY    = 'gesits_ar_map_flat';
+  const AR_ROAD_SCALE_KEY  = 'gesits_ar_road_scale';
 
   const VIEW_MODES = ['minimap', 'blend', 'hud'];
   const OPACITY_STEPS = [0.35, 0.50, 0.65];
+  const ROAD_SCALES = [
+    { id: 'normal', label: 'Jalan ×1', zoom: 18.4, mul: 1.35, laneHalfM: 1.5 },
+    { id: 'wide',   label: 'Jalan ×2', zoom: 19.6, mul: 1.90, laneHalfM: 2.2 },
+    { id: 'extra',  label: 'Jalan ×3', zoom: 20.4, mul: 2.50, laneHalfM: 3.1 }
+  ];
 
   function _readStr(k, def){ try{ const v = localStorage.getItem(k); return v || def; }catch(_){ return def; } }
   function _readNum(k, def){ try{ const n = Number(localStorage.getItem(k)); return Number.isFinite(n) ? n : def; }catch(_){ return def; } }
@@ -26,6 +33,10 @@
   let _arFacing = _readStr(AR_FACING_KEY, 'environment') === 'user' ? 'user' : 'environment';
   let _arCalibYawDeg = _readNum(AR_CALIB_YAW_KEY, 0);
   let _arCalibPitchDeg = _readNum(AR_CALIB_PITCH_KEY, 0);
+  let _arMapFlat = _readStr(AR_MAP_FLAT_KEY, '0') === '1';
+  const _savedRoadScale = _readStr(AR_ROAD_SCALE_KEY, 'wide');
+  let _arRoadScaleId = ROAD_SCALES.some(s => s.id === _savedRoadScale) ? _savedRoadScale : 'wide';
+  window._arMapFlatActive = _arMapFlat;
 
   let _arStream = null;
   let _arStartSeq = 0;
@@ -40,6 +51,113 @@
   let _arSmoothHeadingDeg = 0;
   let _arSmoothPitchDeg = 8;
   let _arSearchOpen = false;
+  const _arSavedRoadWidths = new Map();
+  let _arStyleListenerBound = false;
+
+  function _getArRoadScaleCfg(){
+    return ROAD_SCALES.find(s => s.id === _arRoadScaleId) || ROAD_SCALES[1];
+  }
+
+  function _clonePaintVal(v){
+    try{ return Array.isArray(v) ? JSON.parse(JSON.stringify(v)) : v; }catch(_){ return v; }
+  }
+
+  function _scaleLineWidthExpr(expr, mul){
+    if(typeof expr === 'number') return Number((expr * mul).toFixed(2));
+    if(!Array.isArray(expr) || !expr.length) return expr;
+    const op = expr[0];
+    if(op === 'interpolate'){
+      // ['interpolate', interpType, inputExpr, stop1, val1, stop2, val2, ...]
+      const out = [expr[0], _clonePaintVal(expr[1]), _clonePaintVal(expr[2])];
+      for(let i = 3; i < expr.length; i += 2){
+        out.push(_clonePaintVal(expr[i]));
+        if(i + 1 < expr.length) out.push(_scaleLineWidthExpr(expr[i + 1], mul));
+      }
+      return out;
+    }
+    if(op === 'step'){
+      // ['step', inputExpr, defaultOut, stop1, val1, ...]
+      const out = [expr[0], _clonePaintVal(expr[1]), _scaleLineWidthExpr(expr[2], mul)];
+      for(let i = 3; i < expr.length; i += 2){
+        out.push(_clonePaintVal(expr[i]));
+        if(i + 1 < expr.length) out.push(_scaleLineWidthExpr(expr[i + 1], mul));
+      }
+      return out;
+    }
+    if(op === 'case'){
+      const out = [expr[0]];
+      for(let i = 1; i < expr.length; i++){
+        if(i === expr.length - 1 || i % 2 === 0) out.push(_scaleLineWidthExpr(expr[i], mul));
+        else out.push(_clonePaintVal(expr[i]));
+      }
+      return out;
+    }
+    if(op === 'match'){
+      const out = [expr[0], _clonePaintVal(expr[1])];
+      for(let i = 2; i < expr.length; i++){
+        if(i === expr.length - 1 || i % 2 === 1) out.push(_scaleLineWidthExpr(expr[i], mul));
+        else out.push(_clonePaintVal(expr[i]));
+      }
+      return out;
+    }
+    return expr;
+  }
+
+  window._applyArRoadScaleToMap = function(apply){
+    if(typeof mapInstance === 'undefined' || !mapInstance) return;
+    try{
+      if(!_arStyleListenerBound && typeof mapInstance.on === 'function'){
+        _arStyleListenerBound = true;
+        mapInstance.on('styledata', () => {
+          if(window.arMapsActive){
+            setTimeout(() => {
+              if(window.arMapsActive && typeof window._applyArRoadScaleToMap === 'function'){
+                window._applyArRoadScaleToMap(true);
+              }
+            }, 80);
+          }
+        });
+      }
+      const style = (typeof mapInstance.getStyle === 'function') ? mapInstance.getStyle() : null;
+      const layers = (style && Array.isArray(style.layers)) ? style.layers : [];
+      const shouldApply = !!(apply && window.arMapsActive && window.arMapViewMode !== 'hud');
+      const mul = _getArRoadScaleCfg().mul;
+
+      if(!shouldApply){
+        _arSavedRoadWidths.forEach((rec, id) => {
+          try{
+            if(mapInstance.getLayer(id)){
+              mapInstance.setPaintProperty(id, 'line-width', _clonePaintVal(rec.orig));
+            }
+          }catch(_){}
+        });
+        _arSavedRoadWidths.clear();
+        return;
+      }
+
+      for(let i = 0; i < layers.length; i++){
+        const lyr = layers[i];
+        if(!lyr || lyr.type !== 'line' || !lyr.id) continue;
+        const id = lyr.id;
+        const srcLyr = String(lyr['source-layer'] || '');
+        const isRouteLyr = (id === 'route' || id === 'route-casing' || id === 'route-alt' || id === 'route-hills');
+        const isRoadLyr = srcLyr === 'transportation' || /(^|_)(road|highway|street|bridge|path|motorway|trunk|primary|secondary|tertiary|minor|service)/.test(id);
+        if(!isRouteLyr && !isRoadLyr) continue;
+        if(id === 'rail') continue;
+
+        const cur = mapInstance.getPaintProperty(id, 'line-width');
+        if(cur == null) continue;
+        let rec = _arSavedRoadWidths.get(id);
+        if(!rec || JSON.stringify(cur) !== JSON.stringify(rec.lastScaled)){
+          rec = { orig: _clonePaintVal(cur), lastScaled: null };
+          _arSavedRoadWidths.set(id, rec);
+        }
+        const scaled = _scaleLineWidthExpr(rec.orig, mul);
+        rec.lastScaled = _clonePaintVal(scaled);
+        mapInstance.setPaintProperty(id, 'line-width', scaled);
+      }
+    }catch(_){}
+  };
 
   function _normDeg(d){ return ((d % 360) + 360) % 360; }
   function _angDiff(target, cur){ return ((target - cur + 540) % 360) - 180; }
@@ -260,11 +378,17 @@
   function _syncArScreenClasses(){
     const scr = document.getElementById('screen-navigasi');
     if(!scr) return;
+    const dp = document.getElementById('destPanel');
+    const destOpen = !!(dp && dp.style.display === 'flex');
+    window._arMapFlatActive = !!_arMapFlat;
+
     scr.classList.toggle('ar-active', !!window.arMapsActive);
     scr.classList.toggle('ar-view-minimap', window.arMapsActive && window.arMapViewMode === 'minimap');
     scr.classList.toggle('ar-view-blend', window.arMapsActive && window.arMapViewMode === 'blend');
     scr.classList.toggle('ar-view-hud', window.arMapsActive && window.arMapViewMode === 'hud');
     scr.classList.toggle('ar-search-open', window.arMapsActive && _arSearchOpen);
+    scr.classList.toggle('ar-dest-open', window.arMapsActive && destOpen);
+    scr.classList.toggle('ar-map-flat', window.arMapsActive && _arMapFlat);
     scr.style.setProperty('--ar-map-opacity', String(_arOpacity));
 
     const camStage = document.getElementById('arCamStage');
@@ -291,6 +415,23 @@
     const opLbl = document.getElementById('arOpacityLbl');
     if(opBtn) opBtn.style.display = (window.arMapsActive && window.arMapViewMode === 'blend') ? 'flex' : 'none';
     if(opLbl) opLbl.textContent = Math.round(_arOpacity * 100) + '%';
+
+    const sideTools = document.getElementById('arSideTools');
+    if(sideTools) sideTools.style.display = (window.arMapsActive && window.arMapViewMode !== 'hud') ? 'flex' : 'none';
+
+    const tiltBtn = document.getElementById('arMapTiltBtn');
+    const tiltLbl = document.getElementById('arMapTiltLbl');
+    if(tiltBtn){
+      tiltBtn.style.display = (window.arMapsActive && window.arMapViewMode === 'blend') ? 'inline-flex' : 'none';
+      tiltBtn.classList.toggle('active', !_arMapFlat);
+    }
+    if(tiltLbl) tiltLbl.textContent = _arMapFlat ? 'Tegak' : 'Horiz';
+
+    const roadCfg = _getArRoadScaleCfg();
+    const roadBtn = document.getElementById('arRoadScaleBtn');
+    const roadLbl = document.getElementById('arRoadScaleLbl');
+    if(roadBtn) roadBtn.classList.toggle('active', roadCfg.id !== 'normal');
+    if(roadLbl) roadLbl.textContent = roadCfg.label;
 
     const tog = document.getElementById('npTogArMaps');
     if(tog) tog.checked = !!window.arMapsActive;
@@ -465,30 +606,33 @@
     }
   }
 
-  function _syncArMiniMapFollow(now){
-    if(now - _arLastMapSyncTs < 240) return;
+  function _syncArMiniMapFollow(now, force){
+    if(!force && (now - _arLastMapSyncTs < 240)) return;
     _arLastMapSyncTs = now;
+    _syncArScreenClasses();
     if(window.arMapViewMode === 'hud') return;
     if(typeof mapInstance === 'undefined' || !mapInstance) return;
     if(typeof userLat !== 'number' || typeof userLng !== 'number') return;
     const isNavigating = (typeof navActive !== 'undefined' && !!navActive);
-    if(!isNavigating){
-      const dp = document.getElementById('destPanel');
-      if(dp && dp.style.display === 'flex') return;
-    }
-    const shouldFollow = isNavigating || (typeof userFollow !== 'undefined' && !!userFollow);
+    const dp = document.getElementById('destPanel');
+    const destOpen = !!(dp && dp.style.display === 'flex');
+    if(!isNavigating && destOpen) return;
+    const panned = (typeof userPannedMap !== 'undefined' && !!userPannedMap);
+    const shouldFollow = force || (!panned && (isNavigating || (typeof userFollow !== 'undefined' && !!userFollow)));
     if(!shouldFollow) return;
     try{
+      const cfg = _getArRoadScaleCfg();
+      const targetZoom = window.arMapViewMode === 'minimap'
+        ? Math.max(17.5, cfg.zoom - 1.2)
+        : cfg.zoom;
       const cam = {
         center: [userLng, userLat],
         bearing: _arSmoothHeadingDeg,
-        pitch: window.arMapViewMode === 'minimap' ? 54 : 58,
+        pitch: window.arMapViewMode === 'minimap' ? 54 : 60,
         offset: (typeof getNavCamOffset === 'function') ? getNavCamOffset() : [0, 0],
-        duration: 210
+        duration: force ? 280 : 210
       };
-      if(isNavigating && typeof mapInstance.getZoom === 'function' && mapInstance.getZoom() < 16){
-        cam.zoom = 17.2;
-      }
+      if(!destOpen) cam.zoom = targetZoom;
       mapInstance.easeTo(cam);
     }catch(_){}
   }
@@ -790,47 +934,132 @@
     const hasGps = (typeof userLat === 'number' && typeof userLng === 'number');
     if(!hasGps) return;
 
-    // 3. Proyeksi Jalur Rute AR Tersampling Seragam + Near-Plane Clipping + Chevron Arah
+    // 3. Proyeksi Koridor Jalur Rute AR 3D + Near-Plane Clipping + Chevron Arah
     const hasRoute = (typeof routeCoords !== 'undefined' && Array.isArray(routeCoords) && routeCoords.length >= 2);
     if(hasRoute){
-      const routePts = _sampleRouteAhead(routeCoords, userLat, userLng, 120, 8);
+      const routePts = _sampleRouteAhead(routeCoords, userLat, userLng, 120, 6);
       if(routePts.length >= 2){
-        const pts3D = routePts.map(pt => {
-          const loc = _geoToLocalM(pt.lat, pt.lng);
-          return _worldToCam3D(loc.e, loc.n, 0, _arSmoothHeadingDeg, groundPitch);
-        });
-        const runs = _clipAndProjectPolyline3D(pts3D, w, h, 2.5);
+        const laneHalfM = _getArRoadScaleCfg().laneHalfM;
+        const locs = routePts.map(pt => _geoToLocalM(pt.lat, pt.lng));
+        const left3D = [];
+        const center3D = [];
+        const right3D = [];
+        for(let i = 0; i < locs.length; i++){
+          const prev = locs[Math.max(0, i - 1)];
+          const next = locs[Math.min(locs.length - 1, i + 1)];
+          const de = next.e - prev.e;
+          const dn = next.n - prev.n;
+          const len = Math.hypot(de, dn) || 1;
+          // Vektor tegak lurus ke kanan arah jalur
+          const re = dn / len;
+          const rn = -de / len;
+          const cur = locs[i];
+          left3D.push(_worldToCam3D(cur.e - re * laneHalfM, cur.n - rn * laneHalfM, 0, _arSmoothHeadingDeg, groundPitch));
+          center3D.push(_worldToCam3D(cur.e, cur.n, 0, _arSmoothHeadingDeg, groundPitch));
+          right3D.push(_worldToCam3D(cur.e + re * laneHalfM, cur.n + rn * laneHalfM, 0, _arSmoothHeadingDeg, groundPitch));
+        }
 
-        for(let r = 0; r < runs.length; r++){
-          const run = runs[r];
+        const zNear = 2.5;
+        function lerpC3(a, b, t){
+          return {
+            right: a.right + (b.right - a.right) * t,
+            yCam: a.yCam + (b.yCam - a.yCam) * t,
+            zCam: Math.max(2.0, a.zCam + (b.zCam - a.zCam) * t)
+          };
+        }
+        const laneRuns = [];
+        let curL = [], curC = [], curR = [];
+        for(let i = 0; i < center3D.length; i++){
+          const c = center3D[i];
+          const inC = c.zCam >= zNear;
+          if(i === 0){
+            if(inC){
+              curL.push(_cam3DToScreen({ ...left3D[0], zCam: Math.max(2.0, left3D[0].zCam) }, w, h));
+              curC.push(_cam3DToScreen(c, w, h));
+              curR.push(_cam3DToScreen({ ...right3D[0], zCam: Math.max(2.0, right3D[0].zCam) }, w, h));
+            }
+            continue;
+          }
+          const cPrev = center3D[i - 1];
+          const inPrev = cPrev.zCam >= zNear;
+          if(inPrev && inC){
+            curL.push(_cam3DToScreen({ ...left3D[i], zCam: Math.max(2.0, left3D[i].zCam) }, w, h));
+            curC.push(_cam3DToScreen(c, w, h));
+            curR.push(_cam3DToScreen({ ...right3D[i], zCam: Math.max(2.0, right3D[i].zCam) }, w, h));
+          } else if(inPrev && !inC){
+            const t = (zNear - cPrev.zCam) / (c.zCam - cPrev.zCam);
+            curL.push(_cam3DToScreen(lerpC3(left3D[i - 1], left3D[i], t), w, h));
+            curC.push(_cam3DToScreen(lerpC3(cPrev, c, t), w, h));
+            curR.push(_cam3DToScreen(lerpC3(right3D[i - 1], right3D[i], t), w, h));
+            if(curC.length >= 2) laneRuns.push({ left: curL, center: curC, right: curR });
+            curL = []; curC = []; curR = [];
+          } else if(!inPrev && inC){
+            const t = (zNear - cPrev.zCam) / (c.zCam - cPrev.zCam);
+            curL = [
+              _cam3DToScreen(lerpC3(left3D[i - 1], left3D[i], t), w, h),
+              _cam3DToScreen({ ...left3D[i], zCam: Math.max(2.0, left3D[i].zCam) }, w, h)
+            ];
+            curC = [
+              _cam3DToScreen(lerpC3(cPrev, c, t), w, h),
+              _cam3DToScreen(c, w, h)
+            ];
+            curR = [
+              _cam3DToScreen(lerpC3(right3D[i - 1], right3D[i], t), w, h),
+              _cam3DToScreen({ ...right3D[i], zCam: Math.max(2.0, right3D[i].zCam) }, w, h)
+            ];
+          }
+        }
+        if(curC.length >= 2) laneRuns.push({ left: curL, center: curC, right: curR });
+
+        for(let r = 0; r < laneRuns.length; r++){
+          const { left: lRun, center: run, right: rRun } = laneRuns[r];
           if(run.length < 2) continue;
 
-          // Pita karpet AR bercahaya lembut (tanpa garis liar ke luar layar)
+          // 1) Karpet koridor lajur jalan 3D transparan
           ctx.save();
           ctx.beginPath();
-          ctx.moveTo(run[0].x, run[0].y);
-          for(let i = 1; i < run.length; i++){
-            ctx.lineTo(run[i].x, run[i].y);
-          }
-          ctx.strokeStyle = 'rgba(0, 230, 118, 0.24)';
-          ctx.lineWidth = 14;
+          ctx.moveTo(lRun[0].x, lRun[0].y);
+          for(let i = 1; i < lRun.length; i++) ctx.lineTo(lRun[i].x, lRun[i].y);
+          for(let i = rRun.length - 1; i >= 0; i--) ctx.lineTo(rRun[i].x, rRun[i].y);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(0, 230, 118, 0.20)';
+          ctx.fill();
+
+          // 2) Rel tepi kiri & kanan lajur jalan
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
+          ctx.strokeStyle = 'rgba(0, 230, 118, 0.88)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(lRun[0].x, lRun[0].y);
+          for(let i = 1; i < lRun.length; i++) ctx.lineTo(lRun[i].x, lRun[i].y);
           ctx.stroke();
 
-          ctx.strokeStyle = 'rgba(0, 230, 118, 0.90)';
-          ctx.lineWidth = 4.2;
+          ctx.beginPath();
+          ctx.moveTo(rRun[0].x, rRun[0].y);
+          for(let i = 1; i < rRun.length; i++) ctx.lineTo(rRun[i].x, rRun[i].y);
+          ctx.stroke();
+
+          // 3) Garis tengah rute bercahaya
+          ctx.beginPath();
+          ctx.moveTo(run[0].x, run[0].y);
+          for(let i = 1; i < run.length; i++) ctx.lineTo(run[i].x, run[i].y);
+          ctx.strokeStyle = 'rgba(0, 230, 118, 0.34)';
+          ctx.lineWidth = 7;
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(167, 243, 208, 0.92)';
+          ctx.lineWidth = 2.6;
           ctx.stroke();
           ctx.restore();
 
-          // Chevron arah berkedip halus di sepanjang pita jalan
+          // 4) Chevron arah berkedip halus di sepanjang pita jalan
           const pulseIdx = Math.floor(((now % 1200) / 1200) * run.length);
           for(let i = 1; i < run.length - 1; i += 2){
             const p = run[i];
             if(p.y < 145 || p.y > h - 85 || p.x < 12 || p.x > w - 12) continue;
             const pNext = run[i + 1];
             const ang = Math.atan2(pNext.y - p.y, pNext.x - p.x);
-            const sz = Math.max(5.5, 9 * p.scale);
+            const sz = Math.max(5.5, 9.5 * p.scale);
             const active = (i === pulseIdx || i === (pulseIdx + 1) % run.length);
 
             ctx.save();
@@ -1236,16 +1465,58 @@
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // 3. Layer Peta (Blend Transparan atau Mini-Map pojok kiri-bawah)
+    // 3. Layer Peta (Blend Transparan — Horizontal Perspective atau Tegak — atau Mini-Map pojok kiri-bawah)
     try{
       if(window.arMapViewMode !== 'hud' && typeof mapInstance !== 'undefined' && mapInstance && typeof mapInstance.getCanvas === 'function'){
         const mapCanvas = mapInstance.getCanvas();
         if(mapCanvas && mapCanvas.width > 0 && mapCanvas.height > 0){
           if(window.arMapViewMode === 'blend'){
-            ctx.save();
-            ctx.globalAlpha = _arOpacity;
-            ctx.drawImage(mapCanvas, 0, 0, W, H);
-            ctx.restore();
+            const dp = document.getElementById('destPanel');
+            const destOpen = !!(dp && dp.style.display === 'flex');
+            const useHoriz = !_arMapFlat && !_arSearchOpen && !destOpen;
+            if(!useHoriz){
+              ctx.save();
+              ctx.globalAlpha = _arOpacity;
+              ctx.drawImage(mapCanvas, 0, 0, W, H);
+              ctx.restore();
+            } else {
+              // Render peta horizontal perspektif (perspective(540px) rotateX(42deg)) dalam irisan trapezoid
+              const boxW = W * 2.20;
+              const boxH = H * 1.18;
+              const oy = (-0.12 + 0.86 * 1.18) * H;
+              const D = Math.max(H * 0.55, 540 * scaleY);
+              const rad = 42 * Math.PI / 180;
+              const cosA = Math.cos(rad);
+              const sinA = Math.sin(rad);
+              const mw = mapCanvas.width;
+              const mh = mapCanvas.height;
+              const slices = 36;
+              const projPt = (t) => {
+                const dy = (t - 0.86) * boxH;
+                const z = dy * sinA;
+                const s = D / Math.max(60, D - z);
+                return { y: oy + dy * cosA * s, s };
+              };
+              ctx.save();
+              for(let i = 0; i < slices; i++){
+                const t0 = i / slices;
+                const t1 = (i + 1) / slices;
+                const tm = (t0 + t1) * 0.5;
+                let maskA = 1;
+                if(tm < 0.20) maskA = (tm / 0.20) * 0.35;
+                else if(tm < 0.44) maskA = 0.35 + ((tm - 0.20) / 0.24) * 0.65;
+                const p0 = projPt(t0);
+                const p1 = projPt(t1);
+                const pm = projPt(tm);
+                const drawH = Math.max(1, (p1.y - p0.y) + 0.8);
+                if(p1.y < 0 || p0.y > H) continue;
+                const drawW = boxW * pm.s;
+                const drawX = (W - drawW) * 0.5;
+                ctx.globalAlpha = _arOpacity * maskA;
+                ctx.drawImage(mapCanvas, 0, t0 * mh, mw, (t1 - t0) * mh, drawX, p0.y, drawW, drawH);
+              }
+              ctx.restore();
+            }
           } else if(window.arMapViewMode === 'minimap'){
             const mapEl = document.getElementById('mapContainer');
             const mr = mapEl ? mapEl.getBoundingClientRect() : null;
@@ -1813,11 +2084,13 @@
 
       window._syncArMapsUi();
       _syncArRecUi();
+      window._applyArRoadScaleToMap(true);
       _resizeMapSoon();
       _attachSensors();
       _startCameraStream();
       _startLoop();
       _syncArHudDom(performance.now());
+      _syncArMiniMapFollow(performance.now(), true);
       if(typeof _markFeatureDiscovered === 'function') _markFeatureDiscovered('ar_maps');
       if(!silent && typeof showToast === 'function'){
         const modeTxt = window.arMapViewMode === 'blend' ? 'Peta Transparan' : (window.arMapViewMode === 'hud' ? 'HUD Saja' : 'Mini-Map');
@@ -1832,6 +2105,7 @@
       _detachSensors();
       _stopCameraStream();
       _showPermCard(false);
+      window._applyArRoadScaleToMap(false);
       _syncArRecUi();
       window._syncArMapsUi();
       _resizeMapSoon();
@@ -1855,7 +2129,9 @@
     window.arMapViewMode = next;
     _save(AR_VIEW_KEY, next);
     window._syncArMapsUi();
+    window._applyArRoadScaleToMap(true);
     _resizeMapSoon();
+    _syncArMiniMapFollow(performance.now(), true);
     if(typeof showToast === 'function'){
       const names = {
         minimap: '🗺️ AR + Mini-Map Live',
@@ -1877,6 +2153,40 @@
     window._syncArMapsUi();
     if(typeof showToast === 'function'){
       showToast(`🔮 Transparansi peta: ${Math.round(_arOpacity * 100)}%`);
+    }
+  };
+
+  window.toggleArMapHorizontal = function(){
+    _arMapFlat = !_arMapFlat;
+    window._arMapFlatActive = _arMapFlat;
+    _save(AR_MAP_FLAT_KEY, _arMapFlat ? '1' : '0');
+    if(window.arMapViewMode !== 'blend'){
+      window.arMapViewMode = 'blend';
+      _save(AR_VIEW_KEY, 'blend');
+    }
+    window._syncArMapsUi();
+    _resizeMapSoon();
+    _syncArMiniMapFollow(performance.now(), true);
+    if(typeof showToast === 'function'){
+      showToast(_arMapFlat
+        ? '🗺️ Peta Transparan: Tegak penuh layar'
+        : '🛣️ Peta Transparan: Horizontal mengikuti bidang jalan');
+    }
+  };
+
+  window.cycleArRoadScale = function(){
+    const idx = ROAD_SCALES.findIndex(s => s.id === _arRoadScaleId);
+    const next = ROAD_SCALES[(idx + 1) % ROAD_SCALES.length];
+    _arRoadScaleId = next.id;
+    _save(AR_ROAD_SCALE_KEY, _arRoadScaleId);
+    window._syncArMapsUi();
+    window._applyArRoadScaleToMap(true);
+    _syncArMiniMapFollow(performance.now(), true);
+    if(typeof showToast === 'function'){
+      const desc = next.id === 'extra'
+        ? 'Jalan ekstra lebar + zoom dekat'
+        : (next.id === 'wide' ? 'Jalan diperluas (rekomendasi)' : 'Ukuran jalan standar AR');
+      showToast(`🛣️ ${next.label} · ${desc}`);
     }
   };
 

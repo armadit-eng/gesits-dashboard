@@ -16628,11 +16628,12 @@ function initMap(){
       const zNow = mapInstance.getZoom();
       if(Number.isFinite(zNow)) _navFollowZoom = zNow;
     }
+    const _arControlsMap = !!(typeof window !== 'undefined' && window.arMapsActive && window.arMapViewMode !== 'hud');
     if(navActive){
       checkReroute();
       updateStepDisplay();
       updateOverlayWeatherElev();
-      if(!userPannedMap){
+      if(!userPannedMap && !_arControlsMap){
         const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
         const off = (typeof getNavCamOffset==='function') ? getNavCamOffset() : [0,0];
         if(_mapVisible){
@@ -16642,7 +16643,7 @@ function initMap(){
         }
       }
       // Marker selalu update koordinat — dan di-render ulang 3D sesuai bearing/pitch peta
-    } else if(!userPannedMap){
+    } else if(!userPannedMap && !_arControlsMap){
       // Free ride/drive sekarang juga ikut heading motor (dulu selalu
       // north-up/statis) — biar AT+MAPS yg dikirim ke MID nunjukin arah
       // jalan yg sebenernya, bukan cuma pas navigasi aktif doang.
@@ -21448,6 +21449,7 @@ function drawRouteLayer(){
   _hillDrawMap();     // warnai ruas tanjakan/turunan (kalau data elevasi sudah ada)
   if(typeof _rainRouteTick==='function') _rainRouteTick(true);
   if(typeof _hazardsScanTick==='function') _hazardsScanTick(true);
+  if(typeof window._applyArRoadScaleToMap==='function' && window.arMapsActive) window._applyArRoadScaleToMap(true);
 }
 function onRouteAltMapClick(e){
   if(!e.features||!e.features.length) return;
@@ -21753,6 +21755,7 @@ function _hillDrawMap(){
     mapInstance.addLayer({id:'route-hills',type:'line',source:'route-hills',
       layout:{'line-join':'round','line-cap':'round'},
       paint:{'line-color':['get','color'],'line-width':5,'line-opacity':0.95}}, beforeId);
+    if(typeof window._applyArRoadScaleToMap==='function' && window.arMapsActive) window._applyArRoadScaleToMap(true);
   }catch(e){}
 }
 let _elevCursorTimer=null;
@@ -26162,6 +26165,9 @@ function getNavCamOffset(){
   if(!mapH || mapH < 100) mapH = window.innerHeight || 720;
   if(window.arMapsActive && window.arMapViewMode === 'minimap'){
     return [0, Math.max(18, Math.round(mapH * 0.14))];
+  }
+  if(window.arMapsActive && window.arMapViewMode === 'blend'){
+    return [0, Math.round(mapH * (window._arMapFlatActive ? 0.22 : 0.34))];
   }
   if(document.body.classList.contains('landscape-mode')){
     const dyLand = Math.max(24, Math.min(68, Math.round(mapH * 0.13)));
