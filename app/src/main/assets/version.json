@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.132",
-  "versionCode": 113,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.132/GesitsDashboard-v1.0.1.132-vc113-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.132",
-  "notes": "- Peningkatan kestabilan & kualitas perekaman video Motovlog"
+  "version": "1.0.1.133",
+  "versionCode": 114,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.133/GesitsDashboard-v1.0.1.133-vc114-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.133",
+  "notes": "- Add AR side tools for map tilt and road scaling controls"
 }
