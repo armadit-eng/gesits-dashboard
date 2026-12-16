@@ -10,8 +10,8 @@ android {
         applicationId "com.gesits.dashboard"
         minSdkVersion 24
         targetSdkVersion 34
-        versionCode 116
-        versionName "1.0.1.135"
+        versionCode 117
+        versionName "1.0.1.136"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {

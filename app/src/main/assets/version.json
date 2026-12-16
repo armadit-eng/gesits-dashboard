@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.135",
-  "versionCode": 116,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.135/GesitsDashboard-v1.0.1.135-vc116-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.135",
-  "notes": "- Add Smart Pacing Coach and Rider Pro modules"
+  "version": "1.0.1.136",
+  "versionCode": 117,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.136/GesitsDashboard-v1.0.1.136-vc117-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.136",
+  "notes": "- Add touring poster generator"
 }
