@@ -4059,4 +4059,266 @@ body.landscape-mode #screen-navigasi.ar-active .ar-bottom-dock{
   margin:0 12px max(8px, env(safe-area-inset-bottom, 8px)) auto;
 }
 
+/* ── SMART PACING COACH (AR & HOME) + PROFIL RIDING + SIMULATOR TUNING + BADGE JALUR ── */
+.ar-coach-pill{
+  border-color:rgba(0,230,118,.34);
+  background:rgba(10,18,28,.72);
+  color:#f1f5f9;
+  font-family:inherit;
+  cursor:pointer;
+  padding:5px 10px;
+  gap:6px;
+  text-align:left;
+}
+.ar-coach-pill.state-warn{border-color:rgba(255,152,0,.6);background:rgba(36,20,8,.78)}
+.ar-coach-pill.state-climb{border-color:rgba(56,189,248,.6);background:rgba(8,22,36,.78)}
+.ar-coach-pill.state-regen{border-color:rgba(0,230,118,.65);background:rgba(6,28,20,.78)}
+.ar-coach-txt{
+  font-size:11px;
+  font-weight:600;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:calc(100vw - 170px);
+}
+.ar-coach-badge{
+  padding:2px 7px;
+  border-radius:999px;
+  background:rgba(0,230,118,.18);
+  color:#6ee7b7;
+  font-size:9.5px;
+  font-weight:800;
+  flex-shrink:0;
+}
+
+.rp-coach-card{
+  margin:10px 14px 4px;
+  padding:12px;
+  border-radius:16px;
+  background:var(--card);
+  border:1px solid var(--border);
+  box-shadow:0 6px 20px rgba(0,0,0,.22);
+}
+.rp-coach-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-bottom:6px;
+}
+.rp-coach-title{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.5px;
+  color:var(--muted);
+}
+.rp-coach-title b{font-size:11.5px;letter-spacing:0;color:var(--green)}
+.rp-coach-dot{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 8px var(--green);
+}
+.rp-coach-metrics{display:flex;gap:5px;align-items:center}
+.rp-metric-pill{
+  font-size:10px;
+  font-weight:700;
+  padding:2px 8px;
+  border-radius:999px;
+  background:rgba(255,255,255,.06);
+  border:1px solid var(--border);
+  color:var(--text);
+}
+.rp-metric-pill.score{
+  background:rgba(var(--green-rgb),.14);
+  border-color:rgba(var(--green-rgb),.36);
+  color:var(--green);
+}
+.rp-coach-tip{
+  font-size:12.5px;
+  font-weight:600;
+  color:var(--text);
+  line-height:1.35;
+  margin-bottom:9px;
+}
+.rp-prof-strip{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+}
+.coach-prof-chip{
+  min-height:44px;
+  padding:6px 4px;
+  border-radius:11px;
+  border:1px solid var(--border);
+  background:rgba(255,255,255,.03);
+  color:var(--muted);
+  font-size:10.5px;
+  font-weight:700;
+  font-family:inherit;
+  cursor:pointer;
+  transition:all .16s ease;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.coach-prof-chip.active{
+  background:rgba(var(--green-rgb),.16);
+  border-color:rgba(var(--green-rgb),.58);
+  color:var(--green);
+}
+.rp-coach-foot{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-top:8px;
+}
+.rp-mini-btn{
+  min-height:36px;
+  padding:5px 10px;
+  border-radius:9px;
+  border:1px solid var(--border);
+  background:rgba(255,255,255,.04);
+  color:var(--muted);
+  font-size:11px;
+  font-weight:700;
+  font-family:inherit;
+  cursor:pointer;
+}
+.rp-mini-btn.active,.rp-mini-btn.accent{
+  border-color:rgba(var(--green-rgb),.42);
+  color:var(--green);
+  background:rgba(var(--green-rgb),.1);
+}
+
+/* Simulator Tuning Modal */
+.sim-live-box{
+  font-size:11px;
+  font-weight:600;
+  color:#7dd3fc;
+  background:rgba(56,189,248,.1);
+  border:1px solid rgba(56,189,248,.28);
+  border-radius:10px;
+  padding:8px 10px;
+  margin-bottom:10px;
+}
+.sim-curve-card{
+  background:rgba(0,0,0,.22);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:9px 10px 6px;
+  margin-bottom:10px;
+}
+.sim-kpi-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px;
+  margin-bottom:8px;
+}
+.sim-kpi{
+  background:var(--card2, rgba(255,255,255,.04));
+  border:1px solid var(--border);
+  border-radius:11px;
+  padding:8px 10px;
+}
+.sim-kpi-lbl{font-size:10px;color:var(--muted);margin-bottom:2px}
+.sim-kpi-val{font-size:14.5px;font-weight:800;color:var(--text)}
+.sim-kpi-val small{font-size:10.5px;font-weight:600;color:var(--muted)}
+.sim-delta{font-size:10.5px;font-weight:800;margin-left:3px}
+.sim-delta.pos{color:var(--green)}
+.sim-delta.neg{color:#fb923c}
+.sim-sub{font-size:10px;color:var(--muted);font-weight:600}
+.sim-therm-badge{
+  font-size:11.5px;
+  font-weight:700;
+  padding:7px 10px;
+  border-radius:10px;
+  margin-bottom:10px;
+  text-align:center;
+}
+.sim-therm-badge.ok{background:rgba(0,230,118,.12);color:#00e676;border:1px solid rgba(0,230,118,.3)}
+.sim-therm-badge.warn{background:rgba(255,179,0,.14);color:#ffb300;border:1px solid rgba(255,179,0,.36)}
+.sim-therm-badge.crit{background:rgba(255,82,82,.15);color:#ff5252;border:1px solid rgba(255,82,82,.42)}
+.sim-sliders-wrap{display:flex;flex-direction:column;gap:9px}
+.sim-slider-row input[type=range]{width:100%;accent-color:var(--green)}
+.sim-row-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:11.5px;
+  color:var(--text);
+  margin-bottom:3px;
+}
+.tune-volt-btn{
+  min-height:34px;
+  padding:4px 10px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:rgba(255,255,255,.05);
+  color:var(--muted);
+  font-size:11px;
+  font-weight:700;
+  cursor:pointer;
+}
+.tune-volt-btn.active{
+  border-color:rgba(var(--green-rgb),.55);
+  background:rgba(var(--green-rgb),.16);
+  color:var(--green);
+}
+
+/* Tantangan & Badge Jalur (Stats) */
+.rp-mission-row{margin-bottom:10px}
+.rp-mission-row:last-child{margin-bottom:0}
+.rp-mission-top{
+  display:flex;
+  justify-content:space-between;
+  font-size:11.5px;
+  margin-bottom:4px;
+  color:var(--text);
+}
+.rp-mission-top b{color:var(--green)}
+.rp-mission-bar{
+  height:7px;
+  border-radius:999px;
+  background:var(--border);
+  overflow:hidden;
+}
+.rp-mission-fill{
+  height:100%;
+  border-radius:999px;
+  background:linear-gradient(90deg,#00e676,#38bdf8);
+  transition:width .4s ease;
+}
+.rp-badges-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.rp-badge-card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:13px;
+  padding:10px;
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+.rp-badge-card.unlocked{
+  border-color:rgba(var(--green-rgb),.46);
+  background:linear-gradient(155deg,rgba(var(--green-rgb),.1),var(--card));
+}
+.rp-badge-card.locked{opacity:.65}
+.rp-badge-ico{font-size:22px;line-height:1.1}
+.rp-badge-name{font-size:12px;font-weight:800;color:var(--text)}
+.rp-badge-desc{font-size:10px;color:var(--muted);line-height:1.3;flex:1}
+.rp-badge-status{font-size:10px;font-weight:800;margin-top:2px;color:var(--muted)}
+.rp-badge-card.unlocked .rp-badge-status{color:var(--green)}
+
+
 

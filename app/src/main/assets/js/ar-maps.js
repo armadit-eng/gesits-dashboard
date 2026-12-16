@@ -680,6 +680,19 @@
       if(startBtn) startBtn.style.display = 'none';
       if(stopBtn) stopBtn.style.display = 'none';
     }
+
+    // 4. Smart Pacing Coach (ala Smart Glasses)
+    const coachPill = document.getElementById('arCoachPill');
+    const coachIco = document.getElementById('arCoachIcon');
+    const coachTxt = document.getElementById('arCoachTxt');
+    const coachBadge = document.getElementById('arCoachBadge');
+    if(coachPill && typeof window._evalSmartPacingCoach === 'function'){
+      const c = window._evalSmartPacingCoach();
+      coachPill.className = 'ar-glass-pill ar-coach-pill state-' + (c.state || 'idle');
+      if(coachIco) coachIco.textContent = c.icon || '🎯';
+      if(coachTxt) coachTxt.textContent = c.text || '';
+      if(coachBadge) coachBadge.textContent = `${c.profileShort} · ${c.badge}`;
+    }
   }
 
   function _syncArMiniMapFollow(now, force){
@@ -1325,6 +1338,97 @@
         }
       }
     }catch(_){}
+
+    // 7. Beacon Teman Konvoi & Titik Kumpul (dalam jangkauan 5 km)
+    try{
+      if(typeof window.getArKonvoiTargets === 'function' && typeof haversine === 'function'){
+        const kt = window.getArKonvoiTargets();
+        if(kt && kt.active){
+          const members = (kt.members || [])
+            .map(m => ({ ...m, distM: haversine(userLat, userLng, m.lat, m.lng) }))
+            .filter(m => m.distM <= 5000)
+            .sort((a, b) => a.distM - b.distM)
+            .slice(0, 6);
+
+          let edgeLeftSlot = 0;
+          let edgeRightSlot = 0;
+          for(let i = 0; i < members.length; i++){
+            const m = members[i];
+            const brg = (typeof mvBearingDeg === 'function') ? mvBearingDeg(userLat, userLng, m.lat, m.lng) : _arSmoothHeadingDeg;
+            const diff = _angDiff(brg, _arSmoothHeadingDeg);
+            const isLowSoc = (m.soc != null && m.soc <= 20);
+            const accent = isLowSoc ? '#ff5252' : '#38bdf8';
+            const bg = isLowSoc ? 'rgba(42, 12, 16, 0.88)' : 'rgba(6, 22, 36, 0.86)';
+            const subInfo = `${_fmtDist(m.distM)}${m.spd != null ? ` · ${m.spd} km/j` : ''}${m.soc != null ? ` · ${m.soc}%` : ''}`;
+
+            if(Math.abs(diff) <= 32){
+              const loc = _geoToLocalM(m.lat, m.lng);
+              const gnd = _projectWorld(loc.e, loc.n, 0, _arSmoothHeadingDeg, groundPitch, w, h);
+              const air = _projectWorld(loc.e, loc.n, 2.6, _arSmoothHeadingDeg, groundPitch, w, h);
+              if(air){
+                const cx = Math.max(72, Math.min(w - 72, air.x));
+                const cy = Math.max(175, Math.min(h - 140, air.y));
+                if(gnd){
+                  ctx.save();
+                  ctx.strokeStyle = isLowSoc ? 'rgba(255, 82, 82, 0.72)' : 'rgba(56, 189, 248, 0.68)';
+                  ctx.setLineDash([3, 3]);
+                  ctx.lineWidth = 1.5;
+                  ctx.beginPath();
+                  ctx.moveTo(cx, cy + 18);
+                  ctx.lineTo(Math.max(36, Math.min(w - 36, gnd.x)), Math.min(h - 90, gnd.y));
+                  ctx.stroke();
+                  ctx.restore();
+                }
+                _drawRoundedPill(ctx, cx, cy, `👥 ${m.name}`, subInfo, accent, bg);
+              }
+            } else {
+              const isLeft = diff < 0;
+              const slot = isLeft ? edgeLeftSlot++ : edgeRightSlot++;
+              if(slot < 2){
+                const ex = isLeft ? 78 : (w - 78);
+                const ey = h * 0.33 + slot * 44;
+                const arrow = isLeft ? `◀ ${m.name}` : `${m.name} ▶`;
+                _drawRoundedPill(ctx, ex, ey, arrow, `${_fmtDist(m.distM)}${m.soc != null ? ` · ${m.soc}%` : ''}`, accent, bg);
+              }
+            }
+          }
+
+          if(kt.kumpul){
+            const dk = haversine(userLat, userLng, kt.kumpul.lat, kt.kumpul.lng);
+            if(dk <= 10000){
+              const brgK = (typeof mvBearingDeg === 'function') ? mvBearingDeg(userLat, userLng, kt.kumpul.lat, kt.kumpul.lng) : _arSmoothHeadingDeg;
+              const diffK = _angDiff(brgK, _arSmoothHeadingDeg);
+              if(Math.abs(diffK) <= 32){
+                const locK = _geoToLocalM(kt.kumpul.lat, kt.kumpul.lng);
+                const gndK = _projectWorld(locK.e, locK.n, 0, _arSmoothHeadingDeg, groundPitch, w, h);
+                const airK = _projectWorld(locK.e, locK.n, 3.2, _arSmoothHeadingDeg, groundPitch, w, h);
+                if(airK){
+                  const cx = Math.max(76, Math.min(w - 76, airK.x));
+                  const cy = Math.max(165, Math.min(h - 140, airK.y));
+                  if(gndK){
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(245, 158, 11, 0.78)';
+                    ctx.setLineDash([4, 3]);
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy + 18);
+                    ctx.lineTo(Math.max(36, Math.min(w - 36, gndK.x)), Math.min(h - 90, gndK.y));
+                    ctx.stroke();
+                    ctx.restore();
+                  }
+                  _drawRoundedPill(ctx, cx, cy, `📍 ${kt.kumpul.label}`, _fmtDist(dk), '#f59e0b', 'rgba(34, 22, 6, 0.88)');
+                }
+              } else {
+                const isLeft = diffK < 0;
+                const ex = isLeft ? 78 : (w - 78);
+                const ey = h * 0.42;
+                _drawRoundedPill(ctx, ex, ey, isLeft ? '◀ 📍 Kumpul' : '📍 Kumpul ▶', _fmtDist(dk), '#f59e0b', 'rgba(34, 22, 6, 0.88)');
+              }
+            }
+          }
+        }
+      }
+    }catch(_){}
   }
 
   function _startLoop(){
@@ -1561,9 +1665,42 @@
         ctx.font = `600 ${Math.round(10 * sc)}px -apple-system,BlinkMacSystemFont,sans-serif`;
         _drawTextTrunc(ctx, navSub, tx, curY + 31 * sc, tw);
       }
+      curY += nh + 5 * sc;
     }
 
-    // 4. Tag kecil pojok kanan-atas ("GESITS AR")
+    // 4. Smart Pacing Coach Pill
+    const coachTxt = (document.getElementById('arCoachTxt')?.textContent || '').trim();
+    const coachIco = (document.getElementById('arCoachIcon')?.textContent || '🎯').trim();
+    const coachBadge = (document.getElementById('arCoachBadge')?.textContent || '').trim();
+    if(coachTxt){
+      const label = `${coachIco} ${coachTxt}`;
+      ctx.font = `600 ${Math.round(10.5 * sc)}px -apple-system,BlinkMacSystemFont,sans-serif`;
+      const bw = coachBadge ? (ctx.measureText(coachBadge).width + 16 * sc) : 0;
+      const cw = Math.min(maxPillW, ctx.measureText(label).width + 26 * sc + bw);
+      const ch = 24 * sc;
+      ctx.beginPath();
+      ctx.roundRect(padX, curY, cw, ch, 9 * sc);
+      ctx.fillStyle = 'rgba(10, 18, 28, 0.74)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0, 230, 118, 0.32)';
+      ctx.stroke();
+      ctx.fillStyle = '#e2e8f0';
+      _drawTextTrunc(ctx, label, padX + 9 * sc, curY + ch * 0.5, cw - 18 * sc - bw);
+      if(coachBadge){
+        const bx = padX + cw - bw - 4 * sc;
+        ctx.fillStyle = 'rgba(0, 230, 118, 0.18)';
+        ctx.beginPath();
+        ctx.roundRect(bx, curY + 3.5 * sc, bw - 2 * sc, ch - 7 * sc, 6 * sc);
+        ctx.fill();
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = `800 ${Math.round(9 * sc)}px -apple-system,BlinkMacSystemFont,sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(coachBadge, bx + (bw - 2 * sc) * 0.5, curY + ch * 0.5);
+        ctx.textAlign = 'left';
+      }
+    }
+
+    // 5. Tag kecil pojok kanan-atas ("GESITS AR")
     ctx.textAlign = 'right';
     ctx.font = `800 ${Math.round(9.5 * sc)}px -apple-system,BlinkMacSystemFont,sans-serif`;
     ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
@@ -2242,6 +2379,7 @@
       _syncArHudDom(performance.now());
       _syncArMiniMapFollow(performance.now(), true);
       if(typeof _markFeatureDiscovered === 'function') _markFeatureDiscovered('ar_maps');
+      if(typeof window._arTrackSessionStat === 'function') window._arTrackSessionStat();
       if(!silent && typeof showToast === 'function'){
         const modeTxt = window.arMapViewMode === 'blend' ? 'Peta Transparan' : (window.arMapViewMode === 'hud' ? 'HUD Saja' : 'Mini-Map');
         showToast(`📷 Mode AR Kamera + Maps aktif (${modeTxt})`);

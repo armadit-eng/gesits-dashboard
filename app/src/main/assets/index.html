@@ -587,6 +587,32 @@ function motoImgFallback(img){
     <div class="wsc-foot" id="hwwFoot"></div>
   </div>
 
+  <!-- ── SMART PACING COACH & PROFIL RIDING INSTAN ── -->
+  <div id="homeCoachCard" class="rp-coach-card">
+    <div class="rp-coach-top">
+      <div class="rp-coach-title">
+        <span class="rp-coach-dot"></span>
+        <span>SMART PACING COACH</span>
+        <b id="homeCoachProfName">Touring Nanjak</b>
+      </div>
+      <div class="rp-coach-metrics">
+        <span id="homeCoachWh" class="rp-metric-pill">Target ≤34 Wh/km</span>
+        <span id="homeCoachScore" class="rp-metric-pill score">Skor 100</span>
+      </div>
+    </div>
+    <div id="homeCoachTip" class="rp-coach-tip">🎯 Mode Touring Nanjak aktif · target ≤2.4 kW</div>
+    <div class="rp-prof-strip" role="group" aria-label="Pilih Profil Riding Instan">
+      <button type="button" class="coach-prof-chip" data-prof="eco" onclick="setRidingProfile('eco')">🌿 Irit Kota</button>
+      <button type="button" class="coach-prof-chip active" data-prof="touring" onclick="setRidingProfile('touring')">⛰️ Touring</button>
+      <button type="button" class="coach-prof-chip" data-prof="sport" onclick="setRidingProfile('sport')">⚡ Sport</button>
+      <button type="button" class="coach-prof-chip" data-prof="custom" onclick="openTuningSimModal()">🎛️ Tuning</button>
+    </div>
+    <div class="rp-coach-foot">
+      <button type="button" id="coachVoiceToggleBtn" class="rp-mini-btn" onclick="toggleCoachVoice()">🔇 Suara Off</button>
+      <button type="button" class="rp-mini-btn accent" onclick="openTuningSimModal()">Simulator Fardriver &amp; Rasio ›</button>
+    </div>
+  </div>
+
   <!-- ── AKSI CEPAT ── -->
   <div class="sec-title">AKSI CEPAT</div>
   <div class="aksi-grid">
@@ -860,6 +886,11 @@ function motoImgFallback(img){
           <div><div class="pintasan-title">Impor Rute GPX / KML<span class="feat-new-pill" data-feat-badge="route_import">Baru</span></div><div class="pintasan-sub">Muat track &amp; waypoint touring ke peta</div></div>
           <div class="pintasan-chev">›</div>
         </div>
+        <div class="pintasan-item" id="pintasanTuningRow" onclick="openTuningSimModal()">
+          <div class="pintasan-ico" style="background:rgba(192,132,252,.16);color:#c084fc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></div>
+          <div><div class="pintasan-title">Profil &amp; Simulator Tuning</div><div class="pintasan-sub" id="pintasanTuningSub">Kurva torsi Fardriver, rasio &amp; jarak</div></div>
+          <div class="pintasan-chev">›</div>
+        </div>
         <div class="pintasan-item" onclick="openSetupWizard(0)">
           <div class="pintasan-ico" style="background:rgba(var(--green-rgb),.16);color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg></div>
           <div><div class="pintasan-title">Wizard Pengaturan</div><div class="pintasan-sub">Panduan motor, baterai, peta &amp; izin</div></div>
@@ -1124,8 +1155,9 @@ function motoImgFallback(img){
     </div>
 
     <div id="batterySource1" class="batt-source-view active">
-    <div style="margin:12px 14px 0;display:flex;justify-content:flex-end">
-      <button onclick="openTripReport('current')" style="background:var(--card);border:1px solid var(--border);border-radius:20px;padding:7px 14px;font-size:11px;font-weight:700;color:#29b6f6;display:flex;align-items:center;gap:6px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;color:#29b6f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span> Laporan Trip Saat Ini</button>
+    <div style="margin:12px 14px 0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <button onclick="openTuningSimModal()" style="background:var(--card);border:1px solid rgba(192,132,252,.4);border-radius:20px;padding:7px 13px;font-size:11px;font-weight:700;color:#c084fc;display:flex;align-items:center;gap:6px;min-height:36px;cursor:pointer">🎛️ <span id="diagTuningProfSub">Simulator Tuning</span></button>
+      <button onclick="openTripReport('current')" style="background:var(--card);border:1px solid var(--border);border-radius:20px;padding:7px 14px;font-size:11px;font-weight:700;color:#29b6f6;display:flex;align-items:center;gap:6px;min-height:36px;cursor:pointer"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;color:#29b6f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span> Laporan Trip Saat Ini</button>
     </div>
     <!-- Charging estimate — tampil saat IBAT > 0 dan SPD = 0 -->
     <div id="battChargeLine" style="display:none;margin:12px 14px 0;
@@ -1498,6 +1530,12 @@ function motoImgFallback(img){
         <button type="button" class="ar-nav-start-btn" id="arNavStartBtn" onclick="startNavigation()" style="display:none" title="Mulai navigasi">Mulai</button>
         <button type="button" class="ar-nav-stop-btn" id="arNavStopBtn" onclick="stopNavigation()" style="display:none" title="Hentikan navigasi">Stop</button>
       </div>
+      <!-- Baris 4: Smart Pacing Coach (ketuk untuk ganti profil riding) -->
+      <button type="button" class="ar-glass-pill ar-coach-pill state-idle" id="arCoachPill" onclick="cycleRidingProfile()" title="Ketuk untuk ganti profil riding">
+        <span id="arCoachIcon">🎯</span>
+        <span class="ar-coach-txt" id="arCoachTxt">Smart Coach aktif</span>
+        <span class="ar-coach-badge" id="arCoachBadge">Touring · 100</span>
+      </button>
     </div>
 
     <!-- Floating expand button di pojok Mini-Map saat mode Mini-Map aktif -->
@@ -3956,6 +3994,18 @@ window.uiSvg=function(name,size=14){
     <div id="gm-badges" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
   </div>
 
+  <!-- TANTANGAN & BADGE JALUR (SPESIFIK RUTE, AR, KONVOI & TANJAKAN) -->
+  <div id="riderPathChallengesCard" style="padding:0 14px 12px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px">🏔️ Tantangan &amp; Badge Jalur</div>
+      <div id="riderPathBadgesSummary" style="font-size:11px;font-weight:700;color:var(--green)">0 / 8 Badge Terbuka</div>
+    </div>
+    <div class="stat-card" style="margin-bottom:10px">
+      <div id="riderPathMissionsList"></div>
+    </div>
+    <div id="riderPathBadgesGrid" class="rp-badges-grid"></div>
+  </div>
+
   <!-- MANAJEMEN BATERAI -->
   <div style="padding:0 14px 10px">
     <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px"><span class="stats-ui-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="17" height="12" rx="2"/><path d="M21 10v4M7 10v4M10 9v6M13 11v2"/></svg></span> Kesehatan Baterai</div>
@@ -5983,9 +6033,83 @@ const APP_VERSION_CODE = 115;
   </div>
 </div>
 
+<!-- ══ MODAL PROFIL RIDING & SIMULATOR TUNING FARDRIVER/BMS ══ -->
+<div class="modal-overlay" id="tuningSimModal" onclick="if(event.target===this)closeModal('tuningSimModal')">
+  <div class="modal" style="max-width:520px;max-height:88vh;overflow-y:auto">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+      <h3 style="margin:0">🎛️ Profil &amp; Simulator Tuning</h3>
+      <button type="button" class="modal-btn cancel" style="flex:0 0 auto;min-height:38px;padding:6px 12px" onclick="closeModal('tuningSimModal')">Tutup</button>
+    </div>
+
+    <div style="font-size:11px;color:var(--muted);margin-bottom:8px">Pilih profil instan untuk menyetel target Smart Coach, atau ubah parameter simulator Fardriver &amp; rasio penggerak:</div>
+    <div class="rp-prof-strip" style="margin-bottom:10px">
+      <button type="button" class="tune-prof-pill coach-prof-chip" data-prof="eco" onclick="setRidingProfile('eco')">🌿 Irit Kota</button>
+      <button type="button" class="tune-prof-pill coach-prof-chip" data-prof="touring" onclick="setRidingProfile('touring')">⛰️ Touring Nanjak</button>
+      <button type="button" class="tune-prof-pill coach-prof-chip" data-prof="sport" onclick="setRidingProfile('sport')">⚡ Sport</button>
+      <button type="button" class="tune-prof-pill coach-prof-chip" data-prof="custom" onclick="setRidingProfile('custom')">🎛️ Custom</button>
+    </div>
+
+    <div id="simLiveCompareBox" class="sim-live-box">Memuat status motor…</div>
+
+    <div class="sim-curve-card">
+      <div style="font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:4px">Kurva Torsi Roda (Nm) vs Kecepatan (km/j)</div>
+      <canvas id="tuningCurveCanvas" style="width:100%;height:168px;display:block"></canvas>
+    </div>
+
+    <div class="sim-kpi-grid">
+      <div class="sim-kpi"><div class="sim-kpi-lbl">Top Speed Est.</div><div class="sim-kpi-val" id="simOutTopSpd">—</div></div>
+      <div class="sim-kpi"><div class="sim-kpi-lbl">Akselerasi</div><div class="sim-kpi-val" id="simOutAccel">—</div></div>
+      <div class="sim-kpi"><div class="sim-kpi-lbl">Torsi &amp; Tanjakan</div><div class="sim-kpi-val" id="simOutTorque">—</div></div>
+      <div class="sim-kpi"><div class="sim-kpi-lbl">Prediksi Jarak</div><div class="sim-kpi-val" id="simOutRange">—</div></div>
+    </div>
+    <div id="simOutThermal" class="sim-therm-badge ok">Beban Termal: Aman</div>
+
+    <div class="sim-sliders-wrap">
+      <div class="sim-row-head">
+        <span>Tegangan Baterai</span>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="tune-volt-btn" data-volts="60" onclick="simSetVolts(60)">60V (17S)</button>
+          <button type="button" class="tune-volt-btn active" data-volts="72" onclick="simSetVolts(72)">72V (20S)</button>
+        </div>
+      </div>
+
+      <div class="sim-slider-row">
+        <div class="sim-row-head"><span>Batas Arus Baterai (DC)</span><b id="simTuneBattALbl">65 A</b></div>
+        <input id="simTuneBattA" type="range" min="35" max="120" step="5" value="65" oninput="onTuningSliderChange()">
+      </div>
+      <div class="sim-slider-row">
+        <div class="sim-row-head"><span>Batas Arus Fasa (Phase)</span><b id="simTunePhaseALbl">210 A</b></div>
+        <input id="simTunePhaseA" type="range" min="120" max="360" step="10" value="210" oninput="onTuningSliderChange()">
+      </div>
+      <div class="sim-slider-row">
+        <div class="sim-row-head"><span>Rasio Pulley / Gear</span><b id="simTuneGearLbl">1.00×</b></div>
+        <input id="simTuneGear" type="range" min="0.80" max="1.35" step="0.05" value="1.00" oninput="onTuningSliderChange()">
+      </div>
+      <div class="sim-slider-row">
+        <div class="sim-row-head"><span>Lingkar Ban Belakang</span><b id="simTuneWheelLbl">1450 mm</b></div>
+        <input id="simTuneWheel" type="range" min="1320" max="1600" step="10" value="1450" oninput="onTuningSliderChange()">
+      </div>
+      <div class="sim-slider-row">
+        <div class="sim-row-head"><span>Bobot Total (Motor+Rider+Muatan)</span><b id="simTuneMassLbl">155 kg</b></div>
+        <input id="simTuneMass" type="range" min="110" max="240" step="5" value="155" oninput="onTuningSliderChange()">
+      </div>
+      <div class="sim-slider-row">
+        <div class="sim-row-head"><span>Kapasitas Pack Baterai</span><b id="simTuneKwhLbl">2.16 kWh</b></div>
+        <input id="simTuneKwh" type="range" min="1.44" max="3.60" step="0.12" value="2.16" oninput="onTuningSliderChange()">
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button type="button" class="btn-std" style="flex:1;min-height:44px;font-size:11.5px" onclick="syncSimFromFardriverConfig()">Ambil Rasio Fardriver</button>
+      <button type="button" class="modal-btn primary" style="flex:1.25;min-height:44px;font-size:11.5px" onclick="applySimRatioToFardriverCalib()">Simpan ke Kalibrasi Speedo</button>
+    </div>
+  </div>
+</div>
+
 <script src="./js/esp32-gmap.js"></script>
 <script src="./js/ar-maps.js"></script>
 <script src="./js/extra-features.js"></script>
+<script src="./js/rider-pro.js"></script>
 <script src="./js/motion.js"></script>
 </body>
 </html>

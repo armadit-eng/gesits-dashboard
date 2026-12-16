@@ -3128,6 +3128,10 @@ function _onKonvoiMqttMsg(topic, payloadStr){
       _konvoiCheckAlerts();
       updateKonvoiMapLayer(false);
       _syncKonvoiUi();
+      if(!_konvoiState._badgeTracked && _konvoiFresh().length > 0 && typeof window._konvoiTrackSessionStat === 'function'){
+        _konvoiState._badgeTracked = true;
+        window._konvoiTrackSessionStat();
+      }
     } else if(topic === prefix + 'ctrl' && d){
       if(d.type === 'kumpul' && d.lat != null && d.lng != null){
         _konvoiState.kumpul = { lat: d.lat, lng: d.lng, label: d.label || 'Titik Kumpul', by: d.by || 'Anggota', ts: d.ts || Date.now() };
@@ -3369,6 +3373,23 @@ function konvoiNativeData(){
   return { konvoi:list.map(m=>({ la:m.lat, lo:m.lng, n:String(m.name||'?').slice(0,1).toUpperCase() })),
     konvoiInfo:list.length ? `Konvoi ${list.length+1} · terjauh ${far<1000 ? Math.round(far)+' m' : (far/1000).toFixed(1)+' km'}` : '' };
 }
+window.getArKonvoiTargets = function(){
+  if(!_konvoiCfg.active) return { active:false, members:[], kumpul:null };
+  const members = _konvoiFresh().map(m=>({
+    id: m.id,
+    name: String(m.name || 'Rider').slice(0, 14),
+    lat: Number(m.lat),
+    lng: Number(m.lng),
+    spd: m.spd != null ? Math.round(Number(m.spd)) : null,
+    soc: m.soc != null ? Math.round(Number(m.soc)) : null,
+    hdg: m.hdg != null ? Number(m.hdg) : null
+  })).filter(m => Number.isFinite(m.lat) && Number.isFinite(m.lng));
+  const k = _konvoiState.kumpul;
+  const kumpul = (k && Number.isFinite(Number(k.lat)) && Number.isFinite(Number(k.lng)))
+    ? { lat: Number(k.lat), lng: Number(k.lng), label: String(k.label || 'Titik Kumpul').slice(0, 22), by: String(k.by || '').slice(0, 14) }
+    : null;
+  return { active:true, members, kumpul };
+};
 setTimeout(()=>{ for(const [id,k,d] of [['konvoiRole','role','anggota'],['konvoiLimit','limit','1000']]){ const e=document.getElementById(id); if(e) e.value=konvoiPref(k,d); } }, 1000);
 
 // ── INTERKOM push-to-talk: ketuk untuk bicara, ketuk lagi untuk kirim (maks 8 detik) ──
