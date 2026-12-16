@@ -12650,6 +12650,7 @@ function _tripSumSheetRender(sm){
      + box('NAIK / TURUN', '▲'+sm.up+' m  ▼'+sm.dn+' m', sm.regen>0 ? 'regen '+sm.regen+' Wh' : '')
      + box('BIAYA', sm.cost>0 ? 'Rp '+sm.cost : '--') + `</div>`;
   if(sm.partial) h += `<div style="font-size:10.5px;color:var(--warning-ui);margin-top:8px">Trip sempat di-reset di tengah jalan, sebagian angka mungkin tidak utuh.</div>`;
+  h += `<div style="margin-top:12px;display:flex;gap:8px"><button type="button" class="tp-cta-btn" onclick="closeNpSheet('tripSumSheet');openTouringPoster('sum')">🖼️ Buat Poster Touring</button></div>`;
   document.getElementById('tsTitle').textContent = sm.kind==='nav' ? '🏁 Sampai di tujuan' : '🏁 Trip selesai';
   document.getElementById('tsBody').innerHTML = h;
 }
@@ -24862,10 +24863,11 @@ function _buildTripReportHtml(t, replayKey){
       <span class="report-meta-chip">${cargoLabel}</span>
       ${maxTmot!=null ? `<span class="report-meta-chip">🌡️ Motor Maks ${Math.round(maxTmot)}°C</span>` : ''}
     </div>
-    ${(hasReplay || hasPath) ? `<div class="report-action-row">
+    <div class="report-action-row">
       ${hasReplay ? `<button type="button" class="report-replay-cta" onclick="closeTripReport();openTripReplay(${replayArg})">▶ Putar Replay Trip &amp; Grafik Telemetry</button>` : ''}
       ${hasPath ? `<button type="button" class="report-gpx-cta" onclick="exportTripGpx(${replayArg})">📥 Ekspor GPX</button>` : ''}
-    </div>` : ''}
+      <button type="button" class="report-gpx-cta" style="border-color:rgba(var(--green-rgb),.45);background:rgba(var(--green-rgb),.14);color:var(--green)" onclick="closeTripReport();openTouringPoster(${replayArg})">🖼️ Poster</button>
+    </div>
 
     <div class="report-section-title">🏍️ Performa Berkendara</div>
     <div class="report-grid">
@@ -28961,6 +28963,7 @@ function renderTripHistory(){
         <button type="button" class="trip-act-btn info" onclick="openTripReplay(${i})">▶ Replay</button>
         <button type="button" class="trip-act-btn info" onclick="openTripReport(${i})">📊 Detail</button>
         <button type="button" class="trip-act-btn pri" onclick="openStory(${i})">▶ Story</button>
+        <button type="button" class="trip-act-btn pri" onclick="openTouringPoster(${i})">🖼️ Poster</button>
         <button type="button" class="trip-act-btn" onclick="shareTrip(${i})">↗ Share</button>
         <button type="button" class="trip-act-btn" onclick="saveTripPng(${i})">💾 Simpan</button>
         <button type="button" class="trip-act-btn strava" onclick="shareTripToStrava(${i})" title="Ekspor GPX universal / import ke Strava">📥 GPX</button>

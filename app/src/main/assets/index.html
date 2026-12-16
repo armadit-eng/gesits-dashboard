@@ -4259,6 +4259,7 @@ window.uiSvg=function(name,size=14){
   </div>
   <div class="story-footer">
     <button class="story-btn-close" onclick="closeStory()">Tutup</button>
+    <button class="story-btn-share" style="background:rgba(var(--green-rgb),.18);color:var(--green);border:1px solid rgba(var(--green-rgb),.45);display:inline-flex;align-items:center;justify-content:center;gap:5px" onclick="closeStory();openTouringPoster(storyState.tripIdx)">🖼️ Poster</button>
     <button class="story-btn-share" style="background:var(--info-ui);color:var(--on-info);display:inline-flex;align-items:center;justify-content:center;gap:5px" onclick="openTripReport(storyState.tripIdx)"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Detail</button>
     <button class="story-btn-share" style="background:var(--info-ui);color:var(--on-info);display:inline-flex;align-items:center;justify-content:center;gap:5px" onclick="saveStoryTripPng()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Simpan</button>
     <button class="story-btn-share" style="display:inline-flex;align-items:center;justify-content:center;gap:5px" onclick="shareStoryTrip()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></span>Bagikan</button>
@@ -6106,10 +6107,116 @@ const APP_VERSION_CODE = 116;
   </div>
 </div>
 
+<!-- MODAL: POSTER PERJALANAN / TOURING -->
+<div class="modal-overlay" id="touringPosterModal" onclick="if(event.target===this)closeModal('touringPosterModal')">
+  <div class="modal-box tp-modal-box">
+    <div class="tp-header">
+      <div class="tp-header-left">
+        <button type="button" class="tp-back-btn" onclick="closeModal('touringPosterModal')" aria-label="Tutup Poster">←</button>
+        <div>
+          <div class="tp-title-main">Bagikan Aktivitas</div>
+          <div class="tp-title-sub">Poster Perjalanan Touring</div>
+        </div>
+      </div>
+      <span class="tp-new-badge">BARU</span>
+    </div>
+
+    <div class="tp-mode-bar">
+      <button type="button" class="tp-mode-btn" data-mode="asli" onclick="tpSetMode('asli')">
+        <span class="tp-mode-ico">🗺️</span>
+        <span>Asli</span>
+      </button>
+      <button type="button" class="tp-mode-btn active" data-mode="tema" onclick="tpSetMode('tema')">
+        <span class="tp-mode-ico">🌅</span>
+        <span>Tema Touring</span>
+      </button>
+      <button type="button" class="tp-mode-btn" data-mode="transparan" onclick="tpSetMode('transparan')">
+        <span class="tp-mode-ico">💠</span>
+        <span>Transparan</span>
+      </button>
+    </div>
+
+    <div class="tp-canvas-stage" id="tpCanvasStage">
+      <canvas id="touringPosterCanvas" width="840" height="1080"></canvas>
+    </div>
+
+    <div class="tp-tab-bar">
+      <button type="button" class="tp-tab-btn active" data-tab="tema" onclick="tpSetTab('tema')">🎨 Tema</button>
+      <button type="button" class="tp-tab-btn" data-tab="peta" onclick="tpSetTab('peta')">🗺️ Peta</button>
+      <button type="button" class="tp-tab-btn" data-tab="stiker" onclick="tpSetTab('stiker')">🏷️ Stiker</button>
+      <button type="button" class="tp-tab-btn" data-tab="judul" onclick="tpSetTab('judul')">✏️ Judul</button>
+    </div>
+
+    <div class="tp-tab-pane" data-pane="tema">
+      <div class="tp-chip-scroll">
+        <button type="button" class="tp-theme-chip active" data-theme="beach" onclick="tpSetTheme('beach')">🏖️ Beach Ride</button>
+        <button type="button" class="tp-theme-chip" data-theme="mountain" onclick="tpSetTheme('mountain')">⛰️ Mountain Ride</button>
+        <button type="button" class="tp-theme-chip" data-theme="night" onclick="tpSetTheme('night')">🌙 Night Neon</button>
+        <button type="button" class="tp-theme-chip" data-theme="eco" onclick="tpSetTheme('eco')">🌿 Eco Forest</button>
+        <button type="button" class="tp-theme-chip" data-theme="sunset" onclick="tpSetTheme('sunset')">🌇 Sunset Cruise</button>
+      </div>
+    </div>
+
+    <div class="tp-tab-pane" data-pane="peta" style="display:none">
+      <div class="tp-chip-scroll">
+        <button type="button" class="tp-map-chip active" data-map="standard" onclick="tpSetMapStyle('standard')">🗺️ Standar</button>
+        <button type="button" class="tp-map-chip" data-map="satellite" onclick="tpSetMapStyle('satellite')">🛰️ Satelit</button>
+        <button type="button" class="tp-map-chip" data-map="dark" onclick="tpSetMapStyle('dark')">🌑 Peta Gelap</button>
+        <button type="button" class="tp-map-chip" data-map="none" onclick="tpSetMapStyle('none')">〰️ Jalur Saja</button>
+      </div>
+      <div class="tp-photo-row">
+        <label class="tp-photo-btn">
+          📷 Foto Latar Sendiri
+          <input id="tpPhotoInput" type="file" accept="image/*" style="display:none" onchange="tpPickBgPhoto(this)">
+        </label>
+        <button type="button" class="tp-photo-clear" onclick="tpClearBgPhoto()">Reset Foto</button>
+      </div>
+    </div>
+
+    <div class="tp-tab-pane" data-pane="stiker" style="display:none">
+      <div class="tp-chip-wrap">
+        <button type="button" class="tp-sticker-chip active" data-sticker="ev" onclick="tpToggleSticker('ev')">⚡ 100% Listrik</button>
+        <button type="button" class="tp-sticker-chip" data-sticker="climb" onclick="tpToggleSticker('climb')">🏔️ Penakluk Tanjakan</button>
+        <button type="button" class="tp-sticker-chip" data-sticker="regen" onclick="tpToggleSticker('regen')">♻️ Regen Aktif</button>
+        <button type="button" class="tp-sticker-chip" data-sticker="konvoi" onclick="tpToggleSticker('konvoi')">👥 Konvoi Bareng</button>
+        <button type="button" class="tp-sticker-chip" data-sticker="ar" onclick="tpToggleSticker('ar')">🔮 Mode AR</button>
+        <button type="button" class="tp-sticker-chip active" data-sticker="finisher" onclick="tpToggleSticker('finisher')">🏁 Touring Finisher</button>
+      </div>
+    </div>
+
+    <div class="tp-tab-pane" data-pane="judul" style="display:none">
+      <div class="tp-form-grid">
+        <label class="tp-field">
+          <span>Judul Poster</span>
+          <input id="tpTitleInput" type="text" maxlength="26" placeholder="BEACH RIDE" oninput="tpUpdateTextFields()">
+        </label>
+        <label class="tp-field">
+          <span>Sub-judul</span>
+          <input id="tpSubInput" type="text" maxlength="28" placeholder="LAPORAN TOURING" oninput="tpUpdateTextFields()">
+        </label>
+        <label class="tp-field">
+          <span>Tujuan / Rute</span>
+          <input id="tpDestInput" type="text" maxlength="36" placeholder="Dieng / Bromo" oninput="tpUpdateTextFields()">
+        </label>
+        <label class="tp-field">
+          <span>Jumlah Rider Konvoi</span>
+          <input id="tpRidersInput" type="number" min="1" max="99" value="1" oninput="tpUpdateTextFields()">
+        </label>
+      </div>
+    </div>
+
+    <div class="tp-footer-actions">
+      <button type="button" class="btn-std tp-act-save" onclick="tpExportPoster('save')">💾 Simpan PNG</button>
+      <button type="button" class="modal-btn primary tp-act-share" onclick="tpExportPoster('share')">↗ Bagikan Poster</button>
+    </div>
+  </div>
+</div>
+
 <script src="./js/esp32-gmap.js"></script>
 <script src="./js/ar-maps.js"></script>
 <script src="./js/extra-features.js"></script>
 <script src="./js/rider-pro.js"></script>
+<script src="./js/touring-poster.js"></script>
 <script src="./js/motion.js"></script>
 </body>
 </html>
