@@ -11390,8 +11390,8 @@ function drawSplitPanelCanvas(ctx, x0, W, H, SC, nav){
     fit(nav.distStr||'', pw-60*SC, 29*SC, 18*SC); T(nav.distStr||'', x0+55*SC, 30*SC, '#FFFFFF', 0, true);
     const act=(nav.action||'Lanjutkan'), actTxt=act.charAt(0).toUpperCase()+act.slice(1);
     fit(actTxt, TW, 17*SC, 12*SC); T(actTxt, L, 66*SC, '#FFFFFF', TW, false);
-    const nextStep=routeSteps[currentStepIdx+1];
-    const road=(nextStep&&roadNameForStep(nextStep))||roadNameForStep(nav.step)||'';
+    const nextStep=(typeof routeSteps!=='undefined' && Array.isArray(routeSteps)) ? routeSteps[currentStepIdx+1] : null;
+    const road=(nextStep&&roadNameForStep(nextStep))||roadNameForStep(nav.step)||(nav.fallback && typeof destLabel==='string' ? destLabel : '')||'';
     if(road){ fit('KE '+road, TW, 12.5*SC, 11*SC); T('KE '+road, L, 86*SC, '#B3E5FC', TW, false); }
     const remM=calcRemainingDist();
     if(remM!=null){
@@ -11509,6 +11509,45 @@ function _syncNativeMapYield(force){
   }
   return yieldWeb;
 }
+function _nativeRouteKey(){
+  try{
+    return (typeof routeCoords!=='undefined' && Array.isArray(routeCoords) && routeCoords.length>=2)
+      ? _elevKey(routeCoords) : '';
+  }catch(e){ return ''; }
+}
+function _nativeNavInfo(){
+  const info = {
+    t: '', m: '', rn: '',
+    d: -1, rem: -1,
+    dla: (typeof destLat==='number' && Number.isFinite(destLat)) ? destLat : NaN,
+    dlo: (typeof destLng==='number' && Number.isFinite(destLng)) ? destLng : NaN,
+    dlbl: (typeof destLabel==='string' && destLabel.trim()) ? destLabel.trim() : ''
+  };
+  try{
+    if(typeof routeSteps!=='undefined' && Array.isArray(routeSteps) && routeSteps.length){
+      const idx = Math.max(0, Math.min(Number(currentStepIdx)||0, routeSteps.length-1));
+      const s = routeSteps[idx];
+      const nextStep = routeSteps[idx+1];
+      info.t = (s && s.maneuver && s.maneuver.type) ? String(s.maneuver.type) : '';
+      info.m = (s && s.maneuver && s.maneuver.modifier) ? String(s.maneuver.modifier) : '';
+      info.rn = (nextStep && roadNameForStep(nextStep)) || roadNameForStep(s) || info.dlbl || '';
+      const d = navStepDist(idx);
+      if(Number.isFinite(d)) info.d = Math.round(d);
+      const rem = calcRemainingDist();
+      if(rem != null && Number.isFinite(rem)) info.rem = Math.round(rem);
+    } else if(navActive){
+      info.t = 'calculating';
+      info.rn = info.dlbl || '';
+      if(Number.isFinite(info.dla) && Number.isFinite(info.dlo) && typeof userLat==='number' && typeof userLng==='number'){
+        const straight = Math.round(haversine(userLat, userLng, info.dla, info.dlo));
+        info.d = straight; info.rem = straight;
+      }
+    }
+  }catch(e){}
+  if(!Number.isFinite(info.dla)) delete info.dla;
+  if(!Number.isFinite(info.dlo)) delete info.dlo;
+  return info;
+}
 function nativeMapStart(){
   const tiles = nativeMapTiles(); if(!tiles) return false;
   try{ Android.nativeMapStart(nativeMapCfg(tiles)); }catch(e){ return false; }
@@ -11516,6 +11555,7 @@ function nativeMapStart(){
   _nativeMapYielded = null;
   _syncNativeMapYield(true);
   nativeMapPushRoute();
+  nativeMapPush();
   if(_nativeMapPushTimer) bgClearInterval(_nativeMapPushTimer);
   _nativeMapPushTimer = bgSafeInterval(nativeMapPush, 1000);   // Worker: posisi/rute ke Java tidak ikut diredam saat layar dikunci
   nativeMapScreenPolicy();
@@ -11557,8 +11597,19 @@ function nativeMapPush(){
   try{
     const sig = currentStyle+'|'+SNAP_W+'x'+SNAP_H;
     if(sig !== _nativeMapCfgSig){ const t = nativeMapTiles(); if(t){ Android.nativeMapStart(nativeMapCfg(t)); _nativeMapCfgSig = sig; } }
+    // Sinkronisasi diri rute: jika NativeMapStreamer kehilangan rute (mis. baru start / CUSTOM_MAPS_ENABLED baru lepas / reroute) → push ulang otomatis
+    if(typeof Android.nativeMapRouteKey === 'function'){
+      const wantRk = _nativeRouteKey();
+      const javaRk = String(Android.nativeMapRouteKey() || '');
+      if(wantRk && javaRk !== wantRk){
+        nativeMapPushRoute();
+      } else if(!wantRk && javaRk && !navActive){
+        nativeMapPushRoute(true);
+      }
+    }
     try{ _tripSumActive(); }catch(e){}            // akhiri kartu ringkasan bila motor jalan lagi / waktunya habis
-    const o = { zoom:nativeMapZoom(), style:currentStyle, night:currentStyle==='night', layout:MAP_LAYOUT, rider:RIDER_POS };
+    const o = { zoom:nativeMapZoom(), style:currentStyle, night:currentStyle==='night', layout:MAP_LAYOUT, rider:RIDER_POS, nav:!!navActive };
+    if(navActive) o.navInfo = _nativeNavInfo();
     Object.assign(o, konvoiNativeData());
     const _rnOn = !!(navActive && typeof _rainRouteState!=='undefined' && _rainRouteState && _rainRouteState.detected && _rainRouteState.midText && (typeof getNavSettings!=='function' || getNavSettings().rainRouteAlert!==false));
     o.rain = _rnOn ? _rainRouteState.midText : '';
@@ -11598,18 +11649,41 @@ function nativeMapPushElev(){
 function nativeMapPushRoute(clear){
   if(!_nativeMapOn) return;
   try{
-    if(clear || !routeCoords || !routeCoords.length || !routeSteps || !routeSteps.length){
+    if(clear || !Array.isArray(routeCoords) || routeCoords.length < 2){
       Android.nativeMapRoute(JSON.stringify({pts:[]})); return;
     }
     const pts = [];
-    for(const p of routeCoords){ pts.push(+(+p[0]).toFixed(5), +(+p[1]).toFixed(5)); }
-    const steps = routeSteps.map(s=>({
-      lo:+(+s.maneuver.location[0]).toFixed(5), la:+(+s.maneuver.location[1]).toFixed(5),
-      t:s.maneuver.type||'', m:s.maneuver.modifier||'', n:roadNameForStep(s)||'', d:Math.round(s.distance||0)
-    }));
-    Android.nativeMapRoute(JSON.stringify({ pts, steps, si:currentStepIdx, rk:_elevKey(routeCoords) }));
+    for(const p of routeCoords){
+      if(!p || !Number.isFinite(+p[0]) || !Number.isFinite(+p[1])) continue;
+      pts.push(+(+p[0]).toFixed(5), +(+p[1]).toFixed(5));
+    }
+    if(pts.length < 4){ Android.nativeMapRoute(JSON.stringify({pts:[]})); return; }
+    const lastPt = routeCoords[routeCoords.length-1];
+    const firstPt = routeCoords[0];
+    const srcSteps = (Array.isArray(routeSteps) && routeSteps.length)
+      ? routeSteps
+      : [
+          { maneuver:{ type:'depart', modifier:'straight', location:firstPt }, name:'', distance:0 },
+          { maneuver:{ type:'arrive', modifier:'straight', location:lastPt }, name:(typeof destLabel==='string'?destLabel:''), distance:0 }
+        ];
+    const steps = srcSteps.map((s, idx)=>{
+      const mc = (s && s.maneuver && Array.isArray(s.maneuver.location) && s.maneuver.location.length>=2)
+        ? s.maneuver.location
+        : (idx===0 ? firstPt : lastPt);
+      const lo = Number.isFinite(+mc[0]) ? +(+mc[0]).toFixed(5) : +(+lastPt[0]).toFixed(5);
+      const la = Number.isFinite(+mc[1]) ? +(+mc[1]).toFixed(5) : +(+lastPt[1]).toFixed(5);
+      return {
+        lo, la,
+        t: (s && s.maneuver && s.maneuver.type) ? String(s.maneuver.type) : '',
+        m: (s && s.maneuver && s.maneuver.modifier) ? String(s.maneuver.modifier) : '',
+        n: roadNameForStep(s)||'',
+        d: Math.round((s && s.distance) || 0)
+      };
+    });
+    const si = Math.max(0, Math.min(Number(currentStepIdx)||0, Math.max(0, steps.length-1)));
+    Android.nativeMapRoute(JSON.stringify({ pts, steps, si, rk:_elevKey(routeCoords) }));
     nativeMapPushElev();          // push ulang profil bersama rute (mis. setelah peta native restart / rute di-push ulang)
-  }catch(e){}
+  }catch(e){ console.warn('nativeMapPushRoute error:', e); }
 }
 function setOdoManual(){
   const el = document.getElementById('odoManualInput');
@@ -11878,8 +11952,9 @@ function startMapsStream(){
     const delay = Math.max(navActive ? 1000 : 3000, Math.round(_mapsLastWriteMs*1.2));
     mapsStreamTimer = bgTimeout(tick, delay);
   };
-  // Tunggu 3 detik pertama agar peta sempat init
-  mapsStreamTimer = bgTimeout(tick, 3000);
+  if(isConnected){ try{ if(typeof nativeMapSync==='function') nativeMapSync(); }catch(_){} }
+  // Mulai segera setelah peta siap (atau dalam 1.5 dtk untuk peta native)
+  mapsStreamTimer = bgTimeout(tick, (typeof mapInstance!=='undefined' && mapInstance) ? 500 : 1500);
 }
 
 function stopMapsStream(){
@@ -21275,7 +21350,9 @@ function applySelectedRoute(isNav){
   routeSteps=route.legs[0].steps;
   currentStepIdx=0; lastSpokenStep=-1;
   navBuildIndex();
+  try{ if(typeof nativeMapSync==='function') nativeMapSync(); }catch(_){}
   nativeMapPushRoute();
+  if(_nativeMapOn) nativeMapPush();
   drawRouteLayer();
   renderRouteAltChips();
 
@@ -22089,7 +22166,9 @@ function _startNavigationNow(){
   _tripSnapTake('nav'); _tripSumEnd(); _lastPredEntry=null;                         // ringkasan trip: titik awal navigasi
   currentStepIdx=0; lastSpokenStep=-1; offRouteCount=0;
   nearestRouteIdx=0;
+  try{ if(typeof nativeMapSync==='function') nativeMapSync(); }catch(_){}
   nativeMapPushRoute();
+  if(_nativeMapOn) nativeMapPush();
   rerouteInProgress=false;
   bgClearTimeout(rerouteCooldownTimer); rerouteCooldownTimer=null;
   document.getElementById('destPanel').style.display='none';
@@ -22191,6 +22270,7 @@ function stopNavigation(keepMultiStops){
   bgClearTimeout(rerouteCooldownTimer); rerouteCooldownTimer=null;
   // snapInterval sudah digantikan mapsStreamTimer — tidak perlu clear di sini
   nativeMapPushRoute(true);
+  try{ if(_nativeMapOn) nativeMapPush(); if(typeof nativeMapSync==='function') nativeMapSync(); }catch(_){}
   stopEtaTicker(); // hentikan ETA ticker
   { const _rh=document.getElementById('rbHill'); if(_rh) _rh.style.display='none'; const _rs=document.getElementById('rbSoc'); if(_rs) _rs.style.display='none'; const _rt=document.getElementById('rbTherm'); if(_rt) _rt.style.display='none'; const _rr=document.getElementById('rbRain'); if(_rr) _rr.style.display='none'; const _rhz=document.getElementById('rbHazard'); if(_rhz) _rhz.style.display='none'; _socWarnLevel=0; _spkluAhead=null; }
   if(typeof _rainRouteState!=='undefined' && _rainRouteState){ _rainRouteState.detected=false; _rainRouteState.heavy=false; _rainRouteState.text=''; _rainRouteState.midText=''; _rainRouteState.lastMidSig=''; }
@@ -22455,8 +22535,12 @@ function navProgressCum(){   // posisi user pada rute (meter kumulatif), diproye
   _navOff = best; return cumAt;
 }
 function navStepDist(idx){   // jarak (m) ke titik belok step idx: sepanjang rute bila di jalur, tidak naik karena jitter
-  const step = routeSteps[idx], mc = step.maneuver.location;
-  if(userLat == null || userLng == null) return step.distance || 0;
+  const step = routeSteps[idx];
+  if(!step) return 0;
+  const mc = (step.maneuver && Array.isArray(step.maneuver.location) && step.maneuver.location.length>=2)
+    ? step.maneuver.location
+    : (Array.isArray(routeCoords) && routeCoords.length ? routeCoords[routeCoords.length-1] : null);
+  if(userLat == null || userLng == null || !mc) return step.distance || 0;
   let raw = haversine(userLat, userLng, mc[1], mc[0]);
   if(_navRi && _navRi[idx] != null && nearestRouteIdx <= _navRi[idx]){
     const along = _navCum[_navRi[idx]] - navProgressCum();
@@ -22640,8 +22724,9 @@ function onThermChipTap(){
 // Dibuat sendiri (bukan dari teks instruksi API) agar identik di Mapbox maupun OSRM/OSM
 function maneuverActionID(step){
   if(!step) return 'lurus terus';
-  const t=(step.maneuver.type||'').toLowerCase();
-  const m=(step.maneuver.modifier||'').toLowerCase();
+  const t=((step.maneuver&&step.maneuver.type)||'').toLowerCase();
+  const m=((step.maneuver&&step.maneuver.modifier)||'').toLowerCase();
+  if(t==='calculating')              return 'menghitung rute...';
   if(t==='arrive')                   return 'tiba di tujuan';
   if(m.includes('uturn'))            return 'putar balik';
   if(m.includes('sharp left'))       return 'belok tajam kiri';
@@ -22656,9 +22741,9 @@ function maneuverActionID(step){
 // Versi lebih lengkap (dengan nama jalan) — dipakai di preview daftar rute
 function maneuverLongTextID(step){
   const action=maneuverActionID(step);
-  const name=(step.name||'').trim();
+  const name=(step&&step.name?step.name:'').trim();
   const cap=action.charAt(0).toUpperCase()+action.slice(1);
-  if(!name || step.maneuver.type==='arrive') return cap;
+  if(!name || (step&&step.maneuver&&step.maneuver.type)==='arrive') return cap;
   return cap+' ke '+name;
 }
 
@@ -22879,8 +22964,8 @@ function roundRectPath(ctx,x,y,w,h,r){
 // ── Ikon arah dari maneuver type ──
 function navIcon(step){
   if(!step) return '↑'; // panah atas default
-  const t = (step.maneuver.type||'').toLowerCase();
-  const m = (step.maneuver.modifier||'').toLowerCase();
+  const t = ((step.maneuver&&step.maneuver.type)||'').toLowerCase();
+  const m = ((step.maneuver&&step.maneuver.modifier)||'').toLowerCase();
   if(t==='arrive') return '★';          // bintang = tiba
   if(m.includes('left') && m.includes('sharp')) return '↰';
   if(m.includes('right') && m.includes('sharp')) return '↱';
@@ -22894,13 +22979,29 @@ function navIcon(step){
 
 // ── Teks nav singkat max 18 char (tanpa chunking) ──
 function navTextShort(){
-  if(!routeSteps.length || currentStepIdx>=routeSteps.length) return null;
-  const step = routeSteps[currentStepIdx];
-  const dist = navStepDist(currentStepIdx);
-  const distStr = dist>=1000 ? (dist/1000).toFixed(1)+'km' : Math.round(dist)+'m';
-  const action = maneuverActionID(step);
-
-  return { distStr, action, icon: navIcon(step), step };
+  if(Array.isArray(routeSteps) && routeSteps.length){
+    if(!navActive && currentStepIdx>=routeSteps.length) return null;
+    const idx = Math.max(0, Math.min(Number(currentStepIdx)||0, routeSteps.length-1));
+    const step = routeSteps[idx];
+    const dist = navStepDist(idx);
+    const distStr = dist>=1000 ? (dist/1000).toFixed(1)+'km' : Math.round(dist)+'m';
+    const action = maneuverActionID(step);
+    return { distStr, action, icon: navIcon(step), step };
+  }
+  if(navActive){
+    let straight = null;
+    if(typeof destLat==='number' && typeof destLng==='number' && Number.isFinite(destLat) && Number.isFinite(destLng) && typeof userLat==='number' && typeof userLng==='number'){
+      straight = haversine(userLat, userLng, destLat, destLng);
+    }
+    const distStr = straight==null ? '--' : (straight>=1000 ? (straight/1000).toFixed(1)+'km' : Math.round(straight)+'m');
+    const action = (typeof rerouteInProgress!=='undefined' && rerouteInProgress) ? 'menghitung ulang rute' : 'menghitung rute...';
+    const step = {
+      name: (typeof destLabel==='string' && destLabel.trim()) ? destLabel.trim() : '',
+      maneuver: { type: 'calculating', modifier: 'straight', location: [destLng||userLng||0, destLat||userLat||0] }
+    };
+    return { distStr, action, icon: '↑', step, fallback: true };
+  }
+  return null;
 }
 
 // ── Nama jalan untuk step saat ini, dengan prefix kalau cuma berupa kode/nomor ruas ──

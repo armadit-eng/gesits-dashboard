@@ -166,6 +166,11 @@ public final class NativeMapStreamer {
     private static double shownDist = 0;             // jarak ke belokan yang DITAMPILKAN (tidak boleh naik karena jitter)
     private static double minDist = 1e9;             // jarak terdekat yang pernah dicapai ke titik belok step ini
     private static double offRoute = 1e9;            // jarak user ke garis rute (m)
+    // Status navigasi eksplisit dari JS agar MID tidak pernah jatuh ke mode Free Ride saat navActive=true
+    private static volatile boolean jsNavActive = false;
+    private static volatile String jsNavType = "", jsNavMod = "", jsNavRoad = "", jsDestLabel = "";
+    private static volatile double jsNavDist = -1, jsNavRem = -1;
+    private static volatile double jsDestLat = Double.NaN, jsDestLng = Double.NaN;
 
     // ── tile ──
     private static final LruCache<String, Bitmap> mem = new LruCache<>(56);
@@ -262,6 +267,16 @@ public final class NativeMapStreamer {
         try { if (ht != null) ht.quitSafely(); } catch (Exception ignored) {}
         pool = null; ht = null; h = null;
         route = null;
+        routeKey = null;
+        jsNavActive = false;
+        jsNavDist = -1;
+        jsNavRem = -1;
+        jsNavType = "";
+        jsNavMod = "";
+        jsNavRoad = "";
+        jsDestLabel = "";
+        jsDestLat = Double.NaN;
+        jsDestLng = Double.NaN;
         try { if (app != null) app.stopService(new Intent(app, NativeMapService.class)); } catch (Exception ignored) {}
         try { if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); } catch (Exception ignored) {}
         wakeLock = null;
@@ -282,6 +297,11 @@ public final class NativeMapStreamer {
     }
 
     public static boolean isRunning() { return running; }
+
+    public static String getRouteKey() {
+        String rk = routeKey;
+        return rk == null ? "" : rk;
+    }
 
     /** Dipanggil MainActivity saat BluetoothService melaporkan MID tersambung kembali (jalan walau WebView dijeda / layar mati). */
     public static void onBtReconnected() {
@@ -312,15 +332,40 @@ public final class NativeMapStreamer {
             for (int i = 0; i < n; i++) { r.lng[i] = p.getDouble(2 * i); r.lat[i] = p.getDouble(2 * i + 1); }
             for (int i = 1; i < n; i++) r.cum[i] = r.cum[i - 1] + (float) haversine(r.lat[i - 1], r.lng[i - 1], r.lat[i], r.lng[i]);
             JSONArray s = o.optJSONArray("steps");
-            if (s != null) for (int i = 0; i < s.length(); i++) {
-                JSONObject so = s.getJSONObject(i);
-                Step st = new Step();
-                st.lng = so.optDouble("lo"); st.lat = so.optDouble("la");
-                st.type = so.optString("t", "").toLowerCase(Locale.US);
-                st.mod = so.optString("m", "").toLowerCase(Locale.US);
-                st.name = so.optString("n", "");
-                st.dist = so.optDouble("d", 0);
-                r.steps.add(st);
+            if (s != null) {
+                for (int i = 0; i < s.length(); i++) {
+                    try {
+                        JSONObject so = s.optJSONObject(i);
+                        if (so == null) continue;
+                        Step st = new Step();
+                        double lo = so.optDouble("lo", Double.NaN);
+                        double la = so.optDouble("la", Double.NaN);
+                        if (Double.isNaN(lo) || Double.isNaN(la)) {
+                            int fbIdx = Math.min(n - 1, Math.max(0, i == 0 ? 0 : n - 1));
+                            lo = r.lng[fbIdx];
+                            la = r.lat[fbIdx];
+                        }
+                        st.lng = lo; st.lat = la;
+                        st.type = so.optString("t", "").toLowerCase(Locale.US);
+                        st.mod = so.optString("m", "").toLowerCase(Locale.US);
+                        st.name = so.optString("n", "");
+                        st.dist = Math.max(0, so.optDouble("d", 0));
+                        r.steps.add(st);
+                    } catch (Exception ignored) {}
+                }
+            }
+            if (r.steps.isEmpty()) {
+                Step dep = new Step();
+                dep.lng = r.lng[0]; dep.lat = r.lat[0];
+                dep.type = "depart"; dep.mod = "straight";
+                dep.dist = r.cum[n - 1];
+                r.steps.add(dep);
+                Step arr = new Step();
+                arr.lng = r.lng[n - 1]; arr.lat = r.lat[n - 1];
+                arr.type = "arrive"; arr.mod = "straight";
+                arr.name = jsDestLabel;
+                arr.dist = 0;
+                r.steps.add(arr);
             }
             // Indeks titik rute tiap manuver: posisi kumulatif = jumlah jarak step sebelumnya, dihaluskan ke titik terdekat.
             double geomTotal = r.cum[n - 1], stepsTotal = 0;
@@ -357,6 +402,36 @@ public final class NativeMapStreamer {
         if (!running) return;
         try {
             JSONObject o = new JSONObject(json);
+            if (o.has("nav")) {
+                boolean nextNav = o.optBoolean("nav", false);
+                if (nextNav != jsNavActive) {
+                    jsNavActive = nextNav;
+                    lastSig = "";
+                }
+                if (!nextNav) {
+                    jsNavDist = -1;
+                    jsNavRem = -1;
+                    jsNavType = "";
+                    jsNavMod = "";
+                    jsNavRoad = "";
+                    jsDestLabel = "";
+                    jsDestLat = Double.NaN;
+                    jsDestLng = Double.NaN;
+                }
+            }
+            if (o.has("navInfo")) {
+                JSONObject ni = o.optJSONObject("navInfo");
+                if (ni != null) {
+                    jsNavType = ni.optString("t", "").toLowerCase(Locale.US);
+                    jsNavMod = ni.optString("m", "").toLowerCase(Locale.US);
+                    jsNavRoad = ni.optString("rn", "");
+                    jsDestLabel = ni.optString("dlbl", "");
+                    jsNavDist = ni.has("d") ? ni.optDouble("d", -1) : -1;
+                    jsNavRem = ni.has("rem") ? ni.optDouble("rem", -1) : -1;
+                    jsDestLat = ni.has("dla") ? ni.optDouble("dla", Double.NaN) : Double.NaN;
+                    jsDestLng = ni.has("dlo") ? ni.optDouble("dlo", Double.NaN) : Double.NaN;
+                }
+            }
             if (o.has("konvoi")) {
                 JSONArray ka = o.optJSONArray("konvoi");
                 String ki = o.optString("konvoiInfo", "");
@@ -573,9 +648,9 @@ public final class NativeMapStreamer {
         advanceStep();
 
         // tanda tangan keadaan: kalau tidak berubah, kirim ulang paling cepat tiap 4 dtk
-        Step st = currentStep();
+        Step st = effectiveNavStep();
         String sig = Math.round(lat * 1e5) + "," + Math.round(lng * 1e5) + "," + Math.round(hdg / 4f) + ","
-                + stepIdx + "," + (st == null ? 0 : Math.round(distToStep(st) / 5.0)) + "," + tilesLoaded + ","
+                + (jsNavActive ? 1 : 0) + "," + stepIdx + "," + (st == null ? 0 : Math.round(distToStep(st) / 5.0)) + "," + tilesLoaded + ","
                 + effectiveStyle() + "," + night + "," + zoom + panelSig();
         if (sig.equals(lastSig) && now - lastSendMs < 4000) { why = "sig sama (tidak ada perubahan)"; return 500; }
 
@@ -647,14 +722,40 @@ public final class NativeMapStreamer {
 
     private static Step currentStep() {
         Route r = route;
-        if (r == null || r.steps.isEmpty() || stepIdx >= r.steps.size()) return null;
-        return r.steps.get(stepIdx);
+        if (r == null || r.steps.isEmpty()) return null;
+        int idx = Math.max(0, Math.min(stepIdx, r.steps.size() - 1));
+        return r.steps.get(idx);
     }
 
-    private static double straightTo(Step s) { return haversine(lat, lng, s.lat, s.lng); }
+    /** Step aktif untuk render AT+MAPS: pakai rute native jika ada, atau fallback status navigasi JS agar tidak pernah jatuh ke Free Ride. */
+    private static Step effectiveNavStep() {
+        Step st = currentStep();
+        if (st != null) return st;
+        if (!jsNavActive) return null;
+        Step fb = new Step();
+        fb.type = (jsNavType != null && !jsNavType.isEmpty()) ? jsNavType : "calculating";
+        fb.mod = jsNavMod != null ? jsNavMod : "";
+        fb.name = (jsNavRoad != null && !jsNavRoad.isEmpty()) ? jsNavRoad : (jsDestLabel != null ? jsDestLabel : "");
+        fb.lat = jsDestLat;
+        fb.lng = jsDestLng;
+        fb.dist = jsNavDist >= 0 ? jsNavDist : 0;
+        return fb;
+    }
+
+    private static double straightTo(Step s) {
+        if (s == null || Double.isNaN(s.lat) || Double.isNaN(s.lng) || Double.isNaN(lat) || Double.isNaN(lng)) return 0;
+        return haversine(lat, lng, s.lat, s.lng);
+    }
 
     /** Jarak ke belokan yang ditampilkan: sudah dihitung & dihaluskan oleh advanceStep() (tidak naik karena jitter / lengkungan). */
-    private static double distToStep(Step s) { return distStep == stepIdx ? shownDist : straightTo(s); }
+    private static double distToStep(Step s) {
+        if (s == null) return 0;
+        if ("calculating".equals(s.type) || route == null || route.steps.isEmpty()) {
+            if (jsNavDist >= 0) return jsNavDist;
+            return straightTo(s);
+        }
+        return distStep == stepIdx ? shownDist : straightTo(s);
+    }
 
     /** Posisi user pada rute dalam meter kumulatif (diproyeksikan ke segmen terdekat, bukan ke titik terdekat). */
     private static double progressCum(Route r) {
@@ -734,8 +835,16 @@ public final class NativeMapStreamer {
     private static double remainingMeters() {
         Route r = route;
         Step s = currentStep();
-        if (r == null || s == null) return -1;
-        double total = r.suffix[stepIdx];
+        if (r == null || s == null) {
+            if (!jsNavActive) return -1;
+            if (jsNavRem >= 0) return jsNavRem;
+            if (!Double.isNaN(jsDestLat) && !Double.isNaN(jsDestLng) && !Double.isNaN(lat) && !Double.isNaN(lng)) {
+                return haversine(lat, lng, jsDestLat, jsDestLng);
+            }
+            return -1;
+        }
+        int idx = Math.max(0, Math.min(stepIdx, r.steps.size() - 1));
+        double total = r.suffix[idx];
         double d = distToStep(s);
         return Math.max(0, total - (s.dist - d));
     }
@@ -1028,8 +1137,8 @@ public final class NativeMapStreamer {
         final boolean isSatStyle = "sat".equals(curStyle) || "hyb".equals(curStyle);
         c.drawColor("day4".equals(curStyle) ? 0xFFF2EFE9 : 0xFF161A23);
 
-        final Step st = currentStep();
-        final boolean navOn = st != null;
+        final Step st = effectiveNavStep();
+        final boolean navOn = (st != null) || jsNavActive;
         // Posisi marker: saat navigasi rider agak ke bawah supaya jalan yang akan dilalui terlihat lebih luas.
         // Mode penuh: area peta efektif = di atas bar navigasi (78*SC); split: seluruh tinggi.
         final float visH = (navOn && !split) ? H - 78 * SC : H;
@@ -1434,7 +1543,8 @@ public final class NativeMapStreamer {
             f.setStyle(Paint.Style.FILL);
 
             double d = distToStep(st);
-            String distStr = d >= 1000 ? String.format(Locale.US, "%.1fkm", d / 1000) : Math.round(d) + "m";
+            boolean unknownDist = "calculating".equals(st.type) && jsNavDist < 0 && Double.isNaN(jsDestLat);
+            String distStr = unknownDist ? "--" : (d >= 1000 ? String.format(Locale.US, "%.1fkm", d / 1000) : Math.round(d) + "m");
             tp.setColor(0xFFFFFFFF);
             fitText(tp, distStr, pw - 62 * SC, 29 * SC, 18 * SC);
             c.drawText(distStr, x0 + 57 * SC, midBase(tp, 30 * SC), tp);
@@ -1452,6 +1562,8 @@ public final class NativeMapStreamer {
             if (r != null) {
                 if (stepIdx + 1 < r.steps.size() && !r.steps.get(stepIdx + 1).name.isEmpty()) road = r.steps.get(stepIdx + 1).name;
                 else road = st.name;
+            } else if (st.name != null) {
+                road = st.name;
             }
             if (!road.isEmpty()) {
                 tp.setColor(0xFFB3E5FC);
@@ -1561,6 +1673,7 @@ public final class NativeMapStreamer {
     private static String action(Step s) {
         if (s == null) return "lurus terus";
         String t = s.type, m = s.mod;
+        if (t.equals("calculating")) return "menghitung rute...";
         if (t.equals("arrive")) return "tiba di tujuan";
         if (m.contains("uturn")) return "putar balik";
         if (m.contains("sharp left")) return "belok tajam kiri";
@@ -1616,7 +1729,8 @@ public final class NativeMapStreamer {
 
         // jarak ke manuver (di bawah panah)
         double d = distToStep(st);
-        String distStr = d >= 1000 ? String.format(Locale.US, "%.1fkm", d / 1000) : Math.round(d) + "m";
+        boolean unknownDist = "calculating".equals(st.type) && jsNavDist < 0 && Double.isNaN(jsDestLat);
+        String distStr = unknownDist ? "--" : (d >= 1000 ? String.format(Locale.US, "%.1fkm", d / 1000) : Math.round(d) + "m");
         tp.setTextAlign(Paint.Align.CENTER);
         tp.setTextSize(Math.max(13f, Math.round(14 * SC)));
         c.drawText(distStr, ACX, midBase(tp, BAR_Y + 59 * SC), tp);
@@ -1640,6 +1754,8 @@ public final class NativeMapStreamer {
         if (r != null) {
             if (stepIdx + 1 < r.steps.size() && !r.steps.get(stepIdx + 1).name.isEmpty()) road = r.steps.get(stepIdx + 1).name;
             else road = st.name;
+        } else if (st.name != null) {
+            road = st.name;
         }
         if (!road.isEmpty()) {
             tp.setTextSize(Math.round(13 * SC));

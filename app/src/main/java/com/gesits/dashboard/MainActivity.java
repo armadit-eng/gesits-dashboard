@@ -1069,6 +1069,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String nativeMapRouteKey() {
+            return NativeMapStreamer.getRouteKey();
+        }
+
+        @JavascriptInterface
         public void nativeMapUpdate(String json) {
             try { NativeMapStreamer.update(json); } catch (Exception ignored) {}
         }
