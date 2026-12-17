@@ -2360,3 +2360,115 @@ body.light .replay-video-hint{
 body.light .replay-video-prog-track{
   background:#e2e8f0;
 }
+
+/* ══ TOURING SUITE PRO (SAG, REPLAY, PLANNER, KONVOI) ══ */
+.batt-sag-card{
+  margin:12px 14px 4px;padding:12px 14px;border-radius:16px;
+  background:var(--card);border:1px solid var(--border);
+  display:flex;flex-direction:column;gap:10px;
+}
+.batt-sag-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.batt-sag-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.batt-sag-cell{
+  background:var(--card2);border:1px solid var(--border);border-radius:11px;
+  padding:8px 10px;min-width:0;
+}
+.batt-sag-k{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+.batt-sag-v{font-size:16px;font-weight:800;font-family:'Rajdhani',sans-serif;color:var(--text);margin-top:2px}
+.batt-sag-s{font-size:10px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.batt-sag-advice{
+  font-size:11px;line-height:1.42;color:var(--text);
+  padding:8px 10px;border-radius:10px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.22);
+}
+.batt-sag-canvas-wrap{
+  padding:8px 8px 4px;border-radius:11px;background:var(--card2);border:1px solid var(--border);
+}
+
+.replay-video-ratio-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.replay-video-input{
+  width:100%;box-sizing:border-box;min-height:40px;padding:8px 11px;margin-bottom:10px;
+  border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text);
+  font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;outline:none;
+}
+.replay-video-input:focus{border-color:#29b6f6}
+
+.tp-cfg-row{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+  padding:0 20px 8px;flex-shrink:0;
+}
+.tp-cfg-field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tp-cfg-field span{font-size:9.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.2px}
+.tp-cfg-field select{
+  width:100%;min-height:36px;padding:4px 6px;border-radius:9px;border:1px solid var(--border);
+  background:var(--card);color:var(--text);font-family:'Inter',sans-serif;font-size:11.5px;font-weight:700;
+}
+.tp-saved-row{
+  display:none;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;flex-shrink:0;
+}
+.tp-saved-row::-webkit-scrollbar{display:none}
+.tp-saved-chip{
+  display:inline-flex;align-items:center;border-radius:999px;border:1px solid var(--border);
+  background:var(--card);overflow:hidden;flex-shrink:0;
+}
+.tp-saved-open{
+  min-height:34px;padding:4px 10px;border:none;background:transparent;color:var(--text);
+  font-family:'Inter',sans-serif;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;
+}
+.tp-saved-del{
+  min-width:30px;min-height:34px;border:none;border-left:1px solid var(--border);
+  background:transparent;color:var(--muted);font-size:11px;cursor:pointer;
+}
+.tp-chart-wrap{
+  margin:8px 0 6px;padding:8px 8px 4px;border-radius:11px;
+  background:var(--card2);border:1px solid var(--border);
+}
+.tp-swap-btn{
+  margin-top:5px;min-height:34px;padding:4px 10px;border-radius:9px;
+  border:1px solid rgba(56,189,248,.45);background:rgba(56,189,248,.12);
+  color:#7fd8ff;font-family:'Inter',sans-serif;font-size:11px;font-weight:700;cursor:pointer;
+}
+
+.konvoi-fleet-card{
+  margin-top:12px;padding:10px 12px;border-radius:13px;
+  background:var(--card2);border:1px solid rgba(0,230,118,.35);
+  display:flex;flex-direction:column;gap:7px;
+}
+.konvoi-fleet-card.crit{border-color:rgba(255,82,82,.65);background:rgba(255,82,82,.09)}
+.konvoi-fleet-top,.konvoi-fleet-bot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--text);
+}
+.konvoi-fleet-bar{width:100%;height:7px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+.konvoi-fleet-bar > div{height:100%;border-radius:999px;transition:width .25s ease}
+.konvoi-spklu-quick{
+  min-height:36px;padding:5px 10px;border-radius:9px;border:none;
+  background:#00e676;color:#04151e;font-family:'Inter',sans-serif;font-size:11px;font-weight:800;cursor:pointer;
+}
+.konvoi-st-badge{
+  display:inline-flex;align-items:center;margin-left:6px;padding:1px 7px;border-radius:999px;
+  font-size:9.5px;font-weight:700;background:rgba(56,189,248,.15);color:#7fd8ff;border:1px solid rgba(56,189,248,.35);
+}
+#konvoiQuickToggleBtn{
+  min-width:44px;min-height:40px;padding:0 10px;border-radius:999px;
+  border:1px solid rgba(56,189,248,.5);background:rgba(9,17,36,.9);color:#7fd8ff;
+  font-size:14px;font-weight:800;cursor:pointer;align-items:center;justify-content:center;
+  backdrop-filter:blur(8px);
+}
+#konvoiQuickBar{
+  position:absolute;top:110px;right:10px;z-index:16;
+  display:none;flex-direction:row;flex-wrap:wrap;gap:6px;max-width:260px;justify-content:flex-end;
+  padding:8px;border-radius:14px;background:rgba(9,17,36,.94);border:1px solid rgba(56,189,248,.38);
+  box-shadow:0 8px 24px rgba(0,0,0,.45);backdrop-filter:blur(10px);
+}
+.konvoi-qbar-btn{
+  min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--border);
+  background:var(--card2);color:var(--text);font-family:'Inter',sans-serif;font-size:11.5px;font-weight:700;cursor:pointer;
+}
+
+body.light .batt-sag-advice{background:#e0f2fe;border-color:#7dd3fc;color:#0c4a6e}
+body.light .tp-swap-btn{background:#e0f2fe;border-color:#0284c7;color:#0369a1}
+body.light .konvoi-st-badge{background:#e0f2fe;border-color:#0284c7;color:#0369a1}
+body.light #konvoiQuickToggleBtn,body.light #konvoiQuickBar{
+  background:rgba(255,255,255,.95);color:#0f172a;border-color:#0284c7;
+}
+body.light .konvoi-fleet-bar{background:#dbeafe}
+

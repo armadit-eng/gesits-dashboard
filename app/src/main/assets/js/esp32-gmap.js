@@ -3080,6 +3080,8 @@ function konvoiGenerateCode(){
   _saveKonvoiCfg();
 }
 
+let _konvoiMyStatus = { st: '', stTs: 0 };
+
 function _konvoiPublishSelf(leaving=false){
   if(!_konvoiState.subCode || userLat == null || userLng == null) return;
   const mqtt = _ensureSharedMqtt();
@@ -3088,6 +3090,7 @@ function _konvoiPublishSelf(leaving=false){
   const hasMotorSpd = (typeof isConnected!=='undefined' && isConnected && motoData && motoData.spd != null);
   const spd = Math.round(hasMotorSpd ? Number(motoData.spd || 0) : Number(typeof userSpeedKmh!=='undefined' ? (userSpeedKmh || 0) : 0));
   const socRaw = (typeof getEffSoc==='function') ? getEffSoc() : null;
+  const hasMySt = _konvoiMyStatus.st && (Date.now() - _konvoiMyStatus.stTs <= 600000);
   const payload = {
     id: myId,
     name: _konvoiCfg.name || 'Rider Gesits',
@@ -3096,6 +3099,8 @@ function _konvoiPublishSelf(leaving=false){
     spd,
     soc: socRaw != null ? Math.round(Number(socRaw)) : null,
     hdg: Math.round(userHeading || 0),
+    st: hasMySt ? _konvoiMyStatus.st : '',
+    stTs: hasMySt ? _konvoiMyStatus.stTs : 0,
     ts: Date.now(),
     leaving: !!leaving
   };
@@ -3217,6 +3222,7 @@ function _konvoiStartRoom(code){
 function _konvoiLeaveRoom(){
   _konvoiPublishSelf(true);
   _konvoiCfg.active = false;
+  _konvoiMyStatus = { st: '', stTs: 0 };
   _saveKonvoiCfg();
   if(_konvoiState.pubTimer){ clearInterval(_konvoiState.pubTimer); _konvoiState.pubTimer = null; }
   if(_sharedMqtt && _konvoiState.subCode){
@@ -3328,7 +3334,14 @@ function _konvoiCtrl(o){
   mqtt.publish(`gesits/v1/konvoi/${_konvoiState.subCode}/ctrl`, JSON.stringify({ ...o, id:_getGesitsClientId(), by:_konvoiCfg.name, ts:Date.now() }), false);
   return true;
 }
-function konvoiSendStatus(code){ if(_konvoiCtrl({ type:'status', code })) showToast('📣 Terkirim: ' + KONVOI_STATUS[code]); }
+function konvoiSendStatus(code){
+  if(_konvoiCtrl({ type:'status', code })){
+    _konvoiMyStatus = { st: code, stTs: Date.now() };
+    _konvoiPublishSelf(false);
+    _syncKonvoiUi();
+    showToast('📣 Terkirim: ' + KONVOI_STATUS[code]);
+  }
+}
 function konvoiShareRoute(){
   if(konvoiPref('role','anggota')!=='leader'){ showToast('Hanya leader yang membagikan tujuan'); return; }
   if(typeof destLat==='undefined' || destLat==null){ showToast('Pilih tujuan di peta dulu'); return; }
@@ -3343,35 +3356,79 @@ function _konvoiOnCtrlExtra(d){
   if(!d || d.id === _getGesitsClientId()) return;
   const by = String(d.by || 'Anggota').replace(/[<>&"']/g,'').slice(0,24);
   let msg = null;
-  if(d.type==='status' && KONVOI_STATUS[d.code]) msg = `${by}: ${KONVOI_STATUS[d.code]}`;
+  let alertCol = '#0288d1';
+  if(d.type==='status' && KONVOI_STATUS[d.code]){
+    msg = `${by}: ${KONVOI_STATUS[d.code]}`;
+    if(d.code === 'ban') alertCol = '#ef4444';
+    else if(d.code === 'stop' || d.code === 'cas') alertCol = '#f59e0b';
+    const mem = _konvoiState.members.get(d.id);
+    if(mem){
+      mem.st = d.code;
+      mem.stTs = Date.now();
+      updateKonvoiMapLayer(false);
+      _syncKonvoiUi();
+    }
+  }
   if(d.type==='route' && Number.isFinite(d.lat) && Number.isFinite(d.lng)){
     _konvoiLeaderRoute = { lat:d.lat, lng:d.lng, label:String(d.label||'Tujuan leader').replace(/[<>&"']/g,'').slice(0,80) };
     msg = `${by} membagikan tujuan. Buka Konvoi lalu tekan Ikuti.`;
   }
   if(!msg) return;
   showToast('📣 ' + msg); speakText(msg);
-  if(typeof setMapAlert==='function') setMapAlert('📣 ' + msg, '#0288d1', 10000);
+  if(typeof setMapAlert==='function') setMapAlert('📣 ' + msg, alertCol, 12000);
 }
-async function konvoiFindSpklu(){
-  if(!_konvoiCfg.active || userLat==null){ showToast('Pastikan GPS & Konvoi aktif'); return; }
+async function _konvoiPickLowestSpklu(){
+  if(!_konvoiCfg.active || userLat==null){ showToast('Pastikan GPS & Konvoi aktif'); return null; }
   const me = { name:'kamu', lat:userLat, lng:userLng, soc:(typeof getEffSoc==='function') ? getEffSoc() : null };
   const known = [me, ..._konvoiFresh()].filter(m=>m.soc!=null && m.soc>0);
   const low = known.sort((a,b)=>a.soc-b.soc)[0] || me;
   const pool = (await _getAvailableSpkluPoolAsync()).filter(c=>c && c.available!==false && c.lat!=null && c.lon!=null);
   let best = null, bd = Infinity;
   for(const c of pool){ const d = haversine(low.lat, low.lng, c.lat, c.lon); if(d < bd){ bd = d; best = c; } }
-  if(!best){ showToast('Data SPKLU belum tersedia'); return; }
-  const label = best.name || 'SPKLU';
-  if(confirm(`SPKLU terdekat dari ${low.name} (${low.soc!=null?Math.round(low.soc)+'%':'SOC ?'}): ${label}, ±${(bd/1000).toFixed(1)} km garis lurus. Arahkan ke sana?`))
-    konvoiNavigateTo(best.lat, best.lon, label);
+  return { best, bd, low };
+}
+async function konvoiFindSpklu(){
+  const res = await _konvoiPickLowestSpklu();
+  if(!res) return;
+  if(!res.best){ showToast('Data SPKLU belum tersedia'); return; }
+  const label = res.best.name || 'SPKLU';
+  if(confirm(`SPKLU terdekat dari ${res.low.name} (${res.low.soc!=null?Math.round(res.low.soc)+'%':'SOC ?'}): ${label}, ±${(res.bd/1000).toFixed(1)} km garis lurus. Arahkan ke sana?`))
+    konvoiNavigateTo(res.best.lat, res.best.lon, label);
+}
+async function konvoiFindSpkluDirect(){
+  showToast('🔍 Mencari SPKLU terdekat rombongan…');
+  const res = await _konvoiPickLowestSpklu();
+  if(!res) return;
+  if(!res.best){ showToast('Data SPKLU belum tersedia'); return; }
+  const label = res.best.name || 'SPKLU';
+  showToast(`⚡ Arahkan ke ${label} (±${(res.bd/1000).toFixed(1)} km dari ${res.low.name})`);
+  konvoiNavigateTo(res.best.lat, res.best.lon, label);
 }
 function konvoiNativeData(){
-  if(!_konvoiCfg.active) return { konvoi:[], konvoiInfo:'' };
+  if(!_konvoiCfg.active) return { konvoi:[], konvoiInfo:'', konvoiAlert:'', konvoiCrit:false };
   const list = _konvoiFresh();
-  let far = 0;
-  if(userLat!=null) for(const m of list) far = Math.max(far, haversine(userLat, userLng, m.lat, m.lng));
-  return { konvoi:list.map(m=>({ la:m.lat, lo:m.lng, n:String(m.name||'?').slice(0,1).toUpperCase() })),
-    konvoiInfo:list.length ? `Konvoi ${list.length+1} · terjauh ${far<1000 ? Math.round(far)+' m' : (far/1000).toFixed(1)+' km'}` : '' };
+  const now = Date.now();
+  let far = 0, konvoiAlert = '', konvoiCrit = false;
+  const badges = (window.TouringSuite && TouringSuite.KONVOI_STATUS_BADGES) || KONVOI_STATUS;
+  for(const m of list){
+    const d = (userLat != null) ? haversine(userLat, userLng, m.lat, m.lng) : 0;
+    far = Math.max(far, d);
+    if(m.soc != null && m.soc > 0 && m.soc <= 20){
+      konvoiCrit = true;
+      konvoiAlert = `${m.name} baterai ${m.soc}%!`;
+    } else if(m.st && (m.st === 'ban' || m.st === 'stop' || m.st === 'cas') && (now - (m.stTs || m.rxTs) <= 300000)){
+      if(m.st === 'ban') konvoiCrit = true;
+      if(!konvoiAlert) konvoiAlert = `${m.name}: ${badges[m.st] || m.st}`;
+    } else if(!konvoiAlert && d > konvoiLimitM()){
+      konvoiAlert = `${m.name} jarak ${(d/1000).toFixed(1)} km`;
+    }
+  }
+  return {
+    konvoi: list.map(m=>({ la:m.lat, lo:m.lng, n:String(m.name||'?').slice(0,1).toUpperCase() })),
+    konvoiInfo: list.length ? `Konvoi ${list.length+1} · terjauh ${far<1000 ? Math.round(far)+' m' : (far/1000).toFixed(1)+' km'}` : '',
+    konvoiAlert,
+    konvoiCrit
+  };
 }
 window.getArKonvoiTargets = function(){
   if(!_konvoiCfg.active) return { active:false, members:[], kumpul:null };
@@ -3623,6 +3680,16 @@ function _syncKonvoiUi(){
   }
   const cntEl = document.getElementById('konvoiMemberCount');
   if(cntEl) cntEl.textContent = String(_konvoiState.members.size);
+  const qBtn = document.getElementById('konvoiQuickToggleBtn');
+  if(qBtn) qBtn.style.display = _konvoiCfg.active ? 'inline-flex' : 'none';
+  try{
+    if(window.TouringSuite){
+      if(typeof TouringSuite.syncKonvoiQuickBar==='function') TouringSuite.syncKonvoiQuickBar();
+      const mySocRaw = (typeof getEffSoc==='function') ? getEffSoc() : null;
+      const meObj = { name: _konvoiCfg.name || 'Kamu', lat: userLat, lng: userLng, soc: mySocRaw != null ? Math.round(Number(mySocRaw)) : null };
+      if(typeof TouringSuite.konvoiRenderFleetSummary==='function') TouringSuite.konvoiRenderFleetSummary(meObj, _konvoiFresh());
+    }
+  }catch(e){}
   const listEl = document.getElementById('konvoiMemberList');
   if(listEl){
     if(!_konvoiCfg.active){
@@ -3631,6 +3698,7 @@ function _syncKonvoiUi(){
       listEl.innerHTML = `<div style="font-size:11.5px;color:var(--muted);padding:10px 0;text-align:center">Menunggu anggota lain bergabung ke kode <b>${escapeHtml(_konvoiCfg.code)}</b>…</div>`;
     } else {
       const arr = Array.from(_konvoiState.members.values());
+      const badges = (window.TouringSuite && TouringSuite.KONVOI_STATUS_BADGES) || KONVOI_STATUS;
       listEl.innerHTML = arr.map(m => {
         const ageSec = Math.max(0, Math.round((now - m.rxTs) / 1000));
         const ageStr = ageSec < 10 ? 'Baru saja' : (ageSec < 60 ? ageSec + ' dtk lalu' : Math.round(ageSec / 60) + ' mnt lalu');
@@ -3640,9 +3708,11 @@ function _syncKonvoiUi(){
         const socStr = m.soc != null ? `${m.soc}%` : '—%';
         const isCrit = m.soc != null && m.soc <= 20;
         const isWarn = !isCrit && dist != null && dist > 1000;
+        const stFresh = m.st && badges[m.st] && (now - (m.stTs || m.rxTs) <= 600000);
+        const stHtml = stFresh ? `<span class="konvoi-st-badge">${escapeHtml(badges[m.st])}</span>` : '';
         return `<div class="konvoi-member-card ${isCrit ? 'crit' : (isWarn ? 'warn' : '')}">
           <div class="konvoi-member-main">
-            <div class="konvoi-member-name">${escapeHtml(m.name)}</div>
+            <div class="konvoi-member-name">${escapeHtml(m.name)}${stHtml}</div>
             <div class="konvoi-member-sub">🔋 ${socStr} · ${m.spd || 0} km/j · ${distStr} ${dir} · ${ageStr}</div>
           </div>
           <button type="button" class="konvoi-nav-btn" data-member-id="${escapeHtml(String(m.id||''))}" onclick="konvoiNavigateMember(this.dataset.memberId)">🧭 Arahkan</button>
@@ -3726,7 +3796,9 @@ function updateKonvoiMapLayer(recreate){
 
       const isCrit = m.soc != null && m.soc <= 20;
       const isWarn = !isCrit && userLat != null && haversine(userLat, userLng, m.lat, m.lng) > 1000;
-      entry.tag.textContent = `${m.name}${m.soc != null ? ' · ' + m.soc + '%' : ''}`;
+      const badges = (window.TouringSuite && TouringSuite.KONVOI_STATUS_BADGES) || {};
+      const stIcon = (m.st && badges[m.st] && (now - (m.stTs || m.rxTs) <= 600000)) ? (' ' + String(badges[m.st]).split(' ')[0]) : '';
+      entry.tag.textContent = `${m.name}${m.soc != null ? ' · ' + m.soc + '%' : ''}${stIcon}`;
       entry.tag.classList.toggle('crit', isCrit);
       entry.tag.classList.toggle('warn', isWarn);
 

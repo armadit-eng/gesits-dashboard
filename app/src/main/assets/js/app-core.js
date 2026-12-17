@@ -7224,6 +7224,7 @@ function triggerBrowserNotif(title, body){
 let _mapAlertBanner = null; // {text, color, expireAt}
 function setMapAlert(text, color='#f44336', durationMs=15000){
   _mapAlertBanner = {text, color, expireAt: Date.now()+durationMs};
+  try{ if(typeof nativeMapPush === 'function' && _nativeMapOn) nativeMapPush(); }catch(e){}
 }
 
 let lastDeltaSelNotif = 0;
@@ -7640,6 +7641,7 @@ function applyTripBaselineReset(){
   localStorage.removeItem('trip_max_tbat');
   _telemBuffer = [];
   localStorage.removeItem('trip_telem');
+  try{ if(window.TouringSuite && typeof TouringSuite.resetCurrentTripSag==='function') TouringSuite.resetCurrentTripSag(); }catch(e){}
 
   // ── 2) BASELINE odo/SOC — langsung capture KECUALI motor kedapatan
   // lagi PARK saat ini (berarti device beneran support sinyal park/drive,
@@ -8376,6 +8378,7 @@ function resetTrip(){
       maxTinv: maxTinv,
       ridingScore: finalScore,
       costIDR: calcTripCost(finalEnergy),
+      ...((window.TouringSuite && typeof TouringSuite.getCurrentTripSagSummary==='function') ? TouringSuite.getCurrentTripSagSummary() : {}),
       path: simplifyPath(tripPath, Math.min(950, Math.max(450, Math.round(Math.max(1, dist) * 22)))),
       telem: _downsampleRowsKeepEnds(_telemBuffer, Math.min(900, Math.max(360, Math.round(Math.max(1, dist) * 18)))), // skala proporsional jarak trip (360–900 pts) & jaga titik awal/akhir
     });
@@ -9578,10 +9581,20 @@ function _bmsCommitParsedUpdate(srcLabel){
   if(bmsData.cells && bmsData.cells.length > 1){
     bmsData.deltaCellV = +(Math.max(...bmsData.cells) - Math.min(...bmsData.cells)).toFixed(3);
   }
+  try{
+    if(window.TouringSuite && typeof TouringSuite.recordBatteryHealthSample==='function'){
+      TouringSuite.recordBatteryHealthSample(bmsData.vpack, bmsData.ipack, motoData.spd, bmsData.deltaCellV);
+    }
+  }catch(e){}
   refreshBattRealtimeCards();
   updateRangeEstimate();
   if(getEffSoc()!=null) renderBatteryIcon(getEffSoc());
   renderBmsPanel();
+  try{
+    if(document.getElementById('screen-diagnosis')?.classList.contains('active') && typeof renderBattHealthBenchmark==='function'){
+      renderBattHealthBenchmark();
+    }
+  }catch(e){}
   if(_bmsFrameLogCount < 30){
     _bmsFrameLogCount++;
     log(`BMS (${srcLabel}): pack=${bmsData.vpack}V, arus=${bmsData.ipack}A, SOC=${bmsData.soc}%, cells=${bmsData.cells.length}`,'sys');
@@ -10736,6 +10749,7 @@ function parseResponse(raw, source='motor'){
         tripMinVbat = (tripMinVbat===null || tripMinVbat<=5) ? num : Math.min(tripMinVbat, num);
         localStorage.setItem('trip_min_vbat', tripMinVbat);
       }
+      try{ if(window.TouringSuite) TouringSuite.recordBatteryHealthSample(num, getEffIbat(), motoData.spd, bmsData?.deltaCellV); }catch(e){}
       refreshBattRealtimeCards();
       break;
 
@@ -10750,6 +10764,7 @@ function parseResponse(raw, source='motor'){
       motoData.ibat = num; _motorIts = Date.now();
       tripMaxCurrentA = Math.max(tripMaxCurrentA, Math.abs(num));
       localStorage.setItem('trip_max_current_a', tripMaxCurrentA);
+      try{ if(window.TouringSuite) TouringSuite.recordBatteryHealthSample(getEffVbat(), num, motoData.spd, bmsData?.deltaCellV); }catch(e){}
       refreshBattRealtimeCards();
       refreshBatteryHero();
       // Update power history untuk grafik
@@ -11379,6 +11394,31 @@ function drawSplitPanelCanvas(ctx, x0, W, H, SC, nav){
   const card=CARD8[Math.floor((hdgNow+22.5)/45)%8];
   const alt=(typeof userAltitude!=='undefined' && userAltitude!=null && Number.isFinite(userAltitude)) ? Math.round(userAltitude) : null;
   let ha=null; try{ ha = navActive ? hillAheadInfo() : null; }catch(e){}
+  // Mode Adaptif Otomatis MID (WebView fallback sync dengan NativeMapStreamer.java)
+  const adaptOn = !window.TouringSuite || TouringSuite.isMidAdaptiveEnabled();
+  let focusLabel = 'CRUISE', focusCol = '#00E676';
+  if(adaptOn){
+    const _rnF = !!(navActive && typeof _rainRouteState!=='undefined' && _rainRouteState && _rainRouteState.detected && _rainRouteState.midText);
+    const _ascF = (navActive && getNavSettings().socArrivalAlert!==false) ? navArrivalSoc() : null;
+    const _socF = (typeof getEffSoc==='function') ? getEffSoc() : null;
+    const _kdF = (typeof konvoiNativeData==='function') ? konvoiNativeData() : {};
+    const _tmotF = Number(motoData && motoData.tmot);
+    if(_rnF){ focusLabel='HUJAN'; focusCol='#38BDF8'; }
+    else if((_ascF && (_ascF.crit || _ascF.low)) || (_socF!=null && _socF<=22)){ focusLabel='LOW BAT'; focusCol='#FF5252'; }
+    else if((ha && ha.h && ha.h.type==='UP') || (Number.isFinite(_tmotF) && _tmotF>=95)){ focusLabel='TANJAKAN'; focusCol='#FFA726'; }
+    else if(_kdF && _kdF.konvoiAlert){ focusLabel='KONVOI'; focusCol='#29B6F6'; }
+    ctx.strokeStyle=focusCol; ctx.lineWidth=Math.max(1.5,1.5*SC);
+    ctx.strokeRect(x0+1,1,pw-2,H-2);
+    ctx.save();
+    ctx.fillStyle=focusCol;
+    const bpW=48*SC, bpH=14*SC, bpX=W-bpW-5*SC, bpY=4*SC;
+    if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(bpX,bpY,bpW,bpH,7*SC); ctx.fill(); }
+    else ctx.fillRect(bpX,bpY,bpW,bpH);
+    ctx.fillStyle='#051018'; ctx.font=`900 ${Math.round(8.2*SC)}px Arial,sans-serif`;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(focusLabel, bpX+bpW/2, bpY+bpH/2);
+    ctx.restore();
+  }
   if(nav){
     const mType=((nav.step&&nav.step.maneuver&&nav.step.maneuver.type)||''), mod=((nav.step&&nav.step.maneuver&&nav.step.maneuver.modifier)||'');
     const ACX=x0+27*SC, ACY=30*SC, S=(18*SC)/22;
@@ -11611,6 +11651,25 @@ function nativeMapPush(){
     const o = { zoom:nativeMapZoom(), style:currentStyle, night:currentStyle==='night', layout:MAP_LAYOUT, rider:RIDER_POS, nav:!!navActive };
     if(navActive) o.navInfo = _nativeNavInfo();
     Object.assign(o, konvoiNativeData());
+    const _adaptOn = !window.TouringSuite || TouringSuite.isMidAdaptiveEnabled();
+    o.adapt = _adaptOn;
+    const _socLive = (typeof getEffSoc==='function') ? getEffSoc() : null;
+    if(_socLive!=null && Number.isFinite(Number(_socLive))) o.soc = Math.round(Number(_socLive)*10)/10;
+    const _ibatLive = (typeof getEffIbat==='function') ? getEffIbat() : null;
+    const _vbatLive = (typeof getEffVbat==='function') ? getEffVbat() : null;
+    if(_ibatLive!=null && Number.isFinite(Number(_ibatLive))) o.ibat = Math.round(Number(_ibatLive)*10)/10;
+    if(_vbatLive!=null && _ibatLive!=null && Number.isFinite(Number(_vbatLive)*Number(_ibatLive))) o.pw = Math.round(Number(_vbatLive)*Number(_ibatLive));
+    if(typeof motoData!=='undefined'){
+      if(Number.isFinite(Number(motoData.tmot))) o.tmot = Math.round(Number(motoData.tmot));
+      if(Number.isFinite(Number(motoData.tinv))) o.tinv = Math.round(Number(motoData.tinv));
+    }
+    if(_mapAlertBanner && Date.now() < _mapAlertBanner.expireAt){
+      o.alert = String(_mapAlertBanner.text || '').slice(0, 64);
+      o.alertCol = String(_mapAlertBanner.color || '#f44336');
+      o.alertSec = Math.max(1, Math.round((_mapAlertBanner.expireAt - Date.now()) / 1000));
+    } else {
+      o.alert = '';
+    }
     const _rnOn = !!(navActive && typeof _rainRouteState!=='undefined' && _rainRouteState && _rainRouteState.detected && _rainRouteState.midText && (typeof getNavSettings!=='function' || getNavSettings().rainRouteAlert!==false));
     o.rain = _rnOn ? _rainRouteState.midText : '';
     o.rainHeavy = _rnOn ? !!_rainRouteState.heavy : false;
@@ -11620,7 +11679,7 @@ function nativeMapPush(){
       o.hill = ha ? hillShortText(ha) : ''; o.hillUp = !!(ha && ha.h.type==='UP');
       const _as2 = (navActive && getNavSettings().socArrivalAlert!==false) ? navArrivalSoc() : null;
       o.arr = _as2 ? Math.round(_as2.soc*10)/10 : null;
-      o.spklu = (_as2 && _as2.soc<SOC_ARR_SEARCH) ? spkluAheadText() : '';
+      o.spklu = (_as2 && (_as2.soc<SOC_ARR_SEARCH || (_socLive!=null && _socLive<=22))) ? spkluAheadText() : '';
       o.alt = (typeof userAltitude!=='undefined' && userAltitude!=null && Number.isFinite(userAltitude)) ? Math.round(userAltitude) : null;
       let ef=null; try{ const e=getTripEfficiencyData(); if(e && e.whKm!=null && Number.isFinite(e.whKm)) ef=Math.round(e.whKm*10)/10; }catch(e){}
       o.eff = ef;
@@ -24443,7 +24502,7 @@ function switchTab(name,el){
   try{ if(typeof window._flSyncTopbarElevation === 'function') window._flSyncTopbarElevation(targetScreen); }catch(e){}
   // Portrait: sembunyikan topbar, strip koneksi & tabs saat di tab Navigasi untuk peta lebih luas
   syncNavFullscreenState();
-  if(name==='diagnosis') setTimeout(drawChart,60);
+  if(name==='diagnosis') setTimeout(()=>{ drawChart(); if(typeof renderBattHealthBenchmark==='function') renderBattHealthBenchmark(); },60);
   if(name==='home'){ fetchHomeWeather(); refreshHomeDashboard(); setTimeout(drawHeroConnLines,80); }
   if(name==='navigasi'){
     if(canInitMap()&&!mapInitialized) setTimeout(initMap,300);
@@ -24769,6 +24828,7 @@ function openTripReport(idx){
       regenWh: tripRegenWh, maxRegenW: tripMaxRegenW, maxPowerW: tripMaxPowerW, chargeWh: tripChargeWh,
       maxCurrentA: tripMaxCurrentA, maxVbat: tripMaxVbat||null, minVbat: tripMinVbat, maxTbat: tripMaxTbat||null,
       costIDR: calcTripCost(tripEnergyWh), ridingScore: calcFinalRidingScore(),
+      ...((window.TouringSuite && typeof TouringSuite.getCurrentTripSagSummary==='function') ? TouringSuite.getCurrentTripSagSummary() : {}),
       path: (typeof tripPath!=='undefined' && Array.isArray(tripPath)) ? tripPath : [],
       telem: (typeof _telemBuffer!=='undefined' && Array.isArray(_telemBuffer)) ? _telemBuffer : [],
       isLive: true,
@@ -24987,6 +25047,8 @@ function _buildTripReportHtml(t, replayKey){
       ${card('Voltase Min', (()=>{ const mv=(t.minVbat!=null&&t.minVbat>5)?t.minVbat:(Array.isArray(t.telem)?(()=>{const vs=t.telem.map(r=>Number(r[8])||0).filter(v=>v>5);return vs.length?Math.min(...vs):null;})():null); return mv!=null?mv.toFixed(1)+' V':'—'; })())}
       ${card('SOC Terpakai', socUsed!=null ? '-'+socUsed.toFixed(0)+'%' : '—', socUsed!=null&&socUsed>0?'highlight-red':'')}
       ${card('Suhu Baterai Maks', t.maxTbat!=null ? t.maxTbat.toFixed(0)+' °C' : '—')}
+      ${(()=>{ const sg=(window.TouringSuite&&typeof TouringSuite.computeTripSagFromTelem==='function')?TouringSuite.computeTripSagFromTelem(t):null; return (sg&&sg.sagMaxV!=null)?card('Peak Voltage Sag', sg.sagMaxV.toFixed(2)+' V'+(sg.sagPct!=null?' ('+sg.sagPct.toFixed(1)+'%)':''), sg.sagPct>=11?'highlight-red':''):''; })()}
+      ${(()=>{ const sg=(window.TouringSuite&&typeof TouringSuite.computeTripSagFromTelem==='function')?TouringSuite.computeTripSagFromTelem(t):null; return (sg&&sg.estMohm!=null)?card('Est. Impedansi', sg.estMohm+' mΩ'):''; })()}
     </div>
 
     <div class="report-section-title">⚡ Konsumsi Energi</div>
@@ -27641,18 +27703,45 @@ function exportCurrentReplayGpx(){
 // ══════════════════════════════════════════════════════════
 // EKSPOR & KIRIM VIDEO ANIMASI TRIP REPLAY (MP4 9:16)
 // ══════════════════════════════════════════════════════════
-let _replayVideoCfg = { durSec: 15, fps: 30, skipIdle: true };
+let _replayVideoCfg = { durSec: 15, fps: 30, skipIdle: true, ratio: '9:16', showMoments: true, showOutro: true };
 let _replayVideoResult = { blob: null, filename: '', mime: 'video/mp4', savedNative: false };
 window._replayVideoBusy = false;
 let _replayVideoCancelFlag = false;
 let _replayFallbackMarkerCanvas = null;
 
+function _updateReplayVideoHint(){
+  if(!_replayState) return;
+  const metricNames = { spd:'Kecepatan', power:'Daya', soc:'SOC', alt:'Elevasi', temp:'Suhu' };
+  const mLbl = metricNames[_replayState.metric || 'spd'] || 'Kecepatan';
+  const modeLbl = _replayState.cameraMode === '2d' ? '2D Rute' : '3D Flyover';
+  const dimLbl = _replayVideoCfg.ratio === '1:1' ? '800×800 (1:1)' : '720×1280 (9:16)';
+  const hint = document.getElementById('replayVideoSetupHint');
+  if(hint){
+    hint.textContent = `Tampilan aktif: ${modeLbl} · Grafik ${mLbl}. Format ${dimLbl} MP4.`;
+  }
+}
 function setReplayVideoDuration(sec){
   const v = [10, 15, 25].includes(Number(sec)) ? Number(sec) : 15;
   _replayVideoCfg.durSec = v;
   document.querySelectorAll('#replayVideoDurRow .replay-video-dur-btn').forEach(btn=>{
     btn.classList.toggle('active', Number(btn.dataset.dur) === v);
   });
+}
+function setReplayVideoRatio(ratio){
+  const r = (ratio === '1:1') ? '1:1' : '9:16';
+  _replayVideoCfg.ratio = r;
+  document.querySelectorAll('#replayVideoRatioRow .replay-video-dur-btn').forEach(btn=>{
+    btn.classList.toggle('active', btn.dataset.ratio === r);
+  });
+  const pv = document.getElementById('replayVideoPreviewCanvas');
+  if(pv){
+    const sq = r === '1:1';
+    pv.width = sq ? 180 : 135;
+    pv.height = sq ? 180 : 240;
+    pv.style.width = pv.width + 'px';
+    pv.style.height = pv.height + 'px';
+  }
+  _updateReplayVideoHint();
 }
 function _setReplayVideoStage(stage){
   const s = document.getElementById('replayVideoSetup');
@@ -27671,15 +27760,19 @@ function openReplayVideoExport(){
   _replayVideoCancelFlag = false;
   window._replayVideoBusy = false;
   setReplayVideoDuration(_replayVideoCfg.durSec || 15);
+  setReplayVideoRatio(_replayVideoCfg.ratio || '9:16');
   const skipChk = document.getElementById('replayVideoSkipIdleChk');
   if(skipChk) skipChk.checked = (_replayVideoCfg.skipIdle !== false);
-  const metricNames = { spd:'Kecepatan', power:'Daya', soc:'SOC', alt:'Elevasi', temp:'Suhu' };
-  const mLbl = metricNames[_replayState.metric || 'spd'] || 'Kecepatan';
-  const modeLbl = _replayState.cameraMode === '2d' ? '2D Rute' : '3D Flyover';
-  const hint = document.getElementById('replayVideoSetupHint');
-  if(hint){
-    hint.textContent = `Tampilan aktif: ${modeLbl} · Grafik ${mLbl}. Format 720×1280 MP4.`;
+  const momChk = document.getElementById('replayVideoMomentsChk');
+  if(momChk) momChk.checked = (_replayVideoCfg.showMoments !== false);
+  const outChk = document.getElementById('replayVideoOutroChk');
+  if(outChk) outChk.checked = (_replayVideoCfg.showOutro !== false);
+  const titleInp = document.getElementById('replayVideoTitleInput');
+  if(titleInp && !titleInp.value){
+    const t = _replayState.trip || {};
+    titleInp.value = t.distKm >= 40 ? 'GESITS LONG RIDE' : 'GESITS TOURING';
   }
+  _updateReplayVideoHint();
   _setReplayVideoStage('setup');
   const modal = document.getElementById('replayVideoModal');
   if(modal) modal.classList.add('show');
@@ -27841,7 +27934,13 @@ function _drawReplayVideoFallbackMap(ctx, W, mapH, path, pos, curTs){
   }
 }
 function _drawReplayVideoFrame(ctx, W, H, meta, videoFrac){
-  const mapH = 820;
+  const isSq = H <= W + 40;
+  const mapH = isSq ? 450 : 820;
+  const hudY = isSq ? 462 : 834;
+  const chartY = isSq ? 560 : 944;
+  const chartH = isSq ? 190 : 232;
+  const progY = isSq ? 768 : 1196;
+  const footY = isSq ? 784 : 1216;
   const rows = _replayState.rows || [];
   const path = _replayState.mapPath || [];
   const i = Math.max(0, Math.min(rows.length - 1, _replayState.idx || 0));
@@ -27852,7 +27951,7 @@ function _drawReplayVideoFrame(ctx, W, H, meta, videoFrac){
   ctx.fillStyle = '#070c14';
   ctx.fillRect(0, 0, W, H);
 
-  // 1. Top Map Stage (0..820)
+  // 1. Top Map Stage
   let drewLiveMap = false;
   const map = _replayState.map;
   if(map && _replayState.mapReady && typeof map.getCanvas === 'function'){
@@ -27911,46 +28010,51 @@ function _drawReplayVideoFrame(ctx, W, H, meta, videoFrac){
   }
 
   // 2. Top & Bottom Map Scrims
-  const topScrim = ctx.createLinearGradient(0, 0, 0, 145);
+  const topScrim = ctx.createLinearGradient(0, 0, 0, 130);
   topScrim.addColorStop(0, 'rgba(5,10,18,0.82)');
   topScrim.addColorStop(1, 'rgba(5,10,18,0)');
   ctx.fillStyle = topScrim;
-  ctx.fillRect(0, 0, W, 145);
+  ctx.fillRect(0, 0, W, 130);
 
-  const botScrim = ctx.createLinearGradient(0, mapH - 150, 0, mapH + 16);
+  const botScrim = ctx.createLinearGradient(0, mapH - 130, 0, mapH + 16);
   botScrim.addColorStop(0, 'rgba(7,12,20,0)');
   botScrim.addColorStop(0.75, 'rgba(7,12,20,0.92)');
   botScrim.addColorStop(1, '#070c14');
   ctx.fillStyle = botScrim;
-  ctx.fillRect(0, mapH - 150, W, 166);
+  ctx.fillRect(0, mapH - 130, W, 146);
 
   // 3. Top Header Overlay
   ctx.save();
-  _roundRectPath(ctx, 26, 26, 250, 52, 16);
+  _roundRectPath(ctx, 24, 22, 275, 54, 16);
   ctx.fillStyle = 'rgba(7,14,24,0.82)'; ctx.fill();
   ctx.strokeStyle = 'rgba(41,182,246,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
 
-  ctx.font = '800 16px Inter,Arial,sans-serif';
+  ctx.font = '800 15px Inter,Arial,sans-serif';
   ctx.fillStyle = '#00e676';
   ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  ctx.fillText('⚡ GESITS REPLAY', 42, 36);
-  ctx.font = '600 13px Inter,Arial,sans-serif';
+  ctx.fillText('⚡ ' + String(meta.customTitle || 'GESITS REPLAY').slice(0, 24), 40, 32);
+  ctx.font = '600 12.5px Inter,Arial,sans-serif';
   ctx.fillStyle = '#cbd5e1';
-  ctx.fillText(meta.dateLabel, 42, 57);
+  ctx.fillText(meta.dateLabel, 40, 53);
 
-  _roundRectPath(ctx, W - 186, 26, 160, 52, 16);
+  _roundRectPath(ctx, W - 184, 22, 160, 54, 16);
   ctx.fillStyle = 'rgba(7,14,24,0.82)'; ctx.fill();
   ctx.strokeStyle = 'rgba(0,230,118,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.textAlign = 'right';
   ctx.font = '800 20px Inter,Arial,sans-serif';
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(meta.distLabel, W - 40, 34);
+  ctx.fillText(meta.distLabel, W - 38, 30);
   ctx.font = '700 12px Inter,Arial,sans-serif';
   ctx.fillStyle = '#7fd8ff';
-  ctx.fillText(_replayState.cameraMode === '2d' ? '2D RUTE' : '3D NAV', W - 40, 58);
+  ctx.fillText(_replayState.cameraMode === '2d' ? '2D RUTE' : '3D NAV', W - 38, 54);
   ctx.restore();
 
-  // 4. Telemetry HUD (y: 815..955)
+  // Momen puncak callout di atas scrim bawah peta
+  if(meta.showMoments && (!meta.showOutro || videoFrac < 0.87) && window.TouringSuite && typeof TouringSuite.drawReplayPeakCallout==='function'){
+    TouringSuite.drawReplayPeakCallout(ctx, W, mapH, rows, i, meta.peaks);
+  }
+
+  // 4. Telemetry HUD
   const spd = Number(r[1] || 0);
   const regenW = Number(r[3] || 0);
   const pwrW = _replayPowerW(r);
@@ -27960,35 +28064,35 @@ function _drawReplayVideoFrame(ctx, W, H, meta, videoFrac){
 
   ctx.save();
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.font = '800 72px Inter,Arial,sans-serif';
+  ctx.font = `800 ${isSq ? 60 : 72}px Inter,Arial,sans-serif`;
   ctx.fillStyle = '#ffffff';
   const spdStr = String(Math.round(spd));
-  ctx.fillText(spdStr, 28, 895);
+  ctx.fillText(spdStr, 26, hudY + (isSq ? 54 : 61));
   const spdW = ctx.measureText(spdStr).width;
-  ctx.font = '700 20px Inter,Arial,sans-serif';
+  ctx.font = '700 19px Inter,Arial,sans-serif';
   ctx.fillStyle = '#7fd8ff';
-  ctx.fillText('km/h', 34 + spdW, 892);
+  ctx.fillText('km/h', 32 + spdW, hudY + (isSq ? 52 : 58));
 
   const thr = Number(r[11]);
-  ctx.font = '600 14px Inter,Arial,sans-serif';
+  ctx.font = '600 13.5px Inter,Arial,sans-serif';
   ctx.fillStyle = '#94a3b8';
   const subLeft = Number.isFinite(thr) ? `Throttle ${Math.round(thr)}%` : (_replayState.gpsFallbackMode ? 'Kecepatan GPS' : 'Telemetry BLE');
-  ctx.fillText(subLeft, 30, 922);
+  ctx.fillText(subLeft, 28, hudY + (isSq ? 78 : 88));
 
   // 3 Telemetry Pills on the right
-  const pillW = 132, pillH = 82, pillGap = 10;
-  const pStartX = W - 26 - (pillW * 3 + pillGap * 2);
+  const pillW = isSq ? 142 : 132, pillH = isSq ? 76 : 82, pillGap = 10;
+  const pStartX = W - 24 - (pillW * 3 + pillGap * 2);
   const drawHudPill = (px, lbl, val, valCol, sub) => {
-    _roundRectPath(ctx, px, 834, pillW, pillH, 14);
+    _roundRectPath(ctx, px, hudY, pillW, pillH, 14);
     ctx.fillStyle = 'rgba(15,23,42,0.92)'; ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.2; ctx.stroke();
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     ctx.font = '700 11px Inter,Arial,sans-serif'; ctx.fillStyle = '#94a3b8';
-    ctx.fillText(lbl, px + 11, 844);
-    ctx.font = '800 22px Inter,Arial,sans-serif'; ctx.fillStyle = valCol;
-    ctx.fillText(val, px + 11, 862);
+    ctx.fillText(lbl, px + 11, hudY + 9);
+    ctx.font = '800 21px Inter,Arial,sans-serif'; ctx.fillStyle = valCol;
+    ctx.fillText(val, px + 11, hudY + 26);
     ctx.font = '600 11px Inter,Arial,sans-serif'; ctx.fillStyle = '#64748b';
-    ctx.fillText(sub, px + 11, 892);
+    ctx.fillText(sub, px + 11, hudY + (isSq ? 54 : 58));
   };
   const pwrText = regenW > 0 ? ('+' + Math.round(regenW) + 'W') : (pwrW != null ? Math.round(pwrW) + 'W' : '—');
   const pwrCol = regenW > 0 ? '#00e676' : '#ffca28';
@@ -28001,8 +28105,8 @@ function _drawReplayVideoFrame(ctx, W, H, meta, videoFrac){
   drawHudPill(pStartX + (pillW + pillGap) * 2, thirdLbl, thirdVal, '#e2e8f0', thirdSub);
   ctx.restore();
 
-  // 5. Animated Telemetry Chart Card (y: 944..1182)
-  const cx0 = 26, cy0 = 944, cw0 = W - 52, ch0 = 232;
+  // 5. Animated Telemetry Chart Card
+  const cx0 = 24, cy0 = chartY, cw0 = W - 48, ch0 = chartH;
   ctx.save();
   _roundRectPath(ctx, cx0, cy0, cw0, ch0, 18);
   ctx.fillStyle = 'rgba(13,22,36,0.92)'; ctx.fill();
@@ -28022,18 +28126,18 @@ function _drawReplayVideoFrame(ctx, W, H, meta, videoFrac){
     let mn = Math.min(...vals), mx = Math.max(...vals);
     if(metric === 'power'){ mn = Math.min(0, mn); mx = Math.max(100, mx); }
     if(mx - mn < 1){ mn -= 1; mx += 1; }
-    const padL = cx0 + 18, padR = cx0 + cw0 - 18, padT = cy0 + 44, padB = cy0 + ch0 - 24;
+    const padL = cx0 + 18, padR = cx0 + cw0 - 18, padT = cy0 + 40, padB = cy0 + ch0 - 20;
     const pw = padR - padL, ph = padB - padT;
     const xFor = j => padL + (j / (rows.length - 1)) * pw;
     const yFor = v => padT + ph - ((v - mn) / (mx - mn)) * ph;
 
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     ctx.font = '800 12px Inter,Arial,sans-serif'; ctx.fillStyle = '#7fd8ff';
-    ctx.fillText(mLabels[metric] || 'GRAFIK KECEPATAN', padL, cy0 + 14);
+    ctx.fillText(mLabels[metric] || 'GRAFIK KECEPATAN', padL, cy0 + 13);
     ctx.textAlign = 'right';
     ctx.fillStyle = '#94a3b8';
     const unit = metric === 'spd' ? ' km/h' : (metric === 'power' ? ' W' : (metric === 'soc' ? '%' : (metric === 'alt' ? ' m' : '°C')));
-    ctx.fillText(`Min ${Math.round(mn)}${unit} · Maks ${Math.round(mx)}${unit}`, padR, cy0 + 14);
+    ctx.fillText(`Min ${Math.round(mn)}${unit} · Maks ${Math.round(mx)}${unit}`, padR, cy0 + 13);
 
     ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
     [0, 0.5, 1].forEach(f => {
@@ -28080,7 +28184,7 @@ function _drawReplayVideoFrame(ctx, W, H, meta, videoFrac){
   }
   ctx.restore();
 
-  // 6. Bottom Progress Bar & Summary Footer (y: 1196..1260)
+  // 6. Bottom Progress Bar & Summary Footer
   const tStart = Number.isFinite(_replayState.tStart) ? _replayState.tStart : Number(rows[0][0] || 0);
   const tEnd = Number.isFinite(_replayState.tEnd) ? _replayState.tEnd : Number(rows[rows.length - 1][0] || 0);
   const totalSec = Math.max(1, tEnd - tStart);
@@ -28090,21 +28194,27 @@ function _drawReplayVideoFrame(ctx, W, H, meta, videoFrac){
     : Math.max(0, Math.min(1, elapsedSec / totalSec));
 
   ctx.save();
-  _roundRectPath(ctx, 26, 1196, W - 52, 8, 99);
+  _roundRectPath(ctx, 24, progY, W - 48, 7, 99);
   ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
   if(prog > 0.01){
-    _roundRectPath(ctx, 26, 1196, Math.max(12, (W - 52) * prog), 8, 99);
-    const pg = ctx.createLinearGradient(26, 0, W - 26, 0);
+    _roundRectPath(ctx, 24, progY, Math.max(12, (W - 48) * prog), 7, 99);
+    const pg = ctx.createLinearGradient(24, 0, W - 24, 0);
     pg.addColorStop(0, '#29b6f6'); pg.addColorStop(1, '#00e676');
     ctx.fillStyle = pg; ctx.fill();
   }
   ctx.textBaseline = 'top';
-  ctx.font = '700 13px Inter,Arial,sans-serif';
+  ctx.font = '700 12.5px Inter,Arial,sans-serif';
   ctx.fillStyle = '#cbd5e1'; ctx.textAlign = 'left';
-  ctx.fillText(`${fmtReplaySec(elapsedSec)} / ${fmtReplaySec(totalSec)}`, 26, 1216);
+  ctx.fillText(`${fmtReplaySec(elapsedSec)} / ${fmtReplaySec(totalSec)}`, 24, footY);
   ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'right';
-  ctx.fillText(meta.summaryLabel, W - 26, 1216);
+  ctx.fillText(meta.summaryLabel, W - 24, footY);
   ctx.restore();
+
+  // 7. Relive-style animated Outro Recap Card in final ~13% frames
+  if(meta.showOutro && typeof videoFrac === 'number' && videoFrac >= 0.87 && window.TouringSuite && typeof TouringSuite.drawReplayOutroRecap==='function'){
+    const outroAlpha = Math.min(1, (videoFrac - 0.87) / 0.05);
+    TouringSuite.drawReplayOutroRecap(ctx, W, H, meta, _replayState.trip, outroAlpha);
+  }
 }
 function _buildReplayVideoMeta(){
   const t = _replayState.trip || {};
@@ -28117,9 +28227,21 @@ function _buildReplayVideoMeta(){
   if(Number(t.avgSpeed) > 0) parts.push('Avg ' + Math.round(t.avgSpeed) + ' km/h');
   if(Number(t.efficiency) > 0) parts.push(Number(t.efficiency).toFixed(1) + ' Wh/km');
   if(t.ridingScore != null) parts.push('Score ' + t.ridingScore);
+  const titleEl = document.getElementById('replayVideoTitleInput');
+  const customTitle = titleEl && titleEl.value.trim() ? titleEl.value.trim() : 'GESITS TOURING';
+  const momChk = document.getElementById('replayVideoMomentsChk');
+  const outChk = document.getElementById('replayVideoOutroChk');
+  const showMoments = momChk ? !!momChk.checked : (_replayVideoCfg.showMoments !== false);
+  const showOutro = outChk ? !!outChk.checked : (_replayVideoCfg.showOutro !== false);
+  const peaks = (showMoments && window.TouringSuite && typeof TouringSuite.computeReplayVideoPeaks==='function')
+    ? TouringSuite.computeReplayVideoPeaks(_replayState.rows || []) : [];
   return {
     dateLabel,
     distLabel,
+    customTitle,
+    showMoments,
+    showOutro,
+    peaks,
     summaryLabel: parts.length ? parts.join(' · ') : 'GESITS EV Dashboard'
   };
 }
@@ -28300,8 +28422,13 @@ async function startReplayVideoExport(){
   const skipChk = document.getElementById('replayVideoSkipIdleChk');
   const skipIdle = skipChk ? !!skipChk.checked : (_replayVideoCfg.skipIdle !== false);
   _replayVideoCfg.skipIdle = skipIdle;
+  const momChk = document.getElementById('replayVideoMomentsChk');
+  _replayVideoCfg.showMoments = momChk ? !!momChk.checked : (_replayVideoCfg.showMoments !== false);
+  const outChk = document.getElementById('replayVideoOutroChk');
+  _replayVideoCfg.showOutro = outChk ? !!outChk.checked : (_replayVideoCfg.showOutro !== false);
 
-  const W = 720, H = 1280, FPS = _replayVideoCfg.fps || 30, DUR = _replayVideoCfg.durSec || 15;
+  const isSq = (_replayVideoCfg.ratio === '1:1');
+  const W = isSq ? 800 : 720, H = isSq ? 800 : 1280, FPS = _replayVideoCfg.fps || 30, DUR = _replayVideoCfg.durSec || 15;
   const totalFrames = Math.max(60, Math.round(DUR * FPS));
   const tStart = Number.isFinite(_replayState.tStart) ? _replayState.tStart : Number(rows[0][0]);
   const tEnd = Number.isFinite(_replayState.tEnd) ? _replayState.tEnd : Number(rows[rows.length - 1][0]);
@@ -28471,7 +28598,7 @@ async function startReplayVideoExport(){
     const galBtn = document.getElementById('replayVideoGalBtn');
     if(doneBadge) doneBadge.textContent = `✅ Video ${outExt.toUpperCase()} siap dibagikan`;
     if(doneMeta){
-      doneMeta.textContent = `${DUR} dtk · 720×1280 · ${mb} MB` + (savedNative ? '\nTersimpan di Galeri (DCIM/GESITS)' : '');
+      doneMeta.textContent = `${DUR} dtk · ${W}×${H} · ${mb} MB` + (savedNative ? '\nTersimpan di Galeri (DCIM/GESITS)' : '');
     }
     if(galBtn){
       galBtn.textContent = IS_NATIVE_ANDROID ? '🖼️ Buka di Galeri' : '💾 Unduh Video';
@@ -30667,10 +30794,11 @@ function _tpDistToSampledRoute(lon, lat, samples){
   }
   return { distM: bestDist, cumKm: bestSample ? bestSample.cumKm : 0 };
 }
-function _tpFindCorridorCharger(a, b, coords, whStart, legDistKm, eff, fullCapWh, chargers, usedKeys){
-  if(!Array.isArray(chargers) || !chargers.length) return null;
+function _tpFindCorridorCandidates(a, b, coords, whStart, legDistKm, eff, fullCapWh, chargers, usedKeys, reservePct){
+  if(!Array.isArray(chargers) || !chargers.length) return [];
+  const resPct = Number.isFinite(reservePct) ? reservePct : TP_RESERVE_SOC;
   const maxReachKm = Math.max(0, (whStart - (0.05 * fullCapWh)) / eff);
-  const idealKm = Math.max(5, (whStart - (TP_RESERVE_SOC / 100) * fullCapWh) / eff);
+  const idealKm = Math.max(5, (whStart - (resPct / 100) * fullCapWh) / eff);
   let fallbackSamples;
   if(!coords || coords.length < 2){
     const interp = [];
@@ -30683,7 +30811,7 @@ function _tpFindCorridorCharger(a, b, coords, whStart, legDistKm, eff, fullCapWh
   } else {
     fallbackSamples = _tpSamplePolyline(coords, 100);
   }
-  if(!fallbackSamples.length) return null;
+  if(!fallbackSamples.length) return [];
   const totalSampleKm = fallbackSamples[fallbackSamples.length - 1].cumKm || legDistKm || 1;
 
   let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
@@ -30693,10 +30821,10 @@ function _tpFindCorridorCharger(a, b, coords, whStart, legDistKm, eff, fullCapWh
     if(s.lng < minLng) minLng = s.lng;
     if(s.lng > maxLng) maxLng = s.lng;
   }
-  const padDeg = 0.14; // ~15 km bounding box prefilter
+  const padDeg = 0.14;
 
-  const pickBest = (maxCorridorM) => {
-    let best = null, bestScore = -1e9;
+  const collect = (maxCorridorM) => {
+    const scored = [];
     for(const c of chargers){
       if(!c || c.available === false) continue;
       if(c.lat < minLat - padDeg || c.lat > maxLat + padDeg || c.lon < minLng - padDeg || c.lon > maxLng + padDeg) continue;
@@ -30710,19 +30838,22 @@ function _tpFindCorridorCharger(a, b, coords, whStart, legDistKm, eff, fullCapWh
       const scaledKm = (hit.cumKm / totalSampleKm) * legDistKm + (hit.distM / 1000);
       if(scaledKm < 3 || scaledKm > maxReachKm || scaledKm >= legDistKm - 2) continue;
 
-      // Skor: utamakan jangkauan optimal (~idealKm) agar jumlah stop minimal, dekat jalur, ramah molis & status OK
       let score = 100 - Math.abs(scaledKm - idealKm) * 1.4 - (hit.distM / 1000) * 6;
       if(c.isMolisFriendly !== false && c.isMolis) score += 12;
       if(chk && chk.status === 'ok') score += 15;
       if(chk && (chk.status === 'busy' || chk.status === 'perm')) score -= 8;
-      if(score > bestScore){
-        bestScore = score;
-        best = Object.assign({}, c, { _detourKm: hit.distM / 1000, _atKm: scaledKm });
-      }
+      scored.push({ score, c: Object.assign({}, c, { _detourKm: hit.distM / 1000, _atKm: scaledKm }) });
     }
-    return best;
+    scored.sort((x,y) => y.score - x.score);
+    return scored.slice(0, 3).map(x => x.c);
   };
-  return pickBest(5000) || pickBest(12000);
+  const primary = collect(5000);
+  return primary.length ? primary : collect(12000);
+}
+
+function _tpFindCorridorCharger(a, b, coords, whStart, legDistKm, eff, fullCapWh, chargers, usedKeys, reservePct){
+  const list = _tpFindCorridorCandidates(a, b, coords, whStart, legDistKm, eff, fullCapWh, chargers, usedKeys, reservePct);
+  return list.length ? list[0] : null;
 }
 
 async function _getAvailableSpkluPoolAsync(){
@@ -30793,7 +30924,9 @@ async function _evCheckRouteChargeSuggestion(route, est){
   const startPt = (userLng!=null && userLat!=null) ? {lng:userLng, lat:userLat} : (coords&&coords[0] ? {lng:coords[0][0], lat:coords[0][1]} : null);
   const endPt = { lng: destLng, lat: destLat, label: destLabel };
 
-  let charger = (startPt && endPt.lng!=null) ? _tpFindCorridorCharger(startPt, endPt, coords, whStart, distKm, eff, fullCapWh, chargers, new Set()) : null;
+  const cfg = (window.TouringSuite && typeof TouringSuite.tpGetConfig==='function')
+    ? TouringSuite.tpGetConfig() : { reserveSoc: TP_RESERVE_SOC, targetSoc: TP_RECHARGE_TARGET_SOC, chargerKw: 0.85 };
+  let charger = (startPt && endPt.lng!=null) ? _tpFindCorridorCharger(startPt, endPt, coords, whStart, distKm, eff, fullCapWh, chargers, new Set(), cfg.reserveSoc) : null;
   if(!charger && startPt && coords) charger = _evPickFallbackCorridorCharger(startPt, endPt, coords, chargers);
 
   if(!charger){
@@ -30814,9 +30947,9 @@ async function _evCheckRouteChargeSuggestion(route, est){
   const atKm = Number(charger._atKm || 0);
   const detourKm = Number(charger._detourKm || 0);
   const socAtSpklu = Math.max(0, Math.round(((whStart - atKm*eff)/fullCapWh)*100));
-  const targetWh = (TP_RECHARGE_TARGET_SOC/100)*fullCapWh;
+  const targetWh = (cfg.targetSoc/100)*fullCapWh;
   const chargeAddedWh = Math.max(0, targetWh - Math.max(0, whStart - atKm*eff));
-  const chargerKw = (charger.maxKw && charger.maxKw>0) ? Math.min(charger.maxKw, 1.5) : 0.85;
+  const chargerKw = cfg.chargerKw || 0.85;
   const chargeMin = Math.max(15, Math.round((chargeAddedWh/(chargerKw*1000))*60));
   const chk = typeof molisGetCheckin==='function' ? molisGetCheckin(charger) : null;
   const statusTag = chk ? (chk.status==='ok' ? '✓ Beroperasi' : (chk.status==='busy' ? '⏳ Antre' : 'Info komunitas')) : (charger.isMolis ? 'Molis' : 'SPKLU');
@@ -30828,7 +30961,7 @@ async function _evCheckRouteChargeSuggestion(route, est){
       <span style="font-size:10px;opacity:.9">${statusTag}</span>
     </div>
     <div class="ev-charge-sub">Rekomendasi cas: <b>${escapeHtml(charger.name)}</b></div>
-    <div class="ev-charge-meta">Di km ${atKm.toFixed(1)} (deviasi +${detourKm.toFixed(1)} km) · Tiba ~${socAtSpklu}% SOC · Cas ke ${TP_RECHARGE_TARGET_SOC}% (±${chargeMin} mnt)</div>
+    <div class="ev-charge-meta">Di km ${atKm.toFixed(1)} (deviasi +${detourKm.toFixed(1)} km) · Tiba ~${socAtSpklu}% SOC · Cas ke ${cfg.targetSoc}% (±${chargeMin} mnt)</div>
     <div class="ev-charge-actions">
       <button type="button" class="ev-charge-btn" onclick="evRouteViaSuggestedSpklu()">⚡ Rute via SPKLU Ini</button>
       <button type="button" class="ev-charge-btn sec" onclick="evOpenInTripPlanner()">🗺️ Trip Planner</button>
@@ -30867,10 +31000,11 @@ function continueNextNavStop(){
   showToast(`🧭 Lanjut ke: ${next.label}`);
 }
 
-async function calculateTripPlan(){
+let _tpSwapChoiceMap = {};
+async function calculateTripPlan(keepSwap){
+  if(!keepSwap) _tpSwapChoiceMap = {};
   const chkEl = document.getElementById('tpAutoInsertChk');
   if(chkEl) chkEl.checked = isTpAutoInsertEnabled();
-  // Bersihkan stop otomatis dari hitungan sebelumnya agar tidak menumpuk saat dihitung ulang
   const basePoints = tpWaypoints
     .filter(wp => !wp.autoInserted && wp.lng !== null && wp.lat !== null)
     .map(wp => Object.assign({}, wp));
@@ -30881,12 +31015,14 @@ async function calculateTripPlan(){
   summaryEl.innerHTML='<div style="font-size:12px;color:var(--muted)">⏳ Menghitung rute, elevasi &amp; mencari titik cas Molis di jalur...</div>';
   document.getElementById('tpStartBtn').style.display='none';
 
+  const cfg = (window.TouringSuite && typeof TouringSuite.tpGetConfig==='function')
+    ? TouringSuite.tpGetConfig() : { reserveSoc: TP_RESERVE_SOC, targetSoc: TP_RECHARGE_TARGET_SOC, chargerKw: 0.85 };
   const sm = (typeof getSmartEfficiencyWhKm==='function') ? getSmartEfficiencyWhKm() : null;
   const eff = sm ? sm.whKm : ((tripEnergyWh > 0 && getTripKm() > 0) ? tripEnergyWh / getTripKm() : REF_WHKM);
   const fullCapWh = getFullCapacityWh();
   const socNow = (getEffSoc()!==null) ? getEffSoc() : 100;
   let whRemain = (socNow/100) * fullCapWh;
-  const reserveWh = (TP_RESERVE_SOC / 100) * fullCapWh;
+  const reserveWh = (cfg.reserveSoc / 100) * fullCapWh;
 
   const autoInsert = isTpAutoInsertEnabled();
   const chargers = await _getAvailableSpkluPoolAsync();
@@ -30938,8 +31074,11 @@ async function calculateTripPlan(){
     const needsStop = whAfterDirect < (isLastTarget ? Math.min(reserveWh, 0.12 * fullCapWh) : reserveWh);
 
     if(autoInsert && needsStop && autoStopCount < MAX_AUTO_STOPS){
-      const stopCharger = _tpFindCorridorCharger(a, b, coords, whRemain, legDistKm, energyRes.effPerKm, fullCapWh, chargers, usedChargerKeys);
-      if(stopCharger){
+      const stopCandidates = _tpFindCorridorCandidates(a, b, coords, whRemain, legDistKm, energyRes.effPerKm, fullCapWh, chargers, usedChargerKeys, cfg.reserveSoc);
+      if(stopCandidates.length){
+        const legIdx = legs.length;
+        const pickIdx = (_tpSwapChoiceMap[legIdx] || 0) % stopCandidates.length;
+        const stopCharger = stopCandidates[pickIdx];
         autoStopCount++;
         usedChargerKeys.add(molisStationKey(stopCharger));
         const stopWp = {
@@ -30967,9 +31106,9 @@ async function calculateTripPlan(){
         const sWhAfter = Math.max(0, whRemain - sWh);
         const sSocAfter = Math.round((sWhAfter / fullCapWh) * 100);
 
-        const targetWh = (TP_RECHARGE_TARGET_SOC / 100) * fullCapWh;
+        const targetWh = (cfg.targetSoc / 100) * fullCapWh;
         const chargeAddedWh = Math.max(0, targetWh - sWhAfter);
-        const chargerKw = (stopCharger.maxKw && stopCharger.maxKw > 0) ? Math.min(stopCharger.maxKw, 1.5) : 0.85;
+        const chargerKw = cfg.chargerKw || 0.85;
         const chargeMin = Math.max(15, Math.round((chargeAddedWh / (chargerKw * 1000)) * 60));
 
         legs.push({
@@ -30978,9 +31117,11 @@ async function calculateTripPlan(){
           socBefore: Math.round((whRemain / fullCapWh) * 100),
           socAfter: sSocAfter,
           autoChargeStop: true,
-          chargeToSoc: TP_RECHARGE_TARGET_SOC,
+          chargeToSoc: cfg.targetSoc,
           chargeMin,
-          detourKm: stopCharger._detourKm
+          detourKm: stopCharger._detourKm,
+          altChargers: stopCandidates,
+          altIdx: pickIdx
         });
 
         workingPoints.push(stopWp);
@@ -31009,16 +31150,23 @@ async function calculateTripPlan(){
     }
     legs.push(legObj);
     workingPoints.push(pendingTargets.shift());
-    whRemain = b.isSpklu ? Math.max(Math.max(0, whAfter), (TP_RECHARGE_TARGET_SOC / 100) * fullCapWh) : Math.max(0, whAfter);
+    whRemain = b.isSpklu ? Math.max(Math.max(0, whAfter), (cfg.targetSoc / 100) * fullCapWh) : Math.max(0, whAfter);
   }
 
-  // Perbarui daftar waypoint agar titik cas otomatis terlihat & siap dinavigasikan berurutan
   tpWaypoints = workingPoints;
   renderTripPlanner();
 
-  tpLastPlan = { legs, points: workingPoints, autoStopCount };
-  renderTripSummary(legs, warnCount, autoStopCount);
+  tpLastPlan = { legs, points: workingPoints, autoStopCount, cfg };
+  renderTripSummary(legs, warnCount, autoStopCount, cfg);
   document.getElementById('tpStartBtn').style.display='block';
+}
+
+function tpSwapStopCharger(legIdx){
+  if(!tpLastPlan || !Array.isArray(tpLastPlan.legs) || !tpLastPlan.legs[legIdx]) return;
+  const leg = tpLastPlan.legs[legIdx];
+  if(!leg.altChargers || leg.altChargers.length < 2) return;
+  _tpSwapChoiceMap[legIdx] = ((_tpSwapChoiceMap[legIdx] || 0) + 1) % leg.altChargers.length;
+  calculateTripPlan(true);
 }
 
 function tpFetchLegRoute(fromLng,fromLat,toLng,toLat){
@@ -31038,7 +31186,8 @@ function tpFetchLegRoute(fromLng,fromLat,toLng,toLat){
   });
 }
 
-function renderTripSummary(legs, warnCount, autoStopCount){
+function renderTripSummary(legs, warnCount, autoStopCount, cfgArg){
+  const cfg = cfgArg || ((window.TouringSuite && typeof TouringSuite.tpGetConfig==='function') ? TouringSuite.tpGetConfig() : { reserveSoc: TP_RESERVE_SOC, targetSoc: TP_RECHARGE_TARGET_SOC, chargerKw: 0.85 });
   const totalDist = legs.reduce((s,l)=>s+l.distKm,0);
   const totalDur = legs.reduce((s,l)=>s+(l.durMin||0),0);
   const totalChargeMin = legs.reduce((s,l)=>s+(l.chargeMin||0),0);
@@ -31048,10 +31197,11 @@ function renderTripSummary(legs, warnCount, autoStopCount){
     <div><div style="font-size:18px;font-weight:700;font-family:'Rajdhani',sans-serif">${totalDist.toFixed(1)} km</div><div style="font-size:10px;color:var(--muted)">Total Jarak</div></div>
     <div><div style="font-size:18px;font-weight:700;font-family:'Rajdhani',sans-serif">${totalDur ? (totalDur + totalChargeMin) : '—'} mnt</div><div style="font-size:10px;color:var(--muted)">${totalChargeMin ? 'Jalan + Cas' : 'Estimasi Waktu'}</div></div>
     <div><div style="font-size:18px;font-weight:700;font-family:'Rajdhani',sans-serif">${totalWh.toFixed(0)} Wh</div><div style="font-size:10px;color:var(--muted)">Energi Dibutuhkan</div></div>
-  </div>`;
+  </div>
+  <div class="tp-chart-wrap"><canvas id="tpEnergyChart" style="width:100%;height:114px;display:block"></canvas></div>`;
 
   if(autoStopCount > 0){
-    html += `<div style="background:rgba(var(--teal-rgb),0.10);border:1px solid rgba(var(--teal-rgb),0.35);border-radius:8px;padding:7px 10px;margin-bottom:8px;font-size:11px;color:var(--info-ui);font-weight:600">⚡ ${autoStopCount} titik cas Molis otomatis disisipkan di sepanjang rute (estimasi isi ke ${TP_RECHARGE_TARGET_SOC}%).</div>`;
+    html += `<div style="background:rgba(var(--teal-rgb),0.10);border:1px solid rgba(var(--teal-rgb),0.35);border-radius:8px;padding:7px 10px;margin-bottom:8px;font-size:11px;color:var(--info-ui);font-weight:600">⚡ ${autoStopCount} titik cas Molis otomatis disisipkan (cas ke ${cfg.targetSoc}% @ ${Math.round((cfg.chargerKw||0.85)*1000)}W).</div>`;
   }
   if(warnCount>0){
     html += `<div style="background:rgba(255,61,61,0.1);border:1px solid var(--accent);border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:11px;color:var(--accent);font-weight:600">⚠️ ${warnCount} segmen tetap berisiko kurang daya — cek titik cas di sekitar segmen tersebut.</div>`;
@@ -31063,7 +31213,9 @@ function renderTripSummary(legs, warnCount, autoStopCount){
     const elevTxt = (l.hasElev && l.climb>10) ? ` · ⛰️ +${l.climb} m` : '';
     let spkluHtml='';
     if(l.autoChargeStop){
-      spkluHtml = `<div style="font-size:10.5px;color:var(--info-ui);margin-top:3px">🔌 Berhenti cas → target ${l.chargeToSoc}% (±${l.chargeMin} mnt${l.detourKm != null ? ' · deviasi ' + l.detourKm.toFixed(1) + ' km' : ''})</div>`;
+      const swapBtn = (l.altChargers && l.altChargers.length > 1)
+        ? `<div><button type="button" class="tp-swap-btn" onclick="tpSwapStopCharger(${i})">🔄 Ganti SPKLU (${(l.altIdx||0)+1}/${l.altChargers.length})</button></div>` : '';
+      spkluHtml = `<div style="font-size:10.5px;color:var(--info-ui);margin-top:3px">🔌 Berhenti cas → target ${l.chargeToSoc}% (±${l.chargeMin} mnt${l.detourKm != null ? ' · deviasi ' + l.detourKm.toFixed(1) + ' km' : ''})</div>${swapBtn}`;
     } else if(l.suggestSpklu){
       const d=(l.suggestSpklu.distToB/1000).toFixed(1);
       spkluHtml = `<div style="font-size:11px;color:var(--warning-ui);margin-top:3px">⚡ Saran isi: ${escapeHtml(l.suggestSpklu.name)} (~${d} km dari ${escapeHtml(l.to)})</div>`;
@@ -31079,6 +31231,9 @@ function renderTripSummary(legs, warnCount, autoStopCount){
   }).join('');
 
   document.getElementById('tpSummary').innerHTML = html;
+  requestAnimationFrame(()=>{
+    try{ if(window.TouringSuite && typeof TouringSuite.tpDrawEnergyChart==='function') TouringSuite.tpDrawEnergyChart(legs, cfg); }catch(e){}
+  });
 }
 
 function tpStartFirstLeg(){
