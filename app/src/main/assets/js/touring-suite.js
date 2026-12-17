@@ -610,9 +610,10 @@
       return;
     }
     el.style.display = 'flex';
+    const _icoMap = '<span class="ui-ico-inline" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span>';
     el.innerHTML = list.map(p => `
       <div class="tp-saved-chip">
-        <button type="button" class="tp-saved-open" onclick="tpUseSavedPlan('${escHtml(p.id)}')">🗺️ ${escHtml(p.title)}</button>
+        <button type="button" class="tp-saved-open" onclick="tpUseSavedPlan('${escHtml(p.id)}')">${_icoMap}${escHtml(p.title)}</button>
         <button type="button" class="tp-saved-del" onclick="tpDeleteSavedPlan('${escHtml(p.id)}')" aria-label="Hapus rencana">✕</button>
       </div>
     `).join('');
@@ -651,15 +652,17 @@
     const isCrit = lowSoc <= 20;
     box.style.display = 'block';
     box.className = 'konvoi-fleet-card' + (isCrit ? ' crit' : '');
+    const _icoBatt = '<span class="ui-ico-inline" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg></span>';
+    const _icoBolt = '<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>';
     box.innerHTML = `
       <div class="konvoi-fleet-top">
-        <span>🔋 Baterai Rombongan · Rata² <b>${avgSoc}%</b></span>
+        <span>${_icoBatt}Baterai Rombongan · Rata² <b>${avgSoc}%</b></span>
         <span>${maxDist > 0 ? 'Rentang ' + (maxDist >= 1000 ? (maxDist/1000).toFixed(1)+' km' : Math.round(maxDist)+' m') : (all.length + ' rider')}</span>
       </div>
       <div class="konvoi-fleet-bar"><div style="width:${Math.max(4, Math.min(100, lowSoc))}%;background:${lowSoc <= 20 ? '#ff5252' : (lowSoc <= 40 ? '#ffa726' : '#00e676')}"></div></div>
       <div class="konvoi-fleet-bot">
         <span>Terendah: <b>${escHtml(low.name || 'Rider')} (${lowSoc}%)</b></span>
-        ${lowSoc <= 40 ? `<button type="button" class="konvoi-spklu-quick" onclick="konvoiFindSpkluDirect()">⚡ SPKLU Terdekat</button>` : ''}
+        ${lowSoc <= 40 ? `<button type="button" class="konvoi-spklu-quick" onclick="konvoiFindSpkluDirect()">${_icoBolt}SPKLU Terdekat</button>` : ''}
       </div>`;
   }
 

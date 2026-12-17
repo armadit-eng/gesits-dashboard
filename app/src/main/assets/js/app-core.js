@@ -436,6 +436,152 @@ function refreshAboutAppModalIfOpen(forcePopulate){
   }
 }
 
+// ── RATE & ULASAN APLIKASI ──
+const RATE_APP_KEY = 'gesits_app_rating_v1';
+const _RATE_MOODS = {
+  1: 'Kurang membantu — beri tahu kendalanya',
+  2: 'Cukup — masih ada yang perlu diperbaiki',
+  3: 'Lumayan — berjalan baik untuk harian',
+  4: 'Mantap! Sangat membantu berkendara',
+  5: 'Luar biasa! Favorit pengendara GESITS'
+};
+let _ratePending = { stars: 0, tags: [], comment: '' };
+
+function _loadRateAppData(){
+  try{
+    const raw = localStorage.getItem(RATE_APP_KEY);
+    if(!raw) return null;
+    const d = JSON.parse(raw);
+    return (d && Number(d.stars) >= 1) ? d : null;
+  }catch(e){ return null; }
+}
+
+function _syncAkunRateBadge(){
+  const el = document.getElementById('akunRateBadge');
+  if(!el) return;
+  const saved = _loadRateAppData();
+  if(saved){
+    el.textContent = `${saved.stars}/5 ★`;
+    el.style.color = '#ffca28';
+  } else {
+    el.textContent = 'Beri Nilai';
+    el.style.color = 'var(--muted)';
+  }
+}
+
+function _renderRateUi(){
+  const stars = Number(_ratePending.stars) || 0;
+  document.querySelectorAll('#rateStarsRow .rate-star-btn').forEach(btn => {
+    const v = Number(btn.dataset.star || 0);
+    btn.classList.toggle('on', v <= stars);
+    btn.setAttribute('aria-checked', v === stars ? 'true' : 'false');
+  });
+  const moodEl = document.getElementById('rateMoodLbl');
+  if(moodEl){
+    moodEl.textContent = _RATE_MOODS[stars] || 'Ketuk bintang untuk memberi nilai';
+    moodEl.style.color = stars >= 4 ? '#ffca28' : (stars > 0 ? 'var(--text)' : 'var(--muted)');
+  }
+  const tags = Array.isArray(_ratePending.tags) ? _ratePending.tags : [];
+  document.querySelectorAll('#rateTagsWrap .rate-tag-chip').forEach(chip => {
+    chip.classList.toggle('on', tags.includes(chip.dataset.tag));
+  });
+  const follow = document.getElementById('rateFollowupBox');
+  if(follow){
+    if(stars > 0){
+      follow.style.display = 'block';
+      const ft = document.getElementById('rateFollowupTitle');
+      const fs = document.getElementById('rateFollowupSub');
+      if(stars >= 4){
+        if(ft) ft.textContent = `Terima kasih atas rating ${stars}/5 bintang!`;
+        if(fs) fs.textContent = 'Proyek komunitas ini gratis dan terbuka. Bantu bagikan ke sesama rider atau kirim ide fitur di GitHub.';
+      } else {
+        if(ft) ft.textContent = 'Terima kasih atas masukan jujur Anda';
+        if(fs) fs.textContent = 'Saran dan laporan bug Anda di GitHub sangat membantu pengembangan aplikasi ini ke depannya.';
+      }
+    } else {
+      follow.style.display = 'none';
+    }
+  }
+}
+
+function setRateStars(n){
+  _ratePending.stars = Math.max(1, Math.min(5, Number(n) || 5));
+  _renderRateUi();
+}
+
+function toggleRateTag(btn){
+  const tag = btn?.dataset?.tag;
+  if(!tag) return;
+  if(!Array.isArray(_ratePending.tags)) _ratePending.tags = [];
+  const idx = _ratePending.tags.indexOf(tag);
+  if(idx >= 0) _ratePending.tags.splice(idx, 1);
+  else _ratePending.tags.push(tag);
+  _renderRateUi();
+}
+
+function openRateAppModal(){
+  const saved = _loadRateAppData();
+  _ratePending = saved
+    ? { stars: Number(saved.stars) || 0, tags: Array.isArray(saved.tags) ? saved.tags.slice() : [], comment: String(saved.comment || '') }
+    : { stars: 0, tags: [], comment: '' };
+  const inp = document.getElementById('rateCommentInput');
+  if(inp) inp.value = _ratePending.comment;
+  _renderRateUi();
+  const modal = document.getElementById('rateAppModal');
+  if(modal) modal.classList.add('show');
+}
+
+function saveRateApp(){
+  if(!_ratePending.stars){
+    showToast('Pilih 1 sampai 5 bintang terlebih dahulu');
+    return;
+  }
+  const inp = document.getElementById('rateCommentInput');
+  const info = getInstalledAppVersionInfo();
+  const payload = {
+    stars: _ratePending.stars,
+    tags: (_ratePending.tags || []).slice(),
+    comment: inp ? inp.value.trim() : '',
+    version: info.version || '',
+    updatedAt: Date.now()
+  };
+  try{ localStorage.setItem(RATE_APP_KEY, JSON.stringify(payload)); }catch(e){}
+  _syncAkunRateBadge();
+  _renderRateUi();
+  showToast(`Terima kasih! Penilaian ${payload.stars}/5 bintang tersimpan.`);
+}
+
+function shareAppFromRate(){
+  const text = `Pakai GESITS Dashboard & Nav untuk telemetri motor listrik, peta offline, radar hujan, & konvoi bareng! Gratis di ${PWA_PUBLIC_URL}`;
+  if(typeof Android !== 'undefined' && Android.shareText){
+    try{ Android.shareText(text, 'Bagikan GESITS Dashboard'); return; }catch(e){}
+  }
+  if(navigator.share){
+    navigator.share({ title: 'GESITS Dashboard & Nav', text, url: PWA_PUBLIC_URL }).catch(()=>{});
+    return;
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=> showToast('Link aplikasi disalin ke clipboard')).catch(()=> showToast(PWA_PUBLIC_URL));
+  } else {
+    showToast(PWA_PUBLIC_URL);
+  }
+}
+
+function openRateFeedbackIssue(){
+  const inp = document.getElementById('rateCommentInput');
+  const note = inp ? inp.value.trim() : '';
+  const info = getInstalledAppVersionInfo();
+  const starsTxt = _ratePending.stars ? `${_ratePending.stars}/5` : '-';
+  const tagsTxt = (_ratePending.tags && _ratePending.tags.length) ? _ratePending.tags.join(', ') : '-';
+  const body = `Versi: v${info.version}\nRating: ${starsTxt}\nTopik: ${tagsTxt}\n\nCatatan / Saran:\n${note || '(tulis masukan di sini)'}`;
+  const url = `https://github.com/${GITHUB_REPO}/issues/new?title=${encodeURIComponent('[Masukan Aplikasi] ')}&body=${encodeURIComponent(body)}`;
+  if(typeof Android !== 'undefined' && Android.openUrl){
+    try{ Android.openUrl(url); return; }catch(e){}
+  }
+  window.open(url, '_blank', 'noopener');
+}
+setTimeout(_syncAkunRateBadge, 150);
+
 // ── ANALITIK DEVELOPER (AKSES KHUSUS 7-TAP + VERIFIKASI GITHUB PAT) ──
 const DEV_GH_TOKEN_KEY = 'gesits_dev_gh_token_v1';
 const DEV_CF_CFG_KEY = 'gesits_dev_cf_cfg_v1';
@@ -3075,6 +3221,7 @@ function updatePintasanUpdateSub(){
     aboutVerEl.textContent = _nativeAppUpdate.available ? `${verLabel} → Baru!` : verLabel;
     aboutVerEl.style.color = _nativeAppUpdate.available ? 'var(--warning)' : 'var(--muted)';
   }
+  _syncAkunRateBadge();
 }
 
 // ── Satu sumber kebenaran: apakah ada update aplikasi tersedia? ──
@@ -12802,8 +12949,10 @@ function _tripSumSheetRender(sm){
      + box('NAIK / TURUN', '▲'+sm.up+' m  ▼'+sm.dn+' m', sm.regen>0 ? 'regen '+sm.regen+' Wh' : '')
      + box('BIAYA', sm.cost>0 ? 'Rp '+sm.cost : '--') + `</div>`;
   if(sm.partial) h += `<div style="font-size:10.5px;color:var(--warning-ui);margin-top:8px">Trip sempat di-reset di tengah jalan, sebagian angka mungkin tidak utuh.</div>`;
-  h += `<div style="margin-top:12px;display:flex;gap:8px"><button type="button" class="tp-cta-btn" onclick="closeNpSheet('tripSumSheet');openTouringPoster('sum')">🖼️ Buat Poster Touring</button></div>`;
-  document.getElementById('tsTitle').textContent = sm.kind==='nav' ? '🏁 Sampai di tujuan' : '🏁 Trip selesai';
+  const _icoPoster = '<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>';
+  const _icoFlag = '<span class="ui-ico-inline" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg></span>';
+  h += `<div style="margin-top:12px;display:flex;gap:8px"><button type="button" class="tp-cta-btn" onclick="closeNpSheet('tripSumSheet');openTouringPoster('sum')">${_icoPoster}Buat Poster Touring</button></div>`;
+  document.getElementById('tsTitle').innerHTML = _icoFlag + (sm.kind==='nav' ? 'Sampai di tujuan' : 'Trip selesai');
   document.getElementById('tsBody').innerHTML = h;
 }
 function tripSumShow(sm){
@@ -24176,6 +24325,25 @@ function updateParallelCompPreview(){
 // ═══════════════════════════════════════════
 // SETTINGS
 // ═══════════════════════════════════════════
+function jumpSettingsSection(secId, chipEl){
+  const sec = document.getElementById(secId);
+  const body = document.getElementById('settingsScrollBody');
+  if(sec){
+    sec.open = true;
+    sec.classList.remove('settings-sec-flash');
+    void sec.offsetWidth;
+    sec.classList.add('settings-sec-flash');
+    setTimeout(()=>sec.classList.remove('settings-sec-flash'), 900);
+    if(body){
+      const top = Math.max(0, sec.offsetTop - body.offsetTop - 8);
+      body.scrollTo({ top, behavior: 'smooth' });
+    }
+  }
+  document.querySelectorAll('#settingsJumpBar .settings-jump-chip').forEach(c => {
+    c.classList.toggle('active', c === chipEl || c.dataset.sec === secId);
+  });
+}
+
 function openSettings(){
   document.getElementById('inProfilNama').value=PROFIL_NAMA;
   if(PROFIL_AVATAR_B64){
@@ -24271,6 +24439,10 @@ function openSettings(){
   // Mark active theme swatch
   const curTheme = localStorage.getItem('color_theme')||'default';
   document.querySelectorAll('.theme-swatch').forEach(s=>s.classList.toggle('active',s.dataset.theme===curTheme));
+  document.querySelectorAll('#settingsScrollBody .settings-sec-acc').forEach(d=>{ d.open = true; });
+  document.querySelectorAll('#settingsJumpBar .settings-jump-chip').forEach((c, idx)=>c.classList.toggle('active', idx===0));
+  const sb = document.getElementById('settingsScrollBody');
+  if(sb) sb.scrollTop = 0;
   document.getElementById('settingsModal').classList.add('show');
 }
 function toggleFardriverSettingsFields(val){
@@ -24910,7 +25082,10 @@ function _syncTripReportMapThemeBtn(){
   const btn=document.getElementById('tripReportMapThemeBtn');
   if(!btn) return;
   const st=getTripReportMapStyleName();
-  btn.textContent = st==='night' ? '🌙 Gelap' : (st==='satellite' ? '🛰️ Satelit' : (st==='hybrid' ? '🛰️ Hybrid' : '☀️ Siang'));
+  const icoSun='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></span>';
+  const icoMoon='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>';
+  const icoSat='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></span>';
+  btn.innerHTML = st==='night' ? (icoMoon+'Gelap') : (st==='satellite' ? (icoSat+'Satelit') : (st==='hybrid' ? (icoSat+'Hybrid') : (icoSun+'Siang')));
 }
 function _drawTripReportRouteLayer(path){
   if(!tripReportMapInstance || !path || path.length<2) return;
@@ -25056,7 +25231,15 @@ function _buildTripReportHtml(t, replayKey){
   const hasReplay = Array.isArray(t.telem) && t.telem.length > 0;
   const hasPath = Array.isArray(t.path) && t.path.length >= 2;
   const replayArg = replayKey === 'current' ? `'current'` : Number(replayKey);
-  const cargoLabel = (t.cargoMode==='cargo') ? `📦 Ada Muatan${t.cargoKg?(' · '+t.cargoKg+' kg'):''}` : '🏍️ Tanpa Muatan';
+  const _iBox='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>';
+  const _iBike='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 0 0-1 1v3l-3 4h-2.5"/><path d="M9 17.5h6l-3-6h6"/></svg></span>';
+  const _iTemp='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg></span>';
+  const _iBatt='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg></span>';
+  const _iBolt='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>';
+  const _iCash='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>';
+  const _iGpx='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>';
+  const _iImg='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>';
+  const cargoLabel = (t.cargoMode==='cargo') ? `${_iBox}Ada Muatan${t.cargoKg?(' · '+t.cargoKg+' kg'):''}` : `${_iBike}Tanpa Muatan`;
   const maxTmot = Number.isFinite(Number(t.maxTmot)) && Number(t.maxTmot)>0 ? Number(t.maxTmot)
     : (Array.isArray(t.telem) ? (()=>{ const xs=t.telem.map(r=>Number(r[6])).filter(x=>Number.isFinite(x)&&x>0&&x<180); return xs.length?Math.max(...xs):null; })() : null);
 
@@ -25068,19 +25251,19 @@ function _buildTripReportHtml(t, replayKey){
         <div class="report-map-placeholder">Memuat rute GPS…</div>
       </div>
       <div class="report-map-badge" id="tripReportMapBadge">GPS</div>
-      <button type="button" class="report-map-theme-btn" id="tripReportMapThemeBtn" onclick="toggleTripReportMapStyle()">☀️ Siang</button>
+      <button type="button" class="report-map-theme-btn" id="tripReportMapThemeBtn" onclick="toggleTripReportMapStyle()">Siang</button>
     </div>
     <div class="report-meta-chips">
       <span class="report-meta-chip">${cargoLabel}</span>
-      ${maxTmot!=null ? `<span class="report-meta-chip">🌡️ Motor Maks ${Math.round(maxTmot)}°C</span>` : ''}
+      ${maxTmot!=null ? `<span class="report-meta-chip">${_iTemp}Motor Maks ${Math.round(maxTmot)}°C</span>` : ''}
     </div>
     <div class="report-action-row">
       ${hasReplay ? `<button type="button" class="report-replay-cta" onclick="closeTripReport();openTripReplay(${replayArg})">▶ Putar Replay Trip &amp; Grafik Telemetry</button>` : ''}
-      ${hasPath ? `<button type="button" class="report-gpx-cta" onclick="exportTripGpx(${replayArg})">📥 Ekspor GPX</button>` : ''}
-      <button type="button" class="report-gpx-cta" style="border-color:rgba(var(--green-rgb),.45);background:rgba(var(--green-rgb),.14);color:var(--green)" onclick="closeTripReport();openTouringPoster(${replayArg})">🖼️ Poster</button>
+      ${hasPath ? `<button type="button" class="report-gpx-cta" onclick="exportTripGpx(${replayArg})">${_iGpx}Ekspor GPX</button>` : ''}
+      <button type="button" class="report-gpx-cta" style="border-color:rgba(var(--green-rgb),.45);background:rgba(var(--green-rgb),.14);color:var(--green)" onclick="closeTripReport();openTouringPoster(${replayArg})">${_iImg}Poster</button>
     </div>
 
-    <div class="report-section-title">🏍️ Performa Berkendara</div>
+    <div class="report-section-title">${_iBike}Performa Berkendara</div>
     <div class="report-grid">
       ${card('Jarak Trip', t.distance.toFixed(1)+' km')}
       ${card('Durasi Bergerak', durStr)}
@@ -25091,7 +25274,7 @@ function _buildTripReportHtml(t, replayKey){
       ${card('Arus Puncak', t.maxCurrentA!=null ? t.maxCurrentA.toFixed(1)+' A' : '—')}
     </div>
 
-    <div class="report-section-title">🔋 Baterai</div>
+    <div class="report-section-title">${_iBatt}Baterai</div>
     <div class="report-grid">
       ${card('Voltase Maks', t.maxVbat!=null ? t.maxVbat.toFixed(1)+' V' : '—')}
       ${card('Voltase Min', (()=>{ const mv=(t.minVbat!=null&&t.minVbat>5)?t.minVbat:(Array.isArray(t.telem)?(()=>{const vs=t.telem.map(r=>Number(r[8])||0).filter(v=>v>5);return vs.length?Math.min(...vs):null;})():null); return mv!=null?mv.toFixed(1)+' V':'—'; })())}
@@ -25101,7 +25284,7 @@ function _buildTripReportHtml(t, replayKey){
       ${(()=>{ const sg=(window.TouringSuite&&typeof TouringSuite.computeTripSagFromTelem==='function')?TouringSuite.computeTripSagFromTelem(t):null; return (sg&&sg.estMohm!=null)?card('Est. Impedansi', sg.estMohm+' mΩ'):''; })()}
     </div>
 
-    <div class="report-section-title">⚡ Konsumsi Energi</div>
+    <div class="report-section-title">${_iBolt}Konsumsi Energi</div>
     <div class="report-grid">
       ${card('Energi Terpakai', (t.energyWh||0).toFixed(0)+' Wh')}
       ${card('Efisiensi', t.efficiency!=null ? t.efficiency.toFixed(1)+' Wh/km' : '—')}
@@ -25111,7 +25294,7 @@ function _buildTripReportHtml(t, replayKey){
       ${card('Rasio Regen', regenRatio.toFixed(1)+' %')}
     </div>
 
-    <div class="report-section-title">💰 Biaya &amp; Dampak</div>
+    <div class="report-section-title">${_iCash}Biaya &amp; Dampak</div>
     <div class="report-grid">
       ${card('Estimasi Biaya Listrik', fmtRupiah(elecCost))}
       ${card('Tarif per KM', tarifPerKm!=null ? fmtRupiah(tarifPerKm) : '—')}
@@ -29202,7 +29385,13 @@ function renderTripHistory(){
     const selPos = _tripCompareSel.indexOf(i);
     const cmpCls = _tripCompareMode ? (' cmp-mode' + (selPos>=0 ? ' cmp-sel' : '')) : '';
     const cmpBadge = _tripCompareMode ? `<span class="trip-cmp-badge">${selPos===0?'A':(selPos===1?'B':'')}</span>` : '';
-    const cargoChip = `<button type="button" class="trip-cargo-chip ${isCargo?'cargo':'empty'}" onclick="toggleTripCargoTag(${i},event)" title="Ketuk untuk ubah status muatan trip ini">${isCargo?('📦 Ada Muatan'+(t.cargoKg?' '+t.cargoKg+'kg':'')):'🏍️ Tanpa Muatan'}</button>`;
+    const _tBox='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>';
+    const _tBike='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 0 0-1 1v3l-3 4h-2.5"/><path d="M9 17.5h6l-3-6h6"/></svg></span>';
+    const _tBar='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>';
+    const _tImg='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>';
+    const _tSave='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span>';
+    const _tDl='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>';
+    const cargoChip = `<button type="button" class="trip-cargo-chip ${isCargo?'cargo':'empty'}" onclick="toggleTripCargoTag(${i},event)" title="Ketuk untuk ubah status muatan trip ini">${isCargo?(_tBox+'Ada Muatan'+(t.cargoKg?' '+t.cargoKg+'kg':'')):(_tBike+'Tanpa Muatan')}</button>`;
     return `<div class="trip-item${cmpCls}" ${_tripCompareMode?`onclick="toggleTripCompareSelect(${i})"`:''}>
       <div class="trip-item-hdr">
         <div style="display:flex;align-items:center;gap:6px;min-width:0">${cmpBadge}<div class="trip-item-date">${dateStr}</div></div>
@@ -29239,12 +29428,12 @@ function renderTripHistory(){
       </div>
       ${_tripCompareMode ? '' : `<div class="trip-item-actions">
         <button type="button" class="trip-act-btn info" onclick="openTripReplay(${i})">▶ Replay</button>
-        <button type="button" class="trip-act-btn info" onclick="openTripReport(${i})">📊 Detail</button>
+        <button type="button" class="trip-act-btn info" onclick="openTripReport(${i})">${_tBar}Detail</button>
         <button type="button" class="trip-act-btn pri" onclick="openStory(${i})">▶ Story</button>
-        <button type="button" class="trip-act-btn pri" onclick="openTouringPoster(${i})">🖼️ Poster</button>
+        <button type="button" class="trip-act-btn pri" onclick="openTouringPoster(${i})">${_tImg}Poster</button>
         <button type="button" class="trip-act-btn" onclick="shareTrip(${i})">↗ Share</button>
-        <button type="button" class="trip-act-btn" onclick="saveTripPng(${i})">💾 Simpan</button>
-        <button type="button" class="trip-act-btn strava" onclick="shareTripToStrava(${i})" title="Ekspor GPX universal / import ke Strava">📥 GPX</button>
+        <button type="button" class="trip-act-btn" onclick="saveTripPng(${i})">${_tSave}Simpan</button>
+        <button type="button" class="trip-act-btn strava" onclick="shareTripToStrava(${i})" title="Ekspor GPX universal / import ke Strava">${_tDl}GPX</button>
       </div>`}
     </div>`;
   }).join('');

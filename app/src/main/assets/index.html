@@ -829,7 +829,7 @@ function motoImgFallback(img){
       </div>
       <div style="display:flex;gap:6px;margin-top:8px">
         <button class="dash-primary-btn" style="flex:1.25;margin-top:0" onclick="navigateToParked()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px;margin-right:3px"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>Temukan</button>
-        <button type="button" id="homeSmartParkBtn" class="btn-std-sm" style="flex:1;min-height:38px;border-radius:10px;font-size:11.5px;font-weight:700" onclick="openSmartParkModal()">🅿️ Parkir Pintar<span class="feat-new-pill" data-feat-badge="smart_park">Baru</span></button>
+        <button type="button" id="homeSmartParkBtn" class="btn-std-sm" style="flex:1;min-height:38px;border-radius:10px;font-size:11.5px;font-weight:700" onclick="openSmartParkModal()"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg></span>Parkir Pintar<span class="feat-new-pill" data-feat-badge="smart_park">Baru</span></button>
       </div>
     </div>
 
@@ -1789,15 +1789,15 @@ function motoImgFallback(img){
       <span class="kp-dot"></span>
       <span id="konvoiHudTxt">Konvoi</span>
     </button>
-    <button type="button" id="konvoiQuickToggleBtn" onclick="toggleKonvoiQuickBar()" style="display:none" title="Status Cepat Konvoi" aria-label="Status Cepat Konvoi">⚡</button>
+    <button type="button" id="konvoiQuickToggleBtn" onclick="toggleKonvoiQuickBar()" style="display:none" title="Status Cepat Konvoi" aria-label="Status Cepat Konvoi"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></button>
   </div>
   <div id="konvoiQuickBar" style="display:none" aria-label="Aksi Cepat Konvoi">
-    <button type="button" class="konvoi-qbar-btn" onclick="konvoiSendStatus('aman')">✅ Aman</button>
-    <button type="button" class="konvoi-qbar-btn" onclick="konvoiSendStatus('stop')">✋ Stop</button>
-    <button type="button" class="konvoi-qbar-btn" onclick="konvoiSendStatus('cas')">🔌 Cas</button>
-    <button type="button" class="konvoi-qbar-btn" onclick="konvoiSendStatus('ban')">🛞 Ban</button>
-    <button type="button" class="konvoi-qbar-btn" onclick="konvoiFindSpkluDirect()">⚡ SPKLU</button>
-    <button type="button" class="konvoi-qbar-btn" onclick="openKonvoiSheet()">👥 Panel</button>
+    <button type="button" class="konvoi-qbar-btn" onclick="konvoiSendStatus('aman')"><span class="ui-ico-inline" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Aman</button>
+    <button type="button" class="konvoi-qbar-btn" onclick="konvoiSendStatus('stop')"><span class="ui-ico-inline" style="color:var(--warning)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></span>Stop</button>
+    <button type="button" class="konvoi-qbar-btn" onclick="konvoiSendStatus('cas')"><span class="ui-ico-inline" style="color:#29b6f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg></span>Cas</button>
+    <button type="button" class="konvoi-qbar-btn" onclick="konvoiSendStatus('ban')"><span class="ui-ico-inline" style="color:var(--danger)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg></span>Ban</button>
+    <button type="button" class="konvoi-qbar-btn" onclick="konvoiFindSpkluDirect()"><span class="ui-ico-inline" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>SPKLU</button>
+    <button type="button" class="konvoi-qbar-btn" onclick="openKonvoiSheet()"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Panel</button>
   </div>
 
   <!-- Search results -->
@@ -1897,8 +1897,8 @@ function motoImgFallback(img){
       <div style="padding:8px 20px max(16px,calc(12px + env(safe-area-inset-bottom,0px)));display:flex;flex-direction:column;gap:8px;flex-shrink:0;border-top:1px solid var(--border);background:var(--bg)">
         <div style="display:flex;gap:8px">
           <button onclick="tpClearAll()" style="flex:0.8;min-height:44px;padding:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">Reset</button>
-          <button onclick="openRouteImportModal()" style="flex:1;min-height:44px;padding:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;color:#29b6f6;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">📂 GPX</button>
-          <button onclick="tpSaveCurrentPlan()" style="flex:0.95;min-height:44px;padding:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;color:var(--green);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">💾 Simpan</button>
+          <button onclick="openRouteImportModal()" style="flex:1;min-height:44px;padding:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;color:#29b6f6;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>GPX</button>
+          <button onclick="tpSaveCurrentPlan()" style="flex:0.95;min-height:44px;padding:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;color:var(--green);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span>Simpan</button>
           <button onclick="calculateTripPlan()" style="flex:1.5;min-height:44px;padding:10px;background:var(--teal);border:none;border-radius:12px;color:var(--on-primary);font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:4px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8" y2="11.01"/><line x1="12" y1="11" x2="12" y2="11.01"/><line x1="16" y1="11" x2="16" y2="11.01"/><line x1="8" y1="15" x2="8" y2="15.01"/><line x1="12" y1="15" x2="12" y2="15.01"/><line x1="16" y1="15" x2="16" y2="15.01"/></svg></span>Hitung</button>
         </div>
         <button id="tpStartBtn" onclick="tpStartFirstLeg()" style="display:none;width:100%;min-height:46px;padding:13px;background:var(--green);border:none;border-radius:12px;color:var(--on-primary);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;align-items:center;justify-content:center;gap:6px"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>Mulai Navigasi ke Titik 1</span></button>
@@ -2147,7 +2147,7 @@ function motoImgFallback(img){
         <div id="offlineDownloadUi">
           <div id="pmtilesOfflineCard" style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 11px;margin-bottom:12px">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
-              <div style="font-size:11.5px;font-weight:700">📦 Peta Offline File (.pmtiles)</div>
+              <div style="font-size:11.5px;font-weight:700"><span class="ui-ico-inline" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>Peta Offline File (.pmtiles)</div>
               <label class="dash-switch" title="Aktifkan peta .pmtiles">
                 <input type="checkbox" id="pmtilesEnabledTog" onchange="togglePmtilesOffline(this.checked)">
                 <span class="dash-switch-track"></span>
@@ -2322,10 +2322,10 @@ function motoImgFallback(img){
       </div>
       <div class="spklu-filter-row" id="spkluFilterRow">
         <button type="button" class="spklu-filter-pill active" data-filter="all" onclick="setSpkluFilter('all')">Semua</button>
-        <button type="button" class="spklu-filter-pill" data-filter="fav" onclick="setSpkluFilter('fav')" id="spkluFavFilterBtn">⭐ Favorit</button>
-        <button type="button" class="spklu-filter-pill" data-filter="splu" onclick="setSpkluFilter('splu')">🛵 SPLU / Motor</button>
-        <button type="button" class="spklu-filter-pill" data-filter="type2" onclick="setSpkluFilter('type2')">🔌 Type 2 / AC</button>
-        <button type="button" class="spklu-filter-pill" data-filter="dc" onclick="setSpkluFilter('dc')">⚡ Fast DC</button>
+        <button type="button" class="spklu-filter-pill" data-filter="fav" onclick="setSpkluFilter('fav')" id="spkluFavFilterBtn"><span class="ui-ico-inline" style="color:#ffca28"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>Favorit</button>
+        <button type="button" class="spklu-filter-pill" data-filter="splu" onclick="setSpkluFilter('splu')"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 0 0-1 1v3l-3 4h-2.5"/><path d="M9 17.5h6l-3-6h6"/></svg></span>SPLU / Motor</button>
+        <button type="button" class="spklu-filter-pill" data-filter="type2" onclick="setSpkluFilter('type2')"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg></span>Type 2 / AC</button>
+        <button type="button" class="spklu-filter-pill" data-filter="dc" onclick="setSpkluFilter('dc')"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>Fast DC</button>
       </div>
       <div id="spkluSheetList"><div style="text-align:center;color:var(--muted);font-size:12px;padding:20px 0">Mencari SPKLU terdekat…</div></div>
       <button class="dash-link-btn" style="justify-content:center" onclick="closeNpSheet('spkluSheet');toggleChargingStations()">Lihat semua SPKLU di peta <span>›</span></button>
@@ -2624,8 +2624,8 @@ function motoImgFallback(img){
     </div>
     <div class="np-sheet-body">
       <div class="accel-tabs" role="tablist">
-        <button type="button" id="accelTabRunBtn" class="accel-tab-btn active" onclick="accelSwitchTab('run')">⚡ Uji &amp; Rekor</button>
-        <button type="button" id="accelTabBoardBtn" class="accel-tab-btn" onclick="accelSwitchTab('board')">🏆 Klasemen</button>
+        <button type="button" id="accelTabRunBtn" class="accel-tab-btn active" onclick="accelSwitchTab('run')"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>Uji &amp; Rekor</button>
+        <button type="button" id="accelTabBoardBtn" class="accel-tab-btn" onclick="accelSwitchTab('board')"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>Klasemen</button>
       </div>
 
       <div id="accelPaneRun">
@@ -2649,8 +2649,8 @@ function motoImgFallback(img){
         </div>
 
         <div class="accel-src-switch" id="accelSrcSwitch" role="group" aria-label="Sumber kecepatan Dyno">
-          <button type="button" id="accelSrcAutoBtn" class="accel-src-btn active" onclick="accelSetSourceMode('auto')">⚡ Otomatis (BLE / GPS)</button>
-          <button type="button" id="accelSrcGpsBtn" class="accel-src-btn" onclick="accelSetSourceMode('gps')">🛰️ Paksa GPS (Akurat Ban)</button>
+          <button type="button" id="accelSrcAutoBtn" class="accel-src-btn active" onclick="accelSetSourceMode('auto')"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>Otomatis (BLE / GPS)</button>
+          <button type="button" id="accelSrcGpsBtn" class="accel-src-btn" onclick="accelSetSourceMode('gps')"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></span>Paksa GPS (Akurat Ban)</button>
         </div>
 
         <div class="chg-kpi-grid accel-kpi-grid" id="accelSplitsGrid">
@@ -2674,20 +2674,20 @@ function motoImgFallback(img){
         </div>
 
         <div style="display:flex;gap:8px;margin-bottom:10px">
-          <button id="accelArmBtn" class="modal-btn primary" style="flex:1.5;min-height:48px" onclick="accelArmToggle()">⚡ Siapkan Start (Arm)</button>
-          <button id="accelFinishBtn" class="btn-std" style="flex:1;min-height:48px;display:none" onclick="accelStopAndSave(false)">⏹ Selesai</button>
+          <button id="accelArmBtn" class="modal-btn primary" style="flex:1.5;min-height:48px" onclick="accelArmToggle()"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>Siapkan Start (Arm)</button>
+          <button id="accelFinishBtn" class="btn-std" style="flex:1;min-height:48px;display:none" onclick="accelStopAndSave(false)"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></span>Selesai</button>
           <button class="btn-std" style="flex:0.8;min-height:48px" onclick="accelResetCurrent()">Reset</button>
         </div>
 
         <div id="accelRunShareBar" class="accel-share-bar" style="display:none">
-          <button type="button" class="btn-std accel-share-btn primary" onclick="accelShareSelectedPng()">📤 Bagikan Kartu</button>
-          <button type="button" class="btn-std accel-share-btn" onclick="accelShareSelectedText()">💬 Share Teks</button>
-          <button type="button" class="btn-std accel-share-btn" onclick="accelSubmitSelectedToBoard()">🏁 Kirim Klasemen</button>
+          <button type="button" class="btn-std accel-share-btn primary" onclick="accelShareSelectedPng()"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>Bagikan Kartu</button>
+          <button type="button" class="btn-std accel-share-btn" onclick="accelShareSelectedText()"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>Share Teks</button>
+          <button type="button" class="btn-std accel-share-btn" onclick="accelSubmitSelectedToBoard()"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg></span>Kirim Klasemen</button>
         </div>
 
         <div class="molis-stat-card" style="margin-bottom:0">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-            <div style="font-size:11.5px;font-weight:700">🏆 Rekor Pribadi &amp; Riwayat Uji</div>
+            <div style="font-size:11.5px;font-weight:700"><span class="ui-ico-inline" style="color:#ffca28"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>Rekor Pribadi &amp; Riwayat Uji</div>
             <span id="accelPbSummary" style="font-size:10px;color:var(--green);font-weight:700"></span>
           </div>
           <div id="accelRunsList" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -2707,8 +2707,8 @@ function motoImgFallback(img){
         </div>
 
         <div class="accel-board-scope-row">
-          <button type="button" id="accelScopeCommunityBtn" class="preset-btn active" onclick="accelSetBoardScope('community')">🌐 Komunitas</button>
-          <button type="button" id="accelScopePersonalBtn" class="preset-btn" onclick="accelSetBoardScope('personal')">👤 Rekor Pribadi</button>
+          <button type="button" id="accelScopeCommunityBtn" class="preset-btn active" onclick="accelSetBoardScope('community')"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>Komunitas</button>
+          <button type="button" id="accelScopePersonalBtn" class="preset-btn" onclick="accelSetBoardScope('personal')"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>Rekor Pribadi</button>
         </div>
 
         <div class="accel-board-filters" id="accelBoardFilters">
@@ -2726,7 +2726,7 @@ function motoImgFallback(img){
 
         <div class="molis-stat-card" style="margin-bottom:0">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-            <div style="font-size:11.5px;font-weight:700" id="accelBoardListTitle">🏆 Peringkat Komunitas</div>
+            <div style="font-size:11.5px;font-weight:700" id="accelBoardListTitle">Peringkat Komunitas</div>
             <button type="button" class="btn-std-sm" style="min-height:36px" onclick="accelRefreshBoardMqtt(true)">↻ Refresh</button>
           </div>
           <div id="accelBoardList" style="display:flex;flex-direction:column;gap:7px"></div>
@@ -2756,8 +2756,8 @@ function motoImgFallback(img){
       </div>
 
       <div style="display:flex;gap:8px;margin-bottom:10px">
-        <button class="modal-btn primary" style="flex:1;min-height:48px" onclick="spPinNow()">📍 Pin Lokasi Sekarang</button>
-        <button class="btn-std" style="flex:1;min-height:48px" onclick="closeSmartParkModal();navigateToParked()">🧭 Rute ke Motor</button>
+        <button class="modal-btn primary" style="flex:1;min-height:48px" onclick="spPinNow()"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>Pin Lokasi Sekarang</button>
+        <button class="btn-std" style="flex:1;min-height:48px" onclick="closeSmartParkModal();navigateToParked()"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span>Rute ke Motor</button>
       </div>
 
       <div class="uuid-field" style="margin-bottom:6px">
@@ -2773,7 +2773,7 @@ function motoImgFallback(img){
 
       <div class="molis-stat-card" style="margin-bottom:10px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <span style="font-size:11.5px;font-weight:700">📸 Foto Tempat Parkir</span>
+          <span style="font-size:11.5px;font-weight:700"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>Foto Tempat Parkir</span>
           <div style="display:flex;gap:6px">
             <button type="button" class="btn-std-sm" style="min-height:36px" onclick="document.getElementById('spPhotoInput').click()">Ambil / Pilih Foto</button>
             <button type="button" id="spPhotoDelBtn" class="btn-std-sm" style="min-height:36px;display:none;color:var(--danger)" onclick="spClearPhoto()">Hapus</button>
@@ -2786,7 +2786,7 @@ function motoImgFallback(img){
 
       <div class="molis-stat-card" style="margin-bottom:0">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-          <span style="font-size:11.5px;font-weight:700">⏱️ Timer &amp; Estimasi Tarif Parkir</span>
+          <span style="font-size:11.5px;font-weight:700"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>Timer &amp; Estimasi Tarif Parkir</span>
           <label style="display:flex;align-items:center;gap:6px;font-size:11px;cursor:pointer">
             <input id="spTimerChk" type="checkbox" style="width:18px;height:18px" onchange="spToggleTimer(this.checked)">
             <span>Aktif</span>
@@ -2828,7 +2828,7 @@ function motoImgFallback(img){
       </div>
 
       <input id="routeGpxKmlInput" type="file" accept=".gpx,.kml,application/gpx+xml,application/vnd.google-earth.kml+xml,text/xml,application/xml" style="display:none" onchange="handleRouteGpxKmlFile(this)">
-      <button class="modal-btn primary" style="width:100%;min-height:48px;margin-bottom:10px" onclick="document.getElementById('routeGpxKmlInput').click()">📂 Pilih File GPX / KML</button>
+      <button class="modal-btn primary" style="width:100%;min-height:48px;margin-bottom:10px" onclick="document.getElementById('routeGpxKmlInput').click()"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>Pilih File GPX / KML</button>
 
       <div id="riPreviewBox" style="display:none">
         <div class="chg-kpi-grid" style="margin-bottom:8px">
@@ -2838,8 +2838,8 @@ function motoImgFallback(img){
           <div class="chg-kpi"><div class="chg-kpi-lbl">Elevasi Naik / Turun</div><div class="chg-kpi-val" id="riElevVal">—</div></div>
         </div>
         <div style="display:flex;gap:8px">
-          <button class="modal-btn primary" style="flex:1.2;min-height:48px" onclick="riLoadToMapNav()">🗺️ Tampilkan di Peta</button>
-          <button class="btn-std" style="flex:1;min-height:48px" onclick="riSendToTripPlanner()">📍 Ke Trip Planner</button>
+          <button class="modal-btn primary" style="flex:1.2;min-height:48px" onclick="riLoadToMapNav()"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span>Tampilkan di Peta</button>
+          <button class="btn-std" style="flex:1;min-height:48px" onclick="riSendToTripPlanner()"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>Ke Trip Planner</button>
         </div>
       </div>
     </div>
@@ -3466,11 +3466,11 @@ function motoImgFallback(img){
       </div>
 
       <div id="konvoiActiveTools" style="display:none;margin-top:10px">
-<div class="konvoi-cta-row" style="margin-bottom:8px"><button type="button" class="btn-std" onclick="konvoiSendStatus('cas')" style="flex:1;min-height:48px">🔌 Mau ngecas</button><button type="button" class="btn-std" onclick="konvoiSendStatus('stop')" style="flex:1;min-height:48px">✋ Berhenti</button></div>
-<div class="konvoi-cta-row" style="margin-bottom:8px"><button type="button" class="btn-std" onclick="konvoiSendStatus('ban')" style="flex:1;min-height:48px">🛞 Ban bocor</button><button type="button" class="btn-std" onclick="konvoiSendStatus('aman')" style="flex:1;min-height:48px">✅ Aman</button></div>
-<div class="konvoi-cta-row" style="margin-bottom:8px"><button type="button" class="btn-std" onclick="konvoiSendStatus('lewat')" style="flex:1;min-height:48px">🏁 Semua lewat (sweeper)</button><button type="button" class="btn-std" onclick="konvoiFindSpklu()" style="flex:1;min-height:48px">⚡ SPKLU bersama</button></div>
+<div class="konvoi-cta-row" style="margin-bottom:8px"><button type="button" class="btn-std" onclick="konvoiSendStatus('cas')" style="flex:1;min-height:48px"><span class="ui-ico-inline" style="color:#29b6f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg></span>Mau ngecas</button><button type="button" class="btn-std" onclick="konvoiSendStatus('stop')" style="flex:1;min-height:48px"><span class="ui-ico-inline" style="color:var(--warning)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></span>Berhenti</button></div>
+<div class="konvoi-cta-row" style="margin-bottom:8px"><button type="button" class="btn-std" onclick="konvoiSendStatus('ban')" style="flex:1;min-height:48px"><span class="ui-ico-inline" style="color:var(--danger)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg></span>Ban bocor</button><button type="button" class="btn-std" onclick="konvoiSendStatus('aman')" style="flex:1;min-height:48px"><span class="ui-ico-inline" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Aman</button></div>
+<div class="konvoi-cta-row" style="margin-bottom:8px"><button type="button" class="btn-std" onclick="konvoiSendStatus('lewat')" style="flex:1;min-height:48px"><span class="ui-ico-inline" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg></span>Semua lewat (sweeper)</button><button type="button" class="btn-std" onclick="konvoiFindSpklu()" style="flex:1;min-height:48px"><span class="ui-ico-inline" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>SPKLU bersama</button></div>
 <div class="konvoi-cta-row" style="margin-bottom:8px"><select id="konvoiRole" style="flex:1;min-height:40px" onchange="localStorage.setItem('konvoi_role',this.value)"><option value="anggota">Anggota</option><option value="leader">Leader</option><option value="sweeper">Sweeper</option></select><select id="konvoiLimit" style="flex:1;min-height:40px" onchange="localStorage.setItem('konvoi_limit',this.value)"><option value="500">Batas 500 m</option><option value="1000">Batas 1 km</option><option value="2000">Batas 2 km</option><option value="5000">Batas 5 km</option></select></div>
-<div class="konvoi-cta-row" style="margin-bottom:8px"><button type="button" class="btn-std" onclick="konvoiShareRoute()" style="flex:1;min-height:48px">🧭 Bagikan tujuan</button><button type="button" class="btn-std" onclick="konvoiFollowRoute()" style="flex:1;min-height:48px">➡️ Ikuti leader</button></div>
+<div class="konvoi-cta-row" style="margin-bottom:8px"><button type="button" class="btn-std" onclick="konvoiShareRoute()" style="flex:1;min-height:48px"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span>Bagikan tujuan</button><button type="button" class="btn-std" onclick="konvoiFollowRoute()" style="flex:1;min-height:48px"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>Ikuti leader</button></div>
         <div class="konvoi-cta-row">
           <button type="button" class="btn-std" onclick="konvoiSetKumpulHere()" style="flex:1;min-height:44px"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><span>Titik Kumpul di Sini</span></button>
           <button type="button" class="btn-std" onclick="konvoiSendPing()" style="flex:1;min-height:44px"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span><span>Ping Kumpul</span></button>
@@ -3706,9 +3706,10 @@ function motoImgFallback(img){
         <span>Syarat &amp; Ketentuan Layanan</span>
         <span class="chev">›</span>
       </div>
-      <div class="akun-footer-link" onclick="showToast('Makasih! Kalau app-nya terasa berguna, kasih rating ya.')">
+      <div class="akun-footer-link" onclick="openRateAppModal()">
         <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
         <span>Rate Aplikasi</span>
+        <span id="akunRateBadge" style="margin-left:auto;margin-right:6px;font-size:11px;color:var(--muted);font-weight:700"></span>
         <span class="chev">›</span>
       </div>
     </div>
@@ -4082,7 +4083,7 @@ window.uiSvg=function(name,size=14){
   <!-- TANTANGAN & BADGE JALUR (SPESIFIK RUTE, AR, KONVOI & TANJAKAN) -->
   <div id="riderPathChallengesCard" style="padding:0 14px 12px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-      <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px">🏔️ Tantangan &amp; Badge Jalur</div>
+      <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px"><span class="ui-ico-inline" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg></span>Tantangan &amp; Badge Jalur</div>
       <div id="riderPathBadgesSummary" style="font-size:11px;font-weight:700;color:var(--green)">0 / 8 Badge Terbuka</div>
     </div>
     <div class="stat-card" style="margin-bottom:10px">
@@ -4344,7 +4345,7 @@ window.uiSvg=function(name,size=14){
   </div>
   <div class="story-footer">
     <button class="story-btn-close" onclick="closeStory()">Tutup</button>
-    <button class="story-btn-share" style="background:rgba(var(--green-rgb),.18);color:var(--green);border:1px solid rgba(var(--green-rgb),.45);display:inline-flex;align-items:center;justify-content:center;gap:5px" onclick="closeStory();openTouringPoster(storyState.tripIdx)">🖼️ Poster</button>
+    <button class="story-btn-share" style="background:rgba(var(--green-rgb),.18);color:var(--green);border:1px solid rgba(var(--green-rgb),.45);display:inline-flex;align-items:center;justify-content:center;gap:5px" onclick="closeStory();openTouringPoster(storyState.tripIdx)"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>Poster</button>
     <button class="story-btn-share" style="background:var(--info-ui);color:var(--on-info);display:inline-flex;align-items:center;justify-content:center;gap:5px" onclick="openTripReport(storyState.tripIdx)"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Detail</button>
     <button class="story-btn-share" style="background:var(--info-ui);color:var(--on-info);display:inline-flex;align-items:center;justify-content:center;gap:5px" onclick="saveStoryTripPng()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Simpan</button>
     <button class="story-btn-share" style="display:inline-flex;align-items:center;justify-content:center;gap:5px" onclick="shareStoryTrip()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></span>Bagikan</button>
@@ -4361,8 +4362,8 @@ window.uiSvg=function(name,size=14){
         <div class="report-subtitle" id="replaySubtitle">—</div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-        <button type="button" class="replay-hdr-video-btn" id="replayExportVideoBtn" onclick="openReplayVideoExport()" title="Buat &amp; bagikan video animasi Trip Replay (MP4)">🎬 Video</button>
-        <button type="button" class="replay-hdr-gpx-btn" id="replayExportGpxBtn" onclick="exportCurrentReplayGpx()" title="Ekspor rute trip ini ke file GPX">📥 GPX</button>
+        <button type="button" class="replay-hdr-video-btn" id="replayExportVideoBtn" onclick="openReplayVideoExport()" title="Buat &amp; bagikan video animasi Trip Replay (MP4)"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></span>Video</button>
+        <button type="button" class="replay-hdr-gpx-btn" id="replayExportGpxBtn" onclick="exportCurrentReplayGpx()" title="Ekspor rute trip ini ke file GPX"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>GPX</button>
         <div class="report-close" onclick="closeTripReplay()">✕</div>
       </div>
     </div>
@@ -4428,7 +4429,7 @@ window.uiSvg=function(name,size=14){
 <!-- MODAL EKSPOR VIDEO REPLAY -->
 <div class="modal-overlay" id="replayVideoModal" style="z-index:10500" onclick="if(event.target===this && !window._replayVideoBusy)closeReplayVideoModal()">
   <div class="modal replay-video-modal">
-    <h3 style="display:flex;align-items:center;gap:7px"><span>🎬</span><span>Video Animasi Trip Replay</span></h3>
+    <h3 style="display:flex;align-items:center;gap:7px"><span class="ui-ico" style="color:var(--info)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></span><span>Video Animasi Trip Replay</span></h3>
     <div id="replayVideoSetup">
       <p style="margin-bottom:10px">Render animasi rute peta, motor 3D, momen puncak, dan ringkasan touring ke file video <strong>MP4</strong> siap bagikan.</p>
       <div class="replay-video-opt-lbl">Judul Video</div>
@@ -4459,7 +4460,7 @@ window.uiSvg=function(name,size=14){
       <div class="replay-video-hint" id="replayVideoSetupHint">Menggunakan tampilan peta &amp; grafik yang sedang aktif di Replay.</div>
       <div class="modal-actions" style="margin-top:14px">
         <button type="button" class="modal-btn cancel" onclick="closeReplayVideoModal()">Batal</button>
-        <button type="button" class="modal-btn save" id="replayVideoStartBtn" onclick="startReplayVideoExport()">🎬 Buat MP4</button>
+        <button type="button" class="modal-btn save" id="replayVideoStartBtn" onclick="startReplayVideoExport()"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></span>Buat MP4</button>
       </div>
     </div>
     <div id="replayVideoProgress" style="display:none;text-align:center">
@@ -4471,11 +4472,11 @@ window.uiSvg=function(name,size=14){
       </div>
     </div>
     <div id="replayVideoDone" style="display:none;text-align:center">
-      <div class="replay-video-done-badge" id="replayVideoDoneBadge">✅ Video MP4 siap dibagikan</div>
+      <div class="replay-video-done-badge" id="replayVideoDoneBadge"><span class="ui-ico-inline" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Video MP4 siap dibagikan</div>
       <div class="replay-video-done-meta" id="replayVideoDoneMeta">—</div>
       <div class="replay-video-done-actions">
         <button type="button" class="replay-video-share-btn" id="replayVideoShareBtn" onclick="shareReplayVideo()">↗ Kirim Video (WA / Sosmed)</button>
-        <button type="button" class="replay-video-gal-btn" id="replayVideoGalBtn" onclick="openReplayVideoGallery()">🖼️ Buka Galeri / Unduh</button>
+        <button type="button" class="replay-video-gal-btn" id="replayVideoGalBtn" onclick="openReplayVideoGallery()"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>Buka Galeri / Unduh</button>
         <button type="button" class="modal-btn cancel" style="width:100%" onclick="closeReplayVideoModal()">Tutup</button>
       </div>
     </div>
@@ -5214,9 +5215,23 @@ window.uiSvg=function(name,size=14){
 </div>
 
 <div class="modal-overlay" id="settingsModal">
-  <div class="modal">
-    <h3><span style="display:inline-flex;width:16px;height:16px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Pengaturan</h3>
-    <div style="font-size:13px;font-weight:600;margin-bottom:8px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>Profil Pengendara</div>
+  <div class="modal settings-modal">
+    <h3><span class="ui-ico-inline" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Pengaturan</h3>
+    <div class="settings-jump-bar" id="settingsJumpBar" role="tablist" aria-label="Lompat ke bagian pengaturan">
+      <button type="button" class="settings-jump-chip active" data-sec="setSecProfil" onclick="jumpSettingsSection('setSecProfil',this)">Profil</button>
+      <button type="button" class="settings-jump-chip" data-sec="setSecMap" onclick="jumpSettingsSection('setSecMap',this)">Sumber Peta</button>
+      <button type="button" class="settings-jump-chip" data-sec="setSecBatt" onclick="jumpSettingsSection('setSecBatt',this)">Baterai &amp; Biaya</button>
+      <button type="button" class="settings-jump-chip" data-sec="setSecMid" onclick="jumpSettingsSection('setSecMid',this)">Layar MID</button>
+      <button type="button" class="settings-jump-chip" data-sec="setSecMotor" onclick="jumpSettingsSection('setSecMotor',this)">Motor &amp; BMS</button>
+    </div>
+    <div class="settings-scroll-body" id="settingsScrollBody">
+    <details class="settings-sec-acc" id="setSecProfil" open>
+      <summary>
+        <span class="settings-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        <span class="settings-sec-meta"><span class="settings-sec-title">Profil Pengendara</span><span class="settings-sec-sub">Foto avatar &amp; nama di ringkasan trip</span></span>
+        <span class="settings-sec-chev">▾</span>
+      </summary>
+      <div class="settings-sec-body">
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
       <img id="profilAvatarPreview" style="display:none;width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid rgba(var(--green-rgb),.4)">
       <div style="flex:1">
@@ -5229,8 +5244,15 @@ window.uiSvg=function(name,size=14){
       <label>Nama Pengendara</label>
       <input id="inProfilNama" type="text" placeholder="mis. Budi Santoso" maxlength="40">
     </div>
-    <hr class="modal-sep">
-    <div style="font-size:13px;font-weight:600;margin-bottom:8px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span>Sumber Peta</div>
+      </div>
+    </details>
+    <details class="settings-sec-acc" id="setSecMap" open>
+      <summary>
+        <span class="settings-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span>
+        <span class="settings-sec-meta"><span class="settings-sec-title">Sumber Peta Navigasi</span><span class="settings-sec-sub">OSM gratis, MapTiler &amp; Mapbox token</span></span>
+        <span class="settings-sec-chev">▾</span>
+      </summary>
+      <div class="settings-sec-body">
     <div class="preset-row" id="providerBtns" style="margin-bottom:8px">
       <button type="button" class="preset-btn" id="provBtnMapbox" onclick="pickProvider('mapbox')">Mapbox</button>
       <button type="button" class="preset-btn" id="provBtnOsm" onclick="pickProvider('osm')">OSM (Gratis)</button>
@@ -5250,10 +5272,17 @@ window.uiSvg=function(name,size=14){
         <label>API Key</label>
         <input id="inMaptilerKey" type="text" placeholder="xxxxxxxxxxxxxxxxxxxxxxxx">
       </div>
-      <div class="uuid-tip">💡 Daftar gratis di <b>maptiler.com</b> → API Keys → create key. Free tier 100K tiles/bulan — lebih dari cukup untuk pemakaian harian.</div>
+      <div class="uuid-tip">Daftar gratis di <b>maptiler.com</b> → API Keys → create key. Free tier 100K tiles/bulan — lebih dari cukup untuk pemakaian harian.</div>
     </div>
-    <hr class="modal-sep">
-    <div style="font-size:13px;font-weight:600;margin-bottom:8px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg></span>Estimasi Energi & Jarak</div>
+      </div>
+    </details>
+    <details class="settings-sec-acc" id="setSecBatt" open>
+      <summary>
+        <span class="settings-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg></span>
+        <span class="settings-sec-meta"><span class="settings-sec-title">Baterai, Tarif &amp; Fisika Rute</span><span class="settings-sec-sub">Dual pack, Smart Range, tarif PLN &amp; bobot</span></span>
+        <span class="settings-sec-chev">▾</span>
+      </summary>
+      <div class="settings-sec-body">
     <div style="font-size:12px;font-weight:700;color:var(--green);margin:10px 0 6px">Baterai 1 · MID / BMS Jikong</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
       <div class="uuid-field"><label>Voltase Nominal (V)</label><input id="inBatt1NomV" type="number" step="0.1" inputmode="decimal" placeholder="72" oninput="updateParallelCompPreview()"></div>
@@ -5269,7 +5298,7 @@ window.uiSvg=function(name,size=14){
       <label for="inBatt2ParallelNoSensor" style="margin:0;text-transform:none;letter-spacing:0;font-size:12px;color:var(--text)">Baterai 2 paralel <b>tanpa kabel CAN / sensor BLE</b> (kompensasi arus &amp; kapasitas otomatis)</label>
     </div>
     <div id="parallelCompBox" style="display:none;background:rgba(41,182,246,.07);border:1px solid rgba(41,182,246,.28);border-radius:12px;padding:10px 12px;margin:4px 0 10px">
-      <div style="font-size:11.5px;font-weight:700;color:#29b6f6;margin-bottom:8px">⚡ Kompensasi Arus Paralel (Beda C-Rating)</div>
+      <div style="font-size:11.5px;font-weight:700;color:#29b6f6;margin-bottom:8px"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>Kompensasi Arus Paralel (Beda C-Rating)</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <div class="uuid-field"><label>C-Rating B1 (Terpantau)</label><input id="inBatt1CRate" type="number" step="0.1" min="0.2" max="10" inputmode="decimal" placeholder="1.5" oninput="updateParallelCompPreview()"></div>
         <div class="uuid-field"><label>C-Rating B2 (Tanpa CAN)</label><input id="inBatt2CRate" type="number" step="0.1" min="0.2" max="10" inputmode="decimal" placeholder="1.0" oninput="updateParallelCompPreview()"></div>
@@ -5294,19 +5323,19 @@ window.uiSvg=function(name,size=14){
       <input id="inSmartRangeEnabled" type="checkbox" style="width:18px;height:18px;flex:none">
       <label for="inSmartRangeEnabled" style="margin:0;text-transform:none;letter-spacing:0;font-size:12px;color:var(--text)"><b>Smart Range:</b> pakai tren konsumsi 2 km terakhir + rata-rata trip</label>
     </div>
-    <div class="uuid-tip">💡 Kapasitas Baterai 1 dan 2 disimpan terpisah. Jika B2 paralel tanpa CAN diaktifkan, sisa energi ikut menghitung B1+B2 dan arus/daya B1 dikalikan faktor kompensasi C-rating.</div>
+    <div class="uuid-tip">Kapasitas Baterai 1 dan 2 disimpan terpisah. Jika B2 paralel tanpa CAN diaktifkan, sisa energi ikut menghitung B1+B2 dan arus/daya B1 dikalikan faktor kompensasi C-rating.</div>
     <div class="uuid-field">
       <label>Referensi Konsumsi (Wh/km)</label>
       <input id="inRefWhKm" type="number" step="0.1" inputmode="decimal" placeholder="28">
     </div>
-    <div style="font-size:12px;font-weight:700;color:var(--green);margin:12px 0 6px">💰 Tarif PLN &amp; Pembanding Bensin</div>
+    <div style="font-size:12px;font-weight:700;color:var(--green);margin:12px 0 6px"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>Tarif PLN &amp; Pembanding Bensin</div>
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
       <div class="uuid-field"><label>PLN (Rp/kWh)</label><input id="inTarifKwh" type="number" step="1" min="100" inputmode="numeric" placeholder="1447"></div>
       <div class="uuid-field"><label>Bensin (km/L)</label><input id="inIceKmL" type="number" step="1" min="5" max="150" inputmode="decimal" placeholder="40"></div>
       <div class="uuid-field"><label>Harga/L (Rp)</label><input id="inIcePriceRp" type="number" step="100" min="1000" inputmode="numeric" placeholder="10000"></div>
     </div>
-    <div class="uuid-tip">💡 Dipakai untuk menghitung estimasi biaya listrik tiap trip, perbandingan riwayat, dan penghematan vs motor bensin di Statistik.</div>
-    <div style="font-size:12px;font-weight:700;color:#ffb300;margin:12px 0 6px">⚖️ Model Fisika Estimasi Energi Rute</div>
+    <div class="uuid-tip">Dipakai untuk menghitung estimasi biaya listrik tiap trip, perbandingan riwayat, dan penghematan vs motor bensin di Statistik.</div>
+    <div style="font-size:12px;font-weight:700;color:#ffb300;margin:12px 0 6px"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/></svg></span>Model Fisika Estimasi Energi Rute</div>
     <div class="uuid-field" style="display:flex;align-items:center;gap:10px">
       <input id="inPhysOn" type="checkbox" style="width:18px;height:18px;flex:none">
       <label style="margin:0">Hitung estimasi SOC tiba dari berat + tanjakan/turunan</label>
@@ -5320,15 +5349,23 @@ window.uiSvg=function(name,size=14){
       <div class="uuid-field"><label>Faktor kalibrasi</label><input id="inPhysCal" type="number" step="0.01" inputmode="decimal" placeholder="1.00"></div>
       <button type="button" class="dest-detail-btn" style="height:38px" onclick="calibratePhysics()">Samakan dgn konsumsi saya</button>
     </div>
-    <div class="uuid-tip">💡 Energi = gaya hambat gelinding (Crr·m·g) + hambatan angin (½·ρ·CdA·v²) + tanjakan (m·g·Δh), dibagi efisiensi penggerak; turunan memulihkan sebagian lewat regen. Massa total = motor + pengendara + bawaan. Tombol kalibrasi menyesuaikan model dengan konsumsi (Wh/km) yang Anda isi/ukur supaya prediksi tidak meleset.</div>
-    <div class="uuid-tip">💡 Kapasitas Total (Wh) = Voltase Nominal × Kapasitas (Ah). Sisa Energi = SOC% × Kapasitas Total. Contoh: 72V × 20Ah = 1440 Wh saat SOC 100%. Estimasi jarak otomatis memakai efisiensi <b>real-time</b> trip (Wh/km aktual) bila jarak trip sudah &gt;0.3 km, jika belum memakai nilai referensi di atas.</div>
-    <hr class="modal-sep">
+    <div class="uuid-tip">Energi = gaya hambat gelinding (Crr·m·g) + hambatan angin (½·ρ·CdA·v²) + tanjakan (m·g·Δh), dibagi efisiensi penggerak; turunan memulihkan sebagian lewat regen. Massa total = motor + pengendara + bawaan. Tombol kalibrasi menyesuaikan model dengan konsumsi (Wh/km) yang Anda isi/ukur supaya prediksi tidak meleset.</div>
+    <div class="uuid-tip">Kapasitas Total (Wh) = Voltase Nominal × Kapasitas (Ah). Sisa Energi = SOC% × Kapasitas Total. Contoh: 72V × 20Ah = 1440 Wh saat SOC 100%. Estimasi jarak otomatis memakai efisiensi <b>real-time</b> trip (Wh/km aktual) bila jarak trip sudah &gt;0.3 km, jika belum memakai nilai referensi di atas.</div>
+      </div>
+    </details>
+    <details class="settings-sec-acc" id="setSecMid" open>
+      <summary>
+        <span class="settings-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>
+        <span class="settings-sec-meta"><span class="settings-sec-title">Layar MID, Peta &amp; Matrix</span><span class="settings-sec-sub">SPKLU, snapshot peta, native map, Mode Adaptif &amp; AT+NAV</span></span>
+        <span class="settings-sec-chev">▾</span>
+      </summary>
+      <div class="settings-sec-body">
     <div style="font-size:13px;font-weight:600;margin-bottom:8px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>OpenChargeMap (Database SPKLU)</div>
     <div class="token-field">
       <label>API Key</label>
       <input id="inOcmKey" type="text" spellcheck="false" readonly aria-label="OpenChargeMap API Key">
     </div>
-    <div class="uuid-tip">⚡ API OpenChargeMap sudah <b>terpasang di aplikasi</b>. Tidak perlu memasukkan key manual. Data SPKLU akan memakai API ini saat koneksi internet tersedia.</div>
+    <div class="uuid-tip">API OpenChargeMap sudah <b>terpasang di aplikasi</b>. Tidak perlu memasukkan key manual. Data SPKLU akan memakai API ini saat koneksi internet tersedia.</div>
     <hr class="modal-sep">
     <div style="font-size:13px;font-weight:600;margin-bottom:8px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span>Resolusi Snapshot Maps</div>
     <div style="margin:9px 0 12px">
@@ -5570,11 +5607,18 @@ window.uiSvg=function(name,size=14){
       <input id="inMatrixCustomText" type="text" maxlength="80" placeholder="Contoh: HATI-HATI">
     </div>
 
-    <div class="uuid-tip" style="margin:4px 0 8px">💡 Matrix tidak memakai interval/durasi tetap. Data dikirim <b>satu per satu</b>; setelah satu perintah selesai dikirim, scheduler memenunggu <b>MATRIX_DONE</b> dari ESP32, lalu hold <b>200 ms</b> sebelum mengirim data berikutnya.</div>
+    <div class="uuid-tip" style="margin:4px 0 8px">Matrix tidak memakai interval/durasi tetap. Data dikirim <b>satu per satu</b>; setelah satu perintah selesai dikirim, scheduler menunggu <b>MATRIX_DONE</b> dari ESP32, lalu hold <b>200 ms</b> sebelum mengirim data berikutnya.</div>
     <button type="button" class="preset-btn" onclick="matrixSendNow()" style="width:100%;margin:4px 0 8px">Kirim Data Matrix Sekarang</button>
     <div id="matrixSendStatus" class="uuid-tip" style="margin-bottom:0">Matrix: scheduler berjalan independen dari AT+NAV.</div>
-
-    <hr class="modal-sep">
+      </div>
+    </details>
+    <details class="settings-sec-acc" id="setSecMotor" open>
+      <summary>
+        <span class="settings-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg></span>
+        <span class="settings-sec-meta"><span class="settings-sec-title">Alarm, Motor &amp; BMS</span><span class="settings-sec-sub">Idle alert, charge limit, delta sel, BLE &amp; kontroler</span></span>
+        <span class="settings-sec-chev">▾</span>
+      </summary>
+      <div class="settings-sec-body">
     <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>Idle Alert</div>
     <div class="uuid-field">
       <label>Alert setelah diam (menit, 0 = nonaktif)</label>
@@ -5609,7 +5653,7 @@ window.uiSvg=function(name,size=14){
       <input id="inMotorLeCharUuid" type="text" placeholder="0000fff2-0000-1000-8000-00805f9b34fb">
     </div>
     <hr class="modal-sep">
-    <div style="font-size:13px;font-weight:600;margin-bottom:8px">🎛️ Kontroler Motor &amp; Protokol BMS</div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px"><span class="ui-ico-inline" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg></span>Kontroler Motor &amp; Protokol BMS</div>
     <div class="uuid-field">
       <label>Kontroler Utama</label>
       <select id="inControllerType" onchange="toggleFardriverSettingsFields(this.value)" style="width:100%">
@@ -5639,7 +5683,7 @@ window.uiSvg=function(name,size=14){
         <input id="inFdInvertCurrent" type="checkbox" style="width:18px;height:18px;flex:none">
         <label style="margin:0">Balik arah arus Fardriver (+ ↔ -)</label>
       </div>
-      <div class="uuid-tip">💡 Mode manual: <code>|raw| × 4 ÷ polePairs ÷ rasioGear × keliling(m) × 60 ÷ 1000</code>. Default Fardriver 4 pole pairs; hub motor umumnya 16–28 pole pairs, rasio gear 1.0.</div>
+      <div class="uuid-tip">Mode manual: <code>|raw| × 4 ÷ polePairs ÷ rasioGear × keliling(m) × 60 ÷ 1000</code>. Default Fardriver 4 pole pairs; hub motor umumnya 16–28 pole pairs, rasio gear 1.0.</div>
     </div>
     <div class="uuid-field" style="margin-top:8px">
       <label>Jenis / Protokol BMS</label>
@@ -5649,6 +5693,9 @@ window.uiSvg=function(name,size=14){
         <option value="ant">ANT BMS (BLE)</option>
         <option value="jbd">JBD / Xiaoxiang BMS (BLE)</option>
       </select>
+    </div>
+      </div>
+    </details>
     </div>
     <div class="modal-actions settings-actions">
       <button class="modal-btn cancel" onclick="closeModal('settingsModal')">BATAL</button>
@@ -6004,6 +6051,50 @@ const APP_VERSION_CODE = 121;
   </div>
 </div>
 
+<!-- ══ RATE & ULASAN APLIKASI MODAL ══ -->
+<div class="modal-overlay" id="rateAppModal" onclick="if(event.target===this)closeModal('rateAppModal')">
+  <div class="modal" style="max-width:420px;max-height:86vh;overflow-y:auto">
+    <h3 style="display:flex;align-items:center;gap:7px">
+      <span class="ui-ico" style="color:#ffca28"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+      <span>Nilai &amp; Masukan Aplikasi</span>
+    </h3>
+    <p style="font-size:12px;color:var(--muted);line-height:1.45;margin-bottom:6px">Seberapa membantu <b>GESITS Dashboard &amp; Nav</b> untuk perjalanan Anda?</p>
+
+    <div class="rate-stars-row" id="rateStarsRow" role="radiogroup" aria-label="Pilih rating bintang 1 sampai 5">
+      <button type="button" class="rate-star-btn" data-star="1" aria-label="1 bintang" onclick="setRateStars(1)"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+      <button type="button" class="rate-star-btn" data-star="2" aria-label="2 bintang" onclick="setRateStars(2)"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+      <button type="button" class="rate-star-btn" data-star="3" aria-label="3 bintang" onclick="setRateStars(3)"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+      <button type="button" class="rate-star-btn" data-star="4" aria-label="4 bintang" onclick="setRateStars(4)"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+      <button type="button" class="rate-star-btn" data-star="5" aria-label="5 bintang" onclick="setRateStars(5)"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+    </div>
+    <div class="rate-mood-lbl" id="rateMoodLbl">Ketuk bintang untuk memberi nilai</div>
+
+    <div class="rate-tags-wrap" id="rateTagsWrap">
+      <button type="button" class="rate-tag-chip" data-tag="Telemetri Akurat" onclick="toggleRateTag(this)">Telemetri Akurat</button>
+      <button type="button" class="rate-tag-chip" data-tag="Navigasi & Peta" onclick="toggleRateTag(this)">Navigasi &amp; Peta</button>
+      <button type="button" class="rate-tag-chip" data-tag="Mode Konvoi" onclick="toggleRateTag(this)">Mode Konvoi</button>
+      <button type="button" class="rate-tag-chip" data-tag="Tampilan UI" onclick="toggleRateTag(this)">Tampilan UI</button>
+      <button type="button" class="rate-tag-chip" data-tag="Perlu Perbaikan" onclick="toggleRateTag(this)">Perlu Perbaikan</button>
+    </div>
+
+    <textarea id="rateCommentInput" class="rate-comment-box" maxlength="280" placeholder="Tulis saran, laporan bug, atau ide fitur baru untuk pengembangan gratis selanjutnya (opsional)..."></textarea>
+
+    <div id="rateFollowupBox" class="rate-followup-card" style="display:none">
+      <div class="rate-followup-title" id="rateFollowupTitle">Terima kasih atas penilaian Anda!</div>
+      <div class="rate-followup-sub" id="rateFollowupSub">Dukung proyek komunitas gratis ini dengan membagikan ke sesama rider atau mengirim masukan langsung ke GitHub.</div>
+      <div class="rate-followup-btns">
+        <button type="button" class="btn-std-sm" style="flex:1;min-height:42px;color:var(--green);border-color:rgba(var(--green-rgb),.45)" onclick="shareAppFromRate()"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></span>Bagikan Aplikasi</button>
+        <button type="button" class="btn-std-sm" style="flex:1;min-height:42px" onclick="openRateFeedbackIssue()"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>Kirim ke GitHub</button>
+      </div>
+    </div>
+
+    <div class="modal-actions" style="margin-top:4px">
+      <button type="button" class="modal-btn cancel" onclick="closeModal('rateAppModal')">Tutup</button>
+      <button type="button" class="modal-btn primary" onclick="saveRateApp()">Simpan Penilaian</button>
+    </div>
+  </div>
+</div>
+
 <!-- ══ BANTUAN & PANDUAN CEPAT MODAL ══ -->
 <div class="modal-overlay" id="helpModal" onclick="if(event.target===this)closeModal('helpModal')">
   <div class="modal" style="max-height:84vh;overflow-y:auto">
@@ -6283,16 +6374,16 @@ const APP_VERSION_CODE = 121;
 <div class="modal-overlay" id="tuningSimModal" onclick="if(event.target===this)closeModal('tuningSimModal')">
   <div class="modal" style="max-width:520px;max-height:88vh;overflow-y:auto">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
-      <h3 style="margin:0">🎛️ Profil &amp; Simulator Tuning</h3>
+      <h3 style="margin:0;display:flex;align-items:center;gap:7px"><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span><span>Profil &amp; Simulator Tuning</span></h3>
       <button type="button" class="modal-btn cancel" style="flex:0 0 auto;min-height:38px;padding:6px 12px" onclick="closeModal('tuningSimModal')">Tutup</button>
     </div>
 
     <div style="font-size:11px;color:var(--muted);margin-bottom:8px">Pilih profil instan untuk menyetel target Smart Coach, atau ubah parameter simulator Fardriver &amp; rasio penggerak:</div>
     <div class="rp-prof-strip" style="margin-bottom:10px">
-      <button type="button" class="tune-prof-pill coach-prof-chip" data-prof="eco" onclick="setRidingProfile('eco')">🌿 Irit Kota</button>
-      <button type="button" class="tune-prof-pill coach-prof-chip" data-prof="touring" onclick="setRidingProfile('touring')">⛰️ Touring Nanjak</button>
-      <button type="button" class="tune-prof-pill coach-prof-chip" data-prof="sport" onclick="setRidingProfile('sport')">⚡ Sport</button>
-      <button type="button" class="tune-prof-pill coach-prof-chip" data-prof="custom" onclick="setRidingProfile('custom')">🎛️ Custom</button>
+      <button type="button" class="tune-prof-pill coach-prof-chip" data-prof="eco" onclick="setRidingProfile('eco')"><span class="ui-ico-inline" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 11 13.9 11 11"/></svg></span>Irit Kota</button>
+      <button type="button" class="tune-prof-pill coach-prof-chip" data-prof="touring" onclick="setRidingProfile('touring')"><span class="ui-ico-inline" style="color:#38bdf8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg></span>Touring Nanjak</button>
+      <button type="button" class="tune-prof-pill coach-prof-chip" data-prof="sport" onclick="setRidingProfile('sport')"><span class="ui-ico-inline" style="color:var(--warning)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>Sport</button>
+      <button type="button" class="tune-prof-pill coach-prof-chip" data-prof="custom" onclick="setRidingProfile('custom')"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg></span>Custom</button>
     </div>
 
     <div id="simLiveCompareBox" class="sim-live-box">Memuat status motor…</div>
@@ -6368,15 +6459,15 @@ const APP_VERSION_CODE = 121;
 
     <div class="tp-mode-bar">
       <button type="button" class="tp-mode-btn" data-mode="asli" onclick="tpSetMode('asli')">
-        <span class="tp-mode-ico">🗺️</span>
+        <span class="tp-mode-ico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span>
         <span>Asli</span>
       </button>
       <button type="button" class="tp-mode-btn active" data-mode="tema" onclick="tpSetMode('tema')">
-        <span class="tp-mode-ico">🌅</span>
+        <span class="tp-mode-ico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>
         <span>Tema Touring</span>
       </button>
       <button type="button" class="tp-mode-btn" data-mode="transparan" onclick="tpSetMode('transparan')">
-        <span class="tp-mode-ico">💠</span>
+        <span class="tp-mode-ico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg></span>
         <span>Transparan</span>
       </button>
     </div>
@@ -6386,32 +6477,32 @@ const APP_VERSION_CODE = 121;
     </div>
 
     <div class="tp-tab-bar">
-      <button type="button" class="tp-tab-btn active" data-tab="tema" onclick="tpSetTab('tema')">🎨 Tema</button>
-      <button type="button" class="tp-tab-btn" data-tab="peta" onclick="tpSetTab('peta')">🗺️ Peta</button>
-      <button type="button" class="tp-tab-btn" data-tab="stiker" onclick="tpSetTab('stiker')">🏷️ Stiker</button>
-      <button type="button" class="tp-tab-btn" data-tab="judul" onclick="tpSetTab('judul')">✏️ Judul</button>
+      <button type="button" class="tp-tab-btn active" data-tab="tema" onclick="tpSetTab('tema')"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></span>Tema</button>
+      <button type="button" class="tp-tab-btn" data-tab="peta" onclick="tpSetTab('peta')"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span>Peta</button>
+      <button type="button" class="tp-tab-btn" data-tab="stiker" onclick="tpSetTab('stiker')"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span>Stiker</button>
+      <button type="button" class="tp-tab-btn" data-tab="judul" onclick="tpSetTab('judul')"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></span>Judul</button>
     </div>
 
     <div class="tp-tab-pane" data-pane="tema">
       <div class="tp-chip-scroll">
-        <button type="button" class="tp-theme-chip active" data-theme="beach" onclick="tpSetTheme('beach')">🏖️ Beach Ride</button>
-        <button type="button" class="tp-theme-chip" data-theme="mountain" onclick="tpSetTheme('mountain')">⛰️ Mountain Ride</button>
-        <button type="button" class="tp-theme-chip" data-theme="night" onclick="tpSetTheme('night')">🌙 Night Neon</button>
-        <button type="button" class="tp-theme-chip" data-theme="eco" onclick="tpSetTheme('eco')">🌿 Eco Forest</button>
-        <button type="button" class="tp-theme-chip" data-theme="sunset" onclick="tpSetTheme('sunset')">🌇 Sunset Cruise</button>
+        <button type="button" class="tp-theme-chip active" data-theme="beach" onclick="tpSetTheme('beach')">Beach Ride</button>
+        <button type="button" class="tp-theme-chip" data-theme="mountain" onclick="tpSetTheme('mountain')">Mountain Ride</button>
+        <button type="button" class="tp-theme-chip" data-theme="night" onclick="tpSetTheme('night')">Night Neon</button>
+        <button type="button" class="tp-theme-chip" data-theme="eco" onclick="tpSetTheme('eco')">Eco Forest</button>
+        <button type="button" class="tp-theme-chip" data-theme="sunset" onclick="tpSetTheme('sunset')">Sunset Cruise</button>
       </div>
     </div>
 
     <div class="tp-tab-pane" data-pane="peta" style="display:none">
       <div class="tp-chip-scroll">
-        <button type="button" class="tp-map-chip active" data-map="standard" onclick="tpSetMapStyle('standard')">🗺️ Standar</button>
-        <button type="button" class="tp-map-chip" data-map="satellite" onclick="tpSetMapStyle('satellite')">🛰️ Satelit</button>
-        <button type="button" class="tp-map-chip" data-map="dark" onclick="tpSetMapStyle('dark')">🌑 Peta Gelap</button>
-        <button type="button" class="tp-map-chip" data-map="none" onclick="tpSetMapStyle('none')">〰️ Jalur Saja</button>
+        <button type="button" class="tp-map-chip active" data-map="standard" onclick="tpSetMapStyle('standard')">Standar</button>
+        <button type="button" class="tp-map-chip" data-map="satellite" onclick="tpSetMapStyle('satellite')">Satelit</button>
+        <button type="button" class="tp-map-chip" data-map="dark" onclick="tpSetMapStyle('dark')">Peta Gelap</button>
+        <button type="button" class="tp-map-chip" data-map="none" onclick="tpSetMapStyle('none')">Jalur Saja</button>
       </div>
       <div class="tp-photo-row">
         <label class="tp-photo-btn">
-          📷 Foto Latar Sendiri
+          <span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>Foto Latar Sendiri
           <input id="tpPhotoInput" type="file" accept="image/*" style="display:none" onchange="tpPickBgPhoto(this)">
         </label>
         <button type="button" class="tp-photo-clear" onclick="tpClearBgPhoto()">Reset Foto</button>
@@ -6420,12 +6511,12 @@ const APP_VERSION_CODE = 121;
 
     <div class="tp-tab-pane" data-pane="stiker" style="display:none">
       <div class="tp-chip-wrap">
-        <button type="button" class="tp-sticker-chip active" data-sticker="ev" onclick="tpToggleSticker('ev')">⚡ 100% Listrik</button>
-        <button type="button" class="tp-sticker-chip" data-sticker="climb" onclick="tpToggleSticker('climb')">🏔️ Penakluk Tanjakan</button>
-        <button type="button" class="tp-sticker-chip" data-sticker="regen" onclick="tpToggleSticker('regen')">♻️ Regen Aktif</button>
-        <button type="button" class="tp-sticker-chip" data-sticker="konvoi" onclick="tpToggleSticker('konvoi')">👥 Konvoi Bareng</button>
-        <button type="button" class="tp-sticker-chip" data-sticker="ar" onclick="tpToggleSticker('ar')">🔮 Mode AR</button>
-        <button type="button" class="tp-sticker-chip active" data-sticker="finisher" onclick="tpToggleSticker('finisher')">🏁 Touring Finisher</button>
+        <button type="button" class="tp-sticker-chip active" data-sticker="ev" onclick="tpToggleSticker('ev')">100% Listrik</button>
+        <button type="button" class="tp-sticker-chip" data-sticker="climb" onclick="tpToggleSticker('climb')">Penakluk Tanjakan</button>
+        <button type="button" class="tp-sticker-chip" data-sticker="regen" onclick="tpToggleSticker('regen')">Regen Aktif</button>
+        <button type="button" class="tp-sticker-chip" data-sticker="konvoi" onclick="tpToggleSticker('konvoi')">Konvoi Bareng</button>
+        <button type="button" class="tp-sticker-chip" data-sticker="ar" onclick="tpToggleSticker('ar')">Mode AR</button>
+        <button type="button" class="tp-sticker-chip active" data-sticker="finisher" onclick="tpToggleSticker('finisher')">Touring Finisher</button>
       </div>
     </div>
 
@@ -6451,7 +6542,7 @@ const APP_VERSION_CODE = 121;
     </div>
 
     <div class="tp-footer-actions">
-      <button type="button" class="btn-std tp-act-save" onclick="tpExportPoster('save')">💾 Simpan PNG</button>
+      <button type="button" class="btn-std tp-act-save" onclick="tpExportPoster('save')"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span>Simpan PNG</button>
       <button type="button" class="modal-btn primary tp-act-share" onclick="tpExportPoster('share')">↗ Bagikan Poster</button>
     </div>
   </div>

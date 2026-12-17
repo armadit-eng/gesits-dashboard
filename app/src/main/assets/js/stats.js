@@ -302,7 +302,7 @@ function _buildBmsHealthServiceBanner(){
   const srcTxt = isLive ? 'BMS Live' : 'Tersimpan';
   return `<div style="padding:8px 10px;margin-bottom:8px;border-radius:10px;border:1px solid ${dv>=warn?col:'var(--border)'};background:rgba(255,255,255,.03);display:flex;justify-content:space-between;align-items:center;gap:8px">
     <div>
-      <div style="font-size:11.5px;font-weight:800;color:var(--text)">🔋 Keseimbangan Sel BMS (ΔV)</div>
+      <div style="font-size:11.5px;font-weight:800;color:var(--text)"><span class="ui-ico-inline" style="color:${col}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg></span>Keseimbangan Sel BMS (ΔV)</div>
       <div style="font-size:10px;color:var(--muted)">${srcTxt}${rangeTxt} · batas ${warn.toFixed(2)}V</div>
     </div>
     <div style="text-align:right">
@@ -524,7 +524,9 @@ function renderCargoEfficiencyCard(){
     <div style="font-size:18px;font-weight:800;font-variant-numeric:tabular-nums">${g.whKm!=null ? g.whKm.toFixed(1) : '—'} <span style="font-size:10px;font-weight:600;color:var(--muted)">Wh/km</span></div>
     <div style="font-size:10px;color:var(--muted);margin-top:3px">${g.count} trip · ${g.km.toFixed(1)} km${g.avgMaxTmot!=null?(' · MOT ~'+Math.round(g.avgMaxTmot)+'°C'):''}</div>
   </div>`;
-  grid.innerHTML = col('🏍️ Tanpa Muatan', s.empty, !curCargo) + col('📦 Ada Muatan', s.cargo, curCargo);
+  const _cBike='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 0 0-1 1v3l-3 4h-2.5"/><path d="M9 17.5h6l-3-6h6"/></svg></span>';
+  const _cBox='<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>';
+  grid.innerHTML = col(_cBike+'Tanpa Muatan', s.empty, !curCargo) + col(_cBox+'Ada Muatan', s.cargo, curCargo);
   if(note){
     if(s.empty.whKm && s.cargo.whKm){
       const diffPct = ((s.cargo.whKm - s.empty.whKm) / s.empty.whKm) * 100;
@@ -936,10 +938,10 @@ function _syncAkunMarkerSub(){
   const saved = localStorage.getItem(MARKER_KEY);
   const cargoTxt = isMotoCargoMode() ? 'Ada Muatan' : 'Tanpa Muatan';
   if(saved){
-    if(mi) mi.textContent='📸';
+    if(mi) mi.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
     if(ms) ms.textContent=`Foto kustom aktif · 3D: ${cargoTxt}`;
   } else {
-    if(mi) mi.textContent='🏍️';
+    if(mi) mi.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 0 0-1 1v3l-3 4h-2.5"/><path d="M9 17.5h6l-3-6h6"/></svg>';
     if(ms) ms.textContent=(getNavCursorStyle()==='rider3d' ? 'Motor 3D + Pengendara' : 'Panah Klasik') + ' · ' + cargoTxt;
   }
 }

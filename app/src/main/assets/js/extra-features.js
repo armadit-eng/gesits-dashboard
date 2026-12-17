@@ -178,7 +178,7 @@ function _accelSyncHeaderTelemetry(tel){
       armBtn.style.display = 'none';
     } else {
       armBtn.style.display = '';
-      armBtn.textContent = '⚡ Siapkan Start (Arm)';
+      armBtn.innerHTML = '<span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>Siapkan Start (Arm)';
     }
   }
   if(finBtn) finBtn.style.display = (_accelState === 'running') ? '' : 'none';
@@ -850,7 +850,9 @@ function accelRenderBoard(){
   }
 
   if(titleEl){
-    titleEl.textContent = (_accelBoardScope === 'community' ? '🏆 Peringkat Komunitas' : '👤 Peringkat Pribadi') + ' · ' + meta.label;
+    const _icoTrophy = '<span class="ui-ico-inline" style="color:#ffca28"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>';
+    const _icoUser = '<span class="ui-ico-inline" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>';
+    titleEl.innerHTML = (_accelBoardScope === 'community' ? (_icoTrophy + 'Peringkat Komunitas') : (_icoUser + 'Peringkat Pribadi')) + ' · ' + escapeHtml(meta.label);
   }
 
   let rows = [];

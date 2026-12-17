@@ -2564,4 +2564,120 @@ body.light .about-credit-row{border-top-color:rgba(15,23,42,.08)}
 body.light .about-credit-pill.pub{background:#fef3c7;color:#b45309}
 body.light .about-tos-sec.warn{background:#fffbeb;border-color:#fcd34d}
 
+/* ── SERAGAMKAN IKON SVG INLINE ── */
+.ui-ico-inline{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:14px;height:14px;flex-shrink:0;vertical-align:-2px;margin-right:5px;
+}
+.ui-ico-inline svg{width:100%;height:100%}
+
+/* ── PENGATURAN: LOMPAT CEPAT & ACCORDION BAGIAN ── */
+#settingsModal .modal.settings-modal{
+  display:flex;flex-direction:column;overflow:hidden!important;padding:0!important;
+  max-height:min(90vh,780px);
+}
+#settingsModal .modal.settings-modal > h3{
+  margin:0!important;padding:0 16px!important;flex-shrink:0;
+}
+.settings-jump-bar{
+  display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex-shrink:0;
+  padding:8px 16px;background:var(--bg2);border-bottom:1px solid var(--border);
+}
+.settings-jump-bar::-webkit-scrollbar{display:none}
+.settings-jump-chip{
+  flex:0 0 auto;min-height:34px;padding:5px 11px;border-radius:999px;
+  border:1px solid var(--border);background:var(--card);color:var(--muted);
+  font-family:'Inter',sans-serif;font-size:11px;font-weight:700;cursor:pointer;
+  transition:all .16s ease;white-space:nowrap;
+}
+.settings-jump-chip.active{
+  background:rgba(var(--green-rgb),.16);border-color:rgba(var(--green-rgb),.55);
+  color:var(--green);
+}
+.settings-scroll-body{
+  flex:1;min-height:0;overflow-y:auto;padding:12px 16px 14px;scrollbar-width:thin;
+}
+.settings-sec-acc{
+  border:1px solid var(--border);border-radius:14px;background:var(--card);
+  margin-bottom:10px;overflow:hidden;transition:border-color .22s ease,box-shadow .22s ease;
+}
+.settings-sec-acc.settings-sec-flash{
+  border-color:rgba(var(--green-rgb),.75);
+  box-shadow:0 0 0 3px rgba(var(--green-rgb),.15);
+}
+.settings-sec-acc > summary{
+  list-style:none;cursor:pointer;padding:11px 13px;
+  display:flex;align-items:center;gap:10px;user-select:none;
+  background:linear-gradient(180deg,var(--card2),var(--card));
+}
+.settings-sec-acc > summary::-webkit-details-marker{display:none}
+.settings-sec-ico{
+  width:30px;height:30px;border-radius:9px;flex-shrink:0;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:rgba(var(--green-rgb),.13);color:var(--green);
+}
+.settings-sec-ico svg{width:15px;height:15px}
+.settings-sec-meta{flex:1;min-width:0}
+.settings-sec-title{font-size:12.5px;font-weight:800;color:var(--text)}
+.settings-sec-sub{font-size:10.5px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.settings-sec-chev{
+  color:var(--muted);font-size:13px;font-weight:800;flex-shrink:0;
+  transition:transform .2s ease;
+}
+.settings-sec-acc[open] > summary .settings-sec-chev{transform:rotate(180deg)}
+.settings-sec-body{
+  padding:10px 12px 12px;border-top:1px solid var(--border);background:var(--bg2);
+}
+#settingsModal .modal.settings-modal .modal-actions.settings-actions{
+  position:static!important;margin:0!important;flex-shrink:0;
+  padding:11px 16px calc(12px + env(safe-area-inset-bottom));
+}
+body.light .settings-jump-bar,body.light .settings-sec-body{background:#f8fafc}
+body.light .settings-sec-acc{background:#ffffff}
+
+/* ── RATE & ULASAN APLIKASI MODAL ── */
+.rate-stars-row{
+  display:flex;justify-content:center;align-items:center;gap:6px;margin:10px 0 6px;
+}
+.rate-star-btn{
+  width:48px;height:48px;border-radius:14px;border:1px solid var(--border);
+  background:var(--card);color:var(--muted);cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  transition:transform .16s cubic-bezier(0.34,1.56,0.64,1),border-color .16s ease,background .16s ease,color .16s ease;
+}
+.rate-star-btn svg{width:24px;height:24px;transition:transform .16s ease}
+.rate-star-btn.on{
+  color:#ffca28;background:rgba(255,202,40,.14);border-color:rgba(255,202,40,.52);
+}
+.rate-star-btn:active{transform:scale(.9)}
+.rate-mood-lbl{
+  text-align:center;font-size:12.5px;font-weight:800;color:var(--text);min-height:18px;margin-bottom:10px;
+}
+.rate-tags-wrap{
+  display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px;
+}
+.rate-tag-chip{
+  min-height:36px;padding:5px 11px;border-radius:999px;border:1px solid var(--border);
+  background:var(--card);color:var(--muted);font-family:'Inter',sans-serif;
+  font-size:11px;font-weight:700;cursor:pointer;transition:all .15s ease;
+}
+.rate-tag-chip.on{
+  background:rgba(var(--green-rgb),.15);border-color:rgba(var(--green-rgb),.55);color:var(--green);
+}
+.rate-comment-box{
+  width:100%;box-sizing:border-box;min-height:74px;resize:vertical;
+  background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:10px 12px;color:var(--text);font-family:'Inter',sans-serif;font-size:12px;
+  outline:none;margin-bottom:10px;
+}
+.rate-comment-box:focus{border-color:rgba(var(--green-rgb),.55)}
+.rate-followup-card{
+  background:rgba(var(--green-rgb),.08);border:1px solid rgba(var(--green-rgb),.32);
+  border-radius:12px;padding:10px 12px;margin-bottom:10px;
+}
+.rate-followup-title{font-size:12px;font-weight:800;color:var(--green);margin-bottom:4px}
+.rate-followup-sub{font-size:11px;color:var(--muted);line-height:1.45;margin-bottom:8px}
+.rate-followup-btns{display:flex;gap:8px;flex-wrap:wrap}
+
+
 
