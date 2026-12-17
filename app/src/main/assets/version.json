@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.138",
-  "versionCode": 119,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.138/GesitsDashboard-v1.0.1.138-vc119-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.138",
-  "notes": "- Add touring suite features (sag analysis, konvoi, replay)"
+  "version": "1.0.1.139",
+  "versionCode": 120,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.139/GesitsDashboard-v1.0.1.139-vc120-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.139",
+  "notes": "- Add touring poster feature and improve ETA calculation"
 }
