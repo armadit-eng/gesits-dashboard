@@ -1667,7 +1667,8 @@ public final class NativeMapStreamer {
 
             double rem = remainingMeters();
             if (rem >= 0) {
-                double sp = spdKmh > 3 ? spdKmh : (motorKmh > 3 ? motorKmh : 30);
+                double rawSp = spdKmh > 4 ? spdKmh : (motorKmh > 4 ? motorKmh : 30);
+                double sp = Math.max(12.0, rawSp);
                 double min = Math.max(0, (rem / 1000.0) / sp * 60.0);
                 String eta = min < 1 ? "<1 mnt" : (min < 60 ? Math.round(min) + " mnt" : ((int) Math.floor(min / 60)) + "j " + Math.round(min % 60) + "m");
                 java.util.Calendar cal = java.util.Calendar.getInstance();
@@ -1930,7 +1931,8 @@ public final class NativeMapStreamer {
 
         // baris 3: SISA · ETA · TIBA (+ fokus adaptif ringkas bila aktif)
         double rem = remainingMeters();
-        double sp = spdKmh > 3 ? spdKmh : (motorKmh > 3 ? motorKmh : 30);
+        double rawSp = spdKmh > 4 ? spdKmh : (motorKmh > 4 ? motorKmh : 30);
+        double sp = Math.max(12.0, rawSp);
         String eta = "--", arr = "--:--", remTxt = "";
         if (rem >= 0) {
             double min = Math.max(0, (rem / 1000.0) / sp * 60.0);

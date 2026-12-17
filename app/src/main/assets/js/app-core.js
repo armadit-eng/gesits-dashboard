@@ -11435,10 +11435,7 @@ function drawSplitPanelCanvas(ctx, x0, W, H, SC, nav){
     if(road){ fit('KE '+road, TW, 12.5*SC, 11*SC); T('KE '+road, L, 86*SC, '#B3E5FC', TW, false); }
     const remM=calcRemainingDist();
     if(remM!=null){
-      let spd=null;
-      if(typeof userSpeedKmh!=='undefined' && userSpeedKmh!=null && Number.isFinite(userSpeedKmh) && (Date.now()-(userSpeedTs||0))<5000 && userSpeedKmh>3) spd=userSpeedKmh;
-      if(spd==null && Number.isFinite(Number(motoData.spd)) && Number(motoData.spd)>3) spd=Number(motoData.spd);
-      if(spd==null) spd=30;
+      const spd=(typeof getEtaSpeed==='function') ? getEtaSpeed() : 30;
       const min=Math.max(0,(remM/1000)/spd*60), p2=n=>String(n).padStart(2,'0');
       const eta=min<1?'<1 mnt':(min<60?Math.round(min)+' mnt':Math.floor(min/60)+'j '+Math.round(min%60)+'m');
       const arr=new Date(Date.now()+min*60000);
@@ -22451,25 +22448,64 @@ async function triggerReroute(){
 let etaTicker = null;
 let lastRemM = null; // cache sisa jarak terakhir dari GPS update
 
-// Rolling speed average — lebih smooth dari kecepatan instan
-// Pakai 8 sampel terakhir (mirip speedHistory tapi khusus untuk ETA)
-const ETA_SPD_WINDOW = 8;
+// Rolling moving-pace average — hanya simpan sampel saat motor benar-benar bergerak (>= 4 km/h)
+// supaya berhenti di lampu merah / parkir (0 km/h) tidak menyeret ETA jatuh ke 5 km/h (jalan kaki).
+const ETA_SPD_WINDOW = 12;
 const etaSpdBuf = new Array(ETA_SPD_WINDOW).fill(null);
 let etaSpdBufIdx = 0;
+let etaLastMoveAt = 0;
+
+function _getNavRouteBaseSpeedKmh(){
+  try{
+    const route = (typeof allRoutes !== 'undefined' && Array.isArray(allRoutes))
+      ? allRoutes[selectedRouteIdx] : null;
+    if(route && route.distance > 0 && route.duration > 0){
+      const avg = (route.distance / 1000) / (route.duration / 3600);
+      if(Number.isFinite(avg) && avg > 0) return Math.max(15, Math.min(65, avg));
+    }
+  }catch(_){}
+  return 30;
+}
+
+function _getLiveEtaSampleKmh(){
+  const gpsFresh = (typeof userSpeedKmh !== 'undefined' && userSpeedKmh != null &&
+    Number.isFinite(userSpeedKmh) && (Date.now() - (userSpeedTs || 0)) < 5000)
+    ? Math.max(0, Number(userSpeedKmh)) : null;
+  const motoSpd = (typeof isConnected !== 'undefined' && isConnected &&
+    typeof motoData !== 'undefined' && motoData.spd != null && Number.isFinite(Number(motoData.spd)))
+    ? Math.max(0, Number(motoData.spd)) : null;
+  if(motoSpd != null){
+    if(motoSpd < 1 && gpsFresh != null && gpsFresh > 3) return gpsFresh;
+    return motoSpd;
+  }
+  return gpsFresh;
+}
 
 function pushEtaSpeed(spd){
-  etaSpdBuf[etaSpdBufIdx % ETA_SPD_WINDOW] = spd;
+  const v = Number(spd);
+  if(!Number.isFinite(v) || v < 4) return;
+  etaSpdBuf[etaSpdBufIdx % ETA_SPD_WINDOW] = v;
   etaSpdBufIdx++;
+  etaLastMoveAt = Date.now();
 }
 
 function getEtaSpeed(){
-  // Pakai rolling average dari sampel yang ada (abaikan null = belum ada data)
+  const routeBase = _getNavRouteBaseSpeedKmh();
   const valid = etaSpdBuf.filter(v => v !== null);
-  if(!valid.length) return 30; // default 30 km/h kalau belum ada data
-  const avg = valid.reduce((a,b)=>a+b,0) / valid.length;
-  // Kalau rata-rata < 3 km/h (macet/berhenti), pakai 15 km/h sebagai estimasi konservatif
-  // supaya ETA tidak lompat ke "∞" saat berhenti di lampu
-  return Math.max(avg, 5);
+  if(!valid.length) return routeBase; // belum bergerak: pakai kecepatan dasar rute OSRM (atau 30 km/h)
+  const movingAvg = valid.reduce((a,b)=>a+b,0) / valid.length;
+  const curSpd = _getLiveEtaSampleKmh();
+  if(curSpd == null || curSpd < 4){
+    // Sedang berhenti (lampu merah / parkir): pertahankan blend pace terakhir + rute dasar,
+    // perlahan condong ke rute dasar bila berhenti agak lama, dengan batas minimal 15 km/h.
+    const idleSec = etaLastMoveAt ? Math.max(0, (Date.now() - etaLastMoveAt) / 1000) : 999;
+    if(idleSec > 180) return routeBase;
+    const wRoute = Math.min(0.85, 0.35 + (idleSec / 180) * 0.50);
+    return Math.max(15, movingAvg * (1 - wRoute) + routeBase * wRoute);
+  }
+  // Sedang melaju: dominan kecepatan gerak aktual, ditopang 25% kecepatan dasar rute
+  // agar polisi tidur/tikungan lambat sesaat tidak membuat ETA melonjak drastis.
+  return Math.max(12, movingAvg * 0.75 + routeBase * 0.25);
 }
 
 function updateEtaDisplay(){
@@ -22505,11 +22541,12 @@ function updateEtaDisplay(){
 function startEtaTicker(){
   stopEtaTicker();
   // Reset speed buffer saat navigasi baru dimulai
-  etaSpdBuf.fill(null); etaSpdBufIdx=0; lastRemM=null;
+  etaSpdBuf.fill(null); etaSpdBufIdx=0; etaLastMoveAt=0; lastRemM=null;
   etaTicker = setInterval(()=>{
     if(!navActive){ stopEtaTicker(); return; }
-    // Push kecepatan terkini ke buffer rolling
-    if(motoData.spd != null) pushEtaSpeed(motoData.spd);
+    // Push kecepatan bergerak terkini (GPS / motor) ke buffer rolling
+    const curSpd = _getLiveEtaSampleKmh();
+    if(curSpd != null) pushEtaSpeed(curSpd);
     updateEtaDisplay();
   }, 1000);
 }
@@ -23357,15 +23394,7 @@ async function snapMapToBase64(){
       let etaTxt = '--';
       let arrivalTxt = '--:--';
       if(remM != null){
-        let spdKmh = null;
-        if(typeof userSpeedKmh !== 'undefined' && userSpeedKmh != null &&
-           Number.isFinite(userSpeedKmh) && (Date.now() - (userSpeedTs || 0)) < 5000 && userSpeedKmh > 3){
-          spdKmh = userSpeedKmh;
-        }
-        if(spdKmh == null && typeof motoData !== 'undefined' && Number.isFinite(Number(motoData.spd)) && Number(motoData.spd) > 3){
-          spdKmh = Number(motoData.spd);
-        }
-        if(spdKmh == null) spdKmh = 30;
+        const spdKmh = (typeof getEtaSpeed === 'function') ? getEtaSpeed() : 30;
         const etaMin = Math.max(0, (remM/1000) / spdKmh * 60);
         etaTxt = etaMin < 1 ? '<1 mnt' : (etaMin < 60 ? Math.round(etaMin)+' mnt' : Math.floor(etaMin/60)+'j '+Math.round(etaMin%60)+'m');
         const arrival = new Date(Date.now() + etaMin*60000);

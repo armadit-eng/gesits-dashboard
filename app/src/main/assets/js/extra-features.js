@@ -1612,22 +1612,129 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261214_1';
+const WHATS_NEW_REV = '20261217_1';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'ar_maps',
+    id: 'touring_poster',
     tag: 'BARU',
-    title: 'Mode AR Kamera + Maps (Augmented Reality)',
-    locPath: 'Tab Navigasi › Tombol AR (samping peta) atau Mode Peta / Menu',
-    desc: 'Tampilkan kamera live di balik peta transparan atau Mini-Map, lengkap dengan proyeksi jalur AR, panah belokan 3D, beacon SPKLU/bahaya, dan HUD telemetry.',
-    spotlightSel: '#sideArBtn',
+    title: 'Poster Touring Selesai Berkendara',
+    locPath: 'Tab Stats › Riwayat Perjalanan › Poster (atau Selesai Trip)',
+    desc: 'Ubah riwayat perjalanan menjadi poster touring estetik dengan peta rute, jarak tempuh, durasi, stiker touring, dan tema siap bagikan.',
+    spotlightSel: '#screen-stats button[onclick="openTripHistory()"]',
+    tabIdx: 4,
+    tabName: 'stats',
+    openFn: () => {
+      _markFeatureDiscovered('touring_poster');
+      const hist = (typeof getTripHistory === 'function') ? getTripHistory() : [];
+      if(hist.length && typeof openTouringPoster === 'function'){
+        openTouringPoster(0);
+      } else {
+        switchTab('stats', document.querySelectorAll('.tab')[4]);
+        if(typeof openTripHistory === 'function') openTripHistory();
+      }
+    }
+  },
+  {
+    id: 'mid_adaptive',
+    tag: 'BARU',
+    title: 'Mode Adaptif Otomatis & Alert MID',
+    locPath: 'Tab Akun › Pengaturan › Mode Adaptif Otomatis MID',
+    desc: 'Layar MID otomatis menyorot info penting saat hujan, baterai kritis + SPKLU terdekat, tanjakan/suhu motor tinggi, atau alert Konvoi — serta sinkron otomatis mode navigasi & free ride.',
+    spotlightSel: '.akun-card[onclick="openSettings()"]',
+    tabIdx: 3,
+    tabName: 'akun',
+    openFn: () => {
+      _markFeatureDiscovered('mid_adaptive');
+      if(typeof openSettings === 'function') openSettings();
+      setTimeout(() => {
+        const row = document.getElementById('dashTogMidAdaptive')?.closest('.dash-toggle-row');
+        if(row){
+          row.scrollIntoView({ behavior:'smooth', block:'center' });
+          row.classList.remove('feat-spotlight');
+          void row.offsetWidth;
+          row.classList.add('feat-spotlight');
+          setTimeout(() => row.classList.remove('feat-spotlight'), 2400);
+        }
+      }, 220);
+    }
+  },
+  {
+    id: 'trip_planner_pro',
+    tag: 'UPDATE',
+    title: 'Trip Planner Cockpit & Ganti SPKLU',
+    locPath: 'Tab Navigasi › Tombol Trip Planner',
+    desc: 'Atur kapasitas baterai & margin cadangan langsung di planner, lihat grafik estimasi SOC per titik, pilih SPKLU alternatif di koridor, serta simpan/muat rute favorit.',
+    spotlightSel: '#navQuickBtns button[onclick*="openTripPlanner"]',
     tabIdx: 2,
     tabName: 'navigasi',
-    openFn: () => { _markFeatureDiscovered('ar_maps'); switchTab('navigasi', document.querySelectorAll('.tab')[2]); if(typeof setArMapsMode==='function') setArMapsMode(true); }
+    openFn: () => {
+      _markFeatureDiscovered('trip_planner_pro');
+      switchTab('navigasi', document.querySelectorAll('.tab')[2]);
+      setTimeout(() => { if(typeof openTripPlanner === 'function') openTripPlanner(); }, 220);
+    }
+  },
+  {
+    id: 'konvoi_pro',
+    tag: 'UPDATE',
+    title: 'Konvoi Pro: Status Cepat & Fleet Battery',
+    locPath: 'Tab Navigasi › Tombol Konvoi / Bar Konvoi',
+    desc: 'Kirim status cepat satu ketukan (Mengecas, Tunggu, Hati-hati, Gas), pantau kartu Kesehatan Baterai Fleet, dan fokus otomatis ke leader atau rider SOC terendah.',
+    spotlightSel: '#navQaKonvoiBtn',
+    tabIdx: 2,
+    tabName: 'navigasi',
+    openFn: () => {
+      _markFeatureDiscovered('konvoi_pro');
+      switchTab('navigasi', document.querySelectorAll('.tab')[2]);
+      setTimeout(() => { if(typeof openKonvoiSheet === 'function') openKonvoiSheet(); }, 220);
+    }
+  },
+  {
+    id: 'replay_pro',
+    tag: 'UPDATE',
+    title: 'Touring Replay Pro (Momen Puncak & Outro)',
+    locPath: 'Tab Stats › Riwayat Perjalanan › Putar Replay',
+    desc: 'Lompat ke titik top speed, daya puncak, regen maksimum, atau tikungan tajam lewat strip Momen Puncak, export rasio 1:1, lengkap dengan kartu penutup Touring Outro.',
+    spotlightSel: '#screen-stats button[onclick="openTripHistory()"]',
+    tabIdx: 4,
+    tabName: 'stats',
+    openFn: () => {
+      _markFeatureDiscovered('replay_pro');
+      const hist = (typeof getTripHistory === 'function') ? getTripHistory() : [];
+      if(hist.length && typeof openTripReplay === 'function'){
+        openTripReplay(0);
+      } else {
+        switchTab('stats', document.querySelectorAll('.tab')[4]);
+        if(typeof openTripHistory === 'function') openTripHistory();
+      }
+    }
+  },
+  {
+    id: 'sag_bms',
+    tag: 'BARU',
+    title: 'Analisis Voltage Sag & Benchmark Pack',
+    locPath: 'Tab Diagnosis › Analisis Voltage Sag & Benchmark Pack',
+    desc: 'Pantau drop tegangan pack saat tarikan gas tinggi (idle vs beban) lengkap dengan grade respons pack, selisih sel mV, dan perbandingan antar baterai.',
+    spotlightSel: '#battSagBenchmarkCard',
+    tabIdx: 1,
+    tabName: 'diagnosis',
+    openFn: () => {
+      _markFeatureDiscovered('sag_bms');
+      switchTab('diagnosis', document.querySelectorAll('.tab')[1]);
+      setTimeout(() => {
+        const el = document.getElementById('battSagBenchmarkCard');
+        if(el){
+          el.scrollIntoView({ behavior:'smooth', block:'center' });
+          el.classList.remove('feat-spotlight');
+          void el.offsetWidth;
+          el.classList.add('feat-spotlight');
+          setTimeout(() => el.classList.remove('feat-spotlight'), 2400);
+        }
+      }, 220);
+    }
   }
 ];
 
