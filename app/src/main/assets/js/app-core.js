@@ -356,8 +356,29 @@ function openPwaSiteUrl(){
   window.open(PWA_WEB_URL, '_blank');
 }
 
-function openAboutAppModal(){
+function setAboutTab(tab){
+  const active = (tab === 'credits' || tab === 'tos') ? tab : 'overview';
+  const panes = {
+    overview: document.getElementById('aboutPaneOverview'),
+    credits: document.getElementById('aboutPaneCredits'),
+    tos: document.getElementById('aboutPaneTos')
+  };
+  const btns = {
+    overview: document.getElementById('aboutTabBtnOverview'),
+    credits: document.getElementById('aboutTabBtnCredits'),
+    tos: document.getElementById('aboutTabBtnTos')
+  };
+  Object.keys(panes).forEach(k => {
+    if(panes[k]) panes[k].style.display = (k === active) ? '' : 'none';
+    if(btns[k]) btns[k].classList.toggle('active', k === active);
+  });
+  const body = document.getElementById('aboutScrollBody');
+  if(body) body.scrollTop = 0;
+}
+
+function openAboutAppModal(tab){
   refreshAboutAppModalIfOpen(true);
+  setAboutTab(tab || 'overview');
   const modal = document.getElementById('aboutAppModal');
   if(modal) modal.classList.add('show');
 }

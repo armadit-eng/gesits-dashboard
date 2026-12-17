@@ -3690,10 +3690,20 @@ function motoImgFallback(img){
         <span class="feat-new-pill" id="akunWhatsNewBadge" style="margin-left:auto;margin-right:6px">BARU</span>
         <span class="chev">›</span>
       </div>
-      <div class="akun-footer-link" onclick="openAboutAppModal()">
+      <div class="akun-footer-link" onclick="openAboutAppModal('overview')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
         <span>Tentang Aplikasi</span>
         <span id="akunAboutVer" style="margin-left:auto;margin-right:6px;font-size:11px;color:var(--muted);font-weight:600"></span>
+        <span class="chev">›</span>
+      </div>
+      <div class="akun-footer-link" onclick="openAboutAppModal('credits')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+        <span>Sumber Data &amp; Kredit</span>
+        <span class="chev">›</span>
+      </div>
+      <div class="akun-footer-link" onclick="openAboutAppModal('tos')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>Syarat &amp; Ketentuan Layanan</span>
         <span class="chev">›</span>
       </div>
       <div class="akun-footer-link" onclick="showToast('Makasih! Kalau app-nya terasa berguna, kasih rating ya.')">
@@ -5836,18 +5846,158 @@ const APP_VERSION_CODE = 120;
   </div>
 </div>
 
-<!-- ══ DIALOG TENTANG & VERSI APLIKASI ══ -->
-<div class="modal-overlay" id="aboutAppModal">
-  <div class="modal" style="max-height:84vh;overflow-y:auto">
-    <h3><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>Tentang Aplikasi</h3>
-    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:12px;line-height:1.6">
-      <div><b>GESITS Dashboard &amp; Nav</b></div>
-      <div style="color:var(--muted);user-select:none;cursor:pointer" onclick="onAboutVersionTap()">Versi terpasang: <b id="aboutInstalledVer" style="color:var(--text)">—</b></div>
-      <div style="color:var(--muted)">Status update: <span id="aboutUpdateStatus">—</span></div>
-      <div style="color:var(--muted)">Versi Web / PWA: <span onclick="openPwaSiteUrl()" style="color:var(--green);font-weight:700;cursor:pointer;text-decoration:underline">gesits.pages.dev</span></div>
+<!-- ══ DIALOG TENTANG, SUMBER DATA & SYARAT KETENTUAN ══ -->
+<div class="modal-overlay" id="aboutAppModal" onclick="if(event.target===this)closeModal('aboutAppModal')">
+  <div class="modal" style="max-height:88vh;display:flex;flex-direction:column">
+    <h3 style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+      <span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+      <span>Tentang Aplikasi</span>
+      <span class="about-ver-badge">GRATIS · KOMUNITAS</span>
+    </h3>
+
+    <div class="about-tabs" role="tablist">
+      <button type="button" class="about-tab active" id="aboutTabBtnOverview" onclick="setAboutTab('overview')">Ringkasan</button>
+      <button type="button" class="about-tab" id="aboutTabBtnCredits" onclick="setAboutTab('credits')">Sumber Data</button>
+      <button type="button" class="about-tab" id="aboutTabBtnTos" onclick="setAboutTab('tos')">Ketentuan</button>
     </div>
-    <div id="aboutChangelogBox" style="display:none;font-size:12px;line-height:1.5;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;max-height:210px;overflow-y:auto"></div>
-    <div class="modal-actions">
+
+    <div class="about-scroll-body" id="aboutScrollBody">
+      <!-- TAB 1: RINGKASAN & STATUS PROYEK GRATIS -->
+      <div id="aboutPaneOverview">
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:12px;line-height:1.6">
+          <div><b>GESITS Dashboard &amp; Nav</b></div>
+          <div style="color:var(--muted);user-select:none;cursor:pointer" onclick="onAboutVersionTap()">Versi terpasang: <b id="aboutInstalledVer" style="color:var(--text)">—</b></div>
+          <div style="color:var(--muted)">Status update: <span id="aboutUpdateStatus">—</span></div>
+          <div style="color:var(--muted)">Versi Web / PWA: <span onclick="openPwaSiteUrl()" style="color:var(--green);font-weight:700;cursor:pointer;text-decoration:underline">gesits.pages.dev</span></div>
+        </div>
+
+        <div class="about-free-notice">
+          <div class="about-free-title">
+            <span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+            Proyek Gratis &amp; Infrastruktur Publik
+          </div>
+          <div class="about-free-text">
+            Aplikasi ini dikembangkan secara independen sebagai <b>proyek gratis &amp; non-komersial</b> untuk komunitas pengguna kendaraan listrik—tanpa biaya langganan, iklan berbayar, maupun server khusus berbayar.
+            <br><br>
+            Sejumlah fitur daring seperti peta jalan, navigasi rute, cuaca, radar hujan, data SPKLU, serta <b>Mode Konvoi</b> memanfaatkan API terbuka dan <b>broker MQTT publik gratis</b>. Oleh karena itu, keterlambatan data, batas kuota (<i>rate limit</i>), atau gangguan koneksi sementara dapat terjadi sewaktu-waktu apabila layanan publik tersebut sedang padat atau mengalami pemeliharaan.
+          </div>
+        </div>
+
+        <div id="aboutChangelogBox" style="display:none;font-size:12px;line-height:1.5;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;max-height:190px;overflow-y:auto"></div>
+
+        <div class="about-quick-links">
+          <button type="button" class="about-quick-btn" onclick="setAboutTab('credits')">
+            <span>Sumber Data &amp; Kredit</span><span style="color:var(--green)">›</span>
+          </button>
+          <button type="button" class="about-quick-btn" onclick="setAboutTab('tos')">
+            <span>Syarat &amp; Ketentuan</span><span style="color:var(--green)">›</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 2: KREDIT & SUMBER DATA -->
+      <div id="aboutPaneCredits" style="display:none">
+        <div class="about-tos-hdr">
+          <b>Kredit &amp; Atribusi Sumber Data</b>
+          Aplikasi ini mengintegrasikan data terbuka, API publik gratis, serta pustaka <i>open-source</i> berikut. Hak cipta dan lisensi tetap dimiliki oleh masing-masing penyedia.
+        </div>
+
+        <div class="about-credit-group">
+          <div class="about-credit-hdr">
+            <span>Peta, Jalan &amp; Pencarian Tempat</span>
+            <span class="about-credit-pill">OPEN DATA</span>
+          </div>
+          <div class="about-credit-list">
+            <div class="about-credit-row"><b>OpenStreetMap &amp; Kontributor (ODbL)</b> — Data peta jalan, nama jalan, rute, dan poin fasilitas publik global.</div>
+            <div class="about-credit-row"><b>Humanitarian OpenStreetMap Team (HOT)</b> — Gaya peta raster kontras tinggi untuk navigasi harian &amp; mode gelap.</div>
+            <div class="about-credit-row"><b>OpenFreeMap</b> — Penyedia <i>vector tiles</i> ringan untuk tampilan peta 3D dan gaya modern bebas API key.</div>
+            <div class="about-credit-row"><b>Esri &amp; Maxar World Imagery</b> — Citra satelit resolusi tinggi untuk tampilan Satelit dan Hybrid.</div>
+            <div class="about-credit-row"><b>Nominatim &amp; Overpass API</b> — Pencarian alamat, <i>reverse geocoding</i> nama lokasi, dan kueri POI/fasilitas.</div>
+            <div class="about-credit-row"><b>Mapbox &amp; MapTiler (Opsional)</b> — Aktif hanya apabila pengguna memasukkan API key pribadi di menu Pengaturan.</div>
+          </div>
+        </div>
+
+        <div class="about-credit-group">
+          <div class="about-credit-hdr">
+            <span>Rute, Elevasi &amp; Informasi Cuaca</span>
+            <span class="about-credit-pill">GRATIS / PUBLIK</span>
+          </div>
+          <div class="about-credit-list">
+            <div class="about-credit-row"><b>Project OSRM &amp; OpenStreetMap.de</b> — Mesin perutean <i>turn-by-turn</i>, jalur alternatif, dan <i>map matching</i> riwayat perjalanan.</div>
+            <div class="about-credit-row"><b>Open-Meteo (Forecast &amp; Elevation API)</b> — Prakiraan cuaca rute/tujuan, suhu, kecepatan angin, serta profil ketinggian jalan.</div>
+            <div class="about-credit-row"><b>AWS Terrain Tiles (Terrarium DEM)</b> — Data elevasi kontur untuk analisis tanjakan dan estimasi konsumsi energi (<i>Smart Range</i>).</div>
+            <div class="about-credit-row"><b>RainViewer Public API</b> — Lapisan radar hujan <i>real-time</i> untuk kewaspadaan cuaca di rute.</div>
+          </div>
+        </div>
+
+        <div class="about-credit-group">
+          <div class="about-credit-hdr">
+            <span>SPKLU &amp; Konvoi Real-Time</span>
+            <span class="about-credit-pill pub">BROKER PUBLIK</span>
+          </div>
+          <div class="about-credit-list">
+            <div class="about-credit-row"><b>OpenChargeMap &amp; Kontributor OSM</b> — Direktori titik stasiun pengisian daya kendaraan listrik (SPKLU).</div>
+            <div class="about-credit-row"><b>EMQX &amp; HiveMQ Public MQTT Brokers</b> — Kanal WebSocket publik gratis untuk sinkronisasi posisi, status cepat, dan telemetri baterai antar anggota Konvoi. Stabilitas bergantung pada ketersediaan broker publik.</div>
+          </div>
+        </div>
+
+        <div class="about-credit-group" style="margin-bottom:4px">
+          <div class="about-credit-hdr">
+            <span>Pustaka &amp; Teknologi Inti</span>
+            <span class="about-credit-pill">OPEN-SOURCE</span>
+          </div>
+          <div class="about-credit-list">
+            <div class="about-credit-row"><b>MapLibre GL JS &amp; Protomaps PMTiles</b> — Rendering peta vektor/raster interaktif serta arsip peta <i>offline</i>.</div>
+            <div class="about-credit-row"><b>Web Bluetooth, Android BLE &amp; ESP32 Bridge</b> — Komunikasi telemetri langsung dengan kontroler motor, BMS Jikong, dan layar MID.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: SYARAT & KETENTUAN LAYANAN (TERMS OF SERVICE) -->
+      <div id="aboutPaneTos" style="display:none">
+        <div class="about-tos-hdr">
+          <b>Syarat &amp; Ketentuan Layanan (Terms of Service)</b>
+          Berlaku bagi pengguna aplikasi Android dan Web/PWA <b>GESITS Dashboard &amp; Nav</b>. Dengan menggunakan aplikasi ini, Anda menyetujui poin-poin berikut:
+        </div>
+
+        <div class="about-tos-sec">
+          <div class="about-tos-t">1. Sifat Proyek Gratis &amp; Layanan "Apa Adanya"</div>
+          <div class="about-tos-p">Aplikasi ini merupakan proyek komunitas independen yang disediakan secara gratis dan non-komersial, serta tidak berafiliasi secara resmi dengan prinsipal pabrikan kendaraan maupun penyedia layanan pihak ketiga. Seluruh fitur disediakan sebagaimana adanya (<i>as-is</i>) dan sebagaimana tersedia (<i>as-available</i>) tanpa jaminan uptime ataupun <i>Service Level Agreement</i> (SLA).</div>
+        </div>
+
+        <div class="about-tos-sec">
+          <div class="about-tos-t">2. Ketergantungan Infrastruktur &amp; Broker Publik</div>
+          <div class="about-tos-p">Fitur navigasi daring, cuaca, radar hujan, pencarian SPKLU, dan <b>Mode Konvoi</b> mengandalkan API terbuka serta <b>broker MQTT publik gratis</b>. Apabila terjadi keterlambatan pembaruan, pembatasan kuota (<i>rate limit</i>), terputusnya ruang konvoi, atau gangguan pada server pihak ketiga, hal tersebut berada di luar kendali dan tanggung jawab pengembang.</div>
+        </div>
+
+        <div class="about-tos-sec warn">
+          <div class="about-tos-t">3. Keselamatan Berkendara (Safety Disclaimer)</div>
+          <div class="about-tos-p">Aplikasi ini hanya berfungsi sebagai alat bantu informasi telemetri dan navigasi. Pengendara wajib mengutamakan keselamatan di jalan, mematuhi peraturan lalu lintas, tidak mengoperasikan layar atau mengatur aplikasi saat motor sedang melaju, serta tetap memverifikasi kondisi fisik jalan dan panel instrumen asli kendaraan.</div>
+        </div>
+
+        <div class="about-tos-sec">
+          <div class="about-tos-t">4. Akurasi Telemetri, Baterai &amp; Navigasi</div>
+          <div class="about-tos-p">Nilai kecepatan, SOC, tegangan, suhu, daya, estimasi jarak tempuh (<i>Smart Range</i>), profil tanjakan, cuaca, dan ketersediaan SPKLU merupakan hasil perhitungan estimasi berdasarkan data sensor perangkat keras (BMS/Controller/GPS), kalibrasi pengguna, serta sumber publik. Pengembang tidak bertanggung jawab atas selisih angka estimasi maupun risiko kehabisan daya di perjalanan.</div>
+        </div>
+
+        <div class="about-tos-sec">
+          <div class="about-tos-t">5. Privasi, Penyimpanan Lokal &amp; Data Konvoi</div>
+          <div class="about-tos-p">Riwayat perjalanan, telemetri, log pengisian/servis, serta konfigurasi kendaraan disimpan secara <b>lokal di perangkat Anda</b>. Khusus saat mengaktifkan <b>Mode Konvoi</b>, koordinat GPS, nama panggilan, status singkat, dan ringkasan baterai Anda dipublikasikan ke kanal topik pada broker MQTT publik agar dapat dibaca oleh peserta dengan kode konvoi yang sama—hindari membagikan kode ruang konvoi secara sembarangan kepada pihak tidak dikenal.</div>
+        </div>
+
+        <div class="about-tos-sec">
+          <div class="about-tos-t">6. Hak Kekayaan Intelektual &amp; Penggunaan Wajar</div>
+          <div class="about-tos-p">Seluruh materi peta, citra satelit, dan data pihak ketiga tunduk pada lisensi masing-masing penyedia (termasuk lisensi ODbL OpenStreetMap). Pengguna dilarang menggunakan aplikasi untuk aktivitas yang melanggar hukum, melakukan <i>spamming</i>, atau menyalahgunakan akses ke API dan broker publik.</div>
+        </div>
+
+        <div class="about-tos-sec" style="margin-bottom:4px">
+          <div class="about-tos-t">7. Pembaruan Layanan &amp; Ketentuan</div>
+          <div class="about-tos-p">Pengembang dapat mengubah, menambah, menghentikan sementara fitur tertentu, atau memperbarui Syarat &amp; Ketentuan ini sewaktu-waktu menyesuaikan perkembangan teknis dan kebijakan penyedia layanan pihak ketiga.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-actions" style="flex-shrink:0;margin-top:10px">
       <button class="modal-btn cancel" onclick="closeModal('aboutAppModal')">Tutup</button>
       <button class="modal-btn primary" id="aboutActionBtn"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span>Cek Update</button>
     </div>
