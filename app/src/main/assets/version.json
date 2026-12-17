@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.139",
-  "versionCode": 120,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.139/GesitsDashboard-v1.0.1.139-vc120-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.139",
-  "notes": "- Add touring poster feature and improve ETA calculation"
+  "version": "1.0.1.140",
+  "versionCode": 121,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.140/GesitsDashboard-v1.0.1.140-vc121-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.140",
+  "notes": "- Add about app, data sources, and terms of service modal sections"
 }
