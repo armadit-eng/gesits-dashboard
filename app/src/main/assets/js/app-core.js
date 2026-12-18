@@ -3393,6 +3393,8 @@ let _homeWeatherLastTemp = null; // suhu cuaca lokasi aktif
 let _homeWeatherLastIcon = '☁️';
 let _homeWeatherLastDesc = 'Cuaca';
 let _homeWeatherLastWind = null; // kecepatan angin lokasi aktif (km/h)
+let _homeWeatherLastCode = null; // kode WMO cuaca terakhir untuk log hujan replay
+let _homeWeatherLastTs = 0;
 const HOME_WEATHER_TTL = 10 * 60 * 1000; // refresh tiap 10 menit
 
 function homeWeatherSvg(kind){
@@ -3470,6 +3472,8 @@ async function fetchHomeWeather(force=false){
       }
     }catch(e){}
     const code  = d.current.weather_code;
+    _homeWeatherLastCode = code;
+    _homeWeatherLastTs = Date.now();
     const [icon, desc] = wmoInfo(code);
     _homeWeatherLastIcon = icon || '☁️';
     _homeWeatherLastDesc = desc || 'Cuaca';
@@ -7831,6 +7835,7 @@ function applyTripBaselineReset(){
   _telemBuffer = [];
   localStorage.removeItem('trip_telem');
   try{ if(window.TouringSuite && typeof TouringSuite.resetCurrentTripSag==='function') TouringSuite.resetCurrentTripSag(); }catch(e){}
+  try{ if(window.ReplayRain && typeof ReplayRain.resetLiveLog==='function') ReplayRain.resetLiveLog(); }catch(e){}
 
   // ── 2) BASELINE odo/SOC — langsung capture KECUALI motor kedapatan
   // lagi PARK saat ini (berarti device beneran support sinyal park/drive,
@@ -7998,6 +8003,11 @@ function startTelemLogger(){
       Math.round(((userAltitude!=null?userAltitude:0))*10)/10,  // [10] elevasi m (dari GPS)
       Math.round((motoData.throttle!=null?motoData.throttle:0))      // [11] throttle % (dari AT+TRT)
     ]);
+    try{
+      if(window.ReplayRain && typeof ReplayRain.recordLiveTick==='function'){
+        ReplayRain.recordLiveTick(Date.now()/1000, getTripSpeedKmh(), userLat, userLng);
+      }
+    }catch(e){}
     if(_telemBuffer.length > 3600){
       // Rapatkan merata sambil menjaga sample awal [0] & akhir, agar trip >60 menit tidak kehilangan titik Start
       _telemBuffer = _downsampleRowsKeepEnds(_telemBuffer, 1800);
@@ -8568,6 +8578,7 @@ function resetTrip(){
       ridingScore: finalScore,
       costIDR: calcTripCost(finalEnergy),
       ...((window.TouringSuite && typeof TouringSuite.getCurrentTripSagSummary==='function') ? TouringSuite.getCurrentTripSagSummary() : {}),
+      ...((window.ReplayRain && typeof ReplayRain.getLiveRainExport==='function') ? ReplayRain.getLiveRainExport() : {}),
       path: simplifyPath(tripPath, Math.min(950, Math.max(450, Math.round(Math.max(1, dist) * 22)))),
       telem: _downsampleRowsKeepEnds(_telemBuffer, Math.min(900, Math.max(360, Math.round(Math.max(1, dist) * 18)))), // skala proporsional jarak trip (360–900 pts) & jaga titik awal/akhir
     });
@@ -26280,6 +26291,7 @@ function _destroyReplayMap(){
   _replayState.map=null; _replayState.mapReady=false; _replayState.snapped=false;
   _replayState.mapMarker=null; _replayState.mapPath=[]; _replayState.mapCoords=[]; _replayState.mapBounds=null;
   _replayState.camLng=null; _replayState.camLat=null;
+  try{ if(window.ReplayRain && typeof ReplayRain.stopLiveOverlay==='function') ReplayRain.stopLiveOverlay(); }catch(e){}
 }
 function _replayPathClean(t){
   const raw=Array.isArray(t&&t.path)?t.path:[];
@@ -27827,6 +27839,7 @@ function _updateReplayMap(immediate, dtSec){
   }
   const badge=document.getElementById('replayMapBadge');
   if(badge) badge.textContent=(_replayState.cameraMode==='3d'?'3D':'2D')+(_replayState.snapped?' · Jalan · ':' · ')+(_replayState.markerBearing||0).toFixed(0)+'°';
+  try{ if(window.ReplayRain && typeof ReplayRain.syncLiveOverlay==='function') ReplayRain.syncLiveOverlay(_replayState); }catch(e){}
 
   // Update jejak rute yg sudah dilalui (di-throttle ringan saat play)
   const now=performance.now();
@@ -27980,7 +27993,25 @@ function exportCurrentReplayGpx(){
 // ══════════════════════════════════════════════════════════
 // EKSPOR & KIRIM VIDEO ANIMASI TRIP REPLAY (MP4 9:16)
 // ══════════════════════════════════════════════════════════
-let _replayVideoCfg = { durSec: 15, fps: 30, skipIdle: true, ratio: '9:16', showMoments: true, showOutro: true };
+let _replayVideoCfg = { durSec: 15, fps: 30, skipIdle: true, ratio: '9:16', showMoments: true, showOutro: true, showRain: true };
+function _syncReplayRainStatusUi(){
+  const el = document.getElementById('replayVideoRainStatus');
+  if(!el) return;
+  const rd = _replayState && _replayState.rainData;
+  if(!rd){
+    el.textContent = 'Mengecek cuaca…';
+    el.className = 'replay-rain-status';
+  } else if(rd.status === 'unavailable'){
+    el.textContent = 'Offline';
+    el.className = 'replay-rain-status dry';
+  } else if(rd.hasRain){
+    el.textContent = `${rd.hasThunder ? '⛈️' : '🌧️'} ${rd.label || 'Hujan'} ~${rd.rainPct || 1}% rute`;
+    el.className = 'replay-rain-status wet';
+  } else {
+    el.textContent = '☀️ Cerah (tanpa hujan)';
+    el.className = 'replay-rain-status dry';
+  }
+}
 let _replayVideoResult = { blob: null, filename: '', mime: 'video/mp4', savedNative: false };
 window._replayVideoBusy = false;
 let _replayVideoCancelFlag = false;
@@ -28044,6 +28075,20 @@ function openReplayVideoExport(){
   if(momChk) momChk.checked = (_replayVideoCfg.showMoments !== false);
   const outChk = document.getElementById('replayVideoOutroChk');
   if(outChk) outChk.checked = (_replayVideoCfg.showOutro !== false);
+  const rainChk = document.getElementById('replayVideoRainChk');
+  if(rainChk) rainChk.checked = (_replayVideoCfg.showRain !== false);
+  _syncReplayRainStatusUi();
+  if(window.ReplayRain && typeof ReplayRain.ensureTripRainData==='function' && (!_replayState.rainData || _replayState.rainData.status !== 'ready')){
+    const tok = _replayState.rainToken;
+    const cleanP = _replayPathClean(_replayState.trip);
+    ReplayRain.ensureTripRainData(_replayState.trip, cleanP, _replayState.rows).then(rd=>{
+      if(_replayState && _replayState.rainToken === tok){
+        _replayState.rainData = rd;
+        _syncReplayRainStatusUi();
+        if(typeof ReplayRain.syncLiveOverlay==='function') ReplayRain.syncLiveOverlay(_replayState);
+      }
+    }).catch(()=>{});
+  }
   const titleInp = document.getElementById('replayVideoTitleInput');
   if(titleInp && !titleInp.value){
     const t = _replayState.trip || {};
@@ -28286,6 +28331,27 @@ function _drawReplayVideoFrame(ctx, W, H, meta, videoFrac){
     _drawReplayVideoFallbackMap(ctx, W, mapH, path, pos, curTs);
   }
 
+  // 1b. Animasi hujan atmosferik di atas peta jika rute melewati hujan
+  if(meta.showRain && meta.rainSummary && meta.rainSummary.hasRain && window.ReplayRain && typeof ReplayRain.getRainAtTs==='function' && typeof ReplayRain.drawRainOverlay==='function'){
+    const rainNow = ReplayRain.getRainAtTs(meta.rainSummary, curTs);
+    if(rainNow.active){
+      const animSec = (typeof videoFrac === 'number' && Number.isFinite(videoFrac))
+        ? (videoFrac * (meta.durSec || 15))
+        : (performance.now() / 1000);
+      ReplayRain.drawRainOverlay(ctx, W, mapH, {
+        intensity: rainNow.intensity,
+        level: rainNow.level,
+        thunder: rainNow.thunder,
+        label: rainNow.label,
+        speedKmh: Number(r[1] || 0),
+        animSec,
+        compact: false,
+        badgeTop: isSq ? 82 : 90,
+        hideBadge: !!(meta.showOutro && typeof videoFrac === 'number' && videoFrac >= 0.87)
+      });
+    }
+  }
+
   // 2. Top & Bottom Map Scrims
   const topScrim = ctx.createLinearGradient(0, 0, 0, 130);
   topScrim.addColorStop(0, 'rgba(5,10,18,0.82)');
@@ -28508,8 +28574,10 @@ function _buildReplayVideoMeta(){
   const customTitle = titleEl && titleEl.value.trim() ? titleEl.value.trim() : 'GESITS TOURING';
   const momChk = document.getElementById('replayVideoMomentsChk');
   const outChk = document.getElementById('replayVideoOutroChk');
+  const rainChk = document.getElementById('replayVideoRainChk');
   const showMoments = momChk ? !!momChk.checked : (_replayVideoCfg.showMoments !== false);
   const showOutro = outChk ? !!outChk.checked : (_replayVideoCfg.showOutro !== false);
+  const showRain = rainChk ? !!rainChk.checked : (_replayVideoCfg.showRain !== false);
   const peaks = (showMoments && window.TouringSuite && typeof TouringSuite.computeReplayVideoPeaks==='function')
     ? TouringSuite.computeReplayVideoPeaks(_replayState.rows || []) : [];
   return {
@@ -28518,6 +28586,9 @@ function _buildReplayVideoMeta(){
     customTitle,
     showMoments,
     showOutro,
+    showRain,
+    durSec: _replayVideoCfg.durSec || 15,
+    rainSummary: _replayState.rainData || null,
     peaks,
     summaryLabel: parts.length ? parts.join(' · ') : 'GESITS EV Dashboard'
   };
@@ -28703,6 +28774,8 @@ async function startReplayVideoExport(){
   _replayVideoCfg.showMoments = momChk ? !!momChk.checked : (_replayVideoCfg.showMoments !== false);
   const outChk = document.getElementById('replayVideoOutroChk');
   _replayVideoCfg.showOutro = outChk ? !!outChk.checked : (_replayVideoCfg.showOutro !== false);
+  const rainChk = document.getElementById('replayVideoRainChk');
+  _replayVideoCfg.showRain = rainChk ? !!rainChk.checked : (_replayVideoCfg.showRain !== false);
 
   const isSq = (_replayVideoCfg.ratio === '1:1');
   const W = isSq ? 800 : 720, H = isSq ? 800 : 1280, FPS = _replayVideoCfg.fps || 30, DUR = _replayVideoCfg.durSec || 15;
@@ -28727,6 +28800,14 @@ async function startReplayVideoExport(){
   const progFill = document.getElementById('replayVideoProgFill');
   const previewCv = document.getElementById('replayVideoPreviewCanvas');
   const previewCtx = previewCv ? previewCv.getContext('2d') : null;
+
+  if(_replayVideoCfg.showRain && window.ReplayRain && typeof ReplayRain.ensureTripRainData==='function' && (!_replayState.rainData || _replayState.rainData.status !== 'ready')){
+    if(progTxt) progTxt.textContent = 'Mengecek riwayat cuaca hujan di rute…';
+    try{
+      _replayState.rainData = await ReplayRain.ensureTripRainData(_replayState.trip, _replayPathClean(_replayState.trip), rows);
+      _syncReplayRainStatusUi();
+    }catch(e){}
+  }
 
   const offCv = document.createElement('canvas');
   offCv.width = W; offCv.height = H;
@@ -28973,9 +29054,13 @@ function openTripReplay(idx){
   }
   const hasTimeLead=(rows.length && (rowStart - tStart > 20));
   const savedStyle=(function(){ try{ const v=localStorage.getItem('replay_map_style'); return (v==='night'||v==='satellite'||v==='hybrid')?v:'day'; }catch(e){ return 'day'; } })();
+  const rainToken = (_replayState.rainToken || 0) + 1;
+  const cachedRain = (window.ReplayRain && typeof ReplayRain.getCachedTripRain==='function')
+    ? ReplayRain.getCachedTripRain(t, cleanPath, rows) : null;
   _replayState={
     trip:t, tripIdx:idx, gpsFallbackMode, rows:rows, idx:0, curTs:tStart, tStart:tStart, tEnd:tEnd, hasTimeLead:hasTimeLead,
     snapToken:0, snapped:false,
+    rainToken, rainData:cachedRain,
     rafId:null, lastFrameMs:0, lastDomMs:0, lastTrailMs:0,
     timer:null, playing:false,
     speed:_replayState.speed||5, metric:_replayState.metric||'spd', heatMode:_replayState.heatMode||'route',
@@ -28992,7 +29077,17 @@ function openTripReplay(idx){
   if(gpxBtn) gpxBtn.style.display = (cleanPath.length >= 2) ? 'inline-flex' : 'none';
   const vidBtn=document.getElementById('replayExportVideoBtn');
   if(vidBtn) vidBtn.style.display = (rows.length >= 2) ? 'inline-flex' : 'none';
-  if(sub) sub.textContent=(t.isLive?'Trip Aktif · ':'')+new Date(t.date).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' · '+(gpsFallbackMode?`${cleanPath.length} titik GPS`:`${rows.length} sample`);
+  const baseSub=(t.isLive?'Trip Aktif · ':'')+new Date(t.date).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' · '+(gpsFallbackMode?`${cleanPath.length} titik GPS`:`${rows.length} sample`);
+  if(sub) sub.textContent = baseSub + (cachedRain && cachedRain.hasRain ? ` · ${cachedRain.hasThunder?'⛈️':'🌧️'} ${cachedRain.label}` : '');
+  if(window.ReplayRain && typeof ReplayRain.ensureTripRainData==='function' && rows.length >= 2){
+    ReplayRain.ensureTripRainData(t, cleanPath, rows).then(rd=>{
+      if(!_replayState || _replayState.rainToken !== rainToken) return;
+      _replayState.rainData = rd;
+      if(sub && rd && rd.hasRain) sub.textContent = baseSub + ` · ${rd.hasThunder?'⛈️':'🌧️'} ${rd.label} (~${rd.rainPct||1}%)`;
+      _syncReplayRainStatusUi();
+      if(typeof ReplayRain.syncLiveOverlay==='function') ReplayRain.syncLiveOverlay(_replayState);
+    }).catch(()=>{});
+  }
   if(!rows.length){ no.style.display='block'; stage.style.display='none'; }
   else {
     no.style.display='none'; stage.style.display='block';
@@ -29024,6 +29119,7 @@ function openTripReplay(idx){
 function closeTripReplay(){
   _replayVideoCancelFlag = true;
   window._replayVideoBusy = false;
+  try{ if(window.ReplayRain && typeof ReplayRain.stopLiveOverlay==='function') ReplayRain.stopLiveOverlay(); }catch(e){}
   const vm = document.getElementById('replayVideoModal');
   if(vm) vm.classList.remove('show');
   stopTripReplay(); _destroyReplayMap(); document.getElementById('tripReplayOverlay').classList.remove('show');

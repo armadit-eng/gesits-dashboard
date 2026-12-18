@@ -435,6 +435,16 @@
       ctx.fillText(it.val, bx + 14, by + 35);
     });
 
+    if(meta && meta.rainSummary && meta.rainSummary.hasRain){
+      const rs = meta.rainSummary;
+      const rIco = rs.hasThunder ? '⛈️' : '🌧️';
+      const rTxt = `${rIco} Melewati ${rs.label || 'Hujan'} (~${Math.max(1, rs.rainPct || 1)}% rute)`;
+      ctx.textAlign = 'center';
+      ctx.font = '700 12px Inter,Arial,sans-serif';
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillText(rTxt, W / 2, cy + cardH - 54);
+    }
+
     ctx.textAlign = 'center';
     ctx.font = '700 12px Inter,Arial,sans-serif';
     ctx.fillStyle = '#7fd8ff';

@@ -4390,6 +4390,7 @@ window.uiSvg=function(name,size=14){
         <div class="replay-map-wrap" id="replayMapWrap">
           <div id="replayMap" style="width:100%;height:100%"><div class="report-map-placeholder">Memuat rute Replay 3D…</div></div>
           <div class="replay-horizon-fade" id="replayHorizonFade"></div>
+          <canvas id="replayRainCanvas" class="replay-rain-canvas" aria-hidden="true"></canvas>
           <div class="replay-cam-bar">
             <button type="button" class="replay-hud-btn active" id="replayCamToggle" onclick="toggleReplayCameraMode()" title="Beralih tampilan 3D Navigasi / 2D Rute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span>3D Nav</span></button>
             <button type="button" class="replay-hud-btn" id="replayAngleToggle" onclick="cycleReplay3dAngle()" title="Ubah sudut kamera 3D (Belakang / Samping 3/4 / Horizontal)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Belakang</span></button>
@@ -4473,6 +4474,10 @@ window.uiSvg=function(name,size=14){
       <label class="replay-video-toggle">
         <input type="checkbox" id="replayVideoOutroChk" checked>
         <span><strong>Kartu Outro ala Relive</strong> — tutup video dengan scorecard ringkasan perjalanan</span>
+      </label>
+      <label class="replay-video-toggle">
+        <input type="checkbox" id="replayVideoRainChk" checked>
+        <span><strong>Animasi Hujan Otomatis</strong> — tampilkan hujan saat rute melewati area hujan <em id="replayVideoRainStatus" class="replay-rain-status">Mengecek cuaca…</em></span>
       </label>
       <div class="replay-video-hint" id="replayVideoSetupHint">Menggunakan tampilan peta &amp; grafik yang sedang aktif di Replay.</div>
       <div class="modal-actions" style="margin-top:14px">
@@ -6556,6 +6561,7 @@ const APP_VERSION_CODE = 126;
 <script src="./js/rider-pro.js"></script>
 <script src="./js/touring-poster.js"></script>
 <script src="./js/ride-energy-profiler.js"></script>
+<script src="./js/replay-rain.js"></script>
 <script src="./js/touring-suite.js"></script>
 <script src="./js/motion.js"></script>
 </body>
