@@ -192,6 +192,8 @@ public final class NativeMapStreamer {
 
     // ── pengiriman ──
     private static boolean gpsWarned = false;
+    private static volatile boolean useGpsCfg = true;
+    private static long lastGpsRecoverMs = 0;
     private static String lastSig = "";
     private static long lastSendMs = 0;
     private static long lastWriteMs = 0;
@@ -232,6 +234,7 @@ public final class NativeMapStreamer {
             layout = "split".equals(c.optString("layout", "full")) ? "split" : "full";
             riderLow = !"center".equals(c.optString("rider", "low"));
             final boolean useGps = c.optBoolean("gps", true);
+            useGpsCfg = useGps;
             if (!nextStyle.equals(prevStyle)) failedAt.clear();
             String nextPm = c.optString("pm", "off");
             if (!nextPm.equals(pmMode)) { pmMode = nextPm; mem.evictAll(); failedAt.clear(); }
@@ -239,6 +242,7 @@ public final class NativeMapStreamer {
             if (running) {
                 lastSig = "";
                 tilesLoaded++;                        // paksa render ulang segera saat style/zoom/ukuran diperbarui
+                if (useGps) ensureGpsAlive();
                 return;
             }
             app = ctx.getApplicationContext();
@@ -259,8 +263,10 @@ public final class NativeMapStreamer {
                 wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "gesits:nativemap");
                 wakeLock.acquire(8 * 60 * 60 * 1000L);       // batas aman 8 jam (butuh izin WAKE_LOCK di manifest)
             } catch (Exception e) { Log.w(TAG, "wakelock gagal: " + e.getMessage()); }
-            startLocationService();                    // service foreground tipe location → GPS tetap hidup di latar belakang
-            if (useGps) h.post(NativeMapStreamer::registerGps);
+            if (useGps) {
+                startLocationService();                // service foreground tipe location → pemilik GPS latar belakang
+                h.post(() -> { if (!NativeMapService.isForegroundActive()) registerGps(); });
+            }
             h.postDelayed(loop, 800);
             Log.i(TAG, "start zoom=" + zoom + " " + outW + "x" + outH + " tiles=" + tileUrls.length);
         } catch (Exception e) {
@@ -308,6 +314,8 @@ public final class NativeMapStreamer {
         yieldToWebView = yield;
         if (!yield && running) {
             lastSig = "";
+            lastSinkMs = 0; // langsung kirim fix GPS segar berikutnya ke WebView saat layar mati / app pause
+            ensureGpsAlive();
             final Handler hh = h;
             if (hh != null) {
                 hh.removeCallbacks(loop);
@@ -588,23 +596,26 @@ public final class NativeMapStreamer {
             long now = System.currentTimeMillis();
             if (o.has("lat") && o.has("lng")) {
                 double jl = o.getDouble("lat"), jg = o.getDouble("lng"), jsAcc = o.optDouble("acc", 0);
-                if (now - gpsTs > 3000) {                                    // GPS native sepi → pakai posisi dari JS
-                    lat = jl; lng = jg; accM = jsAcc;
+                long posAge = o.optLong("posAge", -1);
+                boolean jsFresh = (posAge < 0) || (posAge <= 4500L);
+                if (Double.isNaN(lat) || (now - gpsTs > 4500L && jsFresh)) {
+                    lat = jl; lng = jg;
+                    if (jsAcc > 0) accM = jsAcc;
                     if (o.has("hdg")) hdg = (float) o.optDouble("hdg", hdg);
                     if (o.has("spd")) spdKmh = o.optDouble("spd", spdKmh);
                     posTs = now;
                     final Handler hh = h;
                     if (hh != null) hh.post(() -> { updateRouteIdx(); advanceStep(); });
-                } else {
+                } else if (jsFresh) {
                     // Dua sumber posisi aktif (GPS native & fused WebView): catat selisihnya, dan pakai yang jauh lebih akurat.
                     double diff = haversine(lat, lng, jl, jg);
                     if (diff > 30 && now - lastDiffLogMs > 15000) {
                         lastDiffLogMs = now;
                         Log.w(TAG, "posisi native vs JS beda " + Math.round(diff) + " m (native " + fixProv + " ±" + Math.round(accM) + " m, JS ±" + Math.round(jsAcc) + " m)");
                     }
-                    if (jsAcc > 0 && accM > 30 && accM > 2 * jsAcc) {
+                    if (jsAcc > 0 && jsAcc <= 25 && accM > 35 && accM > 2 * jsAcc) {
                         lat = jl; lng = jg; accM = jsAcc; posTs = now;
-                        preferJsUntil = now + 3000;
+                        preferJsUntil = now + 2500L;
                         final Handler hh = h;
                         if (hh != null) hh.post(() -> { updateRouteIdx(); advanceStep(); });
                     }
@@ -616,43 +627,91 @@ public final class NativeMapStreamer {
     // ═════════════════════════ GPS native ═════════════════════════
 
     private static void startLocationService() {
+        if (app == null) return;
         try {
             Intent i = new Intent(app, NativeMapService.class);
             if (Build.VERSION.SDK_INT >= 26) app.startForegroundService(i); else app.startService(i);
         } catch (Exception e) {
-            Log.w(TAG, "service lokasi gagal dijalankan: " + e.getMessage() + " — cek deklarasi NativeMapService di AndroidManifest.xml");
+            Log.w(TAG, "service lokasi gagal dijalankan: " + e.getMessage() + " — cek izin & deklarasi NativeMapService di AndroidManifest.xml");
+        }
+    }
+
+    /** Dipanggil NativeMapService tepat setelah startForeground(LOCATION) berhasil. */
+    public static void onLocationServiceReady() {
+        // Lepas listener fallback di NativeMapStreamer agar tidak dobel; NativeMapService kini pemilik resmi GPS
+        try { if (lm != null) lm.removeUpdates(gpsListener); } catch (Exception ignored) {}
+        lm = null;
+        lastSinkMs = 0;
+        Log.i(TAG, "NativeMapService siap sebagai pemilik GPS latar belakang");
+    }
+
+    /** Pastikan service foreground & listener GPS hidup saat layar mati atau setelah sinyal GPS sepi. */
+    public static void ensureGpsAlive() {
+        if (!running || !useGpsCfg || app == null) return;
+        long now = System.currentTimeMillis();
+        if (NativeMapService.isForegroundActive()) {
+            if (gpsTs == 0 || (now - gpsTs) > 10000L) {
+                lastGpsRecoverMs = now;
+                NativeMapService.rebindGps();
+            }
+            return;
+        }
+        lastGpsRecoverMs = now;
+        startLocationService();
+        final Handler hh = h;
+        if (hh != null) hh.post(NativeMapStreamer::registerGps);
+    }
+
+    /** Penerima fix GPS terpadu dari NativeMapService maupun fallback listener. */
+    public static void onLocationFromService(Location l) {
+        if (l == null) return;
+        handleLocation(l);
+    }
+
+    private static void handleLocation(Location l) {
+        long now = System.currentTimeMillis();
+        String prov = String.valueOf(l.getProvider());
+        float acc = l.hasAccuracy() ? l.getAccuracy() : 999f;
+        // Jangan biarkan preferJsUntil memblokir fix GPS segar jika native GPS sudah sepi >2.5 dtk atau fix sangat akurat
+        if (now < preferJsUntil && (now - gpsTs) <= 2500L && acc > 35f && acc > accM) return;
+        // Dua provider (GPS + fused): jangan timpa fix segar yang akurat dengan provider lain yang jauh lebih kasar
+        if (LocationManager.NETWORK_PROVIDER.equals(prov)
+                && !LocationManager.NETWORK_PROVIDER.equals(fixProv)
+                && (now - gpsTs) < 8000L && accM > 0 && accM <= 35f) return;
+        if (now - gpsTs < 4000L && !prov.equals(fixProv) && accM > 0 && acc > accM * 1.35) return;
+
+        boolean wasStale = (gpsTs == 0 || (now - gpsTs) > 4000L);
+        fixProv = prov; accM = acc;
+        if (now - lastAccLogMs > 30000) { lastAccLogMs = now; Log.i(TAG, "GPS " + prov + " akurasi ±" + Math.round(acc) + " m"); }
+        lat = l.getLatitude(); lng = l.getLongitude();
+        float sp = l.hasSpeed() ? l.getSpeed() : 0f;
+        spdKmh = sp * 3.6;
+        if (l.hasBearing() && sp > 1.5f) {
+            float diff = ((l.getBearing() - hdg + 540f) % 360f) - 180f;
+            hdg = (hdg + diff * 0.6f + 360f) % 360f;
+        }
+        gpsTs = now; posTs = now;
+        final Handler hh = h;
+        if (hh != null) {
+            hh.post(() -> { updateRouteIdx(); advanceStep(); });
+        } else {
+            updateRouteIdx(); advanceStep();
+        }
+        if (l.hasAltitude()) {                     // elevasi native (EMA ringan supaya tidak melompat)
+            double a = l.getAltitude();
+            natAlt = Double.isNaN(natAlt) ? a : natAlt * 0.7 + a * 0.3;
+            natAltTs = now;
+        }
+        GpsSink gs = gpsSink;                      // teruskan ke JS (≤1x/dtk, langsung bila sebelumnya sepi) supaya trip, navigasi & AT+NAV tetap hidup
+        if (gs != null && (wasStale || now - lastSinkMs >= 850L)) {
+            lastSinkMs = now;
+            try { gs.onFix(lat, lng, sp, l.hasSpeed(), l.getBearing(), l.hasBearing(), acc, l.getAltitude(), l.hasAltitude()); } catch (Throwable ignored) {}
         }
     }
 
     private static final LocationListener gpsListener = new LocationListener() {
         @Override public void onLocationChanged(Location l) {
-            long now = System.currentTimeMillis();
-            String prov = String.valueOf(l.getProvider());
-            float acc = l.hasAccuracy() ? l.getAccuracy() : 999f;
-            if (now < preferJsUntil && acc > accM) return;   // posisi JS lebih akurat sedang dipakai
-            // Dua provider (GPS + fused): jangan timpa fix segar yang lebih akurat dengan fix dari provider lain yang lebih kasar.
-            if (now - gpsTs < 4000 && !prov.equals(fixProv) && accM > 0 && acc > accM * 1.3) return;
-            fixProv = prov; accM = acc;
-            if (now - lastAccLogMs > 30000) { lastAccLogMs = now; Log.i(TAG, "GPS " + prov + " akurasi ±" + Math.round(acc) + " m"); }
-            lat = l.getLatitude(); lng = l.getLongitude();
-            float sp = l.hasSpeed() ? l.getSpeed() : 0f;
-            spdKmh = sp * 3.6;
-            if (l.hasBearing() && sp > 1.5f) {
-                float diff = ((l.getBearing() - hdg + 540f) % 360f) - 180f;
-                hdg = (hdg + diff * 0.6f + 360f) % 360f;
-            }
-            gpsTs = now; posTs = now;
-            updateRouteIdx(); advanceStep();           // evaluasi di SETIAP fix, bukan hanya tiap siklus kirim
-            if (l.hasAltitude()) {                     // elevasi native (EMA ringan supaya tidak melompat)
-                double a = l.getAltitude();
-                natAlt = Double.isNaN(natAlt) ? a : natAlt * 0.7 + a * 0.3;
-                natAltTs = now;
-            }
-            GpsSink gs = gpsSink;                      // teruskan ke JS (≤1x/dtk) supaya trip, tanjakan, AT+NAV tetap hidup saat layar mati
-            if (gs != null && now - lastSinkMs >= 900) {
-                lastSinkMs = now;
-                try { gs.onFix(lat, lng, sp, l.hasSpeed(), l.getBearing(), l.hasBearing(), acc, l.getAltitude(), l.hasAltitude()); } catch (Throwable ignored) {}
-            }
+            if (l != null) handleLocation(l);
         }
         @Override public void onStatusChanged(String p, int s, Bundle e) {}
         @Override public void onProviderEnabled(String p) {}
@@ -661,22 +720,25 @@ public final class NativeMapStreamer {
 
     private static void registerGps() {
         try {
+            if (app == null || ht == null || NativeMapService.isForegroundActive()) return;
             boolean hasFine = app.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
             boolean hasCoarse = app.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
             if (!hasFine && !hasCoarse) {
                 Log.w(TAG, "izin lokasi belum ada → posisi hanya dari JS");
                 return;
             }
-            lm = (LocationManager) app.getSystemService(Context.LOCATION_SERVICE);
+            if (lm == null) lm = (LocationManager) app.getSystemService(Context.LOCATION_SERVICE);
             if (lm != null) {
-                if (hasFine) {
+                try { lm.removeUpdates(gpsListener); } catch (Exception ignored) {}
+                List<String> provs = lm.getAllProviders();
+                if (hasFine && provs != null && provs.contains(LocationManager.GPS_PROVIDER)) {
                     lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, gpsListener, ht.getLooper());
-                } else if (lm.getAllProviders().contains(LocationManager.NETWORK_PROVIDER)) {
-                    lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 1000, 0, gpsListener, ht.getLooper());
                 }
-                // Android 12+: provider "fused" (GPS + Wi-Fi + sensor, seperti Google Maps) sering jauh lebih akurat daripada GPS mentah.
+                if (provs != null && provs.contains(LocationManager.NETWORK_PROVIDER)) {
+                    lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2500, 5, gpsListener, ht.getLooper());
+                }
                 try {
-                    if (Build.VERSION.SDK_INT >= 31 && lm.getAllProviders().contains("fused"))
+                    if (Build.VERSION.SDK_INT >= 31 && provs != null && provs.contains("fused"))
                         lm.requestLocationUpdates("fused", 1000, 0, gpsListener, ht.getLooper());
                 } catch (Exception e) { Log.w(TAG, "provider fused tidak tersedia: " + e.getMessage()); }
             }
@@ -721,8 +783,14 @@ public final class NativeMapStreamer {
             return 800;
         }
         if (yieldToWebView) { why = "webview aktif"; return 450; }
-        if (gpsTs > 0 && now - gpsTs > 8000) {
-            if (!gpsWarned) { gpsWarned = true; Log.w(TAG, "GPS native tidak update >8 dtk (di latar belakang butuh service tipe location + izin lokasi)"); }
+        if (useGpsCfg && (gpsTs == 0 || now - gpsTs > 10000L)) {
+            if (!gpsWarned && gpsTs > 0) {
+                gpsWarned = true;
+                Log.w(TAG, "GPS native tidak update >10 dtk (svcFgs=" + NativeMapService.isForegroundActive() + ") — coba rebind");
+            }
+            if (now - lastGpsRecoverMs >= 12000L) {
+                ensureGpsAlive();
+            }
         } else gpsWarned = false;
         updateRouteIdx();
         advanceStep();
@@ -761,7 +829,7 @@ public final class NativeMapStreamer {
         int[] q = bt == null ? new int[] { -1, -1 } : queueStatus(bt);
         Route r = route;
         Log.i(TAG, "hb ticks=" + ticks + " terkirim=" + sentCount + " alasan=[" + why + "]"
-                + " gpsUmur=" + (gpsTs == 0 ? -1 : (now - gpsTs) / 1000) + "s kirimUmur=" + (lastSendMs == 0 ? -1 : (now - lastSendMs) / 1000) + "s"
+                + " gpsUmur=" + (gpsTs == 0 ? -1 : (now - gpsTs) / 1000) + "s svcFgs=" + NativeMapService.isForegroundActive() + " kirimUmur=" + (lastSendMs == 0 ? -1 : (now - lastSendMs) / 1000) + "s"
                 + " antrean=" + q[0] + "/" + q[1] + "ms bt=" + (bt != null && bt.isConnected())
                 + " rute=" + (r == null ? "-" : r.lng.length + "pt/" + r.steps.size() + "step") + " step=" + stepIdx
                 + " tile(muat/gagal)=" + loading.size() + "/" + failedAt.size()

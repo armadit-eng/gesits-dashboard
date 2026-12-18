@@ -2046,9 +2046,14 @@ public class MainActivity extends Activity {
         public void refreshNativeGps() {
             runOnUiThread(() -> {
                 if (!isFinishing() && !isDestroyed() && hasAnyLocationPermission()) {
-                    stopForegroundGpsUpdates();
-                    startForegroundGpsUpdates();
-                    seedInitialGpsFix();
+                    if (NativeMapStreamer.isRunning()) {
+                        NativeMapStreamer.ensureGpsAlive();
+                    }
+                    if (!isActivityPaused || !NativeMapService.isForegroundActive()) {
+                        stopForegroundGpsUpdates();
+                        startForegroundGpsUpdates();
+                        seedInitialGpsFix();
+                    }
                 }
             });
         }
@@ -4365,6 +4370,8 @@ public class MainActivity extends Activity {
         }
     }
 
+    private volatile boolean isActivityPaused = false;
+
     private final android.location.LocationListener fgLocationListener = new android.location.LocationListener() {
         @Override
         public void onLocationChanged(Location loc) {
@@ -4389,6 +4396,9 @@ public class MainActivity extends Activity {
             fgLastProvider = prov;
             if (now - fgLastDispatchMs < 350L) return;
             fgLastDispatchMs = now;
+            if (NativeMapStreamer.isRunning() && !NativeMapService.isForegroundActive()) {
+                NativeMapStreamer.onLocationFromService(loc);
+            }
             dispatchNativeGpsToWebView(loc);
         }
         @Override public void onStatusChanged(String provider, int status, Bundle extras) {}
@@ -4446,11 +4456,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        isActivityPaused = true;
         if (NativeMapStreamer.isRunning()) {
             NativeMapStreamer.setYieldToWebView(false);
+            NativeMapStreamer.ensureGpsAlive();
         }
         boolean keep = LiveHudBus.liveActive || ScreenCaptureService.mirrorActive || keepAliveMatrixMaps || NativeMapStreamer.isRunning();
-        if (!keep || NativeMapStreamer.isRunning()) {
+        if (!keep || (NativeMapStreamer.isRunning() && NativeMapService.isForegroundActive())) {
             stopForegroundGpsUpdates();
         }
         // Selama layar Live Streaming terbuka, WebView harus tetap jalan: data HUD datang dari JavaScript-nya.
@@ -4482,8 +4494,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        isActivityPaused = false;
         KeepAliveWebView.forceVisible = false;    // Activity di depan lagi: visibility normal
         startForegroundGpsUpdates();
+        if (NativeMapStreamer.isRunning()) {
+            NativeMapStreamer.ensureGpsAlive();
+        }
         if (huScreenDimmed) {
             try {
                 android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();

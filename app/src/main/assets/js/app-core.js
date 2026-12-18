@@ -11896,6 +11896,7 @@ function nativeMapPush(){
     }
     if(userLat!=null && userLng!=null){
       o.lat = userLat; o.lng = userLng; o.hdg = userHeading||0;
+      if(userPosTs>0) o.posAge = Math.max(0, Date.now()-userPosTs);
       if(userAcc>0 && (Date.now()-userPosTs)<3000) o.acc = userAcc;
       if(userSpeedKmh!=null && (Date.now()-userSpeedTs)<5000) o.spd = userSpeedKmh;
     }
@@ -16959,16 +16960,20 @@ function initMap(){
       if(_altBaseline === null) _altBaseline = userAltitude; // baseline blm keisi (mis. GPS fix baru dapat setelah trip udah jalan)
       _trackAltitudeTrend(userAltitude);
     }
-    userMarker.setLngLat((window.arMapsActive && navActive && Array.isArray(window._arDisplayPos) && window._arDisplayPos.length === 2) ? window._arDisplayPos : [userLng,userLat]);
-    if(navActive && !localStorage.getItem(MARKER_KEY)){
-      if(typeof getNavCursorStyle==='function' && getNavCursorStyle()==='rider3d'){
-        if(typeof _refreshNav3dMarkerPose==='function') _refreshNav3dMarkerPose();
-      } else if(typeof userMarker.setRotation==='function'){
-        userMarker.setRotation(userHeading||0);
+    try{
+      if(userMarker){
+        userMarker.setLngLat((window.arMapsActive && navActive && Array.isArray(window._arDisplayPos) && window._arDisplayPos.length === 2) ? window._arDisplayPos : [userLng,userLat]);
+        if(navActive && !localStorage.getItem(MARKER_KEY)){
+          if(typeof getNavCursorStyle==='function' && getNavCursorStyle()==='rider3d'){
+            if(typeof _refreshNav3dMarkerPose==='function') _refreshNav3dMarkerPose();
+          } else if(typeof userMarker.setRotation==='function'){
+            userMarker.setRotation(userHeading||0);
+          }
+        }
       }
-    }
+    }catch(e){}
     recordTripPoint(userLng,userLat);
-    if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(false);
+    try{ if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(false); }catch(e){}
     if(typeof _gesitsLiveFeaturesOnGeo==='function') _gesitsLiveFeaturesOnGeo();
     if(typeof _spRefreshHomeCardExtras==='function') _spRefreshHomeCardExtras();
     if(typeof _spRefreshModalLive==='function') _spRefreshModalLive();
@@ -16998,28 +17003,32 @@ function initMap(){
     }
     const _arControlsMap = !!(typeof window !== 'undefined' && window.arMapsActive && window.arMapViewMode !== 'hud');
     if(navActive){
-      checkReroute();
-      updateStepDisplay();
-      updateOverlayWeatherElev();
+      try{ checkReroute(); }catch(e){}
+      try{ updateStepDisplay(); }catch(e){}
+      try{ updateOverlayWeatherElev(); }catch(e){}
       if(!userPannedMap && !_arControlsMap){
-        const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
-        const off = (typeof getNavCamOffset==='function') ? getNavCamOffset() : [0,0];
-        if(_mapVisible){
-          mapInstance.easeTo({center:[userLng,userLat],bearing:cam.bearing,pitch:cam.pitch,offset:off,duration:400});
-        } else if(_midNeedsMap){
-          mapInstance.jumpTo({center:[userLng,userLat],bearing:cam.bearing,pitch:cam.pitch,offset:off});
-        }
+        try{
+          const cam = (typeof getNav3dCamera==='function') ? getNav3dCamera(userHeading) : {bearing:userHeading, pitch:62};
+          const off = (typeof getNavCamOffset==='function') ? getNavCamOffset() : [0,0];
+          if(_mapVisible){
+            mapInstance.easeTo({center:[userLng,userLat],bearing:cam.bearing,pitch:cam.pitch,offset:off,duration:400});
+          } else if(_midNeedsMap){
+            mapInstance.jumpTo({center:[userLng,userLat],bearing:cam.bearing,pitch:cam.pitch,offset:off});
+          }
+        }catch(e){}
       }
       // Marker selalu update koordinat — dan di-render ulang 3D sesuai bearing/pitch peta
     } else if(!userPannedMap && !_arControlsMap){
       // Free ride/drive sekarang juga ikut heading motor (dulu selalu
       // north-up/statis) — biar AT+MAPS yg dikirim ke MID nunjukin arah
       // jalan yg sebenernya, bukan cuma pas navigasi aktif doang.
-      if(_mapVisible){
-        mapInstance.easeTo({center:[userLng,userLat],bearing:userHeading,duration:600});
-      } else if(_midNeedsMap){
-        mapInstance.jumpTo({center:[userLng,userLat],bearing:userHeading});
-      }
+      try{
+        if(_mapVisible){
+          mapInstance.easeTo({center:[userLng,userLat],bearing:userHeading,duration:600});
+        } else if(_midNeedsMap){
+          mapInstance.jumpTo({center:[userLng,userLat],bearing:userHeading});
+        }
+      }catch(e){}
     }
   };
   // Fix dari GPS native (MainActivity foreground/initial seed & NativeMapStreamer saat layar mati).
@@ -17084,10 +17093,15 @@ function initMap(){
     };
     if(!window._geoWatchdogBound){
       window._geoWatchdogBound = true;
-      setInterval(()=>{
-        if(document.hidden) return;
+      bgSafeInterval(()=>{
         const lastFixAge = Date.now() - Math.max(_lastWebGeoTs || 0, userPosTs || 0);
-        if((_geoWatchId === null && !_geoRetryTimer) || lastFixAge > 14000){
+        if(document.hidden){
+          if((navActive || isConnected) && lastFixAge > 10000){
+            try{ if(window.Android && typeof Android.refreshNativeGps === 'function') Android.refreshNativeGps(); }catch(_){}
+          }
+          return;
+        }
+        if((_geoWatchId === null && !_geoRetryTimer) || lastFixAge > 12000){
           if(typeof window._startWebGeoWatch === 'function') window._startWebGeoWatch(true);
           try{ if(window.Android && typeof Android.refreshNativeGps === 'function') Android.refreshNativeGps(); }catch(_){}
         }
