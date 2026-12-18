@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.146",
-  "versionCode": 127,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.146/GesitsDashboard-v1.0.1.146-vc127-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.146",
-  "notes": "- Add weather and rain effect simulation for trip replay"
+  "version": "1.0.1.147",
+  "versionCode": 128,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.147/GesitsDashboard-v1.0.1.147-vc128-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.147",
+  "notes": "- Optimize native map service and GPS streaming logic"
 }
