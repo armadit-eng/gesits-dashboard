@@ -1906,13 +1906,13 @@ function motoImgFallback(img){
     </div>
   </div>
 
-  <!-- Mapbox container -->
+  <!-- MapLibre (OSM) container -->
   <div id="mapContainer" style="flex:1;position:relative;min-height:0">
     <div id="mapPlaceholder" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px;color:var(--muted);font-size:13px;background:var(--card)">
       <div style="opacity:.8;display:flex;justify-content:center"><span style="display:inline-flex;width:40px;height:40px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span></div>
-      <div style="font-weight:600">Token Mapbox belum diatur</div>
-      <button onclick="openSettings()" style="background:var(--green);color:var(--on-primary);border:none;border-radius:10px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;margin-top:4px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Atur Token</button>
-      <div style="font-size:11px;opacity:.7">atau pilih sumber peta <b>OSM (Gratis)</b> di Pengaturan — tanpa token</div>
+      <div style="font-weight:600">Menyiapkan peta OpenStreetMap…</div>
+      <button onclick="if(typeof initMap==='function')initMap()" style="background:var(--green);color:var(--on-primary);border:none;border-radius:10px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;margin-top:4px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span>Muat Peta</button>
+      <div style="font-size:11px;opacity:.7">Menggunakan peta gratis <b>OpenStreetMap (OSM)</b> tanpa API key</div>
     </div>
     <div id="mapAttribution" style="display:none;position:absolute;bottom:4px;right:8px;z-index:5;font-size:9px;color:rgba(255,255,255,0.45);pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6)"></div>
   </div>
@@ -4522,7 +4522,7 @@ window.uiSvg=function(name,size=14){
 <div class="modal-overlay" id="donationModal">
   <div class="modal">
     <h3><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></span>Dukung Pengembangan App</h3>
-    <p>App ini dikembangin &amp; dirawat sendirian di waktu luang. Kalau kerasa manfaatnya, boleh banget traktir kopi lewat transfer di bawah — sepenuhnya sukarela, gak wajib buat tetap pakai app.</p>
+    <p>Aplikasi ini dikembangkan gratis untuk komunitas rider. Jika terasa bermanfaat, Anda bisa memberi dukungan sukarela melalui Trakteer (mendukung QRIS, GoPay, DANA, OVO &amp; transfer bank) tanpa menampilkan nomor pribadi.</p>
     <div id="donationModalBody"></div>
     <div class="modal-actions">
       <button class="modal-btn cancel" onclick="closeModal('donationModal')">TUTUP</button>
@@ -5249,31 +5249,14 @@ window.uiSvg=function(name,size=14){
     <details class="settings-sec-acc" id="setSecMap" open>
       <summary>
         <span class="settings-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span>
-        <span class="settings-sec-meta"><span class="settings-sec-title">Sumber Peta Navigasi</span><span class="settings-sec-sub">OSM gratis, MapTiler &amp; Mapbox token</span></span>
+        <span class="settings-sec-meta"><span class="settings-sec-title">Sumber Peta Navigasi</span><span class="settings-sec-sub">OpenStreetMap (OSM) · 100% gratis tanpa token</span></span>
         <span class="settings-sec-chev">▾</span>
       </summary>
       <div class="settings-sec-body">
     <div class="preset-row" id="providerBtns" style="margin-bottom:8px">
-      <button type="button" class="preset-btn" id="provBtnMapbox" onclick="pickProvider('mapbox')">Mapbox</button>
-      <button type="button" class="preset-btn" id="provBtnOsm" onclick="pickProvider('osm')">OSM (Gratis)</button>
-      <button type="button" class="preset-btn" id="provBtnMaptiler" onclick="pickProvider('maptiler')">MapTiler</button>
+      <button type="button" class="preset-btn active" id="provBtnOsm" onclick="pickProvider('osm')">OpenStreetMap (Gratis)</button>
     </div>
-    <div class="uuid-tip" id="providerHint"></div>
-    <div id="mapboxTokenWrap">
-      <div style="font-size:13px;font-weight:600;margin-bottom:8px;margin-top:12px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2 19 4M12.5 10.5a4.5 4.5 0 1 1-6.36 6.36 4.5 4.5 0 0 1 6.36-6.36zM19 4l-9 9M15 9l3 3"/></svg></span>Mapbox Access Token</div>
-      <div class="token-field">
-        <label>Token (pk.eyJ1...)</label>
-        <input id="inMapboxToken" type="text" placeholder="pk.eyJ1Ijoixxxxxxxx...">
-      </div>
-    </div>
-    <div id="maptilerKeyWrap" style="display:none">
-      <div style="font-size:13px;font-weight:600;margin-bottom:8px;margin-top:12px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2 19 4M12.5 10.5a4.5 4.5 0 1 1-6.36 6.36 4.5 4.5 0 0 1 6.36-6.36zM19 4l-9 9M15 9l3 3"/></svg></span>MapTiler API Key</div>
-      <div class="token-field">
-        <label>API Key</label>
-        <input id="inMaptilerKey" type="text" placeholder="xxxxxxxxxxxxxxxxxxxxxxxx">
-      </div>
-      <div class="uuid-tip">Daftar gratis di <b>maptiler.com</b> → API Keys → create key. Free tier 100K tiles/bulan — lebih dari cukup untuk pemakaian harian.</div>
-    </div>
+    <div class="uuid-tip" id="providerHint">100% gratis tanpa token — siang &amp; malam pakai OpenFreeMap/OSM, Satelit pakai Esri, Satelit Hybrid pakai Esri + jalan/label OSM, serta mendukung Peta Offline (.pmtiles &amp; tile cache).</div>
       </div>
     </details>
     <details class="settings-sec-acc" id="setSecBatt" open>
@@ -5725,55 +5708,55 @@ window.uiSvg=function(name,size=14){
 
 // ── Dialog donasi ────────────────────────────────────────────────────
 // Muncul TIAP kali app dibuka (sesuai request), abis splash screen ilang.
-// EDIT DI SINI aja buat ganti info rekening/e-wallet — gak perlu ubah HTML.
+// Menggunakan link Trakteer resmi agar tidak memajang nomor HP/rekening pribadi.
 const DONATION_INFO = {
-  bank: {
-    name: 'BSI',                 // ganti nama bank
-    account: '4265434330',       // ganti nomor rekening
-    holder: 'ADITYA'
-  },
-  ewallet: {
-    name: 'GoPay / DANA',  // ganti nama e-wallet (bisa satu atau gabung)
-    number: '081296487896',      // ganti nomor e-wallet
-    holder: 'ADITYA'
-  }
+  platform: 'Trakteer',
+  url: 'https://trakteer.id/aditya23456789101112131415',
+  methods: 'QRIS · GoPay · DANA · OVO · ShopeePay · Transfer Bank'
 };
+
+function openDonationTrakteer(){
+  const url = DONATION_INFO.url;
+  if(typeof Android !== 'undefined' && Android.openUrl){
+    try{ Android.openUrl(url); return; }catch(e){}
+  }
+  try{ window.open(url, '_blank', 'noopener'); }catch(e){
+    copyDonationText(url, 'Link Trakteer');
+  }
+}
 
 function copyDonationText(text, label){
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(()=>{
-      showToast(label + ' disalin: ' + text);
+      showToast((label || 'Link') + ' disalin');
     }).catch(()=>{
-      showToast('Gagal copy, salin manual ya');
+      showToast('Gagal menyalin, buka langsung tombol Trakteer');
     });
   } else {
-    showToast('Clipboard gak didukung di sini');
+    showToast('Clipboard tidak didukung di perangkat ini');
   }
 }
 
 function renderDonationModal(){
   const el = document.getElementById('donationModalBody');
   if(!el) return;
-  const b = DONATION_INFO.bank, e = DONATION_INFO.ewallet;
   el.innerHTML = `
-    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px">
-      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Transfer Bank</div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <div>
-          <div style="font-size:15px;font-weight:700">${b.name} — ${b.account}</div>
-          <div style="font-size:12px;color:var(--muted)">a.n. ${b.holder}</div>
-        </div>
-        <button class="modal-btn" style="white-space:nowrap" onclick="copyDonationText('${b.account}','No. rekening')">Copy</button>
+    <div style="background:var(--card);border:1px solid rgba(var(--green-rgb),.32);border-radius:14px;padding:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+        <span style="font-size:11px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.5px">Trakteer Resmi</span>
+        <span style="font-size:10px;padding:2px 8px;border-radius:999px;background:rgba(var(--green-rgb),.12);color:var(--green);font-weight:700">Aman &amp; Resmi</span>
       </div>
-    </div>
-    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px">
-      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">E-Wallet</div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <div>
-          <div style="font-size:15px;font-weight:700">${e.name} — ${e.number}</div>
-          <div style="font-size:12px;color:var(--muted)">a.n. ${e.holder}</div>
-        </div>
-        <button class="modal-btn" style="white-space:nowrap" onclick="copyDonationText('${e.number}','No. e-wallet')">Copy</button>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">${DONATION_INFO.methods}</div>
+      <div style="font-size:11px;color:var(--text);background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:8px 10px;word-break:break-all;margin-bottom:12px;font-family:monospace">${DONATION_INFO.url}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="modal-btn primary" style="flex:1;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px" onclick="openDonationTrakteer()">
+          <span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></span>
+          <span>Buka Trakteer</span>
+        </button>
+        <button type="button" class="modal-btn" style="min-height:44px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px" onclick="copyDonationText('${DONATION_INFO.url}','Link Trakteer')">
+          <span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span>
+          <span>Salin</span>
+        </button>
       </div>
     </div>`;
 }
@@ -5960,7 +5943,6 @@ const APP_VERSION_CODE = 122;
             <div class="about-credit-row"><b>OpenFreeMap</b> — Penyedia <i>vector tiles</i> ringan untuk tampilan peta 3D dan gaya modern bebas API key.</div>
             <div class="about-credit-row"><b>Esri &amp; Maxar World Imagery</b> — Citra satelit resolusi tinggi untuk tampilan Satelit dan Hybrid.</div>
             <div class="about-credit-row"><b>Nominatim &amp; Overpass API</b> — Pencarian alamat, <i>reverse geocoding</i> nama lokasi, dan kueri POI/fasilitas.</div>
-            <div class="about-credit-row"><b>Mapbox &amp; MapTiler (Opsional)</b> — Aktif hanya apabila pengguna memasukkan API key pribadi di menu Pengaturan.</div>
           </div>
         </div>
 
@@ -6077,14 +6059,19 @@ const APP_VERSION_CODE = 122;
       <button type="button" class="rate-tag-chip" data-tag="Perlu Perbaikan" onclick="toggleRateTag(this)">Perlu Perbaikan</button>
     </div>
 
-    <textarea id="rateCommentInput" class="rate-comment-box" maxlength="280" placeholder="Tulis saran, laporan bug, atau ide fitur baru untuk pengembangan gratis selanjutnya (opsional)..."></textarea>
+    <textarea id="rateCommentInput" class="rate-comment-box" maxlength="280" placeholder="Tulis saran, laporan bug, atau ide fitur baru untuk pengembangan selanjutnya (opsional)..."></textarea>
+    <div style="font-size:11px;color:var(--muted);margin:-2px 0 8px;display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+      <span class="ui-ico-inline" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
+      <span>Kontak kritik &amp; saran (Gmail):</span>
+      <a href="javascript:void(0)" onclick="openRateFeedbackIssue()" style="color:var(--green);font-weight:700;text-decoration:none">armadit@gmail.com</a>
+    </div>
 
     <div id="rateFollowupBox" class="rate-followup-card" style="display:none">
       <div class="rate-followup-title" id="rateFollowupTitle">Terima kasih atas penilaian Anda!</div>
-      <div class="rate-followup-sub" id="rateFollowupSub">Dukung proyek komunitas gratis ini dengan membagikan ke sesama rider atau mengirim masukan langsung ke GitHub.</div>
+      <div class="rate-followup-sub" id="rateFollowupSub">Dukung proyek komunitas gratis ini dengan membagikan ke sesama rider atau mengirim kritik &amp; saran ke armadit@gmail.com.</div>
       <div class="rate-followup-btns">
         <button type="button" class="btn-std-sm" style="flex:1;min-height:42px;color:var(--green);border-color:rgba(var(--green-rgb),.45)" onclick="shareAppFromRate()"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></span>Bagikan Aplikasi</button>
-        <button type="button" class="btn-std-sm" style="flex:1;min-height:42px" onclick="openRateFeedbackIssue()"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>Kirim ke GitHub</button>
+        <button type="button" class="btn-std-sm" style="flex:1;min-height:42px" onclick="openRateFeedbackIssue()"><span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>Kirim via Gmail</button>
       </div>
     </div>
 
@@ -6230,22 +6217,14 @@ const APP_VERSION_CODE = 122;
       <div id="wizPane2" style="display:none">
         <div class="wiz-card">
           <div class="wiz-card-title">Sumber Peta Utama</div>
-          <div class="wiz-card-sub">Pilih peta yang paling cocok. OSM langsung siap pakai gratis tanpa API key.</div>
-          <div class="wiz-opt-grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="wiz-card-sub">Aplikasi memakai peta terbuka <b>OpenStreetMap (OSM)</b> yang langsung siap pakai gratis tanpa API key.</div>
+          <div class="wiz-opt-grid" style="grid-template-columns:1fr">
             <button type="button" class="wiz-opt-btn active" id="wizProv_osm" onclick="wizPickProvider('osm')">
-              <b>OSM</b>
-              <span>Gratis &amp; cepat</span>
-            </button>
-            <button type="button" class="wiz-opt-btn" id="wizProv_maptiler" onclick="wizPickProvider('maptiler')">
-              <b>MapTiler</b>
-              <span>Vektor jernih</span>
-            </button>
-            <button type="button" class="wiz-opt-btn" id="wizProv_mapbox" onclick="wizPickProvider('mapbox')">
-              <b>Mapbox</b>
-              <span>Butuh token</span>
+              <b>OpenStreetMap (OSM)</b>
+              <span>100% gratis · Siang, Malam, Satelit, Hybrid &amp; Peta Offline</span>
             </button>
           </div>
-          <div id="wizProvHint" class="uuid-tip" style="margin-top:10px">OSM gratis langsung jalan tanpa API key.</div>
+          <div id="wizProvHint" class="uuid-tip" style="margin-top:10px">OSM gratis langsung jalan tanpa API key atau token apa pun.</div>
         </div>
         <div class="wiz-card">
           <div class="dash-toggle-row" style="padding:2px 0;border:none">

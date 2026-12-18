@@ -493,10 +493,10 @@ function _renderRateUi(){
       const fs = document.getElementById('rateFollowupSub');
       if(stars >= 4){
         if(ft) ft.textContent = `Terima kasih atas rating ${stars}/5 bintang!`;
-        if(fs) fs.textContent = 'Proyek komunitas ini gratis dan terbuka. Bantu bagikan ke sesama rider atau kirim ide fitur di GitHub.';
+        if(fs) fs.textContent = 'Proyek komunitas ini gratis dan terbuka. Bantu bagikan ke sesama rider atau kirim saran ke armadit@gmail.com.';
       } else {
         if(ft) ft.textContent = 'Terima kasih atas masukan jujur Anda';
-        if(fs) fs.textContent = 'Saran dan laporan bug Anda di GitHub sangat membantu pengembangan aplikasi ini ke depannya.';
+        if(fs) fs.textContent = 'Kritik, saran, dan laporan bug Anda ke armadit@gmail.com sangat membantu pengembangan aplikasi ini ke depannya.';
       }
     } else {
       follow.style.display = 'none';
@@ -567,18 +567,20 @@ function shareAppFromRate(){
   }
 }
 
+const FEEDBACK_GMAIL = 'armadit@gmail.com';
 function openRateFeedbackIssue(){
   const inp = document.getElementById('rateCommentInput');
   const note = inp ? inp.value.trim() : '';
   const info = getInstalledAppVersionInfo();
   const starsTxt = _ratePending.stars ? `${_ratePending.stars}/5` : '-';
   const tagsTxt = (_ratePending.tags && _ratePending.tags.length) ? _ratePending.tags.join(', ') : '-';
-  const body = `Versi: v${info.version}\nRating: ${starsTxt}\nTopik: ${tagsTxt}\n\nCatatan / Saran:\n${note || '(tulis masukan di sini)'}`;
-  const url = `https://github.com/${GITHUB_REPO}/issues/new?title=${encodeURIComponent('[Masukan Aplikasi] ')}&body=${encodeURIComponent(body)}`;
+  const subject = `[Kritik & Saran] GESITS Dashboard v${info.version || ''}`;
+  const body = `Versi: v${info.version}\nRating: ${starsTxt}\nTopik: ${tagsTxt}\n\nKritik / Saran:\n${note || '(tulis masukan di sini)'}`;
+  const url = `mailto:${FEEDBACK_GMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   if(typeof Android !== 'undefined' && Android.openUrl){
     try{ Android.openUrl(url); return; }catch(e){}
   }
-  window.open(url, '_blank', 'noopener');
+  window.location.href = url;
 }
 setTimeout(_syncAkunRateBadge, 150);
 
@@ -1314,11 +1316,8 @@ if(localStorage.getItem('motor_le_char_uuid') == null){
 // ═══════════════════════════════════════════
 // CONFIG
 // ═══════════════════════════════════════════
-let MAPBOX_TOKEN = localStorage.getItem('mapbox_tk') || '';
-let MAP_PROVIDER = localStorage.getItem('map_provider') || 'osm'; // 'mapbox' | 'osm' | 'maptiler'
-// Di Android native, Mapbox GL JS mungkin tidak render optimal di WebView
-// User tetap bisa memilih, tapi akan ada peringatan di settings
-let MAPTILER_KEY = localStorage.getItem('maptiler_key') || '';
+let MAP_PROVIDER = 'osm';
+try{ localStorage.setItem('map_provider', 'osm'); }catch(e){}
 // DUAL BATTERY CAPACITY: B1 = MID/Jikong, B2 = ESP32 #2/ORI
 let BATTERY1_CAPACITY_AH = parseFloat(localStorage.getItem('batt1_capacity_ah'));
 if(!Number.isFinite(BATTERY1_CAPACITY_AH)) BATTERY1_CAPACITY_AH = parseFloat(localStorage.getItem('batt_capacity_ah')) || 20;
@@ -3903,11 +3902,8 @@ function mvMarkMiniMapFailed(reason){
 
 function mvInitMiniMap(){
   if(mvMiniMap || mvMiniMapFailed || typeof mapboxgl === 'undefined') return;
-  if(!canInitMap()) return; // provider osm selalu bisa; maptiler/mapbox butuh API key dulu
+  if(!canInitMap()) return;
   try{
-    if(MAP_PROVIDER === 'mapbox' && typeof mapboxgl.accessToken !== 'undefined'){
-      mapboxgl.accessToken = MAPBOX_TOKEN || '';
-    }
     const stName = currentStyle || 'day';
     mvMiniMap = new mapboxgl.Map({
       container: 'mvMiniMapContainer',
@@ -6768,7 +6764,7 @@ function openSetupWizard(startStep){
   if(!modal) return;
   _wizStep = Math.max(0, Math.min(3, parseInt(startStep, 10) || 0));
   _wizCtrl = (typeof CONTROLLER_TYPE !== 'undefined' && CONTROLLER_TYPE === 'fardriver') ? 'fardriver' : 'gesits';
-  _wizProvider = (typeof MAP_PROVIDER !== 'undefined' && MAP_PROVIDER) ? MAP_PROVIDER : 'osm';
+  _wizProvider = 'osm';
 
   const nameIn = document.getElementById('wizProfilNama');
   if(nameIn) nameIn.value = (typeof PROFIL_NAMA !== 'undefined' ? PROFIL_NAMA : '') || '';
@@ -6896,20 +6892,12 @@ function wizToggleB2(){
   if(wrap) wrap.style.display = (b2En && b2En.checked) ? 'grid' : 'none';
 }
 
-function wizPickProvider(p){
-  _wizProvider = (p === 'mapbox' || p === 'maptiler') ? p : 'osm';
-  ['osm','maptiler','mapbox'].forEach(key=>{
-    const btn = document.getElementById('wizProv_' + key);
-    if(btn) btn.classList.toggle('active', _wizProvider === key);
-  });
+function wizPickProvider(){
+  _wizProvider = 'osm';
+  const btn = document.getElementById('wizProv_osm');
+  if(btn) btn.classList.add('active');
   const hint = document.getElementById('wizProvHint');
-  if(hint){
-    hint.textContent = _wizProvider === 'osm'
-      ? 'OSM gratis langsung jalan tanpa API key. Bisa diganti kapan saja di Pengaturan.'
-      : (_wizProvider === 'maptiler'
-        ? 'Pastikan API key MapTiler sudah diisi di Pengaturan jika memilih MapTiler.'
-        : 'Pastikan Token Mapbox sudah diisi di Pengaturan jika memilih Mapbox.');
-  }
+  if(hint) hint.textContent = 'OSM gratis langsung jalan tanpa API key atau token apa pun.';
 }
 
 function wizRefreshConnStatus(){
@@ -7129,8 +7117,8 @@ function wizSaveAndFinish(){
   localStorage.setItem('ref_wh_km', refWh);
 
   const prevProv = MAP_PROVIDER;
-  MAP_PROVIDER = _wizProvider;
-  localStorage.setItem('map_provider', MAP_PROVIDER);
+  MAP_PROVIDER = 'osm';
+  localStorage.setItem('map_provider', 'osm');
 
   if(typeof getNavSettings === 'function' && typeof saveNavSettings === 'function'){
     const ns = getNavSettings();
@@ -14676,14 +14664,7 @@ function fmtRupiah(rp){
   return 'Rp ' + Math.round(rp).toLocaleString('id-ID');
 }
 
-const MAP_STYLES_MAPBOX={
-  day:       'mapbox://styles/mapbox/streets-v12',
-  night:     'mapbox://styles/mapbox/dark-v11',
-  satellite: 'mapbox://styles/mapbox/satellite-v9',
-  hybrid:    'mapbox://styles/mapbox/satellite-streets-v12',
-};
-
-// ── Style raster gratis (tanpa token) — basis data OSM ──
+// ── Style raster & vector gratis (tanpa token) — basis data OSM ──
 // ══════ PETA OFFLINE — cache tile raster asli lewat custom protocol ══════
 // MapLibre GL JS punya addProtocol(): kita bisa ambil-alih SEMUA request tile
 // raster, cek dulu ke Cache Storage ('gesits-map-tiles'), kalau ga ada baru
@@ -16429,25 +16410,13 @@ function _attachVectorFallback(map, getStyleNameFn, onLoadedFn, opts){
   });
 }
 function getMapStyle(name){
-  if(MAP_PROVIDER==='maptiler') return getMapStyleMaptiler(name);
-  if(MAP_PROVIDER==='osm') return getOsmStyle(name);
-  return MAP_STYLES_MAPBOX[name];
+  return getOsmStyle(name);
 }
-function getMapStyleMaptiler(name){
-  const k = MAPTILER_KEY;
-  const styles = {
-    day:       `https://api.maptiler.com/maps/streets-v2/style.json?key=${k}`,
-    night:     `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${k}`,
-    satellite: `https://api.maptiler.com/maps/satellite/style.json?key=${k}`,
-    hybrid:    `https://api.maptiler.com/maps/hybrid/style.json?key=${k}`,
-  };
-  return styles[name] || styles.night;
-}
-function canInitMap(){ return MAP_PROVIDER==='osm' || (MAP_PROVIDER==='maptiler' && !!MAPTILER_KEY) || (MAP_PROVIDER==='mapbox' && !!MAPBOX_TOKEN); }
+function canInitMap(){ return true; }
 function updateMapAttribution(){
   const el=document.getElementById('mapAttribution');
   if(!el) return;
-  if(MAP_PROVIDER==='osm'){
+  if(true){
     const forceRaster = localStorage.getItem('map_force_raster')==='1';
     let st = getMapStyle(currentStyle);
     let actualHasOpenMapTiles = false;
@@ -16669,10 +16638,6 @@ function initMap(){
   }catch(e){}
 
   // MapLibre tidak butuh accessToken untuk OSM/raster tiles
-  // Hanya set jika pakai Mapbox (bukan MapLibre)
-  if(typeof mapboxgl.accessToken !== 'undefined' && MAP_PROVIDER === 'mapbox'){
-    mapboxgl.accessToken = MAPBOX_TOKEN || '';
-  }
 
   try{
     mapInstance=new mapboxgl.Map({
@@ -19935,11 +19900,6 @@ async function geocodeSearch(query){
 
   const spkluMatches = !isGmapsLink ? await _searchLocalSpkluMatches(query).catch(()=>[]) : [];
   if(mySeq !== _geoSeq) return;
-
-  if(MAP_PROVIDER==='mapbox' && !MAPBOX_TOKEN){
-    if(spkluMatches.length){ showSearchResults(spkluMatches); }
-    return;
-  }
   try{
     for(let qi=0; qi<queries.length; qi++){
       const results = await geocodeOne(queries[qi]);
@@ -19968,22 +19928,14 @@ async function geocodeSearch(query){
   }
 }
 
-// Satu kali pencarian nama tempat → daftar hasil, sesuai MAP_PROVIDER aktif
+// Satu kali pencarian nama tempat → daftar hasil via Nominatim (OSM)
 async function geocodeOne(q){
-  if(MAP_PROVIDER==='osm'){
-    const url=`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&accept-language=id&limit=5${userLat?`&viewbox=${userLng-0.5},${userLat+0.5},${userLng+0.5},${userLat-0.5}`:''}`;
-    const d=await _smartFetchJson(url, { timeoutMs: 15000 });
-    return (d||[]).map(f=>({
-      label: (f.display_name||'').split(',')[0],
-      sublabel: f.display_name,
-      lng: parseFloat(f.lon), lat: parseFloat(f.lat),
-    }));
-  }
-  const url=`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(q)}.json?access_token=${MAPBOX_TOKEN}&language=id&limit=5${userLat?`&proximity=${userLng},${userLat}`:''}`;
-  const r=await fetch(url);
-  const d=await r.json();
-  return (d.features||[]).map(f=>({
-    label: f.text, sublabel: f.place_name, lng: f.center[0], lat: f.center[1],
+  const url=`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&accept-language=id&limit=5${userLat?`&viewbox=${userLng-0.5},${userLat+0.5},${userLng+0.5},${userLat-0.5}`:''}`;
+  const d=await _smartFetchJson(url, { timeoutMs: 15000 });
+  return (d||[]).map(f=>({
+    label: (f.display_name||'').split(',')[0],
+    sublabel: f.display_name,
+    lng: parseFloat(f.lon), lat: parseFloat(f.lat),
   }));
 }
 
@@ -20258,10 +20210,10 @@ function _placeCardHTML(c, loading){
     `</div>`;
 }
 async function _placeRouteInfo(c){
-  if(userLat==null||userLng==null||!MAPBOX_TOKEN) return;
+  if(userLat==null||userLng==null) return;
   c.routeLoading=true;
   try{
-    const r=await fetch(`https://api.mapbox.com/directions/v5/mapbox/driving/${userLng},${userLat};${c.lng},${c.lat}?overview=false&exclude=motorway&access_token=${MAPBOX_TOKEN}`);
+    const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${userLng},${userLat};${c.lng},${c.lat}?overview=false`);
     const d=await r.json(), rt=d.routes&&d.routes[0];
     if(rt){ c.routeKm=rt.distance/1000; c.routeMin=Math.max(1,Math.round(rt.duration/60)); }
   }catch(e){}
@@ -20437,13 +20389,6 @@ function userSpkluElements(){
 
 function placeCardSave(){ const c=_placeCard; if(c) saveFavorite(c.name,c.lng,c.lat); }
 async function _reverseGeocode(lng,lat){
-  if(MAPBOX_TOKEN){
-    try{
-      const r=await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?access_token=${MAPBOX_TOKEN}&language=id&limit=1`);
-      const d=await r.json(), f=d.features&&d.features[0];
-      if(f){ let addr=f.place_name||''; if(f.text&&addr.startsWith(f.text+', ')) addr=addr.slice(f.text.length+2); return {name:f.text||'', addr}; }
-    }catch(e){}
-  }
   try{
     const d=await _smartFetchJson(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=id&zoom=18&addressdetails=1`, { timeoutMs: 15000 });
     const a=d.address||{};
@@ -21470,7 +21415,6 @@ function checkRouteSnap(d){
   }catch(e){}
 }
 async function fetchRoute(fromLng,fromLat,toLng,toLat,isNav=false){
-  if(MAP_PROVIDER==='mapbox' && !MAPBOX_TOKEN) return;
   const cacheKey = _routeCacheKeyOf(fromLng,fromLat,toLng,toLat);
   // Coba database jalan offline HP dulu (kalau wilayahnya sudah diunduh) — gak perlu nunggu server
   // online sama sekali kalau memang tersedia. Diam-diam gagal ke jalur online biasa kalau gak ada
@@ -21486,51 +21430,41 @@ async function fetchRoute(fromLng,fromLat,toLng,toLat,isNav=false){
   }catch(e){ console.warn('tryOfflineRouteFirst error, lanjut ke rute online:',e); }
   try{
     let routes;
-    if(MAP_PROVIDER==='osm' || MAP_PROVIDER==='maptiler'){
-      // OSRM servers — coba satu per satu kalau gagal
-      const osrmServers = [
-        `https://router.project-osrm.org/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?geometries=geojson&steps=true&overview=full&alternatives=true`,
-        `https://routing.openstreetmap.de/routed-car/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?geometries=geojson&steps=true&overview=full&alternatives=true`,
-      ];
-      let d = null, routeServerHost = '';
-      for(const url of osrmServers){
-        try{
-          const r = await Promise.race([
-            fetch(url),
-            new Promise((_,rej) => setTimeout(()=>rej(new Error('timeout')), 8000))
-          ]);
-          d = await r.json();
-          if(d.code === 'Ok' && d.routes && d.routes.length){ try{ routeServerHost=new URL(url).host; }catch(e){} break; }
-        }catch(e){ log('OSRM server gagal, coba berikutnya...','sys'); }
-      }
-      if(!d || d.code!=='Ok' || !d.routes || !d.routes.length){
-        // Semua server gagal (kemungkinan besar offline) — coba cache lokal
-        const cached = loadRouteFromCache(cacheKey);
-        if(cached){
-          allRoutes = cached; selectedRouteIdx = 0;
-          showToast('📴 Offline — pakai rute tersimpan (bukan rute terbaru)');
-          applySelectedRoute(isNav);
-          return;
-        }
-        document.getElementById('destMeta').textContent='Rute tidak ditemukan';
-        showToast('⚠️ Server routing tidak merespons & belum ada rute tersimpan utk lokasi ini.');
+    // OSRM servers — coba satu per satu kalau gagal
+    const osrmServers = [
+      `https://router.project-osrm.org/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?geometries=geojson&steps=true&overview=full&alternatives=true`,
+      `https://routing.openstreetmap.de/routed-car/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?geometries=geojson&steps=true&overview=full&alternatives=true`,
+    ];
+    let d = null, routeServerHost = '';
+    for(const url of osrmServers){
+      try{
+        const r = await Promise.race([
+          fetch(url),
+          new Promise((_,rej) => setTimeout(()=>rej(new Error('timeout')), 8000))
+        ]);
+        d = await r.json();
+        if(d.code === 'Ok' && d.routes && d.routes.length){ try{ routeServerHost=new URL(url).host; }catch(e){} break; }
+      }catch(e){ log('OSRM server gagal, coba berikutnya...','sys'); }
+    }
+    if(!d || d.code!=='Ok' || !d.routes || !d.routes.length){
+      // Semua server gagal (kemungkinan besar offline) — coba cache lokal
+      const cached = loadRouteFromCache(cacheKey);
+      if(cached){
+        allRoutes = cached; selectedRouteIdx = 0;
+        showToast('📴 Offline — pakai rute tersimpan (bukan rute terbaru)');
+        applySelectedRoute(isNav);
         return;
       }
-      routes = d.routes;
-      try{   // catat server mana yang menjawab + seberapa jauh titik awal/tujuan bergeser (untuk diagnosa rute)
-        const w=d.waypoints||[];
-        log('Rute dari '+routeServerHost+' · geser awal '+(w[0]&&typeof w[0].distance==='number'?Math.round(w[0].distance):'?')+' m ('+((w[0]&&w[0].name)||'-')+') · geser tujuan '+(w.length>1&&typeof w[w.length-1].distance==='number'?Math.round(w[w.length-1].distance):'?')+' m ('+((w.length>1&&w[w.length-1].name)||'-')+')','sys');
-      }catch(e){}
-      checkRouteSnap(d);
-    } else {
-      // Mapbox
-      const url=`https://api.mapbox.com/directions/v5/mapbox/driving/${fromLng},${fromLat};${toLng},${toLat}?geometries=geojson&steps=true&language=id&exclude=motorway&alternatives=true&access_token=${MAPBOX_TOKEN}`;
-      const r=await fetch(url);
-      const d=await r.json();
-      if(!d.routes||!d.routes.length){document.getElementById('destMeta').textContent='Rute tidak ditemukan';return;}
-      routes=d.routes;
-      checkRouteSnap(d);
+      document.getElementById('destMeta').textContent='Rute tidak ditemukan';
+      showToast('⚠️ Server routing tidak merespons & belum ada rute tersimpan utk lokasi ini.');
+      return;
     }
+    routes = d.routes;
+    try{   // catat server mana yang menjawab + seberapa jauh titik awal/tujuan bergeser (untuk diagnosa rute)
+      const w=d.waypoints||[];
+      log('Rute dari '+routeServerHost+' · geser awal '+(w[0]&&typeof w[0].distance==='number'?Math.round(w[0].distance):'?')+' m ('+((w[0]&&w[0].name)||'-')+') · geser tujuan '+(w.length>1&&typeof w[w.length-1].distance==='number'?Math.round(w[w.length-1].distance):'?')+' m ('+((w.length>1&&w[w.length-1].name)||'-')+')','sys');
+    }catch(e){}
+    checkRouteSnap(d);
     allRoutes = routes.slice(0,3);
     selectedRouteIdx = 0;
     saveRouteToCache(cacheKey, allRoutes); // sukses dpt rute baru -> simpan buat cadangan offline nanti
@@ -23353,9 +23287,6 @@ function midEnsureFollowMap(mapW, outH){
   midFollowMapSig = sig;
   if(midFollowMap) return;
   try{
-    if(MAP_PROVIDER === 'mapbox' && typeof mapboxgl.accessToken !== 'undefined'){
-      mapboxgl.accessToken = MAPBOX_TOKEN || '';
-    }
     const stName = currentStyle || 'day';
     midFollowMapReady = false;
     midFollowMap = new mapboxgl.Map({
@@ -24352,8 +24283,6 @@ function openSettings(){
     prev.style.display='inline-block';
     document.getElementById('profilAvatarRemoveBtn').style.display='inline-block';
   }
-  document.getElementById('inMapboxToken').value=MAPBOX_TOKEN;
-  document.getElementById('inMaptilerKey').value=MAPTILER_KEY;
   document.getElementById('inBatt1NomV').value=BATTERY1_NOMINAL_V;
   document.getElementById('inBatt1Capacity').value=BATTERY1_CAPACITY_AH;
   document.getElementById('inBatt2NomV').value=BATTERY2_NOMINAL_V;
@@ -24476,30 +24405,18 @@ function renderSnapPresets(){
   });
 }
 
-// Provider yg dipilih sementara di modal (belum disimpan sampai klik SIMPAN)
-let pendingProvider = MAP_PROVIDER;
-function pickProvider(p){
-  pendingProvider = p;
-  document.getElementById('provBtnMapbox').classList.toggle('active', p==='mapbox');
-  document.getElementById('provBtnOsm').classList.toggle('active', p==='osm');
-  document.getElementById('provBtnMaptiler').classList.toggle('active', p==='maptiler');
-  document.getElementById('mapboxTokenWrap').style.display = p==='mapbox' ? 'block' : 'none';
-  document.getElementById('maptilerKeyWrap').style.display = p==='maptiler' ? 'block' : 'none';
-  const hints = {
-    osm:      '💡 OSM: 100% gratis tanpa token — siang & malam pakai OpenFreeMap/OSM, Satelit pakai Esri, Satelit Hybrid pakai Esri + jalan/label OSM.',
-    mapbox:   IS_NATIVE_ANDROID
-      ? '⚠️ Mapbox mungkin tidak render di Android WebView. Disarankan pakai OSM atau MapTiler.'
-      : '💡 Mapbox: peta vektor berkualitas tinggi, butuh token (ada kuota gratis bulanan).',
-    maptiler: '💡 MapTiler: peta vektor jernih & terbaca, mirip referensi. Daftar gratis di maptiler.com (100K tiles/bulan).',
-  };
-  document.getElementById('providerHint').textContent = hints[p] || '';
+let pendingProvider = 'osm';
+function pickProvider(){
+  pendingProvider = 'osm';
+  const osmBtn = document.getElementById('provBtnOsm');
+  if(osmBtn) osmBtn.classList.add('active');
+  const hint = document.getElementById('providerHint');
+  if(hint) hint.textContent = '100% gratis tanpa token — siang & malam pakai OpenFreeMap/OSM, Satelit pakai Esri, Satelit Hybrid pakai Esri + jalan/label OSM, serta mendukung Peta Offline (.pmtiles & tile cache).';
 }
 
 function saveSettings(){
   PROFIL_NAMA = document.getElementById('inProfilNama').value.trim();
   localStorage.setItem('profil_nama', PROFIL_NAMA);
-  const tok=document.getElementById('inMapboxToken').value.trim();
-  const maptilerKey=document.getElementById('inMaptilerKey').value.trim();
   const nomV1=parseFloat(document.getElementById('inBatt1NomV').value)||72;
   const capAh1=parseFloat(document.getElementById('inBatt1Capacity').value)||20;
   const nomV2=parseFloat(document.getElementById('inBatt2NomV').value)||nomV1;
@@ -24541,19 +24458,8 @@ function saveSettings(){
   // bikin proses encode JPEG adaptif (cari quality yg muat 7000 char) jadi berat
   snapW=Math.min(1024,Math.max(64,snapW));
   snapH=Math.min(1024,Math.max(64,snapH));
-  if(pendingProvider==='mapbox' && !tok){
-    closeModal('settingsModal');
-    setTimeout(()=>showToast('⚠️ Mapbox butuh token. Isi token atau pilih OSM/MapTiler.'),100);
-    return;
-  }
-  if(pendingProvider==='maptiler' && !maptilerKey){
-    closeModal('settingsModal');
-    setTimeout(()=>showToast('⚠️ MapTiler butuh API key. Daftar gratis di maptiler.com.'),100);
-    return;
-  }
-  const providerChanged = pendingProvider !== MAP_PROVIDER;
-  MAPBOX_TOKEN=tok; MAPTILER_KEY=maptilerKey; MAP_PROVIDER=pendingProvider;
-  if(typeof mapboxgl!=='undefined' && MAP_PROVIDER==='mapbox') mapboxgl.accessToken=MAPBOX_TOKEN||'';
+  const providerChanged = false;
+  MAP_PROVIDER='osm';
   BATTERY1_NOMINAL_V=nomV1; BATTERY1_CAPACITY_AH=capAh1;
   BATTERY2_NOMINAL_V=nomV2; BATTERY2_CAPACITY_AH=capAh2;
   BATTERY_NOMINAL_V=BATTERY1_NOMINAL_V; BATTERY_CAPACITY_AH=BATTERY1_CAPACITY_AH; REF_WHKM=refWh; OCM_API_KEY=ocmKey;
@@ -24587,9 +24493,7 @@ function saveSettings(){
   localStorage.setItem('snap_w',snapW);
   localStorage.setItem('snap_h',snapH);
   localStorage.setItem('ocm_api_key',ocmKey);
-  localStorage.setItem('mapbox_tk',tok);
-  localStorage.setItem('maptiler_key',maptilerKey);
-  localStorage.setItem('map_provider',MAP_PROVIDER);
+  localStorage.setItem('map_provider','osm');
   localStorage.setItem('batt1_nominal_v',nomV1);
   localStorage.setItem('batt1_capacity_ah',capAh1);
   localStorage.setItem('batt2_nominal_v',nomV2);
@@ -24657,10 +24561,6 @@ function saveSettings(){
   closeModal('settingsModal');
   if(canInitMap()&&!mapInitialized){
     setTimeout(initMap,300);
-  } else if(providerChanged&&mapInitialized){
-    // Ganti sumber peta di tengah jalan → reload style + geocoder + routing otomatis ikut MAP_PROVIDER baru
-    setMapStyle(currentStyle);
-    log('Sumber peta diganti ke '+(MAP_PROVIDER==='osm'?'OSM (Gratis)':MAP_PROVIDER==='maptiler'?'MapTiler':'Mapbox'),'sys');
   }
   updateRangeEstimate();
   if(typeof renderFuelSavings==='function') renderFuelSavings();
@@ -24854,21 +24754,18 @@ function toggleTheme(){
 // Return null (graceful) kalau provider OSM/gak ada key/network gagal —
 // caller WAJIB fallback ke watermark garis rute polos spt sebelumnya.
 async function _loadTripSummaryMapImage(path, w, h){
+  return null;
+}
+async function _unusedTripSummaryMapImage(path, w, h){
   if(!path || path.length<2) return null;
   let url = null;
   try{
     const lats=path.map(p=>p[1]), lngs=path.map(p=>p[0]);
     const minLat=Math.min(...lats), maxLat=Math.max(...lats);
     const minLng=Math.min(...lngs), maxLng=Math.max(...lngs);
-    // Jaga2 kalau trip garis lurus banget (bbox nyaris 0), kasih sedikit slack
     const padLat=Math.max((maxLat-minLat)*0.15, 0.002);
     const padLng=Math.max((maxLng-minLng)*0.15, 0.002);
     const bbox=[minLng-padLng, minLat-padLat, maxLng+padLng, maxLat+padLat];
-    if(MAP_PROVIDER==='mapbox' && MAPBOX_TOKEN){
-      url = `https://api.mapbox.com/styles/v1/mapbox/light-v11/static/[${bbox.join(',')}]/${w}x${h}@2x?access_token=${MAPBOX_TOKEN}`;
-    } else if(MAP_PROVIDER==='maptiler' && MAPTILER_KEY){
-      url = `https://api.maptiler.com/maps/streets-v2/static/${bbox.join(',')}/${w}x${h}@2x.png?key=${MAPTILER_KEY}`;
-    }
     if(!url) return null;
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -25138,7 +25035,6 @@ function initTripReportMap(t){
   }
   if(tripReportMapInstance){ try{tripReportMapInstance.remove();}catch(e){} tripReportMapInstance=null; }
   el.innerHTML='';
-  if(MAP_PROVIDER==='mapbox' && typeof mapboxgl.accessToken!=='undefined') mapboxgl.accessToken=MAPBOX_TOKEN||'';
   const styleName=getTripReportMapStyleName();
   tripReportMapInstance=new mapboxgl.Map({
     container:el, style:getMapStyle(styleName), center:path[Math.floor(path.length/2)], zoom:13,
@@ -27562,7 +27458,6 @@ function _initReplayMap(t){
     _syncReplayCameraHud();
     return;
   }
-  if(MAP_PROVIDER==='mapbox' && typeof mapboxgl.accessToken!=='undefined') mapboxgl.accessToken=MAPBOX_TOKEN||'';
   el.innerHTML='';
   const coords=path.map(p=>[p[0],p[1]]);
   _replayState.mapCoords=coords;
@@ -29537,7 +29432,7 @@ function clearChargingMarkers(){
   chargingMarkers=[];
 }
 async function toggleChargingStations(){
-  if(!mapInstance){ showToast('Buka tab Navigasi & atur token Mapbox dulu'); return; }
+  if(!mapInstance){ showToast('Buka tab Navigasi dulu untuk memuat peta'); return; }
   chargingActive = !chargingActive;
   (document.getElementById('modeCharging')&&document.getElementById('modeCharging').classList.toggle('active', chargingActive));
   if(chargingActive){
@@ -30976,7 +30871,6 @@ function tpOnFocus(i){
   }
 }
 async function tpSearchWaypoint(i,query){
-  if(MAP_PROVIDER==='mapbox' && !MAPBOX_TOKEN) return;
   try{
     const results = await geocodeOne(query);
     tpShowResults(i, results);
@@ -31411,15 +31305,9 @@ function tpSwapStopCharger(legIdx){
 function tpFetchLegRoute(fromLng,fromLat,toLng,toLat){
   return new Promise(async (resolve)=>{
     try{
-      if(MAP_PROVIDER==='osm'){
-        const url=`https://router.project-osrm.org/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson&alternatives=false`;
-        const r=await fetch(url); const d=await r.json();
-        if(d.code==='Ok'&&d.routes&&d.routes.length) return resolve(d.routes[0]);
-      } else if(MAPBOX_TOKEN){
-        const url=`https://api.mapbox.com/directions/v5/mapbox/driving/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson&exclude=motorway&access_token=${MAPBOX_TOKEN}`;
-        const r=await fetch(url); const d=await r.json();
-        if(d.routes&&d.routes.length) return resolve(d.routes[0]);
-      }
+      const url=`https://router.project-osrm.org/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson&alternatives=false`;
+      const r=await fetch(url); const d=await r.json();
+      if(d.code==='Ok'&&d.routes&&d.routes.length) return resolve(d.routes[0]);
     }catch(e){}
     resolve(null);
   });

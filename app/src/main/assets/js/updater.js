@@ -821,9 +821,6 @@ function dashInitMiniMap(){
   if(dashMiniMap || typeof mapboxgl === 'undefined') return;
   if(typeof canInitMap !== 'function' || !canInitMap()) return;
   try{
-    if(MAP_PROVIDER === 'mapbox' && typeof mapboxgl.accessToken !== 'undefined'){
-      mapboxgl.accessToken = MAPBOX_TOKEN || '';
-    }
     const stName = currentStyle || 'day';
     dashMiniMap = new mapboxgl.Map({
       container:'dashMiniMapContainer',

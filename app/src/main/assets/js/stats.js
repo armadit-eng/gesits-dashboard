@@ -781,7 +781,6 @@ function renderHeatmap(){
 
   if(!heatmapInitialized){
     heatmapInitialized = true;
-    if(MAP_PROVIDER==='mapbox') mapboxgl.accessToken = MAPBOX_TOKEN || '';
 
     heatmapInstance = new mapboxgl.Map({
       container:'heatmapContainer',
