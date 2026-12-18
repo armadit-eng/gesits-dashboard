@@ -2017,6 +2017,22 @@ function motoImgFallback(img){
       <div id="previewSteps" class="preview-steps"></div>
     </div>
     <div id="evChargeSuggestCard" class="ev-charge-card" style="display:none"></div>
+    <div id="destOfflineCard" class="offline-corridor-card" style="display:none">
+      <div class="offline-corridor-row">
+        <div class="offline-corridor-info">
+          <div class="offline-corridor-title">📥 Peta Rute Offline (OSM + Elevasi)</div>
+          <div class="offline-corridor-meta" id="destOfflineMeta">Simpan peta koridor rute untuk area minim sinyal</div>
+        </div>
+        <button type="button" id="destOfflineBtn" class="offline-corridor-btn" onclick="downloadCurrentRouteOffline()">Unduh Rute</button>
+      </div>
+      <div id="destOfflineProgWrap" class="offline-corridor-prog" style="display:none">
+        <div class="offline-corridor-track"><div id="destOfflineProgBar" class="offline-corridor-bar"></div></div>
+        <div class="offline-corridor-prog-foot">
+          <span id="destOfflineProgText">Menyiapkan…</span>
+          <button type="button" class="offline-corridor-cancel" onclick="abortRouteCorridorDownload()">Batal</button>
+        </div>
+      </div>
+    </div>
     <button class="dest-go-btn" onclick="startNavigation()" style="display:flex;align-items:center;justify-content:center;gap:7px"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>Mulai Navigasi</span></button>
   </div>
 
@@ -3982,8 +3998,9 @@ window.uiSvg=function(name,size=14){
     </div>
     <div class="hill-summary" id="predSummary"></div>
     <div class="hill-list" id="predList"></div>
+    <div id="predTelemetryProfile" style="margin-top:8px"></div>
     <div id="predActions" style="display:flex;gap:6px;margin-top:8px"></div>
-    <div class="hill-note">Dicatat otomatis tiap navigasi ≥1,5 km (rute tidak berubah, MID tersambung, berhenti &lt;35%). Saran kalibrasi dihitung terhadap model tanpa kalibrasi, berbobot jarak, dari 8 trip terakhir.</div>
+    <div class="hill-note">Dicatat otomatis tiap navigasi ≥1,5 km (rute tidak berubah, MID tersambung, berhenti &lt;35%). Profil kecepatan × tanjakan × beban merekam telemetri nyata untuk acuan Trip Planner &amp; estimasi SOC.</div>
   </div>
 
   <div class="hill-card" id="tripLogCard">
@@ -6538,6 +6555,7 @@ const APP_VERSION_CODE = 125;
 <script src="./js/extra-features.js"></script>
 <script src="./js/rider-pro.js"></script>
 <script src="./js/touring-poster.js"></script>
+<script src="./js/ride-energy-profiler.js"></script>
 <script src="./js/touring-suite.js"></script>
 <script src="./js/motion.js"></script>
 </body>

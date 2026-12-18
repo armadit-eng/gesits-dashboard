@@ -6650,15 +6650,30 @@ function getEffectivePhysCalibration(){
 }
 
 // Estimasi energi satu rute. elev = {distAccKm[], smooth[]} (boleh null → dianggap datar).
-function estimateRouteEnergy(route, elev){
-  const totalM = route.distance, distKm = totalM/1000;
-  const vKmh = Math.max(10, Math.min(60, distKm / Math.max(route.duration/3600, 1e-6)));
+// opts: { vKmhOverride?: number, withCargo?: boolean }
+function estimateRouteEnergy(route, elev, opts){
+  const totalM = Number(route && route.distance) || 0, distKm = totalM/1000;
+  const durS = (route && Number.isFinite(Number(route.duration)) && Number(route.duration) > 0) ? Number(route.duration) : null;
+  const rawSpd = (opts && Number(opts.vKmhOverride) > 0)
+    ? Number(opts.vKmhOverride)
+    : (durS ? (distKm / (durS / 3600)) : 35);
+  const vKmh = Math.max(10, Math.min(70, Number.isFinite(rawSpd) ? rawSpd : 35));
   const v = vKmh/3.6;
   const prevCda = PHYS.cda;
   const effCal = getEffectivePhysCalibration();
+  const withCargo = (opts && typeof opts.withCargo === 'boolean') ? opts.withCargo : effCal.withCargo;
   // Saat membawa karung/muatan di dek & belakang, hambatan udara sedikit naik (+12%)
-  if(effCal.withCargo) PHYS.cda = prevCda * 1.12;
-  let wh = 0, whFlat = 0, climb = 0, descent = 0;
+  if(withCargo) PHYS.cda = prevCda * 1.12;
+  const profiler = (typeof window !== 'undefined') ? window.RideEnergyProfiler : null;
+  let wh = 0, whFlat = 0, climb = 0, descent = 0, learnedKmMax = 0;
+  const mulFor = (gradePct) => {
+    if(profiler && typeof profiler.getSegmentMultiplier === 'function'){
+      const m = profiler.getSegmentMultiplier(vKmh, gradePct, withCargo, effCal.cal);
+      if(m && m.kmUsed > learnedKmMax) learnedKmMax = m.kmUsed;
+      return (m && Number.isFinite(m.cal)) ? m.cal : effCal.cal;
+    }
+    return effCal.cal;
+  };
   try{
     if(elev && elev.smooth && elev.smooth.length > 1){
       const d = elev.distAccKm, h = elev.smooth;
@@ -6669,17 +6684,21 @@ function estimateRouteEnergy(route, elev){
         if(s <= 0) continue;
         const dh = h[i]-h[i-1];
         if(dh > 0) climb += dh; else descent -= dh;
-        wh     += physSegmentWh(s, dh, v);
-        whFlat += physSegmentWh(s, 0, v);
+        const gradePct = (dh / Math.max(s, 1)) * 100;
+        wh     += physSegmentWh(s, dh, v) * mulFor(gradePct);
+        whFlat += physSegmentWh(s, 0, v)  * mulFor(0);
       }
     } else {
-      wh = whFlat = physSegmentWh(totalM, 0, v);
+      const mFlat = mulFor(0);
+      wh = whFlat = physSegmentWh(totalM, 0, v) * mFlat;
     }
   } finally {
     PHYS.cda = prevCda;
   }
-  wh *= effCal.cal; whFlat *= effCal.cal;
-  return { wh, whFlat, whKm: wh/Math.max(distKm,0.01), climb, descent, vKmh, massKg: physTotalMassKg(), hasElev: !!(elev && elev.smooth), withCargo: effCal.withCargo, calSource: effCal.calSource };
+  const calSrc = learnedKmMax >= 0.4
+    ? `acuan real ${learnedKmMax.toFixed(1)} km${withCargo ? ' · Muatan' : ''}`
+    : effCal.calSource;
+  return { wh, whFlat, whKm: wh/Math.max(distKm,0.01), climb, descent, vKmh, massKg: physTotalMassKg(), hasElev: !!(elev && elev.smooth), withCargo, calSource: calSrc, learnedKmUsed: learnedKmMax };
 }
 
 // Samakan faktor kalibrasi dengan konsumsi nyata (Wh/km): trip berjalan kalau ada, kalau tidak referensi di pengaturan
@@ -6726,7 +6745,21 @@ function estimateSocAtDest(routeDistKm, opts){
     adviceLevel = 'warn';
     adviceText = 'Cadangan tipis (≤25%), disarankan mampir SPKLU';
   }
-  return { socArrival: pct, whNeeded: Math.round(whNeeded), enough: whArrival > 0, phys: extra, estimatedFromSaved, baseSoc, savedTs, adviceLevel, adviceText };
+  let paceRec = null;
+  if(PHYS.on && opts && opts.route && (!(whArrival > 0) || pct <= 22) && window.RideEnergyProfiler && typeof RideEnergyProfiler.solveRangeSaverPace === 'function'){
+    try{
+      paceRec = RideEnergyProfiler.solveRangeSaverPace({
+        route: opts.route,
+        elev: opts.elev || _routeElevFor(opts.route),
+        distKm: routeDistKm,
+        availWh: whRemain,
+        reserveWh: 0.12 * cap,
+        capWh: cap,
+        baseVkmh: extra ? extra.vKmh : 38
+      });
+    }catch(e){ paceRec = null; }
+  }
+  return { socArrival: pct, whNeeded: Math.round(whNeeded), enough: whArrival > 0, phys: extra, estimatedFromSaved, baseSoc, savedTs, adviceLevel, adviceText, paceRec };
 }
 
 // ============================================================
@@ -9430,6 +9463,12 @@ function batteryIntegrationTick(){
     let kmSum=_liveWin.reduce((a,x)=>a+x.km,0);
     while(_liveWin.length>2 && kmSum-_liveWin[0].km>=LIVE_WIN_KM){ kmSum-=_liveWin[0].km; _liveWin.shift(); }
   }
+  if(window.RideEnergyProfiler && typeof RideEnergyProfiler.recordSampleTick === 'function'){
+    try{
+      const hasValidBatt = act.some(b => _battSampleAgeMs(b.id) <= INTEG_STALE_MS);
+      RideEnergyProfiler.recordSampleTick(dKm, dWh, dRegen, spd, hasValidBatt);
+    }catch(e){}
+  }
   if(now-_integSaveTs>3000){
     _integSaveTs=now;
     try{
@@ -9444,6 +9483,9 @@ function batteryIntegrationTick(){
   }
 }
 function resetBatteryIntegration(){
+  if(window.RideEnergyProfiler && typeof RideEnergyProfiler.flush === 'function'){
+    try{ RideEnergyProfiler.flush(); }catch(e){}
+  }
   tripWhB1=tripWhB2=tripAhB1=tripAhB2=tripKmInt=0; _liveWin.length=0; _integTs=null; _odoAnchor=null;
   ['trip_wh_b1','trip_wh_b2','trip_ah_b1','trip_ah_b2','trip_km_int'].forEach(k=>localStorage.setItem(k,0));
 }
@@ -11603,8 +11645,9 @@ function drawSplitPanelCanvas(ctx, x0, W, H, SC, nav){
     const asc=(getNavSettings().socArrivalAlert!==false)?navArrivalSoc():null;
     if(asc){
       let tt='TIBA SOC '+Math.max(0,Math.round(asc.soc))+'%';
-      if(asc.soc<SOC_ARR_SEARCH){ const sp=spkluAheadText(); if(sp) tt+='  '+sp; }
-      fit(tt,TW,14*SC,9.5*SC); T(tt,L,138*SC, asc.crit?'#FF5252':(asc.low?'#FFA726':'#E0F2FE'), TW, false);
+      if(asc.paceRec && asc.paceRec.needed && asc.paceRec.midText) tt+=' · '+asc.paceRec.midText;
+      else if(asc.soc<SOC_ARR_SEARCH){ const sp=spkluAheadText(); if(sp) tt+='  '+sp; }
+      fit(tt,TW,14*SC,8.5*SC); T(tt,L,138*SC, asc.crit?'#FF5252':(asc.low?'#FFA726':'#E0F2FE'), TW, false);
     }
     // kartu profil ketinggian ke depan
     const cx1=x0+6*SC, cx2=W-5*SC, cy1=148*SC, cy2=H-5*SC;
@@ -11833,6 +11876,7 @@ function nativeMapPush(){
       const _as2 = (navActive && getNavSettings().socArrivalAlert!==false) ? navArrivalSoc() : null;
       o.arr = _as2 ? Math.round(_as2.soc*10)/10 : null;
       o.spklu = (_as2 && (_as2.soc<SOC_ARR_SEARCH || (_socLive!=null && _socLive<=22))) ? spkluAheadText() : '';
+      o.pace = (_as2 && _as2.paceRec && _as2.paceRec.needed && _as2.paceRec.midText) ? _as2.paceRec.midText : '';
       o.alt = (typeof userAltitude!=='undefined' && userAltitude!=null && Number.isFinite(userAltitude)) ? Math.round(userAltitude) : null;
       let ef=null; try{ const e=getTripEfficiencyData(); if(e && e.whKm!=null && Number.isFinite(e.whKm)) ef=Math.round(e.whKm*10)/10; }catch(e){}
       o.eff = ef;
@@ -12698,6 +12742,8 @@ const SOC_ARR_WARN = 15, SOC_ARR_CRIT = 5, SOC_ARR_SEARCH = 30;    // %: peringa
 let _socWarnLevel = 0, _arrSocMemo = {t:0, v:null};
 let _spkluAhead = null, _spkluAheadTs = 0, _spkluAheadBusy = false;
 
+let _paceNavMemo = { t: 0, v: null };
+let _paceSpokenKey = '';
 function navArrivalSoc(){
   const now = Date.now();
   if(now - _arrSocMemo.t < 1500) return _arrSocMemo.v;
@@ -12706,18 +12752,39 @@ function navArrivalSoc(){
     if(navActive){
       const cur = getEffSoc(), remM = calcRemainingDist(), cap = getFullCapacityWh();
       if(cur!=null && remM!=null && remM>0 && cap>0){
-        let wh = null;
+        let wh = null, slUsed = null, routeUsed = null, durUsed = remM/(35/3.6);
         if(PHYS.on && _hillCur && _hillCur.coords===routeCoords && _navCum){
           try{
             const prog = navProgressCum(), route = _hillCur.route;
             const sl = _predSlice(_hillCur.data, prog, prog+remM);
             const dur = (route && route.distance>0) ? route.duration*remM/route.distance : remM/(35/3.6);
-            wh = estimateRouteEnergy({distance:remM, duration:dur}, sl).wh;     // sudah × PHYS.cal
+            slUsed = sl; routeUsed = {distance:remM, duration:dur}; durUsed = dur;
+            wh = estimateRouteEnergy(routeUsed, sl).wh;
           }catch(e){ wh = null; }
         }
         if(wh==null){ const e = getTripEfficiencyData().whKm; wh = remM/1000 * (e!=null ? e : REF_WHKM); }
         const soc = cur - wh/cap*100;
-        out = { soc, wh, remM, cur, low: soc<SOC_ARR_WARN, crit: soc<SOC_ARR_CRIT };
+        let paceRec = (_paceNavMemo.v && (now - _paceNavMemo.t) < 4000) ? _paceNavMemo.v : null;
+        if(PHYS.on && soc <= 22 && (!paceRec || (now - _paceNavMemo.t) >= 4000)){
+          if(window.RideEnergyProfiler && typeof RideEnergyProfiler.solveRangeSaverPace === 'function'){
+            const curSpd = (typeof getTripSpeedKmh === 'function') ? getTripSpeedKmh() : 0;
+            const baseV = curSpd > 15 ? curSpd : ((routeUsed && durUsed > 0) ? Math.max(20, (remM/1000)/(durUsed/3600)) : 38);
+            paceRec = RideEnergyProfiler.solveRangeSaverPace({
+              route: routeUsed || { distance: remM, duration: durUsed },
+              elev: slUsed,
+              distKm: remM/1000,
+              availWh: (cur/100)*cap,
+              reserveWh: 0.12*cap,
+              capWh: cap,
+              baseVkmh: baseV
+            });
+            _paceNavMemo = { t: now, v: paceRec };
+          }
+        } else if(soc > 24){
+          paceRec = null;
+          _paceNavMemo = { t: now, v: null };
+        }
+        out = { soc, wh, remM, cur, low: soc<SOC_ARR_WARN, crit: soc<SOC_ARR_CRIT, paceRec };
       }
     }
   }catch(e){ out = null; }
@@ -12808,8 +12875,13 @@ function socArrivalTick(){
     const col = a.crit ? '#ff5252' : (a.low ? '#ffb300' : '#00e676');
     el.style.display='inline-flex';
     el.style.background=col+'26'; el.style.borderColor=col; el.style.color=col;
+    const paceTag = (a.paceRec && a.paceRec.needed && a.paceRec.reachable)
+      ? `Maks ${a.paceRec.recV} km/j→${a.paceRec.recArrSoc}%`
+      : '';
     if(_spkluAhead && a.soc < SOC_ARR_SEARCH){
-      el.textContent = `⚡ Tiba ${Math.max(0,Math.round(a.soc))}% · Transit ${_spkluAhead.name.slice(0,18)} (${_spkluAhead.km.toFixed(1)} km)`;
+      el.textContent = `⚡ Tiba ${Math.max(0,Math.round(a.soc))}% · ` + (paceTag ? `${paceTag} · ` : '') + `Transit ${_spkluAhead.name.slice(0,15)} (${_spkluAhead.km.toFixed(1)} km)`;
+    } else if(paceTag){
+      el.textContent = `⚡ Tiba ${Math.max(0,Math.round(a.soc))}% · 🎯 ${paceTag}`;
     } else {
       el.textContent = `⚡ Tiba ${Math.max(0,Math.round(a.soc))}%` + (sp ? ` · ${sp}` : '');
     }
@@ -12819,10 +12891,20 @@ function socArrivalTick(){
   if(level > _socWarnLevel){
     _socWarnLevel = level;
     const s = Math.max(0, Math.round(a.soc));
-    const sp2 = _spkluAhead ? ` SPKLU terdekat di rute ${_spkluAhead.km.toFixed(1)} kilometer di depan.` : ' Pertimbangkan mengisi daya di SPKLU.';
+    const sp2 = (a.paceRec && a.paceRec.needed && a.paceRec.reachable)
+      ? (' ' + a.paceRec.ttsText)
+      : (_spkluAhead ? ` SPKLU terdekat di rute ${_spkluAhead.km.toFixed(1)} kilometer di depan.` : ' Pertimbangkan mengisi daya di SPKLU.');
     const msg = a.soc<=0 ? 'Baterai diperkirakan tidak cukup sampai tujuan.' : `Perkiraan baterai saat tiba ${s} persen.`;
-    try{ showToast('⚡ ' + msg); }catch(e){}
+    try{ showToast('⚡ ' + msg + (a.paceRec && a.paceRec.needed ? ` (${a.paceRec.label})` : '')); }catch(e){}
     try{ if(st.voiceNav!==false) speakText(msg + sp2); }catch(e){}
+    if(a.paceRec && a.paceRec.needed) _paceSpokenKey = `${destLabel}|${a.paceRec.recV}`;
+  } else if(a.soc < 18 && a.paceRec && a.paceRec.needed && a.paceRec.reachable){
+    const pk = `${destLabel}|${a.paceRec.recV}`;
+    if(_paceSpokenKey !== pk){
+      _paceSpokenKey = pk;
+      try{ showToast('🎯 Pasti Sampai: ' + a.paceRec.label); }catch(e){}
+      try{ if(st.voiceNav!==false && !_socWarnLevel) speakText(a.paceRec.ttsText); }catch(e){}
+    }
   } else if(!a.low && _socWarnLevel>0 && a.soc > SOC_ARR_WARN+5){
     _socWarnLevel = 0;                                           // pulih (mis. rute lebih pendek) → boleh memperingatkan lagi
   }
@@ -13062,12 +13144,16 @@ function predClearLog(){ localStorage.removeItem(PRED_LOG_KEY); renderPredCard()
 function renderPredCard(){
   try{ renderTripLogCard(); }catch(e){}
   const card=document.getElementById('predCard'); if(!card || !card.offsetParent) return;
+  const profEl=document.getElementById('predTelemetryProfile');
+  if(profEl && window.RideEnergyProfiler && typeof RideEnergyProfiler.renderProfileBreakdownHtml==='function'){
+    try{ profEl.innerHTML = RideEnergyProfiler.renderProfileBreakdownHtml(); }catch(e){}
+  }
   const log=getPredLog(), sum=document.getElementById('predSummary'), list=document.getElementById('predList'),
         act=document.getElementById('predActions'), st=document.getElementById('predStatus');
-  if(st) st.textContent = log.length ? `${log.length} trip` : 'Belum ada data';
+  if(st) st.textContent = log.length ? `${log.length} trip` : 'Belum ada trip nav';
   if(!log.length){
     sum.innerHTML=''; act.innerHTML='';
-    list.innerHTML='<div class="eh-empty">Belum ada data. Setiap navigasi ≥1,5 km dengan MID tersambung akan dicatat otomatis, lalu dibandingkan dengan prediksi energinya.</div>';
+    list.innerHTML='<div class="eh-empty">Belum ada perbandingan navigasi ≥1,5 km. Sementara itu, data riding harian tetap direkam di Profil Konsumsi Nyata di bawah.</div>';
     return;
   }
   const s=predSuggestedCal();
@@ -13182,8 +13268,12 @@ if(DASH_TOGGLES.efisiensi){
     if(roadName) splitNavText(roadName).forEach(part => items.push(part));
     const _ha = (opts && opts.forNative) ? null : hillAheadInfo();   // tanjakan/turunan di depan (<=20 char ASCII); tidak ikut daftar native (cepat basi)
     if(_ha) items.push(hillShortText(_ha));
-    const _as = (getNavSettings().socArrivalAlert!==false) ? navArrivalSoc() : null;     // SOC saat tiba (+ SPKLU di depan bila rendah)
-    if(_as){ items.push(arrSocText(_as)); if(_as.soc<SOC_ARR_SEARCH && _spkluAhead) items.push(spkluAheadText()); }
+    const _as = (getNavSettings().socArrivalAlert!==false) ? navArrivalSoc() : null;     // SOC saat tiba (+ SPKLU/Pace di depan bila rendah)
+    if(_as){
+      items.push(arrSocText(_as));
+      if(_as.paceRec && _as.paceRec.needed && _as.paceRec.midText) items.push(_as.paceRec.midText);
+      if(_as.soc<SOC_ARR_SEARCH && _spkluAhead) items.push(spkluAheadText());
+    }
   }
   // Mirror layar aktif: arah belok/jarak/ETA dari notifikasi Google Maps ikut diputar, ditaruh paling depan
   if(_mirrorOn && !(opts && opts.forNative)) items.unshift(...mapsNotifItems());   // versi native: Java membaca info Maps live sendiri
@@ -20477,6 +20567,7 @@ function clearDestination(clearStops){
   document.getElementById('destWeather').style.display='none';
   document.getElementById('elevPanel').style.display='none';
   const evCard=document.getElementById('evChargeSuggestCard'); if(evCard){ evCard.style.display='none'; evCard.innerHTML=''; }
+  const offCard=document.getElementById('destOfflineCard'); if(offCard){ offCard.style.display='none'; }
   clearRouteLayer();
   clearRouteData();
   if(!navActive && _nativeMapOn){
@@ -21591,13 +21682,35 @@ function refreshEnergyInfo(){
       const calTag = p.calSource ? ` (${p.calSource})` : '';
       const adviceCol = est.adviceLevel==='crit' ? 'var(--danger)' : (est.adviceLevel==='warn' ? 'var(--warning)' : 'var(--green)');
       const adviceLine = est.adviceText ? `<div style="margin-top:4px;font-weight:700;color:${adviceCol}">💡 Saran SOC: ${escapeHtml(est.adviceText)}</div>` : '';
+      let paceLine = '';
+      if(est.paceRec && est.paceRec.needed){
+        const pCls = est.paceRec.safeReachable ? '' : (est.paceRec.reachable ? ' warn' : ' crit');
+        paceLine = `<div class="pace-advice-box${pCls}">🎯 Pasti Sampai: ${escapeHtml(est.paceRec.label)}</div>`;
+      }
       box.style.display='block';
-      box.innerHTML=`⚡ Estimasi ~${Math.round(p.wh)} Wh (${p.whKm.toFixed(1)} Wh/km${calTag}) · massa ${Math.round(p.massKg)} kg${modeTag} · rata² ${Math.round(p.vKmh)} km/j${elevTxt}${adviceLine}`;
+      box.innerHTML=`⚡ Estimasi ~${Math.round(p.wh)} Wh (${p.whKm.toFixed(1)} Wh/km${calTag}) · massa ${Math.round(p.massKg)} kg${modeTag} · rata² ${Math.round(p.vKmh)} km/j${elevTxt}${adviceLine}${paceLine}`;
     } else if(est && est.adviceText){
       const adviceCol = est.adviceLevel==='crit' ? 'var(--danger)' : (est.adviceLevel==='warn' ? 'var(--warning)' : 'var(--green)');
       box.style.display='block';
       box.innerHTML=`<span style="font-weight:700;color:${adviceCol}">💡 Saran SOC: ${escapeHtml(est.adviceText)}</span> · Butuh ~${est.whNeeded} Wh`;
     } else { box.style.display='none'; }
+  }
+  const offCard=document.getElementById('destOfflineCard');
+  if(offCard){
+    if(MAP_PROVIDER==='osm' && route.geometry && Array.isArray(route.geometry.coordinates) && route.geometry.coordinates.length>=2){
+      offCard.style.display='block';
+      const metaEl=document.getElementById('destOfflineMeta');
+      if(metaEl && window.RideEnergyProfiler && typeof RideEnergyProfiler.computeCorridorTiles==='function'){
+        try{
+          const estCor = RideEnergyProfiler.computeCorridorTiles([route.geometry.coordinates], { corridorKm: 0.75, endRadiusKm: 1.1 });
+          metaEl.textContent = `~${estCor.tileCount} tile peta (zoom ${estCor.zooms.join(',')}) + ${estCor.demCount} elevasi (~${estCor.approxMB.toFixed(1)} MB)`;
+        }catch(e){
+          metaEl.textContent = 'Simpan peta koridor rute & elevasi untuk area minim sinyal';
+        }
+      }
+    } else {
+      offCard.style.display='none';
+    }
   }
   renderRouteAltChips();
   if(typeof _evCheckRouteChargeSuggestion==='function') _evCheckRouteChargeSuggestion(route, est);
@@ -31204,20 +31317,23 @@ async function calculateTripPlan(keepSwap){
   let autoStopCount = 0;
   const MAX_AUTO_STOPS = 6;
 
-  const legEnergyCalc = async (distKm, coords) => {
-    let wh = distKm * eff, climb = 0, hasElev = false;
+  const legEnergyCalc = async (distKm, durMin, coords) => {
+    let wh = distKm * eff, climb = 0, hasElev = false, elev = null, baseVkmh = 35, calSource = '';
     if(PHYS.on && Array.isArray(coords) && coords.length>=2){
-      let elev = null;
       try{
         elev = await Promise.race([
           fetchRouteElevation(coords),
           new Promise(res=>setTimeout(()=>res(null), 2600))
         ]);
       }catch(e){}
-      const phys = estimateRouteEnergy({ distance: distKm*1000, geometry:{ coordinates: coords } }, elev);
-      if(phys && phys.wh>0){ wh = phys.wh; climb = Math.round(phys.climb||0); hasElev = !!phys.hasElev; }
+      const durS = (durMin && durMin > 0) ? (durMin * 60) : (distKm / 35 * 3600);
+      const phys = estimateRouteEnergy({ distance: distKm*1000, duration: durS, geometry:{ coordinates: coords } }, elev);
+      if(phys && phys.wh>0){
+        wh = phys.wh; climb = Math.round(phys.climb||0); hasElev = !!phys.hasElev;
+        baseVkmh = phys.vKmh || 35; calSource = phys.calSource || '';
+      }
     }
-    return { wh, effPerKm: wh/Math.max(distKm,0.1), climb, hasElev };
+    return { wh, effPerKm: wh/Math.max(distKm,0.1), climb, hasElev, elev, baseVkmh, calSource };
   };
 
   while(pendingTargets.length){
@@ -31236,7 +31352,7 @@ async function calculateTripPlan(keepSwap){
       legDistKm = haversine(a.lat, a.lng, b.lat, b.lng) / 1000 * 1.3;
     }
 
-    const energyRes = await legEnergyCalc(legDistKm, coords);
+    const energyRes = await legEnergyCalc(legDistKm, legDurMin, coords);
     const whNeeded = energyRes.wh;
     const whAfterDirect = whRemain - whNeeded;
     const isLastTarget = pendingTargets.length === 1;
@@ -31268,12 +31384,19 @@ async function calculateTripPlan(keepSwap){
           }
         }catch(e){}
         if(sDistKm === null) sDistKm = haversine(a.lat, a.lng, stopWp.lat, stopWp.lng) / 1000 * 1.25;
-        const sEnergy = await legEnergyCalc(sDistKm, sCoords);
+        const sEnergy = await legEnergyCalc(sDistKm, sDurMin, sCoords);
         const sWh = sEnergy.wh;
         const sEnough = whRemain >= sWh;
         if(!sEnough) warnCount++;
         const sWhAfter = Math.max(0, whRemain - sWh);
         const sSocAfter = Math.round((sWhAfter / fullCapWh) * 100);
+        let sPaceRec = null;
+        if(PHYS.on && (!sEnough || sSocAfter < cfg.reserveSoc || sSocAfter <= 20) && Array.isArray(sCoords) && window.RideEnergyProfiler && typeof RideEnergyProfiler.solveRangeSaverPace === 'function'){
+          sPaceRec = RideEnergyProfiler.solveRangeSaverPace({
+            route: { distance: sDistKm*1000, duration: (sDurMin||Math.round(sDistKm/35*60))*60, geometry:{ coordinates: sCoords } },
+            elev: sEnergy.elev, distKm: sDistKm, availWh: whRemain, reserveWh, capWh: fullCapWh, baseVkmh: sEnergy.baseVkmh
+          });
+        }
 
         const targetWh = (cfg.targetSoc / 100) * fullCapWh;
         const chargeAddedWh = Math.max(0, targetWh - sWhAfter);
@@ -31283,6 +31406,7 @@ async function calculateTripPlan(keepSwap){
         legs.push({
           from: a.label, to: stopWp.label, distKm: sDistKm, durMin: sDurMin,
           whNeeded: sWh, enough: sEnough, climb: sEnergy.climb, hasElev: sEnergy.hasElev,
+          calSource: sEnergy.calSource, coords: sCoords, paceRec: sPaceRec,
           socBefore: Math.round((whRemain / fullCapWh) * 100),
           socAfter: sSocAfter,
           autoChargeStop: true,
@@ -31303,10 +31427,20 @@ async function calculateTripPlan(keepSwap){
     if(!enough) warnCount++;
     const whAfter = whRemain - whNeeded;
     const socAfter = Math.max(0, (whAfter / fullCapWh) * 100);
+    let paceRec = null;
+    if(PHYS.on && (!enough || Math.round(socAfter) < cfg.reserveSoc || Math.round(socAfter) <= 20) && Array.isArray(coords) && window.RideEnergyProfiler && typeof RideEnergyProfiler.solveRangeSaverPace === 'function'){
+      paceRec = RideEnergyProfiler.solveRangeSaverPace({
+        route: { distance: legDistKm*1000, duration: (legDurMin||Math.round(legDistKm/35*60))*60, geometry:{ coordinates: coords } },
+        elev: energyRes.elev, distKm: legDistKm, availWh: whRemain,
+        reserveWh: isLastTarget ? Math.min(reserveWh, 0.12 * fullCapWh) : reserveWh,
+        capWh: fullCapWh, baseVkmh: energyRes.baseVkmh
+      });
+    }
 
     const legObj = {
       from: a.label, to: b.label, distKm: legDistKm, durMin: legDurMin,
       whNeeded, enough, climb: energyRes.climb, hasElev: energyRes.hasElev,
+      calSource: energyRes.calSource, coords, paceRec,
       socBefore: Math.round((whRemain / fullCapWh) * 100),
       socAfter: Math.round(socAfter)
     };
@@ -31355,19 +31489,21 @@ function renderTripSummary(legs, warnCount, autoStopCount, cfgArg){
   const totalDur = legs.reduce((s,l)=>s+(l.durMin||0),0);
   const totalChargeMin = legs.reduce((s,l)=>s+(l.chargeMin||0),0);
   const totalWh = legs.reduce((s,l)=>s+l.whNeeded,0);
+  const calSrc = (legs.find(l => l.calSource) || {}).calSource || '';
 
   let html = `<div style="display:flex;justify-content:space-between;margin-bottom:8px">
     <div><div style="font-size:18px;font-weight:700;font-family:'Rajdhani',sans-serif">${totalDist.toFixed(1)} km</div><div style="font-size:10px;color:var(--muted)">Total Jarak</div></div>
     <div><div style="font-size:18px;font-weight:700;font-family:'Rajdhani',sans-serif">${totalDur ? (totalDur + totalChargeMin) : '—'} mnt</div><div style="font-size:10px;color:var(--muted)">${totalChargeMin ? 'Jalan + Cas' : 'Estimasi Waktu'}</div></div>
     <div><div style="font-size:18px;font-weight:700;font-family:'Rajdhani',sans-serif">${totalWh.toFixed(0)} Wh</div><div style="font-size:10px;color:var(--muted)">Energi Dibutuhkan</div></div>
   </div>
+  ${calSrc ? `<div style="font-size:10px;color:var(--muted);margin:-2px 0 7px">🧠 Acuan perhitungan: <b>${escapeHtml(calSrc)}</b></div>` : ''}
   <div class="tp-chart-wrap"><canvas id="tpEnergyChart" style="width:100%;height:114px;display:block"></canvas></div>`;
 
   if(autoStopCount > 0){
     html += `<div style="background:rgba(var(--teal-rgb),0.10);border:1px solid rgba(var(--teal-rgb),0.35);border-radius:8px;padding:7px 10px;margin-bottom:8px;font-size:11px;color:var(--info-ui);font-weight:600">⚡ ${autoStopCount} titik cas Molis otomatis disisipkan (cas ke ${cfg.targetSoc}% @ ${Math.round((cfg.chargerKw||0.85)*1000)}W).</div>`;
   }
   if(warnCount>0){
-    html += `<div style="background:rgba(255,61,61,0.1);border:1px solid var(--accent);border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:11px;color:var(--accent);font-weight:600">⚠️ ${warnCount} segmen tetap berisiko kurang daya — cek titik cas di sekitar segmen tersebut.</div>`;
+    html += `<div style="background:rgba(255,61,61,0.1);border:1px solid var(--accent);border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:11px;color:var(--accent);font-weight:600">⚠️ ${warnCount} segmen tetap berisiko kurang daya — cek saran kecepatan hemat atau titik cas di bawah.</div>`;
   }
 
   html += legs.map((l,i)=>{
@@ -31383,15 +31519,50 @@ function renderTripSummary(legs, warnCount, autoStopCount, cfgArg){
       const d=(l.suggestSpklu.distToB/1000).toFixed(1);
       spkluHtml = `<div style="font-size:11px;color:var(--warning-ui);margin-top:3px">⚡ Saran isi: ${escapeHtml(l.suggestSpklu.name)} (~${d} km dari ${escapeHtml(l.to)})</div>`;
     }
+    let paceHtml='';
+    if(l.paceRec && l.paceRec.needed){
+      const pCls = l.paceRec.safeReachable ? '' : (l.paceRec.reachable ? ' warn' : ' crit');
+      paceHtml = `<div class="pace-advice-box${pCls}" style="margin-top:4px;font-size:10.5px">🎯 Pasti Sampai: ${escapeHtml(l.paceRec.label)}</div>`;
+    }
     return `<div class="tp-leg">
       <div style="flex:1">
         <div style="font-weight:600">${i+1}. ${escapeHtml(l.from)} → ${escapeHtml(l.to)}</div>
         <div style="color:var(--muted);font-size:11px">${l.distKm.toFixed(1)} km${l.durMin?' · '+l.durMin+' mnt':''}${elevTxt}</div>
         <div class="${statusCls}" style="font-size:11px;margin-top:2px">${statusTxt}</div>
+        ${paceHtml}
         ${spkluHtml}
       </div>
     </div>`;
   }).join('');
+
+  const legCoords = legs.map(l=>l.coords).filter(c=>Array.isArray(c)&&c.length>=2);
+  if(MAP_PROVIDER==='osm' && legCoords.length){
+    let corInfo = null;
+    try{
+      if(window.RideEnergyProfiler && typeof RideEnergyProfiler.computeCorridorTiles==='function'){
+        corInfo = RideEnergyProfiler.computeCorridorTiles(legCoords, { corridorKm: 0.70, endRadiusKm: 1.0 });
+      }
+    }catch(e){}
+    const corSub = corInfo
+      ? `~${corInfo.tileCount} tile peta + ${corInfo.demCount} elevasi (~${corInfo.approxMB.toFixed(1)} MB) untuk semua leg`
+      : 'Simpan peta & elevasi sepanjang rute + titik cas untuk area blank-spot';
+    html += `<div class="offline-corridor-card" style="margin-top:8px">
+      <div class="offline-corridor-row">
+        <div class="offline-corridor-info">
+          <div class="offline-corridor-title">📥 Peta Offline Koridor Touring</div>
+          <div class="offline-corridor-meta">${escapeHtml(corSub)}</div>
+        </div>
+        <button type="button" id="tpOfflineBtn" class="offline-corridor-btn" onclick="downloadTripPlanOffline()">Unduh Semua Leg</button>
+      </div>
+      <div id="tpOfflineProgWrap" class="offline-corridor-prog" style="display:none">
+        <div class="offline-corridor-track"><div id="tpOfflineProgBar" class="offline-corridor-bar"></div></div>
+        <div class="offline-corridor-prog-foot">
+          <span id="tpOfflineProgText">Menyiapkan…</span>
+          <button type="button" class="offline-corridor-cancel" onclick="abortRouteCorridorDownload()">Batal</button>
+        </div>
+      </div>
+    </div>`;
+  }
 
   document.getElementById('tpSummary').innerHTML = html;
   requestAnimationFrame(()=>{

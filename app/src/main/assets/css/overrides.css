@@ -2679,5 +2679,90 @@ body.light .settings-sec-acc{background:#ffffff}
 .rate-followup-sub{font-size:11px;color:var(--muted);line-height:1.45;margin-bottom:8px}
 .rate-followup-btns{display:flex;gap:8px;flex-wrap:wrap}
 
+/* ── PROFIL KONSUMSI NYATA, PASTI SAMPAI & PETA KORIDOR OFFLINE ── */
+.rep-learn-box{
+  background:rgba(255,255,255,.03);border:1px solid var(--border);
+  border-radius:12px;padding:10px 11px;
+}
+.rep-learn-hdr{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:11.5px;color:var(--text);margin-bottom:3px;
+}
+.rep-learn-sub{font-size:9.5px;color:var(--muted);margin-bottom:6px;line-height:1.35}
+.rep-learn-sec{
+  font-size:9.5px;font-weight:700;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.45px;margin:7px 0 4px;
+}
+.rep-learn-grid{display:grid;gap:5px}
+.rep-learn-grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rep-learn-grid.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:440px){
+  .rep-learn-grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+.rep-learn-cell{
+  background:var(--card);border:1px solid var(--border);border-radius:9px;
+  padding:6px 7px;min-width:0;
+}
+.rep-learn-cell.active{
+  border-color:rgba(var(--green-rgb),.55);
+  background:rgba(var(--green-rgb),.09);
+}
+.rep-lc-lbl{font-size:9px;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rep-lc-val{font-size:12.5px;font-weight:800;color:var(--text);margin-top:1px;font-variant-numeric:tabular-nums}
+.rep-lc-val small{font-size:9px;font-weight:600;color:var(--muted)}
+.rep-lc-sub{font-size:8.5px;color:var(--muted);margin-top:1px}
+
+.pace-advice-box{
+  margin-top:5px;padding:7px 9px;border-radius:9px;
+  background:rgba(0,230,118,.11);border:1px solid rgba(0,230,118,.38);
+  color:#86efac;font-size:11px;font-weight:700;line-height:1.35;
+}
+.pace-advice-box.warn{
+  background:rgba(255,167,38,.12);border-color:rgba(255,167,38,.42);color:#ffd54f;
+}
+.pace-advice-box.crit{
+  background:rgba(255,82,82,.12);border-color:rgba(255,82,82,.45);color:#ff8a80;
+}
+
+.offline-corridor-card{
+  margin:4px 0 8px;padding:9px 11px;border-radius:12px;
+  background:rgba(41,182,246,.08);border:1px solid rgba(41,182,246,.30);
+}
+.offline-corridor-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.offline-corridor-info{min-width:0;flex:1}
+.offline-corridor-title{font-size:11.5px;font-weight:800;color:var(--text)}
+.offline-corridor-meta{font-size:10px;color:var(--muted);margin-top:2px;line-height:1.35}
+.offline-corridor-btn{
+  min-height:40px;padding:7px 12px;border-radius:10px;border:1px solid rgba(41,182,246,.5);
+  background:rgba(41,182,246,.16);color:#7dd3fc;font-size:11px;font-weight:800;
+  cursor:pointer;font-family:inherit;white-space:nowrap;flex-shrink:0;
+}
+.offline-corridor-btn:disabled{opacity:.65;cursor:wait}
+.offline-corridor-prog{margin-top:7px}
+.offline-corridor-track{
+  width:100%;height:6px;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden;
+}
+.offline-corridor-bar{
+  width:0%;height:100%;background:linear-gradient(90deg,#29b6f6,#00e676);transition:width .18s ease;
+}
+.offline-corridor-prog-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-top:4px;font-size:10px;color:var(--muted);
+}
+.offline-corridor-cancel{
+  background:transparent;border:1px solid var(--border);border-radius:7px;
+  color:var(--muted);font-size:9.5px;font-weight:700;padding:3px 8px;min-height:26px;cursor:pointer;font-family:inherit;
+}
+
+body.light .rep-learn-box{background:#f8fafc!important;border-color:#cbd5e1!important}
+body.light .rep-learn-cell{background:#ffffff!important;border-color:#d4dbe3!important}
+body.light .rep-learn-cell.active{background:#ecfdf5!important;border-color:#16a34a!important}
+body.light .pace-advice-box{background:#ecfdf5!important;border-color:#16a34a!important;color:#065f46!important}
+body.light .pace-advice-box.warn{background:#fffbeb!important;border-color:#d97706!important;color:#92400e!important}
+body.light .pace-advice-box.crit{background:#fef2f2!important;border-color:#dc2626!important;color:#991b1b!important}
+body.light .offline-corridor-card{background:#eff7fc!important;border-color:#7dd3fc!important}
+body.light .offline-corridor-btn{background:#0284c7!important;border-color:#0284c7!important;color:#ffffff!important}
+body.light .offline-corridor-track{background:#dbeafe!important}
+
 
 
