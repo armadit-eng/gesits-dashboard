@@ -4520,12 +4520,12 @@ window.uiSvg=function(name,size=14){
 
 <!-- MODAL: DEV PIN -->
 <div class="modal-overlay" id="donationModal">
-  <div class="modal">
-    <h3><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></span>Dukung Pengembangan App</h3>
-    <p>Aplikasi ini dikembangkan gratis untuk komunitas rider. Jika terasa bermanfaat, Anda bisa memberi dukungan sukarela melalui Trakteer (mendukung QRIS, GoPay, DANA, OVO &amp; transfer bank) tanpa menampilkan nomor pribadi.</p>
+  <div class="modal" style="max-height:86vh;overflow-y:auto">
+    <h3><span class="ui-ico" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></span>Dukung Pengembangan Aplikasi</h3>
+    <p>Aplikasi ini dibuat dan dirawat secara sukarela untuk komunitas pengendara GESITS. Jika terasa membantu di perjalanan, Anda bisa memberi dukungan seikhlasnya melalui QRIS di bawah ini — semua fitur tetap gratis untuk digunakan.</p>
     <div id="donationModalBody"></div>
     <div class="modal-actions">
-      <button class="modal-btn cancel" onclick="closeModal('donationModal')">TUTUP</button>
+      <button class="modal-btn cancel" onclick="closeModal('donationModal')">Tutup</button>
     </div>
   </div>
 </div>
@@ -5707,33 +5707,40 @@ window.uiSvg=function(name,size=14){
 })();
 
 // ── Dialog donasi ────────────────────────────────────────────────────
-// Muncul TIAP kali app dibuka (sesuai request), abis splash screen ilang.
-// Menggunakan link Trakteer resmi agar tidak memajang nomor HP/rekening pribadi.
 const DONATION_INFO = {
-  platform: 'Trakteer',
-  url: 'https://trakteer.id/aditya23456789101112131415',
-  methods: 'QRIS · GoPay · DANA · OVO · ShopeePay · Transfer Bank'
+  title: 'QRIS Donasi Sukarela',
+  subtitle: 'GESITS Dashboard & Nav',
+  imageSrc: './qris-donasi.png',
+  methods: 'Scan dari GoPay, DANA, OVO, ShopeePay, BCA, Mandiri, BNI, BRI & bank lainnya.'
 };
 
-function openDonationTrakteer(){
-  const url = DONATION_INFO.url;
-  if(typeof Android !== 'undefined' && Android.openUrl){
-    try{ Android.openUrl(url); return; }catch(e){}
+function saveDonationQris(){
+  const img = document.getElementById('donationQrisImg');
+  if(!img || !img.complete || !img.naturalWidth){
+    showToast('Gambar QRIS masih dimuat, coba sesaat lagi');
+    return;
   }
-  try{ window.open(url, '_blank', 'noopener'); }catch(e){
-    copyDonationText(url, 'Link Trakteer');
-  }
-}
-
-function copyDonationText(text, label){
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(text).then(()=>{
-      showToast((label || 'Link') + ' disalin');
-    }).catch(()=>{
-      showToast('Gagal menyalin, buka langsung tombol Trakteer');
-    });
-  } else {
-    showToast('Clipboard tidak didukung di perangkat ini');
+  try{
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const dataUrl = canvas.toDataURL('image/png');
+    if(typeof Android !== 'undefined' && Android.savePng){
+      Android.savePng(dataUrl, 'QRIS_Donasi_GESITS.png');
+      showToast('QRIS tersimpan di Galeri (DCIM/GESITS)');
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = 'QRIS_Donasi_GESITS.png';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast('Gambar QRIS diunduh');
+  }catch(e){
+    showToast('Gagal menyimpan gambar QRIS');
   }
 }
 
@@ -5741,23 +5748,22 @@ function renderDonationModal(){
   const el = document.getElementById('donationModalBody');
   if(!el) return;
   el.innerHTML = `
-    <div style="background:var(--card);border:1px solid rgba(var(--green-rgb),.32);border-radius:14px;padding:14px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
-        <span style="font-size:11px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.5px">Trakteer Resmi</span>
-        <span style="font-size:10px;padding:2px 8px;border-radius:999px;background:rgba(var(--green-rgb),.12);color:var(--green);font-weight:700">Aman &amp; Resmi</span>
+    <div style="background:var(--card);border:1px solid rgba(var(--green-rgb),.32);border-radius:14px;padding:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+        <div>
+          <div style="font-size:12px;font-weight:800;color:var(--text)">${DONATION_INFO.title}</div>
+          <div style="font-size:10px;color:var(--muted)">${DONATION_INFO.subtitle}</div>
+        </div>
+        <span style="font-size:10px;padding:3px 8px;border-radius:999px;background:rgba(var(--green-rgb),.12);color:var(--green);font-weight:700">QRIS</span>
       </div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">${DONATION_INFO.methods}</div>
-      <div style="font-size:11px;color:var(--text);background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:8px 10px;word-break:break-all;margin-bottom:12px;font-family:monospace">${DONATION_INFO.url}</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="modal-btn primary" style="flex:1;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px" onclick="openDonationTrakteer()">
-          <span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></span>
-          <span>Buka Trakteer</span>
-        </button>
-        <button type="button" class="modal-btn" style="min-height:44px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px" onclick="copyDonationText('${DONATION_INFO.url}','Link Trakteer')">
-          <span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span>
-          <span>Salin</span>
-        </button>
+      <div style="background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.12);margin-bottom:10px">
+        <img id="donationQrisImg" src="${DONATION_INFO.imageSrc}" alt="QRIS Donasi GESITS" style="width:100%;max-height:280px;object-fit:contain;display:block;margin:0 auto">
       </div>
+      <div style="font-size:11px;color:var(--muted);text-align:center;line-height:1.4;margin-bottom:10px">${DONATION_INFO.methods}</div>
+      <button type="button" class="modal-btn primary" style="width:100%;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px" onclick="saveDonationQris()">
+        <span class="ui-ico-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+        <span>Simpan QRIS ke Galeri</span>
+      </button>
     </div>`;
 }
 

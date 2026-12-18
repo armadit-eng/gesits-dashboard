@@ -34,6 +34,7 @@ const SHELL_FILES = [
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
+  './qris-donasi.png',
 ];
 
 const STATIC_CDN_HOSTS = [
