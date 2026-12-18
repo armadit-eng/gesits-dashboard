@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.142",
-  "versionCode": 123,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.142/GesitsDashboard-v1.0.1.142-vc123-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.142",
-  "notes": "- Pembaruan stabilitas, perbaikan bug, dan peningkatan performa aplikasi."
+  "version": "1.0.1.143",
+  "versionCode": 124,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.143/GesitsDashboard-v1.0.1.143-vc124-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.143",
+  "notes": "- Update donation info and cache QRIS asset"
 }
