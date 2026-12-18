@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.144",
-  "versionCode": 125,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.144/GesitsDashboard-v1.0.1.144-vc125-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.144",
-  "notes": "- Add native Android bridge and asset updates"
+  "version": "1.0.1.145",
+  "versionCode": 126,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.145/GesitsDashboard-v1.0.1.145-vc126-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.145",
+  "notes": "- Add real energy profiling, offline route corridor, and updates"
 }
