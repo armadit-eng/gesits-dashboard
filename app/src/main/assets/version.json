@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.141",
-  "versionCode": 122,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.141/GesitsDashboard-v1.0.1.141-vc122-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.141",
-  "notes": "- Standardize inline SVG icons and add settings modal styling"
+  "version": "1.0.1.142",
+  "versionCode": 123,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.142/GesitsDashboard-v1.0.1.142-vc123-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.142",
+  "notes": "- Pembaruan stabilitas, perbaikan bug, dan peningkatan performa aplikasi."
 }
