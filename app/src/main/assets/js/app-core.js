@@ -11679,7 +11679,7 @@ function nativeMapCfg(tiles){
       overlayTiles = hybSrc.tiles.map(u=>String(u).replace(/^(gcache|gdark|glabels):\/\//,''));
     }
   }catch(e){}
-  return JSON.stringify({ tiles, overlayTiles, style:currentStyle, night:currentStyle==='night', zoom:nativeMapZoom(), pm:localStorage.getItem('native_pm_mode')||'off', w:SNAP_W, h:SNAP_H, gps:true, layout:MAP_LAYOUT, rider:RIDER_POS });
+  return JSON.stringify({ tiles, overlayTiles, style:currentStyle, night:currentStyle==='night', zoom:nativeMapZoom(), pm:localStorage.getItem('native_pm_mode')||'off', w:SNAP_W, h:SNAP_H, gps:true, layout:MAP_LAYOUT, rider:RIDER_POS, nav:!!navActive });
 }
 function shouldYieldNativeMapToWebView(){
   if(!NATIVE_MAP_ENABLED || !nativeMapBridgeOk()) return false;
@@ -20477,7 +20477,11 @@ function clearDestination(clearStops){
   document.getElementById('destWeather').style.display='none';
   document.getElementById('elevPanel').style.display='none';
   const evCard=document.getElementById('evChargeSuggestCard'); if(evCard){ evCard.style.display='none'; evCard.innerHTML=''; }
-  if(routeActive) clearRouteLayer();
+  clearRouteLayer();
+  clearRouteData();
+  if(!navActive && _nativeMapOn){
+    try{ nativeMapPushRoute(true); nativeMapPush(); }catch(_){}
+  }
 }
 
 // ── SWIPE PANEL PREVIEW (minimize ke bawah, buka lagi ke atas) ──
@@ -21511,8 +21515,13 @@ function applySelectedRoute(isNav){
   currentStepIdx=0; lastSpokenStep=-1;
   navBuildIndex();
   try{ if(typeof nativeMapSync==='function') nativeMapSync(); }catch(_){}
-  nativeMapPushRoute();
-  if(_nativeMapOn) nativeMapPush();
+  if(navActive){
+    nativeMapPushRoute();
+    if(_nativeMapOn) nativeMapPush();
+  } else if(_nativeMapOn){
+    nativeMapPushRoute(true);
+    nativeMapPush();
+  }
   drawRouteLayer();
   renderRouteAltChips();
 
@@ -21702,6 +21711,24 @@ function clearRouteLayer(){
   }catch(e){}
   clearRouteBubbles();
   routeActive=false;
+}
+function clearRouteData(){
+  routeCoords=[];
+  routeSteps=[];
+  currentStepIdx=0;
+  lastSpokenStep=-1;
+  nearestRouteIdx=0;
+  _hillCur=null;
+  _navCum=null;
+  _navRi=null;
+  _navDistIdx=-1;
+  _navShown=0;
+  _navMin=1e9;
+  _navOff=1e9;
+  if(typeof lastRemM!=='undefined') lastRemM=null;
+  if(typeof _hillAlerted!=='undefined' && _hillAlerted && _hillAlerted.clear) _hillAlerted.clear();
+  try{ if(typeof midSyncFollowMapRoute==='function') midSyncFollowMapRoute(); }catch(_){}
+  try{ if(typeof dashSyncMiniMapRoute==='function') dashSyncMiniMapRoute(); }catch(_){}
 }
 function redrawRoute(){ if(allRoutes.length) drawRouteLayer(); }
 
@@ -22428,9 +22455,6 @@ function stopNavigation(keepMultiStops){
   if(typeof _setUserPannedMap==='function') _setUserPannedMap(false);
   rerouteInProgress=false;
   bgClearTimeout(rerouteCooldownTimer); rerouteCooldownTimer=null;
-  // snapInterval sudah digantikan mapsStreamTimer — tidak perlu clear di sini
-  nativeMapPushRoute(true);
-  try{ if(_nativeMapOn) nativeMapPush(); if(typeof nativeMapSync==='function') nativeMapSync(); }catch(_){}
   stopEtaTicker(); // hentikan ETA ticker
   { const _rh=document.getElementById('rbHill'); if(_rh) _rh.style.display='none'; const _rs=document.getElementById('rbSoc'); if(_rs) _rs.style.display='none'; const _rt=document.getElementById('rbTherm'); if(_rt) _rt.style.display='none'; const _rr=document.getElementById('rbRain'); if(_rr) _rr.style.display='none'; const _rhz=document.getElementById('rbHazard'); if(_rhz) _rhz.style.display='none'; _socWarnLevel=0; _spkluAhead=null; }
   if(typeof _rainRouteState!=='undefined' && _rainRouteState){ _rainRouteState.detected=false; _rainRouteState.heavy=false; _rainRouteState.text=''; _rainRouteState.midText=''; _rainRouteState.lastMidSig=''; }
@@ -22448,9 +22472,21 @@ function stopNavigation(keepMultiStops){
   // Hapus arrival banner jika ada
   const ab=document.getElementById('arrivalBanner');
   if(ab) ab.remove();
+  // Bersihkan layer + data rute SEBELUM sinkronisasi ke NativeMapStreamer / AT+MAPS
   clearRouteLayer(); clearDestination();
+  try{
+    nativeMapPushRoute(true);
+    if(_nativeMapOn) nativeMapPush();
+    if(typeof nativeMapSync==='function') nativeMapSync();
+  }catch(_){}
+  if(isConnected && typeof sendDashRotationTick==='function'){
+    try{ sendDashRotationTick(); }catch(_){}
+  }
   if(userLng != null) mapInstance.easeTo({center:[userLng,userLat],pitch:0,bearing:0,zoom:15,offset:[0,0],duration:600});
   else mapInstance.flyTo({pitch:0,bearing:0,zoom:15,duration:600});
+  if(isConnected && !(typeof nativeMapSync==='function' && nativeMapSync()) && !_mirrorOn && !customMapsImageActive() && typeof startMapsStream==='function'){
+    try{ startMapsStream(); }catch(_){}
+  }
   log('Navigasi dihentikan.','sys');
   // Kembalikan marker ke dot bulat saat free drive
   rebuildUserMarker('freedrive');
@@ -23179,8 +23215,8 @@ function navIcon(step){
 
 // ── Teks nav singkat max 18 char (tanpa chunking) ──
 function navTextShort(){
+  if(!navActive) return null;
   if(Array.isArray(routeSteps) && routeSteps.length){
-    if(!navActive && currentStepIdx>=routeSteps.length) return null;
     const idx = Math.max(0, Math.min(Number(currentStepIdx)||0, routeSteps.length-1));
     const step = routeSteps[idx];
     const dist = navStepDist(idx);
@@ -23244,7 +23280,7 @@ function midDestroyFollowMap(){
 function midSyncFollowMapRoute(){
   if(!midFollowMap || !midFollowMapReady) return;
   try{
-    if(!routeCoords || routeCoords.length < 2){
+    if(!navActive || !routeCoords || routeCoords.length < 2){
       if(midFollowMap.getLayer('mid-follow-route-line')) midFollowMap.removeLayer('mid-follow-route-line');
       if(midFollowMap.getLayer('mid-follow-route-casing')) midFollowMap.removeLayer('mid-follow-route-casing');
       if(midFollowMap.getSource('mid-follow-route')) midFollowMap.removeSource('mid-follow-route');

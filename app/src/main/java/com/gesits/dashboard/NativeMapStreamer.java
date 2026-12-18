@@ -251,6 +251,7 @@ public final class NativeMapStreamer {
             h = new Handler(ht.getLooper());
             pool = Executors.newFixedThreadPool(3);
             running = true;
+            jsNavActive = c.optBoolean("nav", false);
             lastSig = "";
             try {
                 PowerManager pm = (PowerManager) app.getSystemService(Context.POWER_SERVICE);
@@ -343,7 +344,21 @@ public final class NativeMapStreamer {
         try {
             JSONObject o = new JSONObject(json);
             JSONArray p = o.optJSONArray("pts");
-            if (p == null || p.length() < 4) { final Handler hh = h; if (hh != null) hh.post(() -> { route = null; routeKey = null; stepIdx = 0; rIdx = 0; distStep = -1; minDist = 1e9; pRain = ""; pRainHeavy = false; }); return; }
+            if (p == null || p.length() < 4) {
+                routeKey = null;
+                final Handler hh = h;
+                if (hh != null) {
+                    hh.post(() -> {
+                        route = null; routeKey = null; stepIdx = 0; rIdx = 0;
+                        distStep = -1; minDist = 1e9; shownDist = 0; lastSig = "";
+                        pRain = ""; pRainHeavy = false; pHill = "";
+                        elevKey = ""; elevD = null; elevH = null; hillsArr = null;
+                        pProf = null; pArrSoc = Double.NaN; pSpklu = "";
+                    });
+                    if (!yieldToWebView) { hh.removeCallbacks(loop); hh.post(loop); }
+                }
+                return;
+            }
             int n = p.length() / 2;
             Route r = new Route();
             r.lng = new double[n]; r.lat = new double[n]; r.cum = new float[n];
@@ -422,7 +437,8 @@ public final class NativeMapStreamer {
             JSONObject o = new JSONObject(json);
             if (o.has("nav")) {
                 boolean nextNav = o.optBoolean("nav", false);
-                if (nextNav != jsNavActive) {
+                boolean navChanged = (nextNav != jsNavActive);
+                if (navChanged) {
                     jsNavActive = nextNav;
                     lastSig = "";
                 }
@@ -435,6 +451,25 @@ public final class NativeMapStreamer {
                     jsDestLabel = "";
                     jsDestLat = Double.NaN;
                     jsDestLng = Double.NaN;
+                    pRain = "";
+                    pRainHeavy = false;
+                    pHill = "";
+                    pProf = null;
+                    pArrSoc = Double.NaN;
+                    pSpklu = "";
+                    routeKey = null;
+                    final Handler hh = h;
+                    if (hh != null) {
+                        hh.post(() -> {
+                            route = null; routeKey = null; stepIdx = 0; rIdx = 0;
+                            distStep = -1; minDist = 1e9; shownDist = 0; lastSig = "";
+                            elevKey = ""; elevD = null; elevH = null; hillsArr = null;
+                        });
+                        if (navChanged && !yieldToWebView) { hh.removeCallbacks(loop); hh.post(loop); }
+                    }
+                } else if (navChanged && !yieldToWebView) {
+                    final Handler hh = h;
+                    if (hh != null) { hh.removeCallbacks(loop); hh.post(loop); }
                 }
             }
             if (o.has("navInfo")) {
@@ -770,11 +805,11 @@ public final class NativeMapStreamer {
         return r.steps.get(idx);
     }
 
-    /** Step aktif untuk render AT+MAPS: pakai rute native jika ada, atau fallback status navigasi JS agar tidak pernah jatuh ke Free Ride. */
+    /** Step aktif untuk render AT+MAPS: hanya saat navigasi JS aktif, pakai rute native jika ada atau fallback status navigasi JS. */
     private static Step effectiveNavStep() {
+        if (!jsNavActive) return null;
         Step st = currentStep();
         if (st != null) return st;
-        if (!jsNavActive) return null;
         Step fb = new Step();
         fb.type = (jsNavType != null && !jsNavType.isEmpty()) ? jsNavType : "calculating";
         fb.mod = jsNavMod != null ? jsNavMod : "";
@@ -1237,7 +1272,7 @@ public final class NativeMapStreamer {
             for (int tx = x0 - 1; tx <= x1 + 1; tx++)
                 if (ty >= 0 && ty < n) tile(tz, ((tx % n) + n) % n, ty, true);
 
-        drawRoute(c, tz, cx, cy, sc);
+        if (navOn) drawRoute(c, tz, cx, cy, sc);
         drawKonvoi(c, tz, cx, cy, sc, hd, SC);
         c.restore();
 
