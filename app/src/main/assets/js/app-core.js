@@ -1706,6 +1706,9 @@ window.onBtAutoConnected = function() {
 
 // ── Dipanggil Java saat HP diputar ──
 window.onNativeOrientationChange = function(orientation) {
+  // Jangan ganti tab ke Navigasi saat Motovlog Cam sedang terbuka di layar penuh
+  const mvEl = document.getElementById('motovlogScreen');
+  if(mvEl && mvEl.style.display === 'flex') return;
   if(orientation === 'landscape') {
     enterNavFullscreen();
   } else {
@@ -3609,6 +3612,19 @@ function mvSyncHudPresetUi(){
     btn.style.background = active ? 'rgba(0,230,118,.18)' : 'rgba(255,255,255,.05)';
     btn.style.color = active ? '#69f0ae' : '#fff';
   });
+  document.querySelectorAll('#motovlogOrientDialog [data-mv-orient]').forEach(btn=>{
+    const active = btn.getAttribute('data-mv-orient') === mvOrientationMode;
+    btn.style.borderColor = active ? '#00e676' : 'rgba(255,255,255,.14)';
+    btn.style.background = active ? 'rgba(0,230,118,.14)' : 'rgba(255,255,255,.06)';
+  });
+}
+function mvApplyChromeForOrientation(){
+  const bot = document.getElementById('motovlogBottomBar');
+  if(bot){
+    bot.style.padding = (mvOrientationMode === 'landscape')
+      ? '12px 16px 16px'
+      : '24px 16px 36px';
+  }
 }
 function mvSetHudPreset(preset){
   if(!['clean','touring','full'].includes(preset)) return;
@@ -3636,16 +3652,18 @@ function mvShowOrientationDialog(){
   document.getElementById('motovlogOrientDialog').style.display = 'flex';
 }
 function mvChooseOrientation(mode){
-  mvOrientationMode = mode;
-  localStorage.setItem('mvOrientationMode', mode);
+  mvOrientationMode = (mode === 'portrait') ? 'portrait' : 'landscape';
+  try{ localStorage.setItem('mvOrientationMode', mvOrientationMode); }catch(e){}
   mvApplyOrientationMode();
-  document.getElementById('motovlogOrientDialog').style.display = 'none';
-  // Coba ikut memutar layar fisik. Kalau APK/WebView dikunci portrait oleh
-  // AndroidManifest, ini boleh gagal — canvas tetap dibuat 16:9 sehingga
-  // hasil rekaman landscape tetap benar.
+  mvApplyChromeForOrientation();
+  const dlg = document.getElementById('motovlogOrientDialog');
+  if(dlg) dlg.style.display = 'none';
+  // Putar layar fisik secara native (screen.orientation.lock sering diabaikan WebView Android)
   try{
-    if(screen.orientation && screen.orientation.lock){
-      screen.orientation.lock(mode === 'landscape' ? 'landscape' : 'portrait').catch(function(){});
+    if(window.Android && typeof window.Android.setScreenOrientation === 'function'){
+      window.Android.setScreenOrientation(mvOrientationMode);
+    } else if(screen.orientation && screen.orientation.lock){
+      screen.orientation.lock(mvOrientationMode).catch(function(){});
     }
   }catch(e){}
   openMotovlogScreen();
@@ -3654,6 +3672,7 @@ function mvChooseOrientation(mode){
 function openMotovlogScreen(){
   if(typeof stopArMapsMode === 'function' && window.arMapsActive) stopArMapsMode({ silent:true });
   document.getElementById('motovlogScreen').style.display = 'flex';
+  mvApplyChromeForOrientation();
   document.getElementById('motovlogShareBtn').style.display = 'none';
   const galBtn = document.getElementById('motovlogGalleryBtn');
   if(galBtn) galBtn.style.display = 'none';
@@ -3679,6 +3698,13 @@ function closeMotovlogScreen(){
   mvStopLocationPolling();
   mvDestroyMiniMap();
   document.getElementById('motovlogScreen').style.display = 'none';
+  try{
+    if(window.Android && typeof window.Android.setScreenOrientation === 'function'){
+      window.Android.setScreenOrientation('auto');
+    } else if(screen.orientation && screen.orientation.unlock){
+      screen.orientation.unlock();
+    }
+  }catch(e){}
 }
 
 function mvSetStatus(msg, show){

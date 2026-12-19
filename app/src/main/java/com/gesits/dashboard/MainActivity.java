@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageInfo;
 import android.content.pm.Signature;
@@ -1235,6 +1236,22 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setRidingAudioMotorConnected(boolean connected) {
             RidingAudioRouter.onMotorConnectionChanged(MainActivity.this, connected);
+        }
+
+        // ── Kontrol orientasi layar native (untuk Motovlog Cam / mode fullscreen) ──
+        @JavascriptInterface
+        public void setScreenOrientation(String mode) {
+            runOnUiThread(() -> {
+                try {
+                    if ("landscape".equals(mode)) {
+                        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                    } else if ("portrait".equals(mode)) {
+                        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                    } else {
+                        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
+                    }
+                } catch (Exception ignored) {}
+            });
         }
 
         // Batalkan auto-connect
