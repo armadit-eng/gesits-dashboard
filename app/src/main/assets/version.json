@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.148",
-  "versionCode": 129,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.148/GesitsDashboard-v1.0.1.148-vc129-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.148",
-  "notes": "- Add riding audio filter and bluetooth speaker routing"
+  "version": "1.0.1.149",
+  "versionCode": 130,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.149/GesitsDashboard-v1.0.1.149-vc130-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.149",
+  "notes": "- Add native screen orientation control for motovlog cam"
 }
