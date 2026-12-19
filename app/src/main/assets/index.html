@@ -3449,6 +3449,111 @@ function motoImgFallback(img){
 
       <div class="avas-live-stat" id="avasLiveStat">Kecepatan: 0 km/j · Siaga</div>
       <button type="button" class="modal-btn primary" id="avasTestBtn" style="width:100%;min-height:46px;margin-top:8px" onclick="avasPlayTest()"><span class="ui-ico" style="width:15px;height:15px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></span><span>Tes Suara (0 → 55 km/j)</span></button>
+
+      <!-- ══ SPEAKER BLUETOOTH & FILTER NOTIF (MODE RIDING) ══ -->
+      <div class="ra-divider"></div>
+      <div class="avas-sec-lbl" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px">
+        <span>Speaker Bluetooth &amp; Filter Notif</span>
+        <span class="ra-badge" id="raEffectiveBadge">Nonaktif</span>
+      </div>
+      <div class="ra-web-hint" id="raWebOnlyHint" style="display:none">
+        Fitur filter notifikasi &amp; Mode Jangan Ganggu hanya tersedia di aplikasi Android.
+      </div>
+      <div id="raNativeOnly">
+        <div class="ra-bt-pill" id="raBtStatusPill">
+          <div class="ra-bt-info">
+            <span class="ra-bt-dot"></span>
+            <span id="raBtStatusText">Speaker BT belum terhubung</span>
+          </div>
+          <button type="button" class="avas-mini-btn" onclick="raOpenBtSettings()">Atur BT</button>
+        </div>
+
+        <div class="ra-privacy-note">
+          Privasi aman: untuk aplikasi perpesanan yang diizinkan, <b>hanya nada notif singkat</b> yang diputar. Nama pengirim &amp; isi pesan tidak pernah dibacakan di speaker.
+        </div>
+
+        <div class="avas-cue-card" style="margin-top:8px">
+          <div class="np-toggle-row" style="padding:5px 0 8px!important;border-bottom:1px solid var(--border)">
+            <div class="np-settings-row-copy">
+              <div class="np-settings-row-title" style="font-size:12.5px">Aktifkan Filter Mode Riding</div>
+              <div class="np-settings-row-sub" style="font-size:10.5px">Bungkam notif acak · loloskan nada aplikasi pilihan</div>
+            </div>
+            <label class="dash-switch"><input type="checkbox" id="raEnabledChk" onchange="raSetEnabled(this.checked)"><span class="dash-switch-track"></span></label>
+          </div>
+          <div class="np-toggle-row" style="padding:8px 0!important;border-bottom:1px solid var(--border)">
+            <div class="np-settings-row-copy">
+              <div class="np-settings-row-title" style="font-size:12.5px">Otomatis Saat Motor Konek</div>
+              <div class="np-settings-row-sub" style="font-size:10.5px">Pulihkan DND otomatis begitu koneksi motor putus</div>
+            </div>
+            <label class="dash-switch"><input type="checkbox" id="raAutoConnChk" onchange="raSetAutoConnect(this.checked)"><span class="dash-switch-track"></span></label>
+          </div>
+          <div class="np-toggle-row" style="padding:8px 0 4px!important">
+            <div class="np-settings-row-copy">
+              <div class="np-settings-row-title" style="font-size:12.5px">Bungkam Notif Lain (DND)</div>
+              <div class="np-settings-row-sub" style="font-size:10.5px">AVAS, TTS navigasi &amp; nada whitelist tetap terdengar</div>
+            </div>
+            <label class="dash-switch"><input type="checkbox" id="raMuteDndChk" onchange="raSetMuteDnd(this.checked)"><span class="dash-switch-track"></span></label>
+          </div>
+        </div>
+
+        <div class="ra-perm-box">
+          <div class="ra-perm-row" id="raPermNotifRow">
+            <div class="ra-perm-copy">
+              <b>Akses Notifikasi</b>
+              <span id="raPermNotifSub">Diperlukan agar nada notif whitelist bisa berbunyi</span>
+            </div>
+            <button type="button" class="ra-perm-btn" id="raPermNotifBtn" onclick="raOpenNotifPerm()">Aktifkan</button>
+          </div>
+          <div class="ra-perm-row" id="raPermDndRow">
+            <div class="ra-perm-copy">
+              <b>Akses Jangan Ganggu (DND)</b>
+              <span id="raPermDndSub">Diperlukan untuk membungkam notif acak di speaker</span>
+            </div>
+            <button type="button" class="ra-perm-btn" id="raPermDndBtn" onclick="raOpenDndPerm()">Izinkan</button>
+          </div>
+        </div>
+
+        <div class="avas-sec-lbl" style="margin-top:10px">Mode Senyap DND</div>
+        <div class="avas-mode-row">
+          <button type="button" class="avas-mode-btn active" data-ra-dnd="alarms" onclick="raSetDndMode('alarms')">Ketat (Semua Bisu)</button>
+          <button type="button" class="avas-mode-btn" data-ra-dnd="priority" onclick="raSetDndMode('priority')">Prioritas (Panggilan)</button>
+        </div>
+
+        <div class="avas-sec-lbl" style="margin-top:10px">Nada Notif Aplikasi Whitelist</div>
+        <div class="ra-chip-row">
+          <button type="button" class="avas-mode-btn" data-ra-chime="soft" onclick="raSetChimeStyle('soft')">Soft Ping</button>
+          <button type="button" class="avas-mode-btn active" data-ra-chime="double" onclick="raSetChimeStyle('double')">Double</button>
+          <button type="button" class="avas-mode-btn" data-ra-chime="bell" onclick="raSetChimeStyle('bell')">Bell</button>
+        </div>
+
+        <div class="avas-vol-row" style="margin-top:8px">
+          <span>Volume Nada Notif <b id="raChimeVolLabel">80%</b></span>
+          <input type="range" id="raChimeVolSlider" min="20" max="100" step="5" value="80" oninput="raSetChimeVol(this.value)">
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+          <div class="ra-chip-row" style="flex:1">
+            <button type="button" class="avas-mode-btn ra-cd-btn" data-ra-cd="2" onclick="raSetCooldown(2)">Jeda 2d</button>
+            <button type="button" class="avas-mode-btn ra-cd-btn active" data-ra-cd="4" onclick="raSetCooldown(4)">Jeda 4d</button>
+            <button type="button" class="avas-mode-btn ra-cd-btn" data-ra-cd="10" onclick="raSetCooldown(10)">Jeda 10d</button>
+          </div>
+          <button type="button" class="avas-mini-btn" style="min-height:42px;padding:0 12px" onclick="raTestChime()">Tes Nada</button>
+        </div>
+
+        <div class="avas-sec-lbl" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px">
+          <span>Aplikasi Diizinkan (Whitelist)</span>
+          <span style="color:var(--green);font-weight:700"><span id="raWhitelistCount">0</span> dipilih</span>
+        </div>
+        <div class="ra-app-toolbar">
+          <input type="search" id="raAppSearch" class="ra-search-input" placeholder="Cari aplikasi (mis. WhatsApp, Telegram)..." oninput="raOnSearchInput(this.value)">
+          <div class="ra-tab-row">
+            <button type="button" class="avas-mini-btn active" data-ra-tab="all" onclick="raSetFilterTab('all')">Semua</button>
+            <button type="button" class="avas-mini-btn" data-ra-tab="selected" onclick="raSetFilterTab('selected')">Dipilih</button>
+            <button type="button" class="avas-mini-btn" onclick="ridingAudioRefresh(true)" aria-label="Muat ulang daftar aplikasi">↻</button>
+          </div>
+        </div>
+        <div class="ra-app-list" id="raAppList"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -6562,6 +6667,7 @@ const APP_VERSION_CODE = 128;
 <script src="./js/touring-poster.js"></script>
 <script src="./js/ride-energy-profiler.js"></script>
 <script src="./js/replay-rain.js"></script>
+<script src="./js/riding-audio.js"></script>
 <script src="./js/touring-suite.js"></script>
 <script src="./js/motion.js"></script>
 </body>

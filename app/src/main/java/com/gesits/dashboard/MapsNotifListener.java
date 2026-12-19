@@ -38,7 +38,10 @@ public class MapsNotifListener extends NotificationListenerService {
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
-        if (sbn == null || !MAPS_PKG.equals(sbn.getPackageName())) return;
+        if (sbn == null) return;
+        // Filter Audio Mode Riding: hanya memutar nada chime untuk aplikasi whitelist (tanpa membaca pengirim/isi pesan)
+        RidingAudioRouter.onNotificationPosted(this, sbn);
+        if (!MAPS_PKG.equals(sbn.getPackageName())) return;
         Notification n = sbn.getNotification();
         if (n == null || n.extras == null) return;
         Bundle e = n.extras;

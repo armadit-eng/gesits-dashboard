@@ -755,6 +755,73 @@ body.light .avas-cue-row{border-top-color:#e2e8f0!important}
 body.light .avas-mini-btn{background:#f8fafc!important;border-color:#cbd5e1!important;color:#0f172a!important}
 body.light .avas-mini-btn.danger{color:#dc2626!important;border-color:#fca5a5!important}
 
+/* Filter Audio Mode Riding & Speaker Bluetooth */
+.ra-divider{height:1px;background:var(--border);margin:14px 0 10px}
+.ra-badge{
+  font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;
+  border:1px solid var(--border);background:var(--card);color:var(--muted);
+}
+.ra-badge.ok{border-color:rgba(var(--green-rgb),.45);background:rgba(var(--green-rgb),.14);color:var(--green)}
+.ra-badge.warn{border-color:rgba(255,167,38,.45);background:rgba(255,167,38,.12);color:#ffb74d}
+.ra-web-hint{padding:10px 12px;border-radius:11px;border:1px dashed var(--border);background:var(--card);font-size:11.5px;color:var(--muted);text-align:center}
+.ra-bt-pill{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 10px;border-radius:11px;border:1px solid rgba(255,167,38,.4);
+  background:rgba(255,167,38,.09);color:var(--text);font-size:11.5px;font-weight:700;
+}
+.ra-bt-pill.ok{border-color:rgba(var(--green-rgb),.45);background:rgba(var(--green-rgb),.11)}
+.ra-bt-info{display:flex;align-items:center;gap:7px;min-width:0;flex:1}
+.ra-bt-info span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ra-bt-dot{width:8px;height:8px;border-radius:50%;background:#ffa726;flex-shrink:0}
+.ra-bt-pill.ok .ra-bt-dot{background:var(--green);box-shadow:0 0 8px rgba(var(--green-rgb),.6)}
+.ra-privacy-note{
+  margin-top:8px;padding:8px 10px;border-radius:10px;border:1px solid rgba(56,189,248,.32);
+  background:rgba(56,189,248,.08);color:var(--text);font-size:11px;line-height:1.4;
+}
+.ra-perm-box{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.ra-perm-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 10px;border-radius:11px;border:1px solid rgba(255,167,38,.38);background:var(--card);
+}
+.ra-perm-row.granted{border-color:rgba(var(--green-rgb),.38)}
+.ra-perm-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+.ra-perm-copy b{font-size:12px;color:var(--text)}
+.ra-perm-copy span{font-size:10.5px;color:var(--muted)}
+.ra-perm-btn{
+  min-height:38px;padding:0 12px;border-radius:9px;border:1px solid rgba(255,167,38,.55);
+  background:rgba(255,167,38,.14);color:#ffb74d;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;flex-shrink:0;
+}
+.ra-perm-btn.ok{border-color:rgba(var(--green-rgb),.45);background:rgba(var(--green-rgb),.14);color:var(--green)}
+.ra-chip-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ra-cd-btn{min-height:40px;padding:6px;font-size:11px}
+.ra-app-toolbar{display:flex;flex-direction:column;gap:6px}
+.ra-search-input{
+  width:100%;min-height:40px;padding:8px 11px;border-radius:10px;
+  border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12px;font-family:inherit;outline:none;
+}
+.ra-search-input:focus{border-color:var(--green)}
+.ra-tab-row{display:flex;gap:6px;align-items:center}
+.ra-tab-row .avas-mini-btn.active{border-color:var(--green);background:rgba(var(--green-rgb),.14);color:var(--green)}
+.ra-app-list{
+  margin-top:8px;max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;
+  border:1px solid var(--border);border-radius:12px;padding:6px;background:var(--card);
+}
+.ra-app-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  min-height:44px;padding:6px 9px;border-radius:9px;border:1px solid transparent;cursor:pointer;
+}
+.ra-app-row.selected{border-color:rgba(var(--green-rgb),.38);background:rgba(var(--green-rgb),.09)}
+.ra-app-row input[type="checkbox"]{width:20px;height:20px;accent-color:var(--green);flex-shrink:0}
+.ra-app-meta{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+.ra-app-meta b{font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ra-app-meta span{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ra-app-empty{padding:14px 10px;text-align:center;font-size:11.5px;color:var(--muted)}
+body.light .ra-perm-row,body.light .ra-app-list,body.light .ra-search-input{background:#ffffff!important;border-color:#cbd5e1!important}
+body.light .ra-privacy-note{background:#f0f9ff!important;border-color:#7dd3fc!important;color:#0f172a!important}
+body.light .ra-perm-btn{color:#b45309!important}
+body.light .ra-perm-btn.ok{color:#15803d!important}
+body.light .ra-badge.warn{color:#b45309!important}
+
 .konvoi-status-pill{
   padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--border);
   font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:10px;text-align:center;

@@ -29,6 +29,7 @@ const SHELL_FILES = [
   './js/touring-poster.js',
   './js/ride-energy-profiler.js',
   './js/replay-rain.js',
+  './js/riding-audio.js',
   './js/touring-suite.js',
   './js/motion.js',
   './charging_molis_indonesia.json',

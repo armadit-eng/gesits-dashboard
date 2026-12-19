@@ -325,6 +325,7 @@ public class MainActivity extends Activity {
                 btService.connect(mac);
                 webView.postDelayed(() -> {
                     if (btService.isConnected()) {
+                        RidingAudioRouter.onMotorConnectionChanged(MainActivity.this, true);
                         webView.evaluateJavascript(
                             "window.onBtAutoConnected && window.onBtAutoConnected()", null);
                     }
@@ -1198,6 +1199,42 @@ public class MainActivity extends Activity {
                     android.util.Log.e("Chime", "playChime error: " + e.getMessage());
                 }
             }).start();
+        }
+
+        // ── Filter Audio Mode Riding & Routing Chime ke Bluetooth Audio Receiver ──
+        @JavascriptInterface
+        public String getRidingAudioStatus() {
+            return RidingAudioRouter.getStatusJson(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String getRidingAudioApps() {
+            return RidingAudioRouter.getSelectableAppsJson(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void saveRidingAudioConfig(String json) {
+            RidingAudioRouter.saveConfigJson(MainActivity.this, json);
+        }
+
+        @JavascriptInterface
+        public void testRidingAudioChime(String style, int volPct) {
+            RidingAudioRouter.testChime(MainActivity.this, style, volPct);
+        }
+
+        @JavascriptInterface
+        public void requestDndAccess() {
+            RidingAudioRouter.openDndSettings(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void openBluetoothSettings() {
+            RidingAudioRouter.openBluetoothSettings(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void setRidingAudioMotorConnected(boolean connected) {
+            RidingAudioRouter.onMotorConnectionChanged(MainActivity.this, connected);
         }
 
         // Batalkan auto-connect
@@ -3175,6 +3212,7 @@ public class MainActivity extends Activity {
                 connected ? "Tersambung baru saja" : "Terputus baru saja")
             .apply();
         runOnUiThread(() -> GesitsWidgetProvider.pushUpdate(MainActivity.this));
+        RidingAudioRouter.onMotorConnectionChanged(this, connected);
     }
 
     // ── AudioTrack tone generator ──

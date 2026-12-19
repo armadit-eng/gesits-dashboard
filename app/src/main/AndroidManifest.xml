@@ -44,6 +44,15 @@
 	<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <!-- Opsional Mode Head-Unit: auto-buka aplikasi saat HP menyala hanya jika diaktifkan user -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Opsional Filter Audio Mode Riding: aktifkan/kembalikan Mode Jangan Ganggu (DND) agar notif acak tidak bocor ke speaker Bluetooth -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="true"

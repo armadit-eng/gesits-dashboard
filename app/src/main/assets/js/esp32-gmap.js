@@ -2438,6 +2438,7 @@ function _syncAvasUi(){
 function openAvasSheet(){
   _syncAvasUi();
   _avasHydrateCustomBuffers();
+  if(typeof window.ridingAudioRefresh === 'function') window.ridingAudioRefresh(false);
   openNpSheet('avasSheet');
   _avasStep();
 }
