@@ -6,16 +6,420 @@
 
 (function () {
   const CAT_META = {
-    bengkel_ev:   { label: 'Bengkel EV',          short: 'EV',         color: '#00e676', icon: '⚡' },
-    bengkel_umum: { label: 'Bengkel Umum',        short: 'Bengkel',    color: '#38bdf8', icon: '🔧' },
-    tambal_ban:   { label: 'Tambal Ban',          short: 'Ban',        color: '#fb923c', icon: '🛞' },
-    cas_umum:     { label: 'Colokan Cas',         short: 'Cas',        color: '#facc15', icon: '🔌' },
-    warung:       { label: 'Warung / Makan',      short: 'Warung',     color: '#f472b6', icon: '🍜' },
-    minimarket:   { label: 'Alfamart / Indomaret', short: 'Minimarket', color: '#ef4444', icon: '🏪' },
-    kafe:         { label: 'Kafe / Kopi',         short: 'Kafe',       color: '#a78bfa', icon: '☕' },
-    rest_area:    { label: 'Rest Area',           short: 'Rest',       color: '#2dd4bf', icon: '🛏️' },
-    lainnya:      { label: 'Custom',              short: 'Custom',     color: '#94a3b8', icon: '🏷️' },
+    bengkel_ev:   { label: 'Bengkel EV',           short: 'EV',         color: '#10b981', iconKey: 'bengkel_ev' },
+    bengkel_umum: { label: 'Bengkel Umum',         short: 'Bengkel',    color: '#0284c7', iconKey: 'bengkel_umum' },
+    tambal_ban:   { label: 'Tambal Ban',           short: 'Tambal Ban', color: '#ea580c', iconKey: 'tambal_ban' },
+    cas_umum:     { label: 'Colokan Cas',          short: 'Colokan',    color: '#eab308', iconKey: 'cas_umum' },
+    mushola:      { label: 'Mushola / Masjid',     short: 'Mushola',    color: '#059669', iconKey: 'mushola' },
+    warung:       { label: 'Warung / Makan',       short: 'Warung',     color: '#db2777', iconKey: 'warung' },
+    minimarket:   { label: 'Alfamart / Indomaret', short: 'Minimarket', color: '#dc2626', iconKey: 'minimarket' },
+    kafe:         { label: 'Kafe / Kopi',          short: 'Kafe',       color: '#7c3aed', iconKey: 'kafe' },
+    rest_area:    { label: 'Rest Area',            short: 'Rest Area',  color: '#0d9488', iconKey: 'rest_area' },
+    lainnya:      { label: 'Custom',               short: 'Custom',     color: '#64748b', iconKey: 'lainnya' },
   };
+
+  // Palet & sprite ekstra untuk deteksi pintar kategori Custom (mis. Cuci Steam, Parkir, ATM, Apotek, SPBU)
+  const ICON_DEFS = {
+    bengkel_ev:   { color: '#10b981', badgeColor: '#34d399' },
+    bengkel_umum: { color: '#0284c7', badgeColor: '#38bdf8' },
+    tambal_ban:   { color: '#ea580c', badgeColor: '#fb923c' },
+    cas_umum:     { color: '#ca8a04', badgeColor: '#facc15' },
+    mushola:      { color: '#059669', badgeColor: '#34d399' },
+    warung:       { color: '#db2777', badgeColor: '#f472b6' },
+    minimarket:   { color: '#dc2626', badgeColor: '#f87171' },
+    kafe:         { color: '#7c3aed', badgeColor: '#a78bfa' },
+    rest_area:    { color: '#0d9488', badgeColor: '#2dd4bf' },
+    wash:         { color: '#0ea5e9', badgeColor: '#38bdf8' },
+    parking:      { color: '#4f46e5', badgeColor: '#818cf8' },
+    atm:          { color: '#0369a1', badgeColor: '#38bdf8' },
+    medical:      { color: '#e11d48', badgeColor: '#fb7185' },
+    fuel:         { color: '#f97316', badgeColor: '#fdba74' },
+    gear:         { color: '#6366f1', badgeColor: '#a5b4fc' },
+    lainnya:      { color: '#64748b', badgeColor: '#cbd5e1' },
+  };
+
+  function _resolveIconKey(spot) {
+    const cat = spot && spot.category ? String(spot.category) : 'lainnya';
+    if (cat !== 'lainnya' && ICON_DEFS[cat]) return cat;
+    const text = `${spot && spot.customCategory ? spot.customCategory : ''} ${spot && spot.name ? spot.name : ''}`.toLowerCase();
+    if (/mushola|musala|musholla|masjid|surau|langgar/.test(text)) return 'mushola';
+    if (/tambal|pompa ban|angin/.test(text)) return 'tambal_ban';
+    if (/cuci|steam|wash|doorsmeer/.test(text)) return 'wash';
+    if (/parkir|garasi|titip motor/.test(text)) return 'parking';
+    if (/\batm\b|bank|\bbri\b|\bbca\b|\bmandiri\b|\bbni\b|\bbsi\b/.test(text)) return 'atm';
+    if (/apotek|apotik|klinik|puskesmas|\brs\b|rumah sakit|dokter|igd/.test(text)) return 'medical';
+    if (/spbu|bensin|pertamina|shell|pom bensin|vivo/.test(text)) return 'fuel';
+    if (/sparepart|onderdil|aksesoris|oli|baut|toko/.test(text)) return 'gear';
+    if (/kopi|cafe|kafe|coffee/.test(text)) return 'kafe';
+    if (/warung|makan|bakso|mie|nasi|soto|angkringan|pecel/.test(text)) return 'warung';
+    if (/alfamart|indomaret|minimarket|mart\b/.test(text)) return 'minimarket';
+    if (/rest area|istirahat|gazebo|pendopo/.test(text)) return 'rest_area';
+    if (/cas\b|charge|charger|colokan|splu|spklu/.test(text)) return 'cas_umum';
+    if (/bengkel.*(ev|listrik|molis|gesits)|servis.*(listrik|molis)/.test(text)) return 'bengkel_ev';
+    if (/bengkel|servis|motor/.test(text)) return 'bengkel_umum';
+    return 'lainnya';
+  }
+
+  function _csIconSvg(iconKey) {
+    switch (iconKey) {
+      case 'bengkel_ev':
+        return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>';
+      case 'bengkel_umum':
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>';
+      case 'tambal_ban':
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg>';
+      case 'cas_umum':
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M7 8h10v4a5 5 0 0 1-10 0V8zM12 17v5"/></svg>';
+      case 'mushola':
+        return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-.6 1.2-1.8 2.4-2.8 3.1C6.8 6.8 5 9.1 5 12v8h4.5v-4a2.5 2.5 0 0 1 5 0v4H19v-8c0-2.9-1.8-5.2-4.2-6.9C13.8 4.4 12.6 3.2 12 2z"/></svg>';
+      case 'warung':
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v7a3 3 0 0 0 6 0V2M9 2v20M18 2v20M18 2c2 1.5 2 6 0 7.5"/></svg>';
+      case 'minimarket':
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0V9zM5 13v8h14v-8"/></svg>';
+      case 'kafe':
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9zM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v3M12 3v3"/></svg>';
+      case 'rest_area':
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5M3 15h18M6 11V8a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3"/></svg>';
+      case 'wash':
+        return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.7S5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.7 12 2.7z"/></svg>';
+      case 'parking':
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9.5 16V8h3.5a2.5 2.5 0 0 1 0 5H9.5"/></svg>';
+      case 'atm':
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>';
+      case 'medical':
+        return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6V3z"/></svg>';
+      case 'fuel':
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M2 21h15M15 9h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2v-7l-3-3M7 7h5v4H7z"/></svg>';
+      case 'gear':
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg>';
+      default:
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5" fill="currentColor"/></svg>';
+    }
+  }
+
+  function _drawPinGlyph(ctx, iconKey) {
+    ctx.save();
+    ctx.translate(40, 34);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    switch (iconKey) {
+      case 'bengkel_ev': {
+        ctx.beginPath();
+        ctx.moveTo(3, -15);
+        ctx.lineTo(-10, 2);
+        ctx.lineTo(-1, 2);
+        ctx.lineTo(-3, 15);
+        ctx.lineTo(10, -2);
+        ctx.lineTo(1, -2);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      }
+      case 'bengkel_umum': {
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(-10, 10);
+        ctx.lineTo(3, -3);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(6.5, -6.5, 6.2, 0.25 * Math.PI, 1.8 * Math.PI, false);
+        ctx.lineWidth = 3.2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(-10, 10, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+      case 'tambal_ban': {
+        // Ban/roda luar tebal + velg + 4 jari-jari
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 12.2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = 2.5;
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * 4.2, Math.sin(a) * 4.2);
+          ctx.lineTo(Math.cos(a) * 11, Math.sin(a) * 11);
+          ctx.stroke();
+        }
+        break;
+      }
+      case 'cas_umum': {
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(-5, -13);
+        ctx.lineTo(-5, -5);
+        ctx.moveTo(5, -13);
+        ctx.lineTo(5, -5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-9, -5);
+        ctx.lineTo(9, -5);
+        ctx.lineTo(9, 1);
+        ctx.arc(0, 1, 9, 0, Math.PI, false);
+        ctx.closePath();
+        ctx.fill();
+        ctx.lineWidth = 3.4;
+        ctx.beginPath();
+        ctx.moveTo(0, 9);
+        ctx.lineTo(0, 15);
+        ctx.stroke();
+        break;
+      }
+      case 'mushola': {
+        // Bulan sabit di atas + kubah masjid + pintu lengkung
+        ctx.beginPath();
+        ctx.arc(0, -11.5, 4.2, 0.3, Math.PI * 2 - 0.3);
+        ctx.fill();
+        ctx.fillStyle = ICON_DEFS.mushola.color;
+        ctx.beginPath();
+        ctx.arc(1.7, -12.3, 3.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(-12, 13);
+        ctx.lineTo(-12, 2);
+        ctx.bezierCurveTo(-12, -5.5, -5.5, -8.5, 0, -9.5);
+        ctx.bezierCurveTo(5.5, -8.5, 12, -5.5, 12, 2);
+        ctx.lineTo(12, 13);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = ICON_DEFS.mushola.color;
+        ctx.beginPath();
+        ctx.moveTo(-3.8, 13);
+        ctx.lineTo(-3.8, 7.5);
+        ctx.arc(0, 7.5, 3.8, Math.PI, 0, false);
+        ctx.lineTo(3.8, 13);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      }
+      case 'warung': {
+        // Garpu (kiri) & sendok (kanan)
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-9, -12);
+        ctx.lineTo(-9, -4);
+        ctx.moveTo(-6, -12);
+        ctx.lineTo(-6, -3);
+        ctx.moveTo(-3, -12);
+        ctx.lineTo(-3, -4);
+        ctx.moveTo(-9, -4);
+        ctx.quadraticCurveTo(-6, 0, -3, -4);
+        ctx.moveTo(-6, -1);
+        ctx.lineTo(-6, 13);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(6.5, -7, 4.2, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(6.5, -1);
+        ctx.lineTo(6.5, 13);
+        ctx.stroke();
+        break;
+      }
+      case 'minimarket': {
+        // Kanopi toko + badan toko + pintu
+        ctx.beginPath();
+        ctx.moveTo(-13, -3);
+        ctx.lineTo(-9.5, -12);
+        ctx.lineTo(9.5, -12);
+        ctx.lineTo(13, -3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillRect(-10.5, -1, 21, 13);
+        ctx.fillStyle = ICON_DEFS.minimarket.color;
+        ctx.fillRect(-3.2, 4, 6.4, 8);
+        break;
+      }
+      case 'kafe': {
+        // Cangkir kopi + gagang + uap
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-4, -12);
+        ctx.lineTo(-4, -7.5);
+        ctx.moveTo(1.5, -12);
+        ctx.lineTo(1.5, -7.5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-10.5, -4);
+        ctx.lineTo(6.5, -4);
+        ctx.lineTo(6.5, 3);
+        ctx.quadraticCurveTo(6.5, 11.5, -2, 11.5);
+        ctx.quadraticCurveTo(-10.5, 11.5, -10.5, 3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(6.8, 2, 4.2, -Math.PI / 2, Math.PI / 2, false);
+        ctx.stroke();
+        break;
+      }
+      case 'rest_area': {
+        // Tempat duduk/istirahat + bantal
+        ctx.fillRect(-13, 3, 26, 5.5);
+        ctx.fillRect(-13, -4, 3, 16);
+        ctx.fillRect(10, 0, 3, 12);
+        ctx.beginPath();
+        ctx.arc(-6, -1.5, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(-1, -1.5, 12, 3.6);
+        break;
+      }
+      case 'wash': {
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.bezierCurveTo(9, -3, 12, 3, 12, 5.5);
+        ctx.arc(0, 5.5, 12, 0, Math.PI, false);
+        ctx.bezierCurveTo(-12, 3, -9, -3, 0, -14);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      }
+      case 'parking': {
+        ctx.font = 'bold 28px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('P', 0, 1);
+        break;
+      }
+      case 'atm': {
+        ctx.fillRect(-12, -8, 24, 16);
+        ctx.fillStyle = ICON_DEFS.atm.color;
+        ctx.fillRect(-12, -3.5, 24, 3.6);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-9, 3.5, 7, 2.5);
+        break;
+      }
+      case 'medical': {
+        ctx.fillRect(-4.5, -13, 9, 26);
+        ctx.fillRect(-13, -4.5, 26, 9);
+        break;
+      }
+      case 'fuel': {
+        ctx.fillRect(-10, -12, 14, 24);
+        ctx.fillStyle = ICON_DEFS.fuel.color;
+        ctx.fillRect(-7, -8.5, 8, 6.5);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(4, -5);
+        ctx.lineTo(9.5, -2);
+        ctx.lineTo(9.5, 7);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-12, 11, 18, 2.8);
+        break;
+      }
+      case 'gear': {
+        ctx.lineWidth = 3.2;
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * 6.5, Math.sin(a) * 6.5);
+          ctx.lineTo(Math.cos(a) * 12.2, Math.sin(a) * 12.2);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = ICON_DEFS.gear.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+      default: {
+        // Tag / label custom
+        ctx.beginPath();
+        ctx.moveTo(-11, -11);
+        ctx.lineTo(0, -11);
+        ctx.lineTo(12, 1);
+        ctx.lineTo(1, 12);
+        ctx.lineTo(-11, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = ICON_DEFS.lainnya.color;
+        ctx.beginPath();
+        ctx.arc(-5.5, -5.5, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+    }
+    ctx.restore();
+  }
+
+  function _createPinImageData(iconKey) {
+    const def = ICON_DEFS[iconKey] || ICON_DEFS.lainnya;
+    const w = 80;
+    const h = 94;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Bayangan lembut di bawah ujung pin
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.beginPath();
+    ctx.ellipse(40, 87, 13, 4.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Siluet teardrop pin dengan tepi putih tajam
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(40, 34, 27, Math.PI * 0.82, Math.PI * 0.18, false);
+    ctx.quadraticCurveTo(54, 62, 40, 84);
+    ctx.quadraticCurveTo(26, 62, 40 + Math.cos(Math.PI * 0.82) * 27, 34 + Math.sin(Math.PI * 0.82) * 27);
+    ctx.closePath();
+    ctx.fillStyle = def.color;
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    // Ring highlight tipis di dalam pin agar kontras di peta terang/gelap
+    ctx.beginPath();
+    ctx.arc(40, 34, 22, 0, Math.PI * 2);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.stroke();
+    ctx.restore();
+
+    _drawPinGlyph(ctx, iconKey);
+
+    const img = ctx.getImageData(0, 0, w, h);
+    return { width: w, height: h, data: new Uint8Array(img.data) };
+  }
+
+  function _ensureCategoryIcons() {
+    if (typeof mapInstance === 'undefined' || !mapInstance || typeof mapInstance.addImage !== 'function') return;
+    Object.keys(ICON_DEFS).forEach((key) => {
+      const id = `cs-ico-${key}`;
+      try {
+        if (typeof mapInstance.hasImage === 'function' && mapInstance.hasImage(id)) return;
+        const imgData = _createPinImageData(key);
+        if (imgData) mapInstance.addImage(id, imgData, { pixelRatio: 2 });
+      } catch (e) {}
+    });
+  }
 
   function _catLabel(s) {
     const m = CAT_META[s.category] || CAT_META.lainnya;
@@ -561,13 +965,14 @@
     }
 
     listEl.innerHTML = filtered.map((s) => {
-      const m = CAT_META[s.category] || CAT_META.lainnya;
+      const iconKey = _resolveIconKey(s);
+      const def = ICON_DEFS[iconKey] || ICON_DEFS.lainnya;
       const isOwner = _csAuth.uid && s.ownerId === _csAuth.uid;
       const safeId = _escapeHtml(s.id);
       return `
         <div class="cs-card" data-spot-id="${safeId}">
           <div class="cs-card-head">
-            <div class="cs-card-badge" style="--cs-accent:${m.color}">${m.icon} ${_escapeHtml(_catLabel(s))}</div>
+            <div class="cs-card-badge" style="--cs-accent:${def.badgeColor}">${_csIconSvg(iconKey)}<span>${_escapeHtml(_catLabel(s))}</span></div>
             <span class="cs-card-dist">${_fmtDist(s._dist)}</span>
           </div>
           <div class="cs-card-title">${_escapeHtml(s.name)}</div>
@@ -597,18 +1002,21 @@
 
   window.updateCommunitySpotsLayer = function (recreate) {
     if (typeof mapInstance === 'undefined' || !mapInstance || !mapInstance.isStyleLoaded()) return;
+    _ensureCategoryIcons();
     const fc = {
       type: 'FeatureCollection',
       features: _csAuth.signedIn
         ? _csSpots.map((s) => {
-            const m = CAT_META[s.category] || CAT_META.lainnya;
+            const iconKey = _resolveIconKey(s);
+            const def = ICON_DEFS[iconKey] || ICON_DEFS.lainnya;
             return {
               type: 'Feature',
               properties: {
                 id: s.id,
                 name: s.name,
-                color: m.color,
-                label: `${m.icon} ${s.name}`,
+                color: def.color,
+                iconId: `cs-ico-${iconKey}`,
+                label: s.name,
               },
               geometry: { type: 'Point', coordinates: [s.lng, s.lat] },
             };
@@ -619,48 +1027,55 @@
       const src = mapInstance.getSource('community-spots-src');
       if (src && !recreate) {
         src.setData(fc);
-        return;
+        if (!mapInstance.getLayer('community-spots-symbol')) {
+          recreate = true;
+        } else {
+          return;
+        }
       }
-      ['community-spots-label', 'community-spots-circle'].forEach((l) => {
+      ['community-spots-label', 'community-spots-symbol', 'community-spots-circle'].forEach((l) => {
         if (mapInstance.getLayer(l)) mapInstance.removeLayer(l);
       });
       if (mapInstance.getSource('community-spots-src')) mapInstance.removeSource('community-spots-src');
 
       mapInstance.addSource('community-spots-src', { type: 'geojson', data: fc });
       mapInstance.addLayer({
-        id: 'community-spots-circle',
-        type: 'circle',
-        source: 'community-spots-src',
-        paint: {
-          'circle-radius': 8.5,
-          'circle-color': ['get', 'color'],
-          'circle-stroke-width': 2.2,
-          'circle-stroke-color': '#ffffff',
-          'circle-opacity': 0.94,
-        },
-      });
-      mapInstance.addLayer({
-        id: 'community-spots-label',
+        id: 'community-spots-symbol',
         type: 'symbol',
         source: 'community-spots-src',
-        minzoom: 12,
         layout: {
-          'text-field': ['get', 'label'],
-          'text-size': 10.5,
-          'text-offset': [0, 1.35],
-          'text-anchor': 'top',
-          'text-optional': true,
-        },
-        paint: {
-          'text-color': '#ffffff',
-          'text-halo-color': '#0b1116',
-          'text-halo-width': 1.8,
+          'icon-image': ['get', 'iconId'],
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.72, 14, 0.92, 17, 1.04],
+          'icon-anchor': 'bottom',
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
         },
       });
+      try {
+        mapInstance.addLayer({
+          id: 'community-spots-label',
+          type: 'symbol',
+          source: 'community-spots-src',
+          minzoom: 12.5,
+          layout: {
+            'text-field': ['get', 'label'],
+            'text-size': 10.5,
+            'text-offset': [0, 0.25],
+            'text-anchor': 'top',
+            'text-optional': true,
+            'text-max-width': 9,
+          },
+          paint: {
+            'text-color': '#ffffff',
+            'text-halo-color': '#0b1116',
+            'text-halo-width': 1.8,
+          },
+        });
+      } catch (e) {}
 
       if (!_csMapClickBound) {
         _csMapClickBound = true;
-        mapInstance.on('click', 'community-spots-circle', (e) => {
+        mapInstance.on('click', 'community-spots-symbol', (e) => {
           const f = e.features && e.features[0];
           if (!f || !f.properties) return;
           openCommunitySpotsSheet();

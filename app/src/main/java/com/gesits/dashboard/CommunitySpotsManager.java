@@ -64,7 +64,7 @@ public class CommunitySpotsManager {
 
     private static final Set<String> VALID_CATEGORIES = new HashSet<>(Arrays.asList(
             "bengkel_ev", "bengkel_umum", "tambal_ban", "cas_umum",
-            "warung", "minimarket", "kafe", "rest_area", "lainnya"
+            "mushola", "warung", "minimarket", "kafe", "rest_area", "lainnya"
     ));
 
     private final Activity activity;

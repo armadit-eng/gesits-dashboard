@@ -231,8 +231,8 @@ test("Expanded categories, customCategory, and ownerName updates work safely", a
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
 
-  // New categories: warung, minimarket, kafe, lainnya + customCategory
-  for (const cat of ["warung", "minimarket", "kafe"]) {
+  // New categories: warung, minimarket, kafe, mushola, lainnya + customCategory
+  for (const cat of ["warung", "minimarket", "kafe", "mushola"]) {
     await assertSucceeds(
       aliceDb.collection("community_spots").doc(`spot_${cat}`).set(makeValidSpot(ALICE_UID, { category: cat }))
     );

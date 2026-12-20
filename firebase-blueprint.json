@@ -19,7 +19,7 @@
         },
         "category": {
           "type": "string",
-          "enum": ["bengkel_ev", "bengkel_umum", "tambal_ban", "cas_umum", "warung", "minimarket", "kafe", "rest_area", "lainnya"],
+          "enum": ["bengkel_ev", "bengkel_umum", "tambal_ban", "cas_umum", "warung", "minimarket", "kafe", "rest_area", "mushola", "lainnya"],
           "description": "Category classification of the spot."
         },
         "customCategory": {
