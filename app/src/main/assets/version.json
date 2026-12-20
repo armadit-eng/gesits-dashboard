@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.158",
-  "versionCode": 139,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.158/GesitsDashboard-v1.0.1.158-vc139-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.158",
-  "notes": "- Add Android native bridge and update configurations"
+  "version": "1.0.1.159",
+  "versionCode": 140,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.159/GesitsDashboard-v1.0.1.159-vc140-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.159",
+  "notes": "- Add support for multiple MID layouts and HUD styles"
 }
