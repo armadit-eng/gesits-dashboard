@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.157",
-  "versionCode": 138,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.157/GesitsDashboard-v1.0.1.157-vc138-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.157",
-  "notes": "- Add spot search functionality and native bridge detection"
+  "version": "1.0.1.158",
+  "versionCode": 139,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.158/GesitsDashboard-v1.0.1.158-vc139-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.158",
+  "notes": "- Add Android native bridge and update configurations"
 }
