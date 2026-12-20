@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.152",
-  "versionCode": 133,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.152/GesitsDashboard-v1.0.1.152-vc133-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.152",
-  "notes": "- Pembaruan stabilitas, perbaikan bug, dan peningkatan performa aplikasi."
+  "version": "1.0.1.153",
+  "versionCode": 134,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.153/GesitsDashboard-v1.0.1.153-vc134-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.153",
+  "notes": "- Improve UI and add Firebase config warnings"
 }
