@@ -120,6 +120,9 @@ public final class NativeMapStreamer {
     }
     // posisi rider saat NAVIGASI: true = agak ke bawah (jalan di depan lebih luas), false = tengah peta
     private static volatile boolean riderLow = true;
+    private static volatile Bitmap riderBmp = null;
+    private static volatile String riderBmpKey = "";
+    private static volatile String cursorStyle = "rider3d"; // rider3d | arrow
     // Profil ketinggian + daftar tanjakan SELURUH rute (dikirim JS sekali per rute). Posisi pada rute dihitung di Java dari GPS
     // native, jadi grafik profil & label tanjakan di panel split tetap bergerak walau JS/WebView terjeda saat layar mati.
     private static volatile double[] elevD = null, elevH = null;        // jarak kumulatif (m), tinggi (m)
@@ -526,6 +529,31 @@ public final class NativeMapStreamer {
                 if (!nhs.equals(hudStyle)) { hudStyle = nhs; lastSig = ""; tilesLoaded++; }
             }
             if (o.has("rider")) riderLow = !"center".equals(o.optString("rider", "low"));
+            if (o.has("cursorStyle")) {
+                String cs = "arrow".equals(o.optString("cursorStyle", "rider3d")) ? "arrow" : "rider3d";
+                if (!cs.equals(cursorStyle)) { cursorStyle = cs; lastSig = ""; tilesLoaded++; }
+            }
+            if (o.has("riderImg")) {
+                String rk = o.optString("riderKey", "");
+                String b64 = o.optString("riderImg", "");
+                if (b64.isEmpty()) {
+                    riderBmp = null;
+                    riderBmpKey = "";
+                    lastSig = "";
+                    tilesLoaded++;
+                } else if (!rk.equals(riderBmpKey) || riderBmp == null) {
+                    try {
+                        byte[] raw = Base64.decode(b64, Base64.DEFAULT);
+                        Bitmap decoded = BitmapFactory.decodeByteArray(raw, 0, raw.length);
+                        if (decoded != null) {
+                            riderBmp = decoded;
+                            riderBmpKey = rk;
+                            lastSig = "";
+                            tilesLoaded++;
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
             if (o.has("soc")) pSoc = o.optDouble("soc", -1);
             if (o.has("rng")) pRng = o.optDouble("rng", -1);
             if (o.has("hill")) { pHill = o.optString("hill", ""); pHillUp = o.optBoolean("hillUp", true); }
@@ -1546,7 +1574,19 @@ public final class NativeMapStreamer {
             p.setStyle(Paint.Style.FILL); p.setColor(0x302979FF); c.drawCircle(cx, cy, rr, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, SC)); p.setColor(0x802979FF); c.drawCircle(cx, cy, rr, p);
         }
-        if (navOn) {                                   // panah biru (heading-up → selalu menghadap atas)
+        if (navOn) {                                   // pakai marker Motor 3D + Pengendara bila tersedia & dipilih
+            Bitmap rb = riderBmp;
+            if (!"arrow".equals(cursorStyle) && rb != null && !rb.isRecycled()) {
+                float sz = ("split".equals(layout) ? 38f : 44f) * SC;
+                p.setStyle(Paint.Style.FILL); p.setColor(0x2E38BDF8);
+                c.drawOval(new RectF(cx - sz * 0.34f, cy - sz * 0.10f, cx + sz * 0.34f, cy + sz * 0.22f), p);
+                p.setStyle(Paint.Style.STROKE); p.setColor(0x9938BDF8); p.setStrokeWidth(Math.max(1f, 1.3f * SC));
+                c.drawOval(new RectF(cx - sz * 0.34f, cy - sz * 0.10f, cx + sz * 0.34f, cy + sz * 0.22f), p);
+                Paint bp = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+                float half = sz / 2f;
+                c.drawBitmap(rb, null, new RectF(cx - half, cy - sz * 0.72f, cx + half, cy + sz * 0.28f), bp);
+                return;
+            }
             float ah = R * 1.4f, aw = R * 0.9f;
             c.save(); c.translate(cx, cy);
             p.setColor(0x402979FF); p.setStyle(Paint.Style.FILL); c.drawCircle(0, 0, R * 0.45f, p);
@@ -1590,7 +1630,8 @@ public final class NativeMapStreamer {
     /** Potongan tanda tangan keadaan panel supaya frame dikirim ulang saat angkanya berubah (hanya mode split). */
     private static String panelSig() {
         String focus = resolveAdaptiveFocus(effectiveNavStep());
-        String base = ",L:" + layout + (riderLow ? ",rL" : ",rC") + (sumActive() ? ",SUM" : "")
+        String base = ",L:" + layout + ",CS:" + cursorStyle + (riderBmpKey.isEmpty() ? "" : ",RK:" + riderBmpKey)
+                + (riderLow ? ",rL" : ",rC") + (sumActive() ? ",SUM" : "")
                 + (pRain.isEmpty() ? "" : ",R:" + pRain + ":" + (pRainHeavy ? 1 : 0))
                 + (mapAlertActive() ? ",A:" + pAlertText : "")
                 + (focus.isEmpty() ? "" : ",F:" + focus);
@@ -2145,7 +2186,13 @@ public final class NativeMapStreamer {
     }
 
     private static AlertBadge resolveAlertBadge(String hill, boolean hillUp) {
-        if (mapAlertActive()) return new AlertBadge(pAlertText, "alert", pAlertColor);
+        if (mapAlertActive()) {
+            String up = pAlertText.toUpperCase(Locale.US);
+            boolean isPrayer = up.contains("SHOLAT") || up.contains("ADZAN")
+                    || up.contains("SUBUH") || up.contains("DZUHUR")
+                    || up.contains("ASHAR") || up.contains("MAGHRIB") || up.contains("ISYA");
+            return new AlertBadge(pAlertText, isPrayer ? "prayer" : "alert", pAlertColor);
+        }
         if (pRain != null && !pRain.isEmpty()) return new AlertBadge(pRain, "rain", pRainHeavy ? 0xFFFF5252 : 0xFF38BDF8);
         if (pKonvoiCrit || (pKonvoiAlert != null && !pKonvoiAlert.isEmpty())) {
             String kt = (pKonvoiAlert != null && !pKonvoiAlert.isEmpty()) ? pKonvoiAlert : "KONVOI";
@@ -2580,11 +2627,19 @@ public final class NativeMapStreamer {
                 f.setStyle(Paint.Style.STROKE); f.setColor(ab.color); f.setStrokeWidth(Math.max(2.6f, 3.2f * SC));
                 c.drawCircle(ax, ay, ar, f);
                 // Simbol vektor sederhana di dalam badge
-                tp.setTextAlign(Paint.Align.CENTER);
-                tp.setColor(ab.color);
-                tp.setTextSize(16 * SC);
-                String glyph = "rain".equals(ab.kind) ? "!" : ("hill".equals(ab.kind) ? (hillUp ? "▲" : "▼") : ("spklu".equals(ab.kind) ? "⚡" : "!"));
-                c.drawText(glyph, ax, midBase(tp, ay), tp);
+                if ("prayer".equals(ab.kind)) {
+                    f.setStyle(Paint.Style.FILL);
+                    f.setColor(ab.color);
+                    c.drawCircle(ax - 1 * SC, ay, 8.5f * SC, f);
+                    f.setColor(0xFF111827);
+                    c.drawCircle(ax + 3.2f * SC, ay - 2.2f * SC, 7.2f * SC, f);
+                } else {
+                    tp.setTextAlign(Paint.Align.CENTER);
+                    tp.setColor(ab.color);
+                    tp.setTextSize(16 * SC);
+                    String glyph = "rain".equals(ab.kind) ? "!" : ("hill".equals(ab.kind) ? (hillUp ? "▲" : "▼") : ("spklu".equals(ab.kind) ? "⚡" : "!"));
+                    c.drawText(glyph, ax, midBase(tp, ay), tp);
+                }
                 // Pill label ringkas di bawah badge
                 TextPaint lp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
                 lp.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
@@ -2638,36 +2693,55 @@ public final class NativeMapStreamer {
         }
     }
 
-    /** Vektor skuter EV merah-putih kompak untuk tengah jalur HUD. */
+    /** Marker Motor 3D GESITS + Pengendara (sama persis dengan peta aplikasi) untuk tengah jalur HUD. */
     private static void drawHudScooter(Canvas c, Paint f, float cx, float cy, float SC) {
-        // Bayangan lembut
+        // Halo ground oval biru muda ala marker aplikasi
+        f.setStyle(Paint.Style.FILL);
+        f.setColor(0x2E38BDF8);
+        c.drawOval(new RectF(cx - 26 * SC, cy + 8 * SC, cx + 26 * SC, cy + 24 * SC), f);
+        f.setStyle(Paint.Style.STROKE);
+        f.setColor(0xAA38BDF8);
+        f.setStrokeWidth(Math.max(1.2f, 1.5f * SC));
+        c.drawOval(new RectF(cx - 26 * SC, cy + 8 * SC, cx + 26 * SC, cy + 24 * SC), f);
+
+        Bitmap rb = riderBmp;
+        if (rb != null && !rb.isRecycled()) {
+            Paint bp = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+            float sz = 72 * SC;
+            c.drawBitmap(rb, null, new RectF(cx - sz * 0.5f, cy - sz * 0.70f, cx + sz * 0.5f, cy + sz * 0.30f), bp);
+            return;
+        }
+
+        // Fallback vektor putih GESITS + pengendara abu-abu (sebelum snapshot JS tiba)
         f.setStyle(Paint.Style.FILL);
         f.setColor(0x88000000);
-        c.drawOval(new RectF(cx - 21 * SC, cy + 12 * SC, cx + 21 * SC, cy + 22 * SC), f);
+        c.drawOval(new RectF(cx - 18 * SC, cy + 12 * SC, cx + 18 * SC, cy + 20 * SC), f);
         // Roda belakang
         f.setColor(0xFF1F2937);
-        c.drawRoundRect(new RectF(cx - 6.5f * SC, cy + 5 * SC, cx + 6.5f * SC, cy + 19 * SC), 4 * SC, 4 * SC, f);
-        // Bodi utama merah sporty
+        c.drawRoundRect(new RectF(cx - 5.5f * SC, cy + 2 * SC, cx + 5.5f * SC, cy + 17 * SC), 4 * SC, 4 * SC, f);
+        // Bodi belakang putih GESITS
+        f.setColor(0xFFF1F5F9);
+        c.drawRoundRect(new RectF(cx - 12 * SC, cy - 11 * SC, cx + 12 * SC, cy + 8 * SC), 6 * SC, 6 * SC, f);
+        // Lampu rem merah
         f.setColor(0xFFEF4444);
-        c.drawRoundRect(new RectF(cx - 14 * SC, cy - 12 * SC, cx + 14 * SC, cy + 11 * SC), 8 * SC, 8 * SC, f);
-        // Strip jok / dek gelap
-        f.setColor(0xFF111827);
-        c.drawRoundRect(new RectF(cx - 9.5f * SC, cy - 19 * SC, cx + 9.5f * SC, cy - 2 * SC), 5 * SC, 5 * SC, f);
-        // Spakbor / kaca depan aksen cyan
-        f.setColor(0xFF38BDF8);
-        c.drawRoundRect(new RectF(cx - 7.5f * SC, cy - 17.5f * SC, cx + 7.5f * SC, cy - 11.5f * SC), 3 * SC, 3 * SC, f);
+        c.drawRoundRect(new RectF(cx - 8.5f * SC, cy - 5 * SC, cx + 8.5f * SC, cy - 0.5f * SC), 2 * SC, 2 * SC, f);
+        // Jok gelap
+        f.setColor(0xFF1E293B);
+        c.drawRoundRect(new RectF(cx - 9 * SC, cy - 15 * SC, cx + 9 * SC, cy - 5 * SC), 4 * SC, 4 * SC, f);
         // Setang
         f.setStyle(Paint.Style.STROKE);
-        f.setColor(0xFFE5E7EB);
-        f.setStrokeWidth(Math.max(2f, 2.6f * SC));
+        f.setColor(0xFF334155);
+        f.setStrokeWidth(Math.max(2f, 2.4f * SC));
         f.setStrokeCap(Paint.Cap.ROUND);
-        c.drawLine(cx - 16 * SC, cy - 14 * SC, cx + 16 * SC, cy - 14 * SC, f);
-        // Lampu rem belakang merah menyala + aksen putih
+        c.drawLine(cx - 16 * SC, cy - 22 * SC, cx + 16 * SC, cy - 22 * SC, f);
+        // Jaket pengendara abu-abu
         f.setStyle(Paint.Style.FILL);
-        f.setColor(0xFFFF1744);
-        c.drawRoundRect(new RectF(cx - 8 * SC, cy + 1 * SC, cx + 8 * SC, cy + 5.5f * SC), 2.5f * SC, 2.5f * SC, f);
-        f.setColor(0xFFFFFFFF);
-        c.drawCircle(cx - 8.5f * SC, cy + 3 * SC, 2.1f * SC, f);
-        c.drawCircle(cx + 8.5f * SC, cy + 3 * SC, 2.1f * SC, f);
+        f.setColor(0xFF64748B);
+        c.drawRoundRect(new RectF(cx - 10 * SC, cy - 27 * SC, cx + 10 * SC, cy - 10 * SC), 6 * SC, 6 * SC, f);
+        // Helm putih/abu mengilap
+        f.setColor(0xFFCBD5E1);
+        c.drawCircle(cx, cy - 33 * SC, 8.5f * SC, f);
+        f.setColor(0xFFF8FAFC);
+        c.drawCircle(cx - 2 * SC, cy - 35.5f * SC, 3.2f * SC, f);
     }
 }

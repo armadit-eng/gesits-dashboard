@@ -5562,6 +5562,40 @@ window.uiSvg=function(name,size=14){
     <div class="uuid-tip">Bawah: titik rider digeser ke bawah peta supaya jalan yang akan dilalui terlihat lebih luas. Hanya berlaku saat navigasi; free ride tetap di tengah.</div>
     <div class="uuid-tip"><b>Penuh</b>: peta penuh di MID. <b>Split</b>: peta kiri + info kanan. <b>Teks</b>: panah belokan, jarak, jalan &amp; ETA di layar hitam OLED (sangat ringan, tanpa unduh tile). <b>HUD</b>: jalur 3D neon hijau mengikuti belokan rute di layar hitam OLED dengan gaya <b>Rambu</b> (kecepatan, saran kecepatan tikungan/tanjakan, peringatan) atau <b>Minimal</b>.</div>
     <div class="uuid-tip">Peta digambar langsung di Java (tidak lewat WebView): lebih ringan, tidak ikut telat saat Maps/aplikasi lain di depan atau layar terkunci. Hanya untuk provider peta <b>OSM</b>; provider lain / peta custom / mirror layar otomatis memakai cara lama. Butuh APK yang sudah memuat <code>NativeMapStreamer</code>.</div>
+    <div class="prayer-card" id="prayerSettingsCard">
+      <div class="dash-toggle-row" style="margin:0;padding:0;border:0">
+        <span class="dash-toggle-label">Pengingat Waktu Sholat</span>
+        <label class="dash-switch"><input type="checkbox" id="dashTogPrayer" checked onchange="setPrayerEnabled(this.checked)"><span class="dash-switch-track"></span></label>
+      </div>
+      <div class="prayer-next-row">
+        <span class="prayer-next-lbl" id="prayerNextTxt">Memuat jadwal...</span>
+        <span class="prayer-loc-lbl" id="prayerLocTxt">Kemenag RI · Offline</span>
+      </div>
+      <div class="prayer-times-grid" id="prayerTimesGrid"></div>
+      <div id="prayerSettingsBody">
+        <div class="dash-toggle-row" style="flex-direction:column;align-items:stretch;gap:6px;margin-top:8px">
+          <span class="dash-toggle-label" style="font-size:11.5px;color:var(--muted)">Ingatkan sebelum waktu</span>
+          <div class="seg-mini" id="prayerPreSeg" style="display:flex;width:100%">
+            <button type="button" data-v="0" style="flex:1;padding:7px 4px" onclick="setPrayerPreMin(0)">Mati</button>
+            <button type="button" data-v="5" style="flex:1;padding:7px 4px" onclick="setPrayerPreMin(5)">5 mnt</button>
+            <button type="button" data-v="10" style="flex:1;padding:7px 4px" onclick="setPrayerPreMin(10)">10 mnt</button>
+            <button type="button" data-v="15" style="flex:1;padding:7px 4px" onclick="setPrayerPreMin(15)">15 mnt</button>
+          </div>
+        </div>
+        <div class="dash-toggle-row" style="margin-top:4px">
+          <span class="dash-toggle-label">Suara pengingat (TTS)</span>
+          <label class="dash-switch"><input type="checkbox" id="dashTogPrayerVoice" checked onchange="setPrayerVoice(this.checked)"><span class="dash-switch-track"></span></label>
+        </div>
+        <div class="dash-toggle-row">
+          <span class="dash-toggle-label">Tampilkan di AT+MAPS (MID)</span>
+          <label class="dash-switch"><input type="checkbox" id="dashTogPrayerMid" checked onchange="setPrayerMidAlert(this.checked)"><span class="dash-switch-track"></span></label>
+        </div>
+        <div class="prayer-actions-row">
+          <button type="button" class="btn-std prayer-btn-mushola" onclick="prayerFindMushola()">Cari Mushola</button>
+          <button type="button" class="btn-std prayer-btn-test" onclick="prayerTestAlert()">Tes Alert</button>
+        </div>
+      </div>
+    </div>
     <div class="dash-toggle-row" style="flex-direction:column;align-items:stretch;gap:8px;margin-top:10px">
       <div class="dash-toggle-label">Peta Offline untuk ESP32 (unit peta)</div>
       <div class="uuid-tip">Buat paket peta jalan dari data OpenStreetMap di sekitar posisimu (butuh internet), lalu kirim ke ESP32 lewat WiFi <b>GESITS-MAP</b> (sandi <b>gesitsmap</b>; nyalakan ulang ESP32 dulu, WiFi-nya aktif 60 detik; matikan data seluler saat mengirim). Setelah terkirim, ESP32 otomatis beralih ke mode kirim peta ke MID (WiFi dimatikan). Paket tersimpan di HP.</div>
@@ -6772,6 +6806,20 @@ const APP_VERSION_CODE = 140;
   </div>
 </div>
 
+<div id="prayerAlertBanner" class="prayer-banner" role="alert" aria-live="polite">
+  <div class="prayer-banner-ico" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+  </div>
+  <div class="prayer-banner-copy">
+    <strong id="prayerBannerTitle">Waktu Sholat</strong>
+    <span id="prayerBannerSub">Saatnya istirahat sejenak</span>
+  </div>
+  <div class="prayer-banner-btns">
+    <button type="button" class="prayer-banner-btn primary" onclick="prayerFindMushola()">Mushola</button>
+    <button type="button" class="prayer-banner-btn ghost" onclick="prayerHideBanner()">Tutup</button>
+  </div>
+</div>
+
 <script src="./js/esp32-gmap.js"></script>
 <script src="./js/ar-maps.js"></script>
 <script src="./js/extra-features.js"></script>
@@ -6781,6 +6829,7 @@ const APP_VERSION_CODE = 140;
 <script src="./js/replay-rain.js"></script>
 <script src="./js/riding-audio.js"></script>
 <script src="./js/community-spots.js"></script>
+<script src="./js/prayer-alert.js"></script>
 <script src="./js/touring-suite.js"></script>
 <script src="./js/motion.js"></script>
 </body>

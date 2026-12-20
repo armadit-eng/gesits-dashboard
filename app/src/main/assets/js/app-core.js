@@ -11837,11 +11837,38 @@ function _nativeNavInfo(){
   if(!Number.isFinite(info.dlo)) delete info.dlo;
   return info;
 }
+let _nativeRiderImgKeySent = '', _nativeRiderCacheKey = '', _nativeRiderCacheB64 = '';
+function _getNativeRiderPng(){
+  if(typeof _drawGesits3dMarker !== 'function') return { key:'', b64:'' };
+  const cargo = (typeof isMotoCargoMode === 'function') ? !!isMotoCargoMode() : false;
+  const key = 'gesits3d_v1_' + (cargo ? 'cargo' : 'std');
+  if(_nativeRiderCacheKey === key && _nativeRiderCacheB64) return { key, b64:_nativeRiderCacheB64 };
+  try{
+    const src = document.createElement('canvas');
+    src.dataset.cssW = '72';
+    src.dataset.cssH = '72';
+    _drawGesits3dMarker(src, 0, 56, cargo);
+    const out = document.createElement('canvas');
+    out.width = 112; out.height = 112;
+    const octx = out.getContext('2d');
+    octx.clearRect(0, 0, 112, 112);
+    octx.drawImage(src, 0, 0, 112, 112);
+    const url = out.toDataURL('image/png');
+    const b64 = url.replace(/^data:image\/png;base64,/, '');
+    if(b64 && b64.length > 100 && b64.length < 60000){
+      _nativeRiderCacheKey = key;
+      _nativeRiderCacheB64 = b64;
+      return { key, b64 };
+    }
+  }catch(e){}
+  return { key:'', b64:'' };
+}
 function nativeMapStart(){
   const tiles = nativeMapTiles(); if(!tiles) return false;
   try{ Android.nativeMapStart(nativeMapCfg(tiles)); }catch(e){ return false; }
   _nativeMapOn = true; _nativeMapCfgSig = currentStyle+'|'+SNAP_W+'x'+SNAP_H;
   _nativeMapYielded = null;
+  _nativeRiderImgKeySent = '';
   _syncNativeMapYield(true);
   nativeMapPushRoute();
   nativeMapPush();
@@ -11898,6 +11925,13 @@ function nativeMapPush(){
     }
     try{ _tripSumActive(); }catch(e){}            // akhiri kartu ringkasan bila motor jalan lagi / waktunya habis
     const o = { zoom:nativeMapZoom(), style:currentStyle, night:currentStyle==='night', layout:MAP_LAYOUT, hudStyle:MID_HUD_STYLE, rider:RIDER_POS, nav:!!navActive };
+    o.cursorStyle = (typeof getNavCursorStyle === 'function') ? getNavCursorStyle() : 'rider3d';
+    const _rImg = _getNativeRiderPng();
+    if(_rImg.key && _rImg.b64 && _nativeRiderImgKeySent !== _rImg.key){
+      o.riderKey = _rImg.key;
+      o.riderImg = _rImg.b64;
+      _nativeRiderImgKeySent = _rImg.key;
+    }
     if(navActive) o.navInfo = _nativeNavInfo();
     Object.assign(o, konvoiNativeData());
     const _adaptOn = !window.TouringSuite || TouringSuite.isMidAdaptiveEnabled();

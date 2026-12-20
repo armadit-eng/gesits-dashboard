@@ -1614,195 +1614,111 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261220_1';
+const WHATS_NEW_REV = '20261220_2';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'community_spots',
+    id: 'mid_gnavi_modes',
     tag: 'BARU',
-    title: 'Bengkel & Spot Komunitas',
+    title: 'Mode Teks & HUD 3D di AT+MAPS',
+    locPath: 'Tab Akun › Pengaturan › Tampilan peta di MID',
+    desc: 'Layar MID kini punya 4 mode: Penuh, Split, Teks, dan HUD 3D OLED ala G Navi (gaya Rambu & Minimal). Mode Teks & HUD berlatar hitam tanpa unduh tile sehingga super ringan dan hemat kuota.',
+    spotlightSel: '#mapLayoutSeg',
+    tabIdx: 3,
+    tabName: 'akun',
+    openFn: () => {
+      _markFeatureDiscovered('mid_gnavi_modes');
+      if(typeof openSettings === 'function') openSettings();
+      setTimeout(() => {
+        const el = document.getElementById('mapLayoutSeg')?.closest('.dash-toggle-row');
+        if(el){
+          el.scrollIntoView({ behavior:'smooth', block:'center' });
+          el.classList.remove('feat-spotlight');
+          void el.offsetWidth;
+          el.classList.add('feat-spotlight');
+          setTimeout(() => el.classList.remove('feat-spotlight'), 2400);
+        }
+      }, 220);
+    }
+  },
+  {
+    id: 'mid_rider_3d',
+    tag: 'BARU',
+    title: 'Logo Motor 3D GESITS di AT+MAPS',
+    locPath: 'Tab Akun › Pengaturan › Tampilan peta di MID',
+    desc: 'Ikon rider di mode HUD dan navigasi Penuh/Split kini memakai marker motor 3D GESITS + pengendara yang sama persis dengan peta aplikasi, termasuk otomatis menampilkan box bila mode muatan aktif.',
+    spotlightSel: '#mapLayoutSeg',
+    tabIdx: 3,
+    tabName: 'akun',
+    openFn: () => {
+      _markFeatureDiscovered('mid_rider_3d');
+      if(typeof openSettings === 'function') openSettings();
+      setTimeout(() => {
+        const el = document.getElementById('mapLayoutSeg')?.closest('.dash-toggle-row');
+        if(el){
+          el.scrollIntoView({ behavior:'smooth', block:'center' });
+          el.classList.remove('feat-spotlight');
+          void el.offsetWidth;
+          el.classList.add('feat-spotlight');
+          setTimeout(() => el.classList.remove('feat-spotlight'), 2400);
+        }
+      }, 220);
+    }
+  },
+  {
+    id: 'prayer_alert',
+    tag: 'BARU',
+    title: 'Pengingat Waktu Sholat Offline',
+    locPath: 'Tab Akun › Pengaturan › Pengingat Waktu Sholat',
+    desc: 'Jadwal 5 waktu standar Kemenag RI langsung dari GPS tanpa kuota. Dilengkapi pengingat 5/10/15 menit sebelum masuk waktu, suara TTS, ikon bulan sabit di AT+MAPS, dan tombol cepat Cari Mushola.',
+    spotlightSel: '#prayerSettingsCard',
+    tabIdx: 3,
+    tabName: 'akun',
+    openFn: () => {
+      _markFeatureDiscovered('prayer_alert');
+      if(typeof openSettings === 'function') openSettings();
+      setTimeout(() => {
+        const el = document.getElementById('prayerSettingsCard');
+        if(el){
+          el.scrollIntoView({ behavior:'smooth', block:'center' });
+          el.classList.remove('feat-spotlight');
+          void el.offsetWidth;
+          el.classList.add('feat-spotlight');
+          setTimeout(() => el.classList.remove('feat-spotlight'), 2400);
+        }
+      }, 220);
+    }
+  },
+  {
+    id: 'community_spots_update',
+    tag: 'UPDATE',
+    title: 'Ikon Kategori, Username & Cari Spot Komunitas',
     locPath: 'Tab Navigasi › Menu › Bengkel & Spot Komunitas',
-    desc: 'Tambahkan titik bengkel EV, bengkel umum, tambal ban, colokan cas, atau rest area yang langsung tersinkron ke semua rider lewat Firebase (wajib login Google).',
+    desc: 'Tambah titik manual lewat pin di peta dengan kategori baru (Warung, Alfamart/Indomaret, Cafe, Mushola, Custom), ikon khusus per kategori, username custom, dan langsung muncul di kolom Pencarian.',
     spotlightSel: '#sideMoreBtn',
     tabIdx: 2,
     tabName: 'navigasi',
     openFn: () => {
-      _markFeatureDiscovered('community_spots');
+      _markFeatureDiscovered('community_spots_update');
       switchTab('navigasi', document.querySelectorAll('.tab')[2]);
       setTimeout(() => { if(typeof openCommunitySpotsSheet === 'function') openCommunitySpotsSheet(); }, 220);
     }
   },
   {
-    id: 'riding_audio_filter',
-    tag: 'BARU',
-    title: 'Speaker Bluetooth & Filter Notif Aman',
-    locPath: 'Pintasan / Menu Navigasi › Atur Suara AVAS › Speaker Bluetooth',
-    desc: 'Bungkam notif acak saat berkendara, sementara AVAS, panduan suara navigasi, dan nada singkat aplikasi whitelist tetap terdengar tanpa membacakan nama pengirim atau isi pesan.',
-    spotlightSel: '#pintasanAvasRow',
-    tabIdx: 0,
-    tabName: 'home',
-    openFn: () => {
-      _markFeatureDiscovered('riding_audio_filter');
-      if(typeof openAvasSheet === 'function') openAvasSheet();
-      setTimeout(() => {
-        const el = document.getElementById('raBtStatusPill') || document.getElementById('raWebOnlyHint');
-        if(el){
-          el.scrollIntoView({ behavior:'smooth', block:'center' });
-          el.classList.remove('feat-spotlight');
-          void el.offsetWidth;
-          el.classList.add('feat-spotlight');
-          setTimeout(() => el.classList.remove('feat-spotlight'), 2400);
-        }
-      }, 240);
-    }
-  },
-  {
-    id: 'motovlog_landscape',
+    id: 'share_pwa_fix',
     tag: 'PERBAIKAN',
-    title: 'Mode Landscape Motovlog Cam',
-    locPath: 'Menu Rekam Video › Pilih Orientasi Landscape',
-    desc: 'Pilihan Landscape di dialog Motovlog Cam sekarang otomatis memutar layar perangkat dan menyesuaikan bar tombol bawah agar lebih lega saat merekam.',
-    spotlightSel: '.aksi-btn[onclick="mvShowOrientationDialog()"]',
-    tabIdx: 0,
-    tabName: 'home',
-    openFn: () => {
-      _markFeatureDiscovered('motovlog_landscape');
-      if(typeof mvShowOrientationDialog === 'function') mvShowOrientationDialog();
-    }
-  },
-  {
-    id: 'bg_nav_fix',
-    tag: 'PERBAIKAN',
-    title: 'Navigasi & AT+MAPS Tetap Jalan Saat Layar Mati',
-    locPath: 'Tab Navigasi › Mulai Navigasi',
-    desc: 'Posisi rider, jarak, dan instruksi belokan di aplikasi maupun yang dikirim ke AT+MAPS kini tetap bergerak dinamis meski layar HP dikunci.',
-    spotlightSel: '#navQuickBtns',
-    tabIdx: 2,
-    tabName: 'navigasi',
-    openFn: () => {
-      _markFeatureDiscovered('bg_nav_fix');
-      switchTab('navigasi', document.querySelectorAll('.tab')[2]);
-    }
-  },
-  {
-    id: 'touring_poster',
-    tag: 'BARU',
-    title: 'Poster Touring Selesai Berkendara',
-    locPath: 'Tab Stats › Riwayat Perjalanan › Poster (atau Selesai Trip)',
-    desc: 'Ubah riwayat perjalanan menjadi poster touring estetik dengan peta rute, jarak tempuh, durasi, stiker touring, dan tema siap bagikan.',
-    spotlightSel: '#screen-stats button[onclick="openTripHistory()"]',
-    tabIdx: 4,
-    tabName: 'stats',
-    openFn: () => {
-      _markFeatureDiscovered('touring_poster');
-      const hist = (typeof getTripHistory === 'function') ? getTripHistory() : [];
-      if(hist.length && typeof openTouringPoster === 'function'){
-        openTouringPoster(0);
-      } else {
-        switchTab('stats', document.querySelectorAll('.tab')[4]);
-        if(typeof openTripHistory === 'function') openTripHistory();
-      }
-    }
-  },
-  {
-    id: 'mid_adaptive',
-    tag: 'BARU',
-    title: 'Mode Adaptif Otomatis & Alert MID',
-    locPath: 'Tab Akun › Pengaturan › Mode Adaptif Otomatis MID',
-    desc: 'Layar MID otomatis menyorot info penting saat hujan, baterai kritis + SPKLU terdekat, tanjakan/suhu motor tinggi, atau alert Konvoi — serta sinkron otomatis mode navigasi & free ride.',
-    spotlightSel: '.akun-card[onclick="openSettings()"]',
+    title: 'Perbaikan Tombol Bagikan Aplikasi (PWA)',
+    locPath: 'Tab Akun › Nilai & Masukan Aplikasi › Bagikan Aplikasi',
+    desc: 'Memperbaiki tombol Bagikan Aplikasi yang sebelumnya tidak merespons agar langsung membagikan link PWA publik GESITS Dashboard.',
+    spotlightSel: '.akun-card[onclick*="openRateApp"]',
     tabIdx: 3,
     tabName: 'akun',
     openFn: () => {
-      _markFeatureDiscovered('mid_adaptive');
-      if(typeof openSettings === 'function') openSettings();
-      setTimeout(() => {
-        const row = document.getElementById('dashTogMidAdaptive')?.closest('.dash-toggle-row');
-        if(row){
-          row.scrollIntoView({ behavior:'smooth', block:'center' });
-          row.classList.remove('feat-spotlight');
-          void row.offsetWidth;
-          row.classList.add('feat-spotlight');
-          setTimeout(() => row.classList.remove('feat-spotlight'), 2400);
-        }
-      }, 220);
-    }
-  },
-  {
-    id: 'trip_planner_pro',
-    tag: 'UPDATE',
-    title: 'Trip Planner Cockpit & Ganti SPKLU',
-    locPath: 'Tab Navigasi › Tombol Trip Planner',
-    desc: 'Atur kapasitas baterai & margin cadangan langsung di planner, lihat grafik estimasi SOC per titik, pilih SPKLU alternatif di koridor, serta simpan/muat rute favorit.',
-    spotlightSel: '#navQuickBtns button[onclick*="openTripPlanner"]',
-    tabIdx: 2,
-    tabName: 'navigasi',
-    openFn: () => {
-      _markFeatureDiscovered('trip_planner_pro');
-      switchTab('navigasi', document.querySelectorAll('.tab')[2]);
-      setTimeout(() => { if(typeof openTripPlanner === 'function') openTripPlanner(); }, 220);
-    }
-  },
-  {
-    id: 'konvoi_pro',
-    tag: 'UPDATE',
-    title: 'Konvoi Pro: Status Cepat & Fleet Battery',
-    locPath: 'Tab Navigasi › Tombol Konvoi / Bar Konvoi',
-    desc: 'Kirim status cepat satu ketukan (Mengecas, Tunggu, Hati-hati, Gas), pantau kartu Kesehatan Baterai Fleet, dan fokus otomatis ke leader atau rider SOC terendah.',
-    spotlightSel: '#navQaKonvoiBtn',
-    tabIdx: 2,
-    tabName: 'navigasi',
-    openFn: () => {
-      _markFeatureDiscovered('konvoi_pro');
-      switchTab('navigasi', document.querySelectorAll('.tab')[2]);
-      setTimeout(() => { if(typeof openKonvoiSheet === 'function') openKonvoiSheet(); }, 220);
-    }
-  },
-  {
-    id: 'replay_pro',
-    tag: 'UPDATE',
-    title: 'Touring Replay Pro (Momen Puncak & Outro)',
-    locPath: 'Tab Stats › Riwayat Perjalanan › Putar Replay',
-    desc: 'Lompat ke titik top speed, daya puncak, regen maksimum, atau tikungan tajam lewat strip Momen Puncak, export rasio 1:1, lengkap dengan kartu penutup Touring Outro.',
-    spotlightSel: '#screen-stats button[onclick="openTripHistory()"]',
-    tabIdx: 4,
-    tabName: 'stats',
-    openFn: () => {
-      _markFeatureDiscovered('replay_pro');
-      const hist = (typeof getTripHistory === 'function') ? getTripHistory() : [];
-      if(hist.length && typeof openTripReplay === 'function'){
-        openTripReplay(0);
-      } else {
-        switchTab('stats', document.querySelectorAll('.tab')[4]);
-        if(typeof openTripHistory === 'function') openTripHistory();
-      }
-    }
-  },
-  {
-    id: 'sag_bms',
-    tag: 'BARU',
-    title: 'Analisis Voltage Sag & Benchmark Pack',
-    locPath: 'Tab Diagnosis › Analisis Voltage Sag & Benchmark Pack',
-    desc: 'Pantau drop tegangan pack saat tarikan gas tinggi (idle vs beban) lengkap dengan grade respons pack, selisih sel mV, dan perbandingan antar baterai.',
-    spotlightSel: '#battSagBenchmarkCard',
-    tabIdx: 1,
-    tabName: 'diagnosis',
-    openFn: () => {
-      _markFeatureDiscovered('sag_bms');
-      switchTab('diagnosis', document.querySelectorAll('.tab')[1]);
-      setTimeout(() => {
-        const el = document.getElementById('battSagBenchmarkCard');
-        if(el){
-          el.scrollIntoView({ behavior:'smooth', block:'center' });
-          el.classList.remove('feat-spotlight');
-          void el.offsetWidth;
-          el.classList.add('feat-spotlight');
-          setTimeout(() => el.classList.remove('feat-spotlight'), 2400);
-        }
-      }, 220);
+      _markFeatureDiscovered('share_pwa_fix');
+      switchTab('akun', document.querySelectorAll('.tab')[3]);
     }
   }
 ];

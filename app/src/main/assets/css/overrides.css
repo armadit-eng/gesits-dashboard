@@ -3015,5 +3015,71 @@ body.light .cs-pick-btn.primary{background:#16a34a!important;color:#fff!importan
 }
 .sri-svg-badge svg{width:14px;height:14px;display:block}
 
+/* ── Pengingat Waktu Sholat (Offline Kemenag RI) ── */
+.prayer-card{
+  margin:14px 0 10px;padding:12px 13px;border-radius:14px;
+  background:var(--card2);border:1px solid rgba(0,230,118,.28);
+  display:flex;flex-direction:column;gap:8px;
+}
+.prayer-next-row{
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.prayer-next-lbl{font-size:12px;font-weight:800;color:var(--green)}
+.prayer-loc-lbl{font-size:10px;color:var(--muted)}
+.prayer-times-grid{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;
+}
+.prayer-cell{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  padding:7px 2px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--border);
+}
+.prayer-cell.is-next{
+  background:rgba(0,230,118,.14);border-color:rgba(0,230,118,.55);
+}
+.prayer-cell-name{font-size:9.5px;font-weight:600;color:var(--muted)}
+.prayer-cell.is-next .prayer-cell-name{color:var(--green)}
+.prayer-cell-time{font-size:11.5px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+.prayer-actions-row{
+  display:flex;gap:8px;margin-top:6px;
+}
+.prayer-actions-row .btn-std{flex:1;margin:0;min-height:44px;font-size:12px;font-weight:700}
+.prayer-btn-mushola{background:rgba(0,230,118,.14)!important;border-color:rgba(0,230,118,.45)!important;color:var(--green)!important}
+.prayer-btn-test{background:rgba(255,255,255,.06)!important}
+
+.prayer-banner{
+  position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,12px) + 10px);z-index:9950;
+  display:none;align-items:center;gap:10px;padding:11px 12px;border-radius:15px;
+  background:rgba(8,22,20,.96);border:1.5px solid rgba(255,213,79,.65);
+  box-shadow:0 10px 28px rgba(0,0,0,.48);backdrop-filter:blur(10px);
+}
+.prayer-banner.show{display:flex}
+.prayer-banner.is-exact{border-color:rgba(0,230,118,.82)}
+.prayer-banner-ico{
+  width:38px;height:38px;border-radius:11px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(255,213,79,.16);color:#ffd54f;
+}
+.prayer-banner.is-exact .prayer-banner-ico{background:rgba(0,230,118,.16);color:#00e676}
+.prayer-banner-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.prayer-banner-copy strong{font-size:13px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prayer-banner-copy span{font-size:11px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prayer-banner-btns{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.prayer-banner-btn{
+  min-height:40px;padding:0 11px;border-radius:10px;border:1px solid transparent;
+  font-family:'Inter',sans-serif;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;
+}
+.prayer-banner-btn.primary{background:#00e676;color:#052016}
+.prayer-banner-btn.ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#e2e8f0}
+
+body.light .prayer-card{background:#f0fdf4;border-color:#86efac}
+body.light .prayer-cell{background:#fff;border-color:#d1fae5}
+body.light .prayer-cell.is-next{background:#dcfce7;border-color:#16a34a}
+body.light .prayer-banner{background:rgba(255,255,255,.97);border-color:#d97706}
+body.light .prayer-banner.is-exact{border-color:#16a34a}
+body.light .prayer-banner-copy strong{color:#0f172a}
+body.light .prayer-banner-copy span{color:#475569}
+body.light .prayer-banner-btn.ghost{background:#f1f5f9;border-color:#cbd5e1;color:#0f172a}
+
+
 
 
