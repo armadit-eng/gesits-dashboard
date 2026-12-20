@@ -257,9 +257,26 @@
     const box = document.getElementById('csAuthBar');
     if (!box) return;
     if (!_hasNative()) {
+      box.classList.remove('warn');
       box.innerHTML = `<div class="cs-auth-copy"><strong>Mode Preview</strong><span>Login Google &amp; sinkron cloud aktif di aplikasi Android.</span></div>`;
       return;
     }
+    if (!_csAuth.ready) {
+      box.classList.add('warn');
+      const desc = _csAuth.initReason === 'missing_config'
+        ? 'APK ini dibuat tanpa file google-services.json. Tambahkan ke repo atau GitHub Secret GOOGLE_SERVICES_JSON lalu build ulang.'
+        : 'Inisialisasi layanan Firebase gagal. Periksa koneksi dan konfigurasi build.';
+      box.innerHTML = `
+        <div class="cs-auth-copy">
+          <strong>Konfigurasi cloud belum aktif</strong>
+          <span>${_escapeHtml(desc)}</span>
+        </div>
+      `;
+      const addBtn = document.getElementById('csAddSpotBtn');
+      if (addBtn) addBtn.disabled = true;
+      return;
+    }
+    box.classList.remove('warn');
     if (_csAuth.signedIn) {
       box.innerHTML = `
         <div class="cs-auth-copy">
@@ -285,7 +302,12 @@
 
   function _renderSummary() {
     const pill = document.getElementById('csCountPill');
-    if (pill) {
+    if (!pill) return;
+    if (_hasNative() && !_csAuth.ready) {
+      pill.textContent = 'Belum aktif';
+      pill.classList.add('warn');
+    } else {
+      pill.classList.remove('warn');
       pill.textContent = _csAuth.signedIn ? `${_csSpots.length} titik aktif` : 'Perlu login';
     }
   }
@@ -296,6 +318,10 @@
 
     if (!_hasNative()) {
       listEl.innerHTML = `<div class="cs-empty">Buka aplikasi Android untuk melihat titik bengkel komunitas.</div>`;
+      return;
+    }
+    if (!_csAuth.ready) {
+      listEl.innerHTML = `<div class="cs-empty">Setelah APK dibuild dengan file <strong>google-services.json</strong>, login Google dan daftar titik bengkel bersama akan aktif otomatis.</div>`;
       return;
     }
     if (!_csAuth.signedIn) {

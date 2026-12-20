@@ -1614,12 +1614,79 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261217_1';
+const WHATS_NEW_REV = '20261220_1';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
+  {
+    id: 'community_spots',
+    tag: 'BARU',
+    title: 'Bengkel & Spot Komunitas',
+    locPath: 'Tab Navigasi › Menu › Bengkel & Spot Komunitas',
+    desc: 'Tambahkan titik bengkel EV, bengkel umum, tambal ban, colokan cas, atau rest area yang langsung tersinkron ke semua rider lewat Firebase (wajib login Google).',
+    spotlightSel: '#sideMoreBtn',
+    tabIdx: 2,
+    tabName: 'navigasi',
+    openFn: () => {
+      _markFeatureDiscovered('community_spots');
+      switchTab('navigasi', document.querySelectorAll('.tab')[2]);
+      setTimeout(() => { if(typeof openCommunitySpotsSheet === 'function') openCommunitySpotsSheet(); }, 220);
+    }
+  },
+  {
+    id: 'riding_audio_filter',
+    tag: 'BARU',
+    title: 'Speaker Bluetooth & Filter Notif Aman',
+    locPath: 'Pintasan / Menu Navigasi › Atur Suara AVAS › Speaker Bluetooth',
+    desc: 'Bungkam notif acak saat berkendara, sementara AVAS, panduan suara navigasi, dan nada singkat aplikasi whitelist tetap terdengar tanpa membacakan nama pengirim atau isi pesan.',
+    spotlightSel: '#pintasanAvasRow',
+    tabIdx: 0,
+    tabName: 'home',
+    openFn: () => {
+      _markFeatureDiscovered('riding_audio_filter');
+      if(typeof openAvasSheet === 'function') openAvasSheet();
+      setTimeout(() => {
+        const el = document.getElementById('raBtStatusPill') || document.getElementById('raWebOnlyHint');
+        if(el){
+          el.scrollIntoView({ behavior:'smooth', block:'center' });
+          el.classList.remove('feat-spotlight');
+          void el.offsetWidth;
+          el.classList.add('feat-spotlight');
+          setTimeout(() => el.classList.remove('feat-spotlight'), 2400);
+        }
+      }, 240);
+    }
+  },
+  {
+    id: 'motovlog_landscape',
+    tag: 'PERBAIKAN',
+    title: 'Mode Landscape Motovlog Cam',
+    locPath: 'Menu Rekam Video › Pilih Orientasi Landscape',
+    desc: 'Pilihan Landscape di dialog Motovlog Cam sekarang otomatis memutar layar perangkat dan menyesuaikan bar tombol bawah agar lebih lega saat merekam.',
+    spotlightSel: '.aksi-btn[onclick="mvShowOrientationDialog()"]',
+    tabIdx: 0,
+    tabName: 'home',
+    openFn: () => {
+      _markFeatureDiscovered('motovlog_landscape');
+      if(typeof mvShowOrientationDialog === 'function') mvShowOrientationDialog();
+    }
+  },
+  {
+    id: 'bg_nav_fix',
+    tag: 'PERBAIKAN',
+    title: 'Navigasi & AT+MAPS Tetap Jalan Saat Layar Mati',
+    locPath: 'Tab Navigasi › Mulai Navigasi',
+    desc: 'Posisi rider, jarak, dan instruksi belokan di aplikasi maupun yang dikirim ke AT+MAPS kini tetap bergerak dinamis meski layar HP dikunci.',
+    spotlightSel: '#navQuickBtns',
+    tabIdx: 2,
+    tabName: 'navigasi',
+    openFn: () => {
+      _markFeatureDiscovered('bg_nav_fix');
+      switchTab('navigasi', document.querySelectorAll('.tab')[2]);
+    }
+  },
   {
     id: 'touring_poster',
     tag: 'BARU',

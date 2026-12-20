@@ -6667,61 +6667,67 @@ const APP_VERSION_CODE = 133;
 
 <div class="np-sheet-bg" id="communitySpotsSheet" onclick="if(event.target===this)closeNpSheet('communitySpotsSheet')">
   <div class="np-sheet cs-sheet">
-    <div class="np-sheet-head">
-      <div class="np-sheet-title">Bengkel &amp; Spot Komunitas</div>
-      <span class="cs-count-pill" id="csCountPill">Perlu login</span>
+    <div class="np-sheet-hdr">
+      <div class="cs-title-wrap">
+        <div class="np-sheet-title">Bengkel &amp; Spot Komunitas</div>
+        <span class="cs-count-pill" id="csCountPill">Perlu login</span>
+      </div>
       <button type="button" class="np-sheet-close" onclick="closeNpSheet('communitySpotsSheet')" aria-label="Tutup">✕</button>
     </div>
-    <div class="cs-auth-bar" id="csAuthBar"></div>
-    <div class="cs-toolbar">
-      <button type="button" class="modal-btn primary cs-add-btn" id="csAddSpotBtn" onclick="openAddCommunitySpotForm()" disabled>+ Tambah Titik Bengkel</button>
+    <div class="np-sheet-body cs-body">
+      <div class="cs-auth-bar" id="csAuthBar"></div>
+      <div class="cs-toolbar">
+        <button type="button" class="modal-btn primary cs-add-btn" id="csAddSpotBtn" onclick="openAddCommunitySpotForm()" disabled>+ Tambah Titik Bengkel</button>
+      </div>
+      <div class="cs-filter-row" id="csFilterRow">
+        <button type="button" class="cs-filter-pill active" data-filter="all" onclick="setCommunitySpotFilter('all')">Semua</button>
+        <button type="button" class="cs-filter-pill" data-filter="bengkel_ev" onclick="setCommunitySpotFilter('bengkel_ev')">⚡ Bengkel EV</button>
+        <button type="button" class="cs-filter-pill" data-filter="bengkel_umum" onclick="setCommunitySpotFilter('bengkel_umum')">🔧 Bengkel</button>
+        <button type="button" class="cs-filter-pill" data-filter="tambal_ban" onclick="setCommunitySpotFilter('tambal_ban')">🛞 Tambal Ban</button>
+        <button type="button" class="cs-filter-pill" data-filter="cas_umum" onclick="setCommunitySpotFilter('cas_umum')">🔌 Colokan</button>
+        <button type="button" class="cs-filter-pill" data-filter="rest_area" onclick="setCommunitySpotFilter('rest_area')">☕ Rest Area</button>
+      </div>
+      <div class="cs-list" id="csSpotsList"></div>
     </div>
-    <div class="cs-filter-row" id="csFilterRow">
-      <button type="button" class="cs-filter-pill active" data-filter="all" onclick="setCommunitySpotFilter('all')">Semua</button>
-      <button type="button" class="cs-filter-pill" data-filter="bengkel_ev" onclick="setCommunitySpotFilter('bengkel_ev')">⚡ Bengkel EV</button>
-      <button type="button" class="cs-filter-pill" data-filter="bengkel_umum" onclick="setCommunitySpotFilter('bengkel_umum')">🔧 Bengkel</button>
-      <button type="button" class="cs-filter-pill" data-filter="tambal_ban" onclick="setCommunitySpotFilter('tambal_ban')">🛞 Tambal Ban</button>
-      <button type="button" class="cs-filter-pill" data-filter="cas_umum" onclick="setCommunitySpotFilter('cas_umum')">🔌 Colokan</button>
-      <button type="button" class="cs-filter-pill" data-filter="rest_area" onclick="setCommunitySpotFilter('rest_area')">☕ Rest Area</button>
-    </div>
-    <div class="cs-list" id="csSpotsList"></div>
   </div>
 </div>
 
 <div class="np-sheet-bg" id="communitySpotFormSheet" onclick="if(event.target===this)closeNpSheet('communitySpotFormSheet')">
   <div class="np-sheet cs-sheet">
-    <div class="np-sheet-head">
+    <div class="np-sheet-hdr">
       <div class="np-sheet-title" id="csFormTitle">Tambah Titik Bengkel / EV</div>
       <button type="button" class="np-sheet-close" onclick="closeNpSheet('communitySpotFormSheet')" aria-label="Tutup">✕</button>
     </div>
-    <div class="cs-form">
-      <label class="cs-field">
-        <span>Nama Tempat *</span>
-        <input type="text" id="csInputName" maxlength="80" placeholder="Contoh: Bengkel EV Pak Budi">
-      </label>
-      <label class="cs-field">
-        <span>Kategori</span>
-        <select id="csInputCategory">
-          <option value="bengkel_ev">⚡ Bengkel EV</option>
-          <option value="bengkel_umum">🔧 Bengkel Umum</option>
-          <option value="tambal_ban">🛞 Tambal Ban</option>
-          <option value="cas_umum">🔌 Colokan Cas Umum</option>
-          <option value="rest_area">☕ Rest Area / Warung</option>
-        </select>
-      </label>
-      <div class="cs-field">
-        <span>Lokasi Titik</span>
-        <div class="cs-coord-actions">
-          <button type="button" class="cs-coord-btn" onclick="csPickGpsLocation()">Pakai GPS Saya</button>
-          <button type="button" class="cs-coord-btn" onclick="csPickMapCenter()">Pakai Tengah Peta</button>
+    <div class="np-sheet-body cs-body">
+      <div class="cs-form">
+        <label class="cs-field">
+          <span>Nama Tempat *</span>
+          <input type="text" id="csInputName" maxlength="80" placeholder="Contoh: Bengkel EV Pak Budi">
+        </label>
+        <label class="cs-field">
+          <span>Kategori</span>
+          <select id="csInputCategory">
+            <option value="bengkel_ev">⚡ Bengkel EV</option>
+            <option value="bengkel_umum">🔧 Bengkel Umum</option>
+            <option value="tambal_ban">🛞 Tambal Ban</option>
+            <option value="cas_umum">🔌 Colokan Cas Umum</option>
+            <option value="rest_area">☕ Rest Area / Warung</option>
+          </select>
+        </label>
+        <div class="cs-field">
+          <span>Lokasi Titik</span>
+          <div class="cs-coord-actions">
+            <button type="button" class="cs-coord-btn" onclick="csPickGpsLocation()">Pakai GPS Saya</button>
+            <button type="button" class="cs-coord-btn" onclick="csPickMapCenter()">Pakai Tengah Peta</button>
+          </div>
+          <div class="cs-coord-preview" id="csCoordPreview">Koordinat belum tersedia.</div>
         </div>
-        <div class="cs-coord-preview" id="csCoordPreview">Koordinat belum tersedia.</div>
+        <label class="cs-field">
+          <span>Catatan / Jam Buka / Patokan</span>
+          <textarea id="csInputNotes" rows="3" maxlength="300" placeholder="Misal: Buka 08.00-21.00, ada colokan 16A &amp; parkir teduh"></textarea>
+        </label>
+        <button type="button" class="modal-btn primary cs-submit-btn" id="csFormSaveBtn" onclick="submitCommunitySpotForm()">Bagikan ke Semua Rider</button>
       </div>
-      <label class="cs-field">
-        <span>Catatan / Jam Buka / Patokan</span>
-        <textarea id="csInputNotes" rows="3" maxlength="300" placeholder="Misal: Buka 08.00-21.00, ada colokan 16A &amp; parkir teduh"></textarea>
-      </label>
-      <button type="button" class="modal-btn primary cs-submit-btn" id="csFormSaveBtn" onclick="submitCommunitySpotForm()">Bagikan ke Semua Rider</button>
     </div>
   </div>
 </div>

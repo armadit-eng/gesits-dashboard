@@ -70,6 +70,7 @@ public class CommunitySpotsManager {
     private final Map<String, String> myVotes = new HashMap<>();
     private String lastSpotsJson = "[]";
     private boolean initialized = false;
+    private String initReason = "";
 
     public CommunitySpotsManager(Activity activity, WebView webView) {
         this.activity = activity;
@@ -85,23 +86,28 @@ public class CommunitySpotsManager {
             if (FirebaseApp.getApps(activity).isEmpty()) {
                 Log.w(TAG, "Firebase belum dikonfigurasi (google-services.json tidak ada saat build)");
                 initialized = false;
+                initReason = "missing_config";
                 return;
             }
             String dbId = activity.getString(R.string.firestore_database_id);
             if (dbId == null || dbId.trim().isEmpty()) {
                 Log.e(TAG, "firestore_database_id kosong");
+                initialized = false;
+                initReason = "missing_db_id";
                 return;
             }
             auth = FirebaseAuth.getInstance();
             db = FirebaseFirestore.getInstance(dbId.trim());
             credentialManager = CredentialManager.create(activity);
             initialized = true;
+            initReason = "";
             if (auth.getCurrentUser() != null) {
                 attachSpotsListener();
             }
         } catch (Exception e) {
             Log.e(TAG, "Gagal inisialisasi Firebase: " + e.getMessage(), e);
             initialized = false;
+            initReason = "init_error";
         }
     }
 
@@ -113,6 +119,7 @@ public class CommunitySpotsManager {
         try {
             JSONObject obj = new JSONObject();
             obj.put("ready", isReady());
+            obj.put("initReason", initReason);
             FirebaseUser user = (auth != null) ? auth.getCurrentUser() : null;
             if (user != null) {
                 obj.put("signedIn", true);
@@ -150,7 +157,10 @@ public class CommunitySpotsManager {
 
     public void signInWithGoogle() {
         if (!isReady() || credentialManager == null) {
-            emitEvent("auth_error", "Layanan cloud belum siap.");
+            String msg = "missing_config".equals(initReason)
+                    ? "Build APK ini belum menyertakan google-services.json."
+                    : "Layanan cloud belum siap.";
+            emitEvent("auth_error", msg);
             return;
         }
         String webClientId;
