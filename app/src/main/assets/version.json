@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.154",
-  "versionCode": 135,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.154/GesitsDashboard-v1.0.1.154-vc135-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.154",
-  "notes": "- Add interactive map pin picker for spot creation"
+  "version": "1.0.1.155",
+  "versionCode": 136,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.155/GesitsDashboard-v1.0.1.155-vc136-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.155",
+  "notes": "- Expand categories and add username management"
 }
