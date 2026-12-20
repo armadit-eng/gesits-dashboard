@@ -2950,8 +2950,32 @@ body.light .offline-corridor-track{background:#dbeafe!important}
 .cs-coord-btn{
   flex:1;min-height:38px;border-radius:9px;border:1px solid rgba(56,189,248,.4);
   background:rgba(56,189,248,.12);color:#7dd3fc;font-size:11px;font-weight:800;
-  cursor:pointer;font-family:inherit;
+  cursor:pointer;font-family:inherit;white-space:nowrap;padding:6px 8px;
 }
+.cs-coord-btn.primary{
+  background:rgba(0,230,118,.18);border-color:rgba(0,230,118,.5);color:#69f0ae;
+}
+.cs-pick-pin{width:34px;height:42px;cursor:grab;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
+.cs-pick-banner{
+  position:fixed;left:12px;right:12px;bottom:84px;z-index:720;
+  max-width:560px;margin:0 auto;
+  display:flex;flex-direction:column;gap:8px;
+  padding:12px 14px;border-radius:14px;
+  background:rgba(12,18,26,.94);border:1px solid rgba(0,230,118,.48);
+  box-shadow:0 10px 28px rgba(0,0,0,.45);backdrop-filter:blur(10px);
+}
+.cs-pick-banner-copy{display:flex;flex-direction:column;gap:2px}
+.cs-pick-banner-copy strong{font-size:12.5px;font-weight:800;color:#fff}
+.cs-pick-banner-copy span{font-size:11px;color:rgba(255,255,255,.78)}
+.cs-pick-banner-actions{display:flex;gap:8px}
+.cs-pick-btn{
+  flex:1;min-height:42px;border-radius:10px;font-size:12px;font-weight:800;
+  cursor:pointer;font-family:inherit;border:1px solid transparent;
+}
+.cs-pick-btn.ghost{
+  background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.22);color:#e2e8f0;
+}
+.cs-pick-btn.primary{background:#00c853;color:#052010}
 .cs-coord-preview{font-size:10.5px;color:var(--muted)}
 .cs-submit-btn{width:100%;min-height:46px;font-weight:800;margin-top:2px}
 
@@ -2961,4 +2985,10 @@ body.light .cs-card{background:#f8fafc!important;border-color:#cbd5e1!important}
 body.light .cs-act-btn.primary{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important}
 body.light .cs-field input,body.light .cs-field select,body.light .cs-field textarea{background:#fff!important;border-color:#cbd5e1!important;color:#0f172a!important}
 body.light .cs-coord-btn{background:#e0f2fe!important;color:#0369a1!important;border-color:#7dd3fc!important}
+body.light .cs-coord-btn.primary{background:#dcfce7!important;color:#15803d!important;border-color:#86efac!important}
+body.light .cs-pick-banner{background:rgba(255,255,255,.96)!important;border-color:#16a34a!important}
+body.light .cs-pick-banner-copy strong{color:#0f172a!important}
+body.light .cs-pick-banner-copy span{color:#475569!important}
+body.light .cs-pick-btn.ghost{background:#f1f5f9!important;border-color:#cbd5e1!important;color:#0f172a!important}
+body.light .cs-pick-btn.primary{background:#16a34a!important;color:#fff!important}
 

@@ -6717,8 +6717,9 @@ const APP_VERSION_CODE = 134;
         <div class="cs-field">
           <span>Lokasi Titik</span>
           <div class="cs-coord-actions">
-            <button type="button" class="cs-coord-btn" onclick="csPickGpsLocation()">Pakai GPS Saya</button>
-            <button type="button" class="cs-coord-btn" onclick="csPickMapCenter()">Pakai Tengah Peta</button>
+            <button type="button" class="cs-coord-btn primary" onclick="csStartMapPinPick()">📍 Pilih di Peta</button>
+            <button type="button" class="cs-coord-btn" onclick="csPickGpsLocation()">Pakai GPS</button>
+            <button type="button" class="cs-coord-btn" onclick="csPickMapCenter()">Tengah Peta</button>
           </div>
           <div class="cs-coord-preview" id="csCoordPreview">Koordinat belum tersedia.</div>
         </div>
@@ -6729,6 +6730,17 @@ const APP_VERSION_CODE = 134;
         <button type="button" class="modal-btn primary cs-submit-btn" id="csFormSaveBtn" onclick="submitCommunitySpotForm()">Bagikan ke Semua Rider</button>
       </div>
     </div>
+  </div>
+</div>
+
+<div id="csMapPickBanner" class="cs-pick-banner" style="display:none">
+  <div class="cs-pick-banner-copy">
+    <strong>Pilih Lokasi Titik</strong>
+    <span>Ketuk peta atau geser pin · <b id="csPickCoordTxt">—</b></span>
+  </div>
+  <div class="cs-pick-banner-actions">
+    <button type="button" class="cs-pick-btn ghost" onclick="csCancelMapPinPick()">Batal</button>
+    <button type="button" class="cs-pick-btn primary" onclick="csConfirmMapPinPick()">Pakai Titik Ini</button>
   </div>
 </div>
 

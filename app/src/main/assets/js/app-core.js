@@ -16890,6 +16890,7 @@ function initMap(){
   _syncRecenterBtnUi();
 
   mapInstance.on('click', e=>{
+    if(typeof csIsMapPickActive==='function' && csIsMapPickActive()){ csHandleMapPick(e.lngLat.lng, e.lngLat.lat); return; }
     if(tpPickModeIdx!==null){ tpHandleMapPick(e.lngLat.lng, e.lngLat.lat); return; }
     if(navActive) return;
     try{
@@ -20350,7 +20351,17 @@ function _placeCardHTML(c, loading){
     `<div style="display:flex;gap:6px;margin-top:6px">`+
       `<button class="pc-btn" onclick="placeCardCatat()">${svgIco('edit',13)} Catat nama</button>`+
       `<button class="pc-btn" onclick="placeCardOsm()">${svgIco('ext',13)} Lapor ke OSM</button>`+
+    `</div>`+
+    `<div style="display:flex;gap:6px;margin-top:6px">`+
+      `<button class="pc-btn" onclick="placeCardAddCommunitySpot()">${svgIco('pin',13)} + Titik Bengkel / Spot</button>`+
     `</div>`;
+}
+function placeCardAddCommunitySpot(){
+  const c=_placeCard; if(!c) return;
+  if(_placePopup){ _placePopup.remove(); _placePopup=null; }
+  if(typeof openAddCommunitySpotAt==='function'){
+    openAddCommunitySpotAt(c.lat, c.lng, c.name);
+  }
 }
 async function _placeRouteInfo(c){
   if(userLat==null||userLng==null) return;

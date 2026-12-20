@@ -19,6 +19,10 @@
   let _csMapClickBound = false;
   let _csEditingId = null;
   let _csFormCoord = null; // { lat, lng, source }
+  let _csMapPickActive = false;
+  let _csPickMarker = null;
+  let _csPendingPickCoord = null;
+  let _csPendingTap = null; // { lat, lng, name } if user tapped map before signing in
 
   function _hasNative() {
     return typeof Android !== 'undefined' && typeof Android.communitySync === 'function';
@@ -65,8 +69,14 @@
   window.onCommunityAuthChange = function (state) {
     _csAuth = state || { ready: false, signedIn: false, uid: '', name: '' };
     _renderAuthBar();
+    _renderSummary();
     _renderList();
     updateCommunitySpotsLayer(false);
+    if (_csAuth.signedIn && _csPendingTap) {
+      const p = _csPendingTap;
+      _csPendingTap = null;
+      setTimeout(() => window.openAddCommunitySpotAt(p.lat, p.lng, p.name), 180);
+    }
   };
 
   window.onCommunitySpotsUpdate = function (spots) {
@@ -146,6 +156,151 @@
     if (typeof openNpSheet === 'function') openNpSheet('communitySpotFormSheet');
   };
 
+  window.openAddCommunitySpotAt = function (lat, lng, suggestedName) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    _syncFromNative();
+    if (!_csAuth.ready || !_csAuth.signedIn) {
+      _csPendingTap = { lat, lng, name: suggestedName || '' };
+      if (typeof showToast === 'function') {
+        showToast(_csAuth.ready
+          ? 'Masuk Google dulu untuk menambahkan titik bengkel di lokasi ini.'
+          : 'Build APK ini belum menyertakan google-services.json.');
+      }
+      window.openCommunitySpotsSheet();
+      return;
+    }
+    _csEditingId = null;
+    const titleEl = document.getElementById('csFormTitle');
+    const nameEl = document.getElementById('csInputName');
+    const catEl = document.getElementById('csInputCategory');
+    const notesEl = document.getElementById('csInputNotes');
+    const saveBtn = document.getElementById('csFormSaveBtn');
+    if (titleEl) titleEl.textContent = 'Tambah Titik Bengkel / EV';
+    if (saveBtn) saveBtn.textContent = 'Bagikan ke Semua Rider';
+    const rawCoordPattern = /^-?\d+\.\d+,\s*-?\d+\.\d+$/;
+    const cleanName = (suggestedName && !rawCoordPattern.test(String(suggestedName).trim()))
+      ? String(suggestedName).trim().slice(0, 80)
+      : '';
+    if (nameEl) nameEl.value = cleanName;
+    if (catEl) catEl.value = 'bengkel_ev';
+    if (notesEl) notesEl.value = '';
+    _csFormCoord = { lat, lng, source: 'Titik yang diketuk di peta' };
+    _renderCoordPreview();
+    if (typeof openNpSheet === 'function') openNpSheet('communitySpotFormSheet');
+  };
+
+  window.csIsMapPickActive = function () {
+    return _csMapPickActive;
+  };
+
+  function _updatePickBannerText() {
+    const el = document.getElementById('csPickCoordTxt');
+    if (!el) return;
+    if (_csPendingPickCoord) {
+      el.textContent = `${_csPendingPickCoord.lat.toFixed(5)}, ${_csPendingPickCoord.lng.toFixed(5)}`;
+    } else {
+      el.textContent = 'Ketuk peta untuk menaruh pin';
+    }
+  }
+
+  function _placeOrMovePickMarker(lng, lat) {
+    if (typeof mapInstance === 'undefined' || !mapInstance || typeof mapboxgl === 'undefined') return;
+    _csPendingPickCoord = { lat, lng };
+    _updatePickBannerText();
+    if (!_csPickMarker) {
+      const el = document.createElement('div');
+      el.className = 'cs-pick-pin';
+      el.innerHTML = `<svg width="34" height="42" viewBox="0 0 32 40" xmlns="http://www.w3.org/2000/svg">
+        <path d="M16 0 C7.16 0 0 7.16 0 16 C0 28 16 40 16 40 C16 40 32 28 32 16 C32 7.16 24.84 0 16 0Z" fill="#00e676" stroke="#062214" stroke-width="2"/>
+        <circle cx="16" cy="15" r="6" fill="#062214"/>
+      </svg>`;
+      _csPickMarker = new mapboxgl.Marker({ element: el, anchor: 'bottom', draggable: true })
+        .setLngLat([lng, lat])
+        .addTo(mapInstance);
+      _csPickMarker.on('dragend', () => {
+        const p = _csPickMarker.getLngLat();
+        _csPendingPickCoord = { lat: p.lat, lng: p.lng };
+        _updatePickBannerText();
+      });
+    } else {
+      _csPickMarker.setLngLat([lng, lat]);
+    }
+  }
+
+  function _cleanupMapPick() {
+    _csMapPickActive = false;
+    const banner = document.getElementById('csMapPickBanner');
+    if (banner) banner.style.display = 'none';
+    if (_csPickMarker) {
+      try { _csPickMarker.remove(); } catch (e) {}
+      _csPickMarker = null;
+    }
+    _csPendingPickCoord = null;
+  }
+
+  window.csStartMapPinPick = function () {
+    if (typeof mapInstance === 'undefined' || !mapInstance) {
+      if (typeof showToast === 'function') showToast('Peta belum siap.');
+      return;
+    }
+    if (typeof closeNpSheet === 'function') {
+      closeNpSheet('communitySpotFormSheet');
+      closeNpSheet('communitySpotsSheet');
+    }
+    if (typeof switchTab === 'function') {
+      const tabs = document.querySelectorAll('.tab');
+      if (tabs[2]) switchTab('navigasi', tabs[2]);
+    }
+    if (typeof _setUserPannedMap === 'function') _setUserPannedMap(true);
+    _csMapPickActive = true;
+    const banner = document.getElementById('csMapPickBanner');
+    if (banner) banner.style.display = 'flex';
+
+    let startLat = null;
+    let startLng = null;
+    if (_csFormCoord && Number.isFinite(_csFormCoord.lat) && Number.isFinite(_csFormCoord.lng)) {
+      startLat = _csFormCoord.lat;
+      startLng = _csFormCoord.lng;
+    } else if (typeof mapInstance.getCenter === 'function') {
+      const c = mapInstance.getCenter();
+      startLat = c.lat;
+      startLng = c.lng;
+    }
+    if (startLat != null && startLng != null) {
+      _placeOrMovePickMarker(startLng, startLat);
+      try { mapInstance.easeTo({ center: [startLng, startLat], duration: 350 }); } catch (e) {}
+    } else {
+      _updatePickBannerText();
+    }
+    if (typeof showToast === 'function') showToast('Ketuk peta atau geser pin hijau untuk memilih lokasi.');
+  };
+
+  window.csHandleMapPick = function (lng, lat) {
+    if (!_csMapPickActive) return;
+    _placeOrMovePickMarker(lng, lat);
+  };
+
+  window.csConfirmMapPinPick = function () {
+    if (!_csPendingPickCoord) {
+      if (typeof showToast === 'function') showToast('Ketuk peta terlebih dahulu.');
+      return;
+    }
+    _csFormCoord = {
+      lat: _csPendingPickCoord.lat,
+      lng: _csPendingPickCoord.lng,
+      source: 'Pin pilihan di peta',
+    };
+    _cleanupMapPick();
+    _renderCoordPreview();
+    if (typeof openNpSheet === 'function') openNpSheet('communitySpotFormSheet');
+  };
+
+  window.csCancelMapPinPick = function () {
+    _cleanupMapPick();
+    _renderCoordPreview();
+    if (typeof openNpSheet === 'function') openNpSheet('communitySpotFormSheet');
+  };
+
   function _useGpsCoord() {
     if (typeof userLat === 'number' && typeof userLng === 'number' && isFinite(userLat) && isFinite(userLng)) {
       _csFormCoord = { lat: userLat, lng: userLng, source: 'Lokasi GPS saat ini' };
@@ -161,7 +316,7 @@
     _useGpsCoord();
     _renderCoordPreview();
     if (!_csFormCoord && typeof showToast === 'function') {
-      showToast('GPS belum terkunci. Geser peta lalu pilih Tengah Peta.');
+      showToast('GPS belum terkunci. Pilih titik langsung di peta.');
     }
   };
 
@@ -181,7 +336,7 @@
     if (_csFormCoord) {
       el.textContent = `${_csFormCoord.source}: ${_csFormCoord.lat.toFixed(5)}, ${_csFormCoord.lng.toFixed(5)}`;
     } else {
-      el.textContent = 'Koordinat belum tersedia. Pastikan GPS aktif atau buka peta.';
+      el.textContent = 'Koordinat belum tersedia. Pastikan GPS aktif atau pilih di peta.';
     }
   }
 
