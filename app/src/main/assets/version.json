@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.150",
-  "versionCode": 131,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.150/GesitsDashboard-v1.0.1.150-vc131-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.150",
-  "notes": "- Add optional Firebase configuration and conditional plugin\n- Add community workshops and EV spots with Firebase Firestore"
+  "version": "1.0.1.151",
+  "versionCode": 132,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.151/GesitsDashboard-v1.0.1.151-vc132-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.151",
+  "notes": "- Pembaruan stabilitas, perbaikan bug, dan peningkatan performa aplikasi."
 }
