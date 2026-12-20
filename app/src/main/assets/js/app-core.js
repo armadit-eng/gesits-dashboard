@@ -17170,6 +17170,7 @@ function setMapStyle(style){
     if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
     if(typeof updateRainRadarMapLayer==='function') updateRainRadarMapLayer({ force:true });
     if(typeof updateHazardsMapLayer==='function') updateHazardsMapLayer(true);
+    if(typeof updateCommunitySpotsLayer==='function') updateCommunitySpotsLayer(true);
     if(typeof updateKonvoiMapLayer==='function') updateKonvoiMapLayer(true);
     updateMapAttribution();
   };
@@ -17179,6 +17180,7 @@ function setMapStyle(style){
     if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
     if(typeof updateRainRadarMapLayer==='function') updateRainRadarMapLayer({ force:false });
     if(typeof updateHazardsMapLayer==='function') updateHazardsMapLayer(false);
+    if(typeof updateCommunitySpotsLayer==='function') updateCommunitySpotsLayer(false);
     if(typeof updateKonvoiMapLayer==='function') updateKonvoiMapLayer(false);
   });
   syncMiniMapsTheme();

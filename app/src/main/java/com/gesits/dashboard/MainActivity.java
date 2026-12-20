@@ -137,6 +137,9 @@ public class MainActivity extends Activity {
     private FardriverBleManager fardriverManager;
     private volatile boolean fardriverConnected = false;
 
+    // Titik Bengkel & Spot EV Komunitas (Firebase Firestore + Google Sign-In)
+    private CommunitySpotsManager communitySpotsManager;
+
     // File chooser (buat <input type="file"> di WebView, mis. upload gambar custom AT+MAPS)
     private ValueCallback<Uri[]> filePathCallback;
     private static final int REQUEST_CODE_FILE_CHOOSER = 51;
@@ -1252,6 +1255,73 @@ public class MainActivity extends Activity {
                     }
                 } catch (Exception ignored) {}
             });
+        }
+
+        // ── Titik Bengkel & Spot EV Komunitas (Firebase Firestore + Google Sign-In) ──
+        @JavascriptInterface
+        public String getCommunityAuthState() {
+            return communitySpotsManager != null ? communitySpotsManager.getAuthStateJson() : "{\"ready\":false,\"signedIn\":false}";
+        }
+
+        @JavascriptInterface
+        public String getCommunitySpotsCache() {
+            return communitySpotsManager != null ? communitySpotsManager.getCachedSpotsJson() : "[]";
+        }
+
+        @JavascriptInterface
+        public void communitySync() {
+            if (communitySpotsManager != null) {
+                runOnUiThread(() -> communitySpotsManager.startListeningIfSignedIn());
+            }
+        }
+
+        @JavascriptInterface
+        public void communitySignIn() {
+            if (communitySpotsManager != null) {
+                communitySpotsManager.signInWithGoogle();
+            }
+        }
+
+        @JavascriptInterface
+        public void communitySignOut() {
+            if (communitySpotsManager != null) {
+                runOnUiThread(() -> communitySpotsManager.signOut());
+            }
+        }
+
+        @JavascriptInterface
+        public void communityAddSpot(String name, String category, double lat, double lng, String notes) {
+            if (communitySpotsManager != null) {
+                runOnUiThread(() -> communitySpotsManager.createSpot(name, category, lat, lng, notes));
+            }
+        }
+
+        @JavascriptInterface
+        public void communityUpdateSpot(String spotId, String name, String category, double lat, double lng, String notes) {
+            if (communitySpotsManager != null) {
+                runOnUiThread(() -> communitySpotsManager.updateSpot(spotId, name, category, lat, lng, notes));
+            }
+        }
+
+        @JavascriptInterface
+        public void communityCloseSpot(String spotId) {
+            if (communitySpotsManager != null) {
+                runOnUiThread(() -> communitySpotsManager.closeSpot(spotId));
+            }
+        }
+
+        @JavascriptInterface
+        public void communityDeleteSpot(String spotId) {
+            if (communitySpotsManager != null) {
+                runOnUiThread(() -> communitySpotsManager.deleteSpot(spotId));
+            }
+        }
+
+        @JavascriptInterface
+        public void communityVoteSpot(String spotId, String voteType) {
+            if (communitySpotsManager != null) {
+                runOnUiThread(() -> communitySpotsManager.voteSpot(spotId, voteType));
+            }
         }
 
         // Batalkan auto-connect
@@ -3417,6 +3487,7 @@ public class MainActivity extends Activity {
         }
 
         webView.addJavascriptInterface(new JsBridge(), "Android");
+        communitySpotsManager = new CommunitySpotsManager(this, webView);
 
         // ══════════════════════════════════════════════
         // Init BMS Jikong BLE manager — callback-nya forward semua event
@@ -4628,6 +4699,7 @@ public class MainActivity extends Activity {
         if (esp32Manager != null) { esp32Manager.disconnect(); esp32Manager = null; }
         if (esp32Battery2Manager != null) { esp32Battery2Manager.disconnect(); esp32Battery2Manager = null; }
         if (fardriverManager != null) { fardriverManager.disconnect(); fardriverManager = null; }
+        if (communitySpotsManager != null) { communitySpotsManager.destroy(); communitySpotsManager = null; }
         if (serviceBound) {
             unbindService(serviceConn);
             serviceBound = false;

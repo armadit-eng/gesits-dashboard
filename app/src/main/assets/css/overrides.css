@@ -2851,5 +2851,95 @@ body.light .offline-corridor-card{background:#eff7fc!important;border-color:#7dd
 body.light .offline-corridor-btn{background:#0284c7!important;border-color:#0284c7!important;color:#ffffff!important}
 body.light .offline-corridor-track{background:#dbeafe!important}
 
+/* ── Bengkel & Spot Komunitas (Firestore) ── */
+.cs-sheet{max-height:86vh;display:flex;flex-direction:column;gap:10px}
+.cs-count-pill{
+  font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;
+  background:rgba(0,230,118,.14);color:#69f0ae;border:1px solid rgba(0,230,118,.35);
+  margin-right:auto;margin-left:8px;white-space:nowrap;
+}
+.cs-auth-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 12px;border-radius:12px;
+  background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.32);
+}
+.cs-auth-copy{display:flex;flex-direction:column;min-width:0;gap:2px}
+.cs-auth-copy strong{font-size:12px;font-weight:800;color:var(--text)}
+.cs-auth-copy span{font-size:10.5px;color:var(--muted)}
+.cs-auth-btn{
+  min-height:40px;padding:8px 13px;border-radius:10px;font-size:11.5px;font-weight:800;
+  cursor:pointer;font-family:inherit;white-space:nowrap;border:1px solid transparent;flex-shrink:0;
+}
+.cs-auth-btn.primary{background:#0284c7;color:#fff}
+.cs-auth-btn.ghost{background:transparent;border-color:var(--border);color:var(--text)}
+.cs-toolbar{display:flex;gap:8px}
+.cs-add-btn{width:100%;min-height:44px;font-weight:800}
+.cs-add-btn:disabled{opacity:.45;cursor:not-allowed}
+.cs-filter-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.cs-filter-row::-webkit-scrollbar{display:none}
+.cs-filter-pill{
+  min-height:36px;padding:6px 11px;border-radius:999px;border:1px solid var(--border);
+  background:rgba(255,255,255,.04);color:var(--muted);font-size:11px;font-weight:700;
+  white-space:nowrap;cursor:pointer;font-family:inherit;flex-shrink:0;
+}
+.cs-filter-pill.active{
+  background:rgba(0,230,118,.16);border-color:rgba(0,230,118,.5);color:#69f0ae;
+}
+.cs-list{overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding-bottom:6px;max-height:46vh}
+.cs-empty{
+  text-align:center;color:var(--muted);font-size:12px;line-height:1.45;
+  padding:22px 14px;border-radius:12px;border:1px dashed var(--border);
+}
+.cs-card{
+  padding:11px 12px;border-radius:13px;background:rgba(255,255,255,.04);
+  border:1px solid var(--border);display:flex;flex-direction:column;gap:6px;
+}
+.cs-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cs-card-badge{
+  font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;
+  background:color-mix(in srgb,var(--cs-accent,#00e676) 18%,transparent);
+  border:1px solid color-mix(in srgb,var(--cs-accent,#00e676) 45%,transparent);
+  color:var(--cs-accent,#00e676);
+}
+.cs-card-dist{font-size:11px;font-weight:800;color:var(--text)}
+.cs-card-title{font-size:13.5px;font-weight:800;color:var(--text)}
+.cs-card-notes{font-size:11.5px;color:var(--muted);line-height:1.38}
+.cs-card-meta{display:flex;flex-wrap:wrap;gap:5px;font-size:10.5px;color:var(--muted)}
+.cs-card-actions{display:flex;gap:6px;margin-top:2px}
+.cs-act-btn{
+  flex:1;min-height:38px;border-radius:9px;border:1px solid var(--border);
+  background:rgba(255,255,255,.05);color:var(--text);font-size:11px;font-weight:700;
+  cursor:pointer;font-family:inherit;
+}
+.cs-act-btn.primary{background:rgba(0,230,118,.18);border-color:rgba(0,230,118,.48);color:#69f0ae}
+.cs-act-btn.warn{color:#fbbf24;border-color:rgba(251,191,36,.35)}
+.cs-owner-actions{display:flex;gap:6px;border-top:1px solid var(--border);padding-top:7px;margin-top:2px}
+.cs-owner-btn{
+  flex:1;min-height:32px;border-radius:8px;border:1px solid var(--border);
+  background:transparent;color:var(--muted);font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit;
+}
+.cs-owner-btn.danger{color:#f87171;border-color:rgba(248,113,113,.35)}
+.cs-form{display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+.cs-field{display:flex;flex-direction:column;gap:5px}
+.cs-field > span{font-size:11px;font-weight:800;color:var(--muted)}
+.cs-field input,.cs-field select,.cs-field textarea{
+  width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;
+  border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text);
+  font-size:13px;font-family:inherit;
+}
+.cs-coord-actions{display:flex;gap:8px}
+.cs-coord-btn{
+  flex:1;min-height:38px;border-radius:9px;border:1px solid rgba(56,189,248,.4);
+  background:rgba(56,189,248,.12);color:#7dd3fc;font-size:11px;font-weight:800;
+  cursor:pointer;font-family:inherit;
+}
+.cs-coord-preview{font-size:10.5px;color:var(--muted)}
+.cs-submit-btn{width:100%;min-height:46px;font-weight:800;margin-top:2px}
 
+body.light .cs-count-pill{background:#dcfce7!important;color:#15803d!important;border-color:#86efac!important}
+body.light .cs-auth-bar{background:#eff6ff!important;border-color:#93c5fd!important}
+body.light .cs-card{background:#f8fafc!important;border-color:#cbd5e1!important}
+body.light .cs-act-btn.primary{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important}
+body.light .cs-field input,body.light .cs-field select,body.light .cs-field textarea{background:#fff!important;border-color:#cbd5e1!important;color:#0f172a!important}
+body.light .cs-coord-btn{background:#e0f2fe!important;color:#0369a1!important;border-color:#7dd3fc!important}
 

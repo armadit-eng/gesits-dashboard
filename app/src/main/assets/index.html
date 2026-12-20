@@ -3223,6 +3223,11 @@ function motoImgFallback(img){
           <div class="nm-action-copy"><div class="nm-action-title">SPKLU &amp; Molis Terdekat</div><div class="nm-action-sub">Cari titik cas terdekat &amp; status komunitas</div></div>
           <span class="nm-action-chev">›</span>
         </button>
+        <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');openCommunitySpotsSheet()">
+          <span class="nm-action-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
+          <div class="nm-action-copy"><div class="nm-action-title">Bengkel &amp; Spot Komunitas<span class="feat-new-pill" data-feat-badge="community_spots">Baru</span></div><div class="nm-action-sub">Tambah &amp; akses titik bengkel bersama semua rider</div></div>
+          <span class="nm-action-chev">›</span>
+        </button>
         <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');openKonvoiSheet()">
           <span class="nm-action-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
           <div class="nm-action-copy"><div class="nm-action-title">Konvoi Live</div><div class="nm-action-sub" id="nmKonvoiSub">Touring bareng &amp; pantau posisi rider</div></div>
@@ -6660,6 +6665,67 @@ const APP_VERSION_CODE = 130;
   </div>
 </div>
 
+<div class="np-sheet-bg" id="communitySpotsSheet" onclick="if(event.target===this)closeNpSheet('communitySpotsSheet')">
+  <div class="np-sheet cs-sheet">
+    <div class="np-sheet-head">
+      <div class="np-sheet-title">Bengkel &amp; Spot Komunitas</div>
+      <span class="cs-count-pill" id="csCountPill">Perlu login</span>
+      <button type="button" class="np-sheet-close" onclick="closeNpSheet('communitySpotsSheet')" aria-label="Tutup">✕</button>
+    </div>
+    <div class="cs-auth-bar" id="csAuthBar"></div>
+    <div class="cs-toolbar">
+      <button type="button" class="modal-btn primary cs-add-btn" id="csAddSpotBtn" onclick="openAddCommunitySpotForm()" disabled>+ Tambah Titik Bengkel</button>
+    </div>
+    <div class="cs-filter-row" id="csFilterRow">
+      <button type="button" class="cs-filter-pill active" data-filter="all" onclick="setCommunitySpotFilter('all')">Semua</button>
+      <button type="button" class="cs-filter-pill" data-filter="bengkel_ev" onclick="setCommunitySpotFilter('bengkel_ev')">⚡ Bengkel EV</button>
+      <button type="button" class="cs-filter-pill" data-filter="bengkel_umum" onclick="setCommunitySpotFilter('bengkel_umum')">🔧 Bengkel</button>
+      <button type="button" class="cs-filter-pill" data-filter="tambal_ban" onclick="setCommunitySpotFilter('tambal_ban')">🛞 Tambal Ban</button>
+      <button type="button" class="cs-filter-pill" data-filter="cas_umum" onclick="setCommunitySpotFilter('cas_umum')">🔌 Colokan</button>
+      <button type="button" class="cs-filter-pill" data-filter="rest_area" onclick="setCommunitySpotFilter('rest_area')">☕ Rest Area</button>
+    </div>
+    <div class="cs-list" id="csSpotsList"></div>
+  </div>
+</div>
+
+<div class="np-sheet-bg" id="communitySpotFormSheet" onclick="if(event.target===this)closeNpSheet('communitySpotFormSheet')">
+  <div class="np-sheet cs-sheet">
+    <div class="np-sheet-head">
+      <div class="np-sheet-title" id="csFormTitle">Tambah Titik Bengkel / EV</div>
+      <button type="button" class="np-sheet-close" onclick="closeNpSheet('communitySpotFormSheet')" aria-label="Tutup">✕</button>
+    </div>
+    <div class="cs-form">
+      <label class="cs-field">
+        <span>Nama Tempat *</span>
+        <input type="text" id="csInputName" maxlength="80" placeholder="Contoh: Bengkel EV Pak Budi">
+      </label>
+      <label class="cs-field">
+        <span>Kategori</span>
+        <select id="csInputCategory">
+          <option value="bengkel_ev">⚡ Bengkel EV</option>
+          <option value="bengkel_umum">🔧 Bengkel Umum</option>
+          <option value="tambal_ban">🛞 Tambal Ban</option>
+          <option value="cas_umum">🔌 Colokan Cas Umum</option>
+          <option value="rest_area">☕ Rest Area / Warung</option>
+        </select>
+      </label>
+      <div class="cs-field">
+        <span>Lokasi Titik</span>
+        <div class="cs-coord-actions">
+          <button type="button" class="cs-coord-btn" onclick="csPickGpsLocation()">Pakai GPS Saya</button>
+          <button type="button" class="cs-coord-btn" onclick="csPickMapCenter()">Pakai Tengah Peta</button>
+        </div>
+        <div class="cs-coord-preview" id="csCoordPreview">Koordinat belum tersedia.</div>
+      </div>
+      <label class="cs-field">
+        <span>Catatan / Jam Buka / Patokan</span>
+        <textarea id="csInputNotes" rows="3" maxlength="300" placeholder="Misal: Buka 08.00-21.00, ada colokan 16A &amp; parkir teduh"></textarea>
+      </label>
+      <button type="button" class="modal-btn primary cs-submit-btn" id="csFormSaveBtn" onclick="submitCommunitySpotForm()">Bagikan ke Semua Rider</button>
+    </div>
+  </div>
+</div>
+
 <script src="./js/esp32-gmap.js"></script>
 <script src="./js/ar-maps.js"></script>
 <script src="./js/extra-features.js"></script>
@@ -6668,6 +6734,7 @@ const APP_VERSION_CODE = 130;
 <script src="./js/ride-energy-profiler.js"></script>
 <script src="./js/replay-rain.js"></script>
 <script src="./js/riding-audio.js"></script>
+<script src="./js/community-spots.js"></script>
 <script src="./js/touring-suite.js"></script>
 <script src="./js/motion.js"></script>
 </body>

@@ -1,0 +1,130 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidCategory(category) {
+      return category in ['bengkel_ev', 'bengkel_umum', 'tambal_ban', 'cas_umum', 'rest_area'];
+    }
+
+    function isValidCommunitySpot(data) {
+      return data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128 &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 60 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             data.category is string && isValidCategory(data.category) &&
+             data.lat is number && data.lat >= -90 && data.lat <= 90 &&
+             data.lng is number && data.lng >= -180 && data.lng <= 180 &&
+             data.notes is string && data.notes.size() <= 300 &&
+             data.status in ['active', 'closed'] &&
+             data.confirmCount is int && data.confirmCount >= 0 && data.confirmCount <= 100000 &&
+             data.reportClosedCount is int && data.reportClosedCount >= 0 && data.reportClosedCount <= 100000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSpotVote(data) {
+      return data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
+             data.vote in ['confirm', 'closed'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isOwnerEditAction() {
+      return existing().ownerId == request.auth.uid &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'name', 'category', 'lat', 'lng', 'notes', 'status', 'updatedAt'
+             ]);
+    }
+
+    function isConfirmVoteAction(spotId) {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['confirmCount', 'updatedAt']) &&
+             incoming().confirmCount == existing().confirmCount + 1 &&
+             !exists(/databases/$(database)/documents/community_spots/$(spotId)/votes/$(request.auth.uid)) &&
+             existsAfter(/databases/$(database)/documents/community_spots/$(spotId)/votes/$(request.auth.uid)) &&
+             getAfter(/databases/$(database)/documents/community_spots/$(spotId)/votes/$(request.auth.uid)).data.vote == 'confirm';
+    }
+
+    function isReportClosedVoteAction(spotId) {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['reportClosedCount', 'updatedAt']) &&
+             incoming().reportClosedCount == existing().reportClosedCount + 1 &&
+             !exists(/databases/$(database)/documents/community_spots/$(spotId)/votes/$(request.auth.uid)) &&
+             existsAfter(/databases/$(database)/documents/community_spots/$(spotId)/votes/$(request.auth.uid)) &&
+             getAfter(/databases/$(database)/documents/community_spots/$(spotId)/votes/$(request.auth.uid)).data.vote == 'closed';
+    }
+
+    match /community_spots/{spotId} {
+      allow get: if isSignedIn() && isValidId(spotId);
+      allow list: if isSignedIn() && resource.data.status == 'active';
+
+      allow create: if isSignedIn() &&
+                       isValidId(spotId) &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'ownerName', 'name', 'category', 'lat', 'lng',
+                         'notes', 'status', 'confirmCount', 'reportClosedCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'ownerName', 'name', 'category', 'lat', 'lng',
+                         'notes', 'status', 'confirmCount', 'reportClosedCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCommunitySpot(incoming()) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().status == 'active' &&
+                       incoming().confirmCount == 1 &&
+                       incoming().reportClosedCount == 0;
+
+      allow update: if isSignedIn() &&
+                       isValidId(spotId) &&
+                       isValidCommunitySpot(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().status == 'active' &&
+                       (
+                         isOwnerEditAction() ||
+                         isConfirmVoteAction(spotId) ||
+                         isReportClosedVoteAction(spotId)
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(spotId) &&
+                       existing().ownerId == request.auth.uid;
+
+      match /votes/{userId} {
+        allow get: if isSignedIn() && isValidId(spotId) && isValidId(userId) && request.auth.uid == userId;
+        allow list: if false;
+
+        allow create: if isSignedIn() &&
+                         isValidId(spotId) &&
+                         isValidId(userId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['userId', 'vote', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'vote', 'createdAt']) &&
+                         isValidSpotVote(incoming()) &&
+                         incoming().userId == request.auth.uid &&
+                         exists(/databases/$(database)/documents/community_spots/$(spotId)) &&
+                         get(/databases/$(database)/documents/community_spots/$(spotId)).data.status == 'active';
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

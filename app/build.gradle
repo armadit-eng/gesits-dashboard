@@ -1,4 +1,5 @@
 apply plugin: 'com.android.application'
+apply plugin: 'com.google.gms.google-services'
 
 android {
     // RootEncoder 2.8.1 minta compileSdk minimal 35. Kalau SDK Platform 36 belum
@@ -73,6 +74,14 @@ dependencies {
     // kemungkinan sudah otomatis ke-include transitif lewat ini, tapi dibiarkan
     // eksplisit biar jelas & gak bergantung urutan resolusi.
     implementation 'com.github.pedroSG94.RootEncoder:library:2.8.1'
+
+    // Firebase Firestore + Google Sign-In (Credential Manager) untuk Titik Bengkel Komunitas
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    implementation 'com.google.firebase:firebase-firestore'
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'androidx.credentials:credentials:1.3.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
 
     testImplementation 'junit:junit:4.+'
     androidTestImplementation 'androidx.test.ext:junit:1.1.5'

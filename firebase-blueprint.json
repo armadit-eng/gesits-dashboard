@@ -1,0 +1,109 @@
+{
+  "entities": {
+    "CommunitySpot": {
+      "title": "CommunitySpot",
+      "description": "Shared community EV workshop, general mechanic, tire repair, public charging outlet, or rest area pin accessible to signed-in riders.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the rider who contributed this spot (immutable)."
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Display name of the contributor shown publicly on the spot card (1-60 chars)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the workshop or spot (2-80 chars)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["bengkel_ev", "bengkel_umum", "tambal_ban", "cas_umum", "rest_area"],
+          "description": "Category classification of the spot."
+        },
+        "lat": {
+          "type": "number",
+          "description": "WGS84 latitude in degrees (-90 to 90)."
+        },
+        "lng": {
+          "type": "number",
+          "description": "WGS84 longitude in degrees (-180 to 180)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Helpful public description such as opening hours, facilities, or landmark (0-300 chars)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "closed"],
+          "description": "Spot availability status. 'closed' is terminal."
+        },
+        "confirmCount": {
+          "type": "integer",
+          "description": "Number of riders who confirmed this spot is still open."
+        },
+        "reportClosedCount": {
+          "type": "integer",
+          "description": "Number of riders who reported this spot may be closed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (clients must write FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update (clients must write FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerName",
+        "name",
+        "category",
+        "lat",
+        "lng",
+        "notes",
+        "status",
+        "confirmCount",
+        "reportClosedCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SpotVote": {
+      "title": "SpotVote",
+      "description": "Per-user confirmation or closed report vote preventing duplicate voting on a CommunitySpot.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the voter matching the document ID."
+        },
+        "vote": {
+          "type": "string",
+          "enum": ["confirm", "closed"],
+          "description": "Vote type cast by the rider."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the vote was recorded (clients must write FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "vote", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/community_spots/{spotId}": {
+      "schema": { "$ref": "#/entities/CommunitySpot" },
+      "description": "Top-level shared community workshop and EV spot directory."
+    },
+    "/community_spots/{spotId}/votes/{userId}": {
+      "schema": { "$ref": "#/entities/SpotVote" },
+      "description": "Per-user vote ledger enforcing one confirm/closed vote per rider per spot."
+    }
+  }
+}
