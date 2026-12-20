@@ -552,18 +552,19 @@ function saveRateApp(){
 }
 
 function shareAppFromRate(){
-  const text = `Pakai GESITS Dashboard & Nav untuk telemetri motor listrik, peta offline, radar hujan, & konvoi bareng! Gratis di ${PWA_PUBLIC_URL}`;
+  const webUrl = (typeof PWA_WEB_URL === 'string' && PWA_WEB_URL) ? PWA_WEB_URL : 'https://gesits.pages.dev';
+  const text = `Pakai GESITS Dashboard & Nav untuk telemetri motor listrik, peta offline, radar hujan, spot komunitas, & konvoi bareng! Buka langsung di ${webUrl}`;
   if(typeof Android !== 'undefined' && Android.shareText){
     try{ Android.shareText(text, 'Bagikan GESITS Dashboard'); return; }catch(e){}
   }
   if(navigator.share){
-    navigator.share({ title: 'GESITS Dashboard & Nav', text, url: PWA_PUBLIC_URL }).catch(()=>{});
+    navigator.share({ title: 'GESITS Dashboard & Nav', text, url: webUrl }).catch(()=>{});
     return;
   }
   if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(text).then(()=> showToast('Link aplikasi disalin ke clipboard')).catch(()=> showToast(PWA_PUBLIC_URL));
+    navigator.clipboard.writeText(text).then(()=> showToast('Link aplikasi disalin ke clipboard')).catch(()=> showToast(webUrl));
   } else {
-    showToast(PWA_PUBLIC_URL);
+    showToast(webUrl);
   }
 }
 
