@@ -11556,7 +11556,10 @@ const MAPS_MAX_CHARS = 7000;
 // ── LAYOUT PETA DI MID: penuh vs split (separuh kiri peta, separuh kanan info) ──
 let _lastWebGeoTs = 0, _lastWebGeoLat = null, _lastWebGeoLng = null, _lastWebGeoAcc = 999, _nativeGpsLogTs = 0;   // fix terakhir dari geolocation WebView (dedupe dengan GPS native)
 let _geoRejectStreak = 0, _geoEmaSpdKmh = null;
-let MAP_LAYOUT = localStorage.getItem('map_layout') === 'split' ? 'split' : 'full';
+const _VALID_MAP_LAYOUTS = ['full', 'split', 'text', 'hud'];
+const _rawMapLayout = localStorage.getItem('map_layout');
+let MAP_LAYOUT = _VALID_MAP_LAYOUTS.includes(_rawMapLayout) ? _rawMapLayout : 'full';
+let MID_HUD_STYLE = localStorage.getItem('mid_hud_style') === 'minimal' ? 'minimal' : 'rambu';
 // Posisi rider di peta MID saat navigasi: 'low' (agak ke bawah, jalan di depan lebih luas) atau 'center'
 let RIDER_POS = localStorage.getItem('rider_pos') === 'center' ? 'center' : 'low';
 function setRiderPos(v){
@@ -11567,14 +11570,25 @@ function setRiderPos(v){
   try{ showToast(RIDER_POS==='low' ? 'Posisi rider: agak ke bawah' : 'Posisi rider: tengah'); }catch(e){}
 }
 function setMapLayout(v){
-  MAP_LAYOUT = (v === 'split') ? 'split' : 'full';
+  MAP_LAYOUT = _VALID_MAP_LAYOUTS.includes(v) ? v : 'full';
   localStorage.setItem('map_layout', MAP_LAYOUT);
   _mapLayoutUI();
-  try{ if(_nativeMapOn) nativeMapPush(); }catch(e){}     // peta native langsung ganti tanpa menunggu siklus berikut
-  try{ showToast(MAP_LAYOUT==='split' ? 'Tampilan MID: split (peta + info)' : 'Tampilan MID: peta penuh'); }catch(e){}
+  try{ if(_nativeMapOn){ _syncNativeMapYield(true); nativeMapPush(); } }catch(e){}
+  const _lbl = { full:'peta penuh', split:'split (peta + info)', text:'teks OLED (hemat data)', hud:'HUD 3D OLED' }[MAP_LAYOUT] || MAP_LAYOUT;
+  try{ showToast('Tampilan MID: ' + _lbl); }catch(e){}
+}
+function setMidHudStyle(v){
+  MID_HUD_STYLE = (v === 'minimal') ? 'minimal' : 'rambu';
+  localStorage.setItem('mid_hud_style', MID_HUD_STYLE);
+  _mapLayoutUI();
+  try{ if(_nativeMapOn){ _syncNativeMapYield(true); nativeMapPush(); } }catch(e){}
+  try{ showToast(MID_HUD_STYLE==='minimal' ? 'Gaya HUD MID: Minimal' : 'Gaya HUD MID: Rambu'); }catch(e){}
 }
 function _mapLayoutUI(){
   document.querySelectorAll('#mapLayoutSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v === MAP_LAYOUT));
+  document.querySelectorAll('#midHudStyleSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v === MID_HUD_STYLE));
+  const row = document.getElementById('midHudStyleRow');
+  if(row) row.style.display = (MAP_LAYOUT === 'hud') ? 'flex' : 'none';
 }
 setTimeout(()=>{ _mapLayoutUI(); document.querySelectorAll('#riderPosSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v === RIDER_POS)); }, 0);
 
@@ -11760,10 +11774,11 @@ function nativeMapCfg(tiles){
       overlayTiles = hybSrc.tiles.map(u=>String(u).replace(/^(gcache|gdark|glabels):\/\//,''));
     }
   }catch(e){}
-  return JSON.stringify({ tiles, overlayTiles, style:currentStyle, night:currentStyle==='night', zoom:nativeMapZoom(), pm:localStorage.getItem('native_pm_mode')||'off', w:SNAP_W, h:SNAP_H, gps:true, layout:MAP_LAYOUT, rider:RIDER_POS, nav:!!navActive });
+  return JSON.stringify({ tiles, overlayTiles, style:currentStyle, night:currentStyle==='night', zoom:nativeMapZoom(), pm:localStorage.getItem('native_pm_mode')||'off', w:SNAP_W, h:SNAP_H, gps:true, layout:MAP_LAYOUT, hudStyle:MID_HUD_STYLE, rider:RIDER_POS, nav:!!navActive });
 }
 function shouldYieldNativeMapToWebView(){
   if(!NATIVE_MAP_ENABLED || !nativeMapBridgeOk()) return false;
+  if(MAP_LAYOUT === 'text' || MAP_LAYOUT === 'hud') return false;
   if(localStorage.getItem('map_force_raster') === '1') return false;
   if(MAP_PROVIDER !== 'osm') return false;
   if(customMapsImageActive() || _mirrorOn) return false;
@@ -11882,7 +11897,7 @@ function nativeMapPush(){
       }
     }
     try{ _tripSumActive(); }catch(e){}            // akhiri kartu ringkasan bila motor jalan lagi / waktunya habis
-    const o = { zoom:nativeMapZoom(), style:currentStyle, night:currentStyle==='night', layout:MAP_LAYOUT, rider:RIDER_POS, nav:!!navActive };
+    const o = { zoom:nativeMapZoom(), style:currentStyle, night:currentStyle==='night', layout:MAP_LAYOUT, hudStyle:MID_HUD_STYLE, rider:RIDER_POS, nav:!!navActive };
     if(navActive) o.navInfo = _nativeNavInfo();
     Object.assign(o, konvoiNativeData());
     const _adaptOn = !window.TouringSuite || TouringSuite.isMidAdaptiveEnabled();
@@ -11907,7 +11922,7 @@ function nativeMapPush(){
     const _rnOn = !!(navActive && typeof _rainRouteState!=='undefined' && _rainRouteState && _rainRouteState.detected && _rainRouteState.midText && (typeof getNavSettings!=='function' || getNavSettings().rainRouteAlert!==false));
     o.rain = _rnOn ? _rainRouteState.midText : '';
     o.rainHeavy = _rnOn ? !!_rainRouteState.heavy : false;
-    if(MAP_LAYOUT==='split'){                       // data panel kanan (hanya perlu saat split)
+    if(MAP_LAYOUT==='split' || MAP_LAYOUT==='text' || MAP_LAYOUT==='hud'){  // data panel info (split, teks, HUD)
       // SOC/range/kecepatan/jam sudah ada di MID (di luar AT+MAPS) → panel hanya berisi info peta/navigasi
       let ha=null; try{ ha = navActive ? hillAheadInfo() : null; }catch(e){}
       o.hill = ha ? hillShortText(ha) : ''; o.hillUp = !!(ha && ha.h.type==='UP');

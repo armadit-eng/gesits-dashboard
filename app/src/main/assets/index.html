@@ -1534,6 +1534,7 @@ function motoImgFallback(img){
       <span class="ar-rec-dot"></span>
       <span id="arRecBadgeTxt">REC 00:00</span>
     </div>
+
     <div class="ar-top-stack">
       <canvas id="arCompassCanvas" class="ar-compass-canvas" aria-hidden="true"></canvas>
       <!-- Baris 1: Telemetry ringkas ala smart-glasses -->
@@ -5535,11 +5536,20 @@ window.uiSvg=function(name,size=14){
       <label class="dash-switch"><input type="checkbox" id="dashTogMidAdaptive" checked onchange="setMidAdaptiveEnabled(this.checked)"><span class="dash-switch-track"></span></label>
     </div>
     <div class="uuid-tip">Panel MID otomatis menyorot info paling relevan sesuai kondisi: hujan, baterai menipis (+SPKLU), tanjakan berat/suhu motor, atau alert Konvoi.</div>
-    <div class="dash-toggle-row">
+    <div class="dash-toggle-row" style="flex-direction:column;align-items:stretch;gap:8px">
       <span class="dash-toggle-label">Tampilan peta di MID</span>
-      <div class="seg-mini" id="mapLayoutSeg">
-        <button type="button" data-v="full" onclick="setMapLayout('full')">Penuh</button>
-        <button type="button" data-v="split" onclick="setMapLayout('split')">Split</button>
+      <div class="seg-mini" id="mapLayoutSeg" style="display:flex;width:100%">
+        <button type="button" data-v="full" style="flex:1;padding:8px 6px;white-space:nowrap" onclick="setMapLayout('full')">Penuh</button>
+        <button type="button" data-v="split" style="flex:1;padding:8px 6px;white-space:nowrap" onclick="setMapLayout('split')">Split</button>
+        <button type="button" data-v="text" style="flex:1;padding:8px 6px;white-space:nowrap" onclick="setMapLayout('text')">Teks</button>
+        <button type="button" data-v="hud" style="flex:1;padding:8px 6px;white-space:nowrap" onclick="setMapLayout('hud')">HUD</button>
+      </div>
+    </div>
+    <div class="dash-toggle-row" id="midHudStyleRow" style="display:none">
+      <span class="dash-toggle-label">Gaya HUD di MID</span>
+      <div class="seg-mini" id="midHudStyleSeg">
+        <button type="button" data-v="rambu" onclick="setMidHudStyle('rambu')">Rambu</button>
+        <button type="button" data-v="minimal" onclick="setMidHudStyle('minimal')">Minimal</button>
       </div>
     </div>
     <div class="dash-toggle-row">
@@ -5550,7 +5560,7 @@ window.uiSvg=function(name,size=14){
       </div>
     </div>
     <div class="uuid-tip">Bawah: titik rider digeser ke bawah peta supaya jalan yang akan dilalui terlihat lebih luas. Hanya berlaku saat navigasi; free ride tetap di tengah.</div>
-    <div class="uuid-tip"><b>Penuh</b>: peta memenuhi layar MID (bar belokan di bawah saat navigasi). <b>Split</b>: separuh kiri peta, separuh kanan info yang belum ada di MID: panah belokan + jarak, instruksi, sisa/ETA/tiba, dan profil ketinggian jalan ke depan (berwarna menurut tanjakan/turunan). Saat free ride: arah mata angin, elevasi, lokasi, dan efisiensi. SOC, range, kecepatan, dan jam tidak diulang karena sudah ada di MID.</div>
+    <div class="uuid-tip"><b>Penuh</b>: peta penuh di MID. <b>Split</b>: peta kiri + info kanan. <b>Teks</b>: panah belokan, jarak, jalan &amp; ETA di layar hitam OLED (sangat ringan, tanpa unduh tile). <b>HUD</b>: jalur 3D neon hijau mengikuti belokan rute di layar hitam OLED dengan gaya <b>Rambu</b> (kecepatan, saran kecepatan tikungan/tanjakan, peringatan) atau <b>Minimal</b>.</div>
     <div class="uuid-tip">Peta digambar langsung di Java (tidak lewat WebView): lebih ringan, tidak ikut telat saat Maps/aplikasi lain di depan atau layar terkunci. Hanya untuk provider peta <b>OSM</b>; provider lain / peta custom / mirror layar otomatis memakai cara lama. Butuh APK yang sudah memuat <code>NativeMapStreamer</code>.</div>
     <div class="dash-toggle-row" style="flex-direction:column;align-items:stretch;gap:8px;margin-top:10px">
       <div class="dash-toggle-label">Peta Offline untuk ESP32 (unit peta)</div>
