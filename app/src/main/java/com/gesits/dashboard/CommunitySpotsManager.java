@@ -46,6 +46,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import android.content.Context;
+import android.content.SharedPreferences;
+
 /**
  * Mengelola Titik Bengkel & Spot EV Komunitas bersama menggunakan Firebase Firestore
  * dan Google Sign-In via Jetpack Credential Manager.
@@ -55,10 +58,13 @@ import java.util.UUID;
 public class CommunitySpotsManager {
     private static final String TAG = "CommunitySpots";
     private static final String COLLECTION_SPOTS = "community_spots";
+    private static final String COLLECTION_PROFILES = "rider_profiles";
     private static final String SUBCOLLECTION_VOTES = "votes";
+    private static final String PREFS_NAME = "community_spots_prefs";
 
     private static final Set<String> VALID_CATEGORIES = new HashSet<>(Arrays.asList(
-            "bengkel_ev", "bengkel_umum", "tambal_ban", "cas_umum", "rest_area"
+            "bengkel_ev", "bengkel_umum", "tambal_ban", "cas_umum",
+            "warung", "minimarket", "kafe", "rest_area", "lainnya"
     ));
 
     private final Activity activity;
@@ -102,6 +108,7 @@ public class CommunitySpotsManager {
             initialized = true;
             initReason = "";
             if (auth.getCurrentUser() != null) {
+                loadRiderProfile(auth.getCurrentUser().getUid());
                 attachSpotsListener();
             }
         } catch (Exception e) {
@@ -122,14 +129,20 @@ public class CommunitySpotsManager {
             obj.put("initReason", initReason);
             FirebaseUser user = (auth != null) ? auth.getCurrentUser() : null;
             if (user != null) {
+                String custom = getLocalCustomName(user.getUid());
+                String googleName = googleDisplayName(user);
                 obj.put("signedIn", true);
                 obj.put("uid", user.getUid());
                 obj.put("name", safeOwnerName(user));
+                obj.put("customName", custom);
+                obj.put("googleName", googleName);
                 obj.put("photoUrl", user.getPhotoUrl() != null ? user.getPhotoUrl().toString() : "");
             } else {
                 obj.put("signedIn", false);
                 obj.put("uid", "");
                 obj.put("name", "");
+                obj.put("customName", "");
+                obj.put("googleName", "");
                 obj.put("photoUrl", "");
             }
             return obj.toString();
@@ -227,6 +240,9 @@ public class CommunitySpotsManager {
                 auth.signInWithCredential(firebaseCred)
                         .addOnSuccessListener(authResult -> {
                             myVotes.clear();
+                            if (authResult.getUser() != null) {
+                                loadRiderProfile(authResult.getUser().getUid());
+                            }
                             attachSpotsListener();
                             evalJs("window.onCommunityAuthChange && window.onCommunityAuthChange(" + getAuthStateJson() + ");");
                             emitEvent("auth_ok", "Berhasil masuk sebagai " + safeOwnerName(authResult.getUser()));
@@ -318,12 +334,81 @@ public class CommunitySpotsManager {
         }
     }
 
-    public void createSpot(String name, String category, double lat, double lng, String notes) {
-        FirebaseUser user = requireUser("menambah titik bengkel");
+    public void setCustomUsername(String rawName) {
+        FirebaseUser user = requireUser("mengubah username");
+        if (user == null) return;
+        String clean = sanitizeText(rawName, 30);
+        if (clean.length() < 2) {
+            emitEvent("profile_error", "Username minimal 2 karakter.");
+            return;
+        }
+        final String uid = user.getUid();
+        Map<String, Object> profile = new HashMap<>();
+        profile.put("userId", uid);
+        profile.put("displayName", clean);
+        profile.put("updatedAt", FieldValue.serverTimestamp());
+
+        db.collection(COLLECTION_PROFILES).document(uid)
+                .set(profile)
+                .addOnSuccessListener(v -> {
+                    saveLocalCustomName(uid, clean);
+                    evalJs("window.onCommunityAuthChange && window.onCommunityAuthChange(" + getAuthStateJson() + ");");
+                    syncOwnerNameOnOwnSpots(uid, clean);
+                    emitEvent("profile_saved", "Username diubah menjadi " + clean);
+                })
+                .addOnFailureListener(e -> {
+                    logFirestoreError("SET_PROFILE", COLLECTION_PROFILES + "/" + uid, e);
+                    emitEvent("profile_error", "Gagal menyimpan username: " + safeMsg(e.getMessage()));
+                });
+    }
+
+    private void loadRiderProfile(String uid) {
+        if (!isReady() || uid == null || uid.trim().isEmpty()) return;
+        db.collection(COLLECTION_PROFILES).document(uid).get()
+                .addOnSuccessListener(doc -> {
+                    if (doc.exists()) {
+                        String dn = sanitizeText(doc.getString("displayName"), 30);
+                        if (dn.length() >= 2) {
+                            saveLocalCustomName(uid, dn);
+                            evalJs("window.onCommunityAuthChange && window.onCommunityAuthChange(" + getAuthStateJson() + ");");
+                        }
+                    }
+                })
+                .addOnFailureListener(e -> logFirestoreError("GET_PROFILE", COLLECTION_PROFILES + "/" + uid, e));
+    }
+
+    private void syncOwnerNameOnOwnSpots(String uid, String newOwnerName) {
+        db.collection(COLLECTION_SPOTS)
+                .whereEqualTo("status", "active")
+                .get()
+                .addOnSuccessListener(snaps -> {
+                    if (snaps == null || snaps.isEmpty()) return;
+                    WriteBatch batch = db.batch();
+                    int count = 0;
+                    for (DocumentSnapshot doc : snaps.getDocuments()) {
+                        if (!uid.equals(doc.getString("ownerId"))) continue;
+                        Map<String, Object> u = new HashMap<>();
+                        u.put("ownerName", newOwnerName);
+                        u.put("updatedAt", FieldValue.serverTimestamp());
+                        batch.update(doc.getReference(), u);
+                        count++;
+                        if (count >= 450) break;
+                    }
+                    if (count > 0) {
+                        batch.commit().addOnFailureListener(e ->
+                                logFirestoreError("SYNC_OWNER_NAME", COLLECTION_SPOTS, e));
+                    }
+                })
+                .addOnFailureListener(e -> logFirestoreError("LIST_OWN", COLLECTION_SPOTS, e));
+    }
+
+    public void createSpot(String name, String category, String customCategory, double lat, double lng, String notes) {
+        FirebaseUser user = requireUser("menambah titik");
         if (user == null) return;
 
         String cleanName = sanitizeText(name, 80);
         String cleanCat = category != null ? category.trim() : "";
+        String cleanCustomCat = sanitizeText(customCategory, 32);
         String cleanNotes = sanitizeText(notes, 300);
 
         if (cleanName.length() < 2) {
@@ -332,6 +417,10 @@ public class CommunitySpotsManager {
         }
         if (!VALID_CATEGORIES.contains(cleanCat)) {
             emitEvent("spot_error", "Kategori titik tidak valid.");
+            return;
+        }
+        if ("lainnya".equals(cleanCat) && cleanCustomCat.length() < 2) {
+            emitEvent("spot_error", "Isi nama kategori custom (minimal 2 karakter).");
             return;
         }
         if (!isValidCoord(lat, lng)) {
@@ -347,6 +436,9 @@ public class CommunitySpotsManager {
         data.put("ownerName", safeOwnerName(user));
         data.put("name", cleanName);
         data.put("category", cleanCat);
+        if ("lainnya".equals(cleanCat)) {
+            data.put("customCategory", cleanCustomCat);
+        }
         data.put("lat", lat);
         data.put("lng", lng);
         data.put("notes", cleanNotes);
@@ -367,8 +459,8 @@ public class CommunitySpotsManager {
                 });
     }
 
-    public void updateSpot(String spotId, String name, String category, double lat, double lng, String notes) {
-        FirebaseUser user = requireUser("mengubah titik bengkel");
+    public void updateSpot(String spotId, String name, String category, String customCategory, double lat, double lng, String notes) {
+        FirebaseUser user = requireUser("mengubah titik");
         if (user == null) return;
         if (!isValidSpotId(spotId)) {
             emitEvent("spot_error", "ID titik tidak valid.");
@@ -377,6 +469,7 @@ public class CommunitySpotsManager {
 
         String cleanName = sanitizeText(name, 80);
         String cleanCat = category != null ? category.trim() : "";
+        String cleanCustomCat = sanitizeText(customCategory, 32);
         String cleanNotes = sanitizeText(notes, 300);
 
         if (cleanName.length() < 2) {
@@ -387,14 +480,20 @@ public class CommunitySpotsManager {
             emitEvent("spot_error", "Kategori titik tidak valid.");
             return;
         }
+        if ("lainnya".equals(cleanCat) && cleanCustomCat.length() < 2) {
+            emitEvent("spot_error", "Isi nama kategori custom (minimal 2 karakter).");
+            return;
+        }
         if (!isValidCoord(lat, lng)) {
             emitEvent("spot_error", "Koordinat GPS tidak valid.");
             return;
         }
 
         Map<String, Object> updates = new HashMap<>();
+        updates.put("ownerName", safeOwnerName(user));
         updates.put("name", cleanName);
         updates.put("category", cleanCat);
+        updates.put("customCategory", "lainnya".equals(cleanCat) ? cleanCustomCat : "");
         updates.put("lat", lat);
         updates.put("lng", lng);
         updates.put("notes", cleanNotes);
@@ -524,6 +623,7 @@ public class CommunitySpotsManager {
             o.put("ownerName", strOrEmpty(d.get("ownerName")));
             o.put("name", strOrEmpty(d.get("name")));
             o.put("category", strOrEmpty(d.get("category")));
+            o.put("customCategory", strOrEmpty(d.get("customCategory")));
             o.put("lat", numOrZero(d.get("lat")));
             o.put("lng", numOrZero(d.get("lng")));
             o.put("notes", strOrEmpty(d.get("notes")));
@@ -556,11 +656,36 @@ public class CommunitySpotsManager {
         return 0L;
     }
 
-    private static String safeOwnerName(FirebaseUser user) {
+    private String getLocalCustomName(String uid) {
+        if (uid == null || uid.trim().isEmpty()) return "";
+        try {
+            SharedPreferences sp = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            return sanitizeText(sp.getString("nick_" + uid, ""), 30);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private void saveLocalCustomName(String uid, String name) {
+        if (uid == null || uid.trim().isEmpty()) return;
+        try {
+            SharedPreferences sp = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            sp.edit().putString("nick_" + uid, sanitizeText(name, 30)).apply();
+        } catch (Exception ignored) {}
+    }
+
+    private static String googleDisplayName(FirebaseUser user) {
         if (user == null) return "Rider";
         String dn = user.getDisplayName();
         if (dn == null || dn.trim().isEmpty()) return "Rider";
         return sanitizeText(dn, 60);
+    }
+
+    private String safeOwnerName(FirebaseUser user) {
+        if (user == null) return "Rider";
+        String custom = getLocalCustomName(user.getUid());
+        if (custom.length() >= 2) return custom;
+        return googleDisplayName(user);
     }
 
     private static String sanitizeText(String raw, int maxLen) {

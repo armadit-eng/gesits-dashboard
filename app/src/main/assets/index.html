@@ -6676,8 +6676,12 @@ const APP_VERSION_CODE = 135;
     </div>
     <div class="np-sheet-body cs-body">
       <div class="cs-auth-bar" id="csAuthBar"></div>
+      <div class="cs-nick-edit" id="csNickEditBox" style="display:none">
+        <input type="text" id="csNickInput" maxlength="30" placeholder="Username komunitas (2–30 karakter)">
+        <button type="button" class="cs-auth-btn primary" onclick="csSaveUsername()">Simpan</button>
+      </div>
       <div class="cs-toolbar">
-        <button type="button" class="modal-btn primary cs-add-btn" id="csAddSpotBtn" onclick="openAddCommunitySpotForm()" disabled>+ Tambah Titik Bengkel</button>
+        <button type="button" class="modal-btn primary cs-add-btn" id="csAddSpotBtn" onclick="openAddCommunitySpotForm()" disabled>+ Tambah Titik / Spot</button>
       </div>
       <div class="cs-filter-row" id="csFilterRow">
         <button type="button" class="cs-filter-pill active" data-filter="all" onclick="setCommunitySpotFilter('all')">Semua</button>
@@ -6685,7 +6689,11 @@ const APP_VERSION_CODE = 135;
         <button type="button" class="cs-filter-pill" data-filter="bengkel_umum" onclick="setCommunitySpotFilter('bengkel_umum')">🔧 Bengkel</button>
         <button type="button" class="cs-filter-pill" data-filter="tambal_ban" onclick="setCommunitySpotFilter('tambal_ban')">🛞 Tambal Ban</button>
         <button type="button" class="cs-filter-pill" data-filter="cas_umum" onclick="setCommunitySpotFilter('cas_umum')">🔌 Colokan</button>
-        <button type="button" class="cs-filter-pill" data-filter="rest_area" onclick="setCommunitySpotFilter('rest_area')">☕ Rest Area</button>
+        <button type="button" class="cs-filter-pill" data-filter="warung" onclick="setCommunitySpotFilter('warung')">🍜 Warung</button>
+        <button type="button" class="cs-filter-pill" data-filter="minimarket" onclick="setCommunitySpotFilter('minimarket')">🏪 Minimarket</button>
+        <button type="button" class="cs-filter-pill" data-filter="kafe" onclick="setCommunitySpotFilter('kafe')">☕ Kafe</button>
+        <button type="button" class="cs-filter-pill" data-filter="rest_area" onclick="setCommunitySpotFilter('rest_area')">🛏️ Rest Area</button>
+        <button type="button" class="cs-filter-pill" data-filter="lainnya" onclick="setCommunitySpotFilter('lainnya')">🏷️ Custom</button>
       </div>
       <div class="cs-list" id="csSpotsList"></div>
     </div>
@@ -6695,24 +6703,32 @@ const APP_VERSION_CODE = 135;
 <div class="np-sheet-bg" id="communitySpotFormSheet" onclick="if(event.target===this)closeNpSheet('communitySpotFormSheet')">
   <div class="np-sheet cs-sheet">
     <div class="np-sheet-hdr">
-      <div class="np-sheet-title" id="csFormTitle">Tambah Titik Bengkel / EV</div>
+      <div class="np-sheet-title" id="csFormTitle">Tambah Titik / Spot</div>
       <button type="button" class="np-sheet-close" onclick="closeNpSheet('communitySpotFormSheet')" aria-label="Tutup">✕</button>
     </div>
     <div class="np-sheet-body cs-body">
       <div class="cs-form">
         <label class="cs-field">
           <span>Nama Tempat *</span>
-          <input type="text" id="csInputName" maxlength="80" placeholder="Contoh: Bengkel EV Pak Budi">
+          <input type="text" id="csInputName" maxlength="80" placeholder="Contoh: Bengkel EV Pak Budi / Alfamart Jl. Solo">
         </label>
         <label class="cs-field">
           <span>Kategori</span>
-          <select id="csInputCategory">
+          <select id="csInputCategory" onchange="csOnCategoryChange()">
             <option value="bengkel_ev">⚡ Bengkel EV</option>
             <option value="bengkel_umum">🔧 Bengkel Umum</option>
             <option value="tambal_ban">🛞 Tambal Ban</option>
             <option value="cas_umum">🔌 Colokan Cas Umum</option>
-            <option value="rest_area">☕ Rest Area / Warung</option>
+            <option value="warung">🍜 Warung / Makan</option>
+            <option value="minimarket">🏪 Alfamart / Indomaret</option>
+            <option value="kafe">☕ Kafe / Kopi</option>
+            <option value="rest_area">🛏️ Rest Area</option>
+            <option value="lainnya">🏷️ Lainnya (Custom)</option>
           </select>
+        </label>
+        <label class="cs-field" id="csCustomCatWrap" style="display:none">
+          <span>Nama Kategori Custom *</span>
+          <input type="text" id="csInputCustomCat" maxlength="32" placeholder="Misal: Cuci Steam, Toko Sparepart, Mushola">
         </label>
         <div class="cs-field">
           <span>Lokasi Titik</span>

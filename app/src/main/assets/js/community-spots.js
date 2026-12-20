@@ -6,12 +6,24 @@
 
 (function () {
   const CAT_META = {
-    bengkel_ev:   { label: 'Bengkel EV',   short: 'EV',      color: '#00e676', icon: '⚡' },
-    bengkel_umum: { label: 'Bengkel Umum', short: 'Bengkel', color: '#38bdf8', icon: '🔧' },
-    tambal_ban:   { label: 'Tambal Ban',   short: 'Ban',     color: '#fb923c', icon: '🛞' },
-    cas_umum:     { label: 'Colokan Cas',  short: 'Cas',     color: '#facc15', icon: '🔌' },
-    rest_area:    { label: 'Rest Area',    short: 'Rest',    color: '#c084fc', icon: '☕' },
+    bengkel_ev:   { label: 'Bengkel EV',          short: 'EV',         color: '#00e676', icon: '⚡' },
+    bengkel_umum: { label: 'Bengkel Umum',        short: 'Bengkel',    color: '#38bdf8', icon: '🔧' },
+    tambal_ban:   { label: 'Tambal Ban',          short: 'Ban',        color: '#fb923c', icon: '🛞' },
+    cas_umum:     { label: 'Colokan Cas',         short: 'Cas',        color: '#facc15', icon: '🔌' },
+    warung:       { label: 'Warung / Makan',      short: 'Warung',     color: '#f472b6', icon: '🍜' },
+    minimarket:   { label: 'Alfamart / Indomaret', short: 'Minimarket', color: '#ef4444', icon: '🏪' },
+    kafe:         { label: 'Kafe / Kopi',         short: 'Kafe',       color: '#a78bfa', icon: '☕' },
+    rest_area:    { label: 'Rest Area',           short: 'Rest',       color: '#2dd4bf', icon: '🛏️' },
+    lainnya:      { label: 'Custom',              short: 'Custom',     color: '#94a3b8', icon: '🏷️' },
   };
+
+  function _catLabel(s) {
+    const m = CAT_META[s.category] || CAT_META.lainnya;
+    if (s.category === 'lainnya' && s.customCategory && String(s.customCategory).trim()) {
+      return String(s.customCategory).trim();
+    }
+    return m.label;
+  }
 
   let _csAuth = { ready: false, signedIn: false, uid: '', name: '', photoUrl: '' };
   let _csSpots = [];
@@ -92,6 +104,9 @@
     if (evt.type === 'spot_created' || evt.type === 'spot_updated') {
       if (typeof closeNpSheet === 'function') closeNpSheet('communitySpotFormSheet');
       _csEditingId = null;
+    } else if (evt.type === 'profile_saved') {
+      const box = document.getElementById('csNickEditBox');
+      if (box) box.style.display = 'none';
     }
   };
 
@@ -135,25 +150,64 @@
     const titleEl = document.getElementById('csFormTitle');
     const nameEl = document.getElementById('csInputName');
     const catEl = document.getElementById('csInputCategory');
+    const customCatEl = document.getElementById('csInputCustomCat');
     const notesEl = document.getElementById('csInputNotes');
     const saveBtn = document.getElementById('csFormSaveBtn');
 
-    if (titleEl) titleEl.textContent = existing ? 'Edit Titik Komunitas' : 'Tambah Titik Bengkel / EV';
+    if (titleEl) titleEl.textContent = existing ? 'Edit Titik Komunitas' : 'Tambah Titik / Spot';
     if (saveBtn) saveBtn.textContent = existing ? 'Simpan Perubahan' : 'Bagikan ke Semua Rider';
 
     if (existing) {
       if (nameEl) nameEl.value = existing.name || '';
       if (catEl) catEl.value = existing.category || 'bengkel_ev';
+      if (customCatEl) customCatEl.value = existing.customCategory || '';
       if (notesEl) notesEl.value = existing.notes || '';
       _csFormCoord = { lat: existing.lat, lng: existing.lng, source: 'Titik saat ini' };
     } else {
       if (nameEl) nameEl.value = '';
       if (catEl) catEl.value = 'bengkel_ev';
+      if (customCatEl) customCatEl.value = '';
       if (notesEl) notesEl.value = '';
       _useGpsCoord();
     }
+    window.csOnCategoryChange();
     _renderCoordPreview();
     if (typeof openNpSheet === 'function') openNpSheet('communitySpotFormSheet');
+  };
+
+  window.csOnCategoryChange = function () {
+    const catEl = document.getElementById('csInputCategory');
+    const wrap = document.getElementById('csCustomCatWrap');
+    if (wrap && catEl) {
+      wrap.style.display = catEl.value === 'lainnya' ? 'flex' : 'none';
+    }
+  };
+
+  window.csToggleNickEdit = function () {
+    const box = document.getElementById('csNickEditBox');
+    const inp = document.getElementById('csNickInput');
+    if (!box) return;
+    const show = box.style.display === 'none' || !box.style.display;
+    box.style.display = show ? 'flex' : 'none';
+    if (show && inp) {
+      inp.value = _csAuth.customName || _csAuth.name || '';
+      setTimeout(() => inp.focus(), 60);
+    }
+  };
+
+  window.csSaveUsername = function () {
+    if (!_hasNative() || !_csAuth.signedIn) return;
+    const inp = document.getElementById('csNickInput');
+    const val = (inp ? inp.value : '').trim();
+    if (val.length < 2) {
+      if (typeof showToast === 'function') showToast('Username minimal 2 karakter.');
+      return;
+    }
+    if (val.length > 30) {
+      if (typeof showToast === 'function') showToast('Username maksimal 30 karakter.');
+      return;
+    }
+    Android.communitySetUsername(val);
   };
 
   window.openAddCommunitySpotAt = function (lat, lng, suggestedName) {
@@ -173,9 +227,10 @@
     const titleEl = document.getElementById('csFormTitle');
     const nameEl = document.getElementById('csInputName');
     const catEl = document.getElementById('csInputCategory');
+    const customCatEl = document.getElementById('csInputCustomCat');
     const notesEl = document.getElementById('csInputNotes');
     const saveBtn = document.getElementById('csFormSaveBtn');
-    if (titleEl) titleEl.textContent = 'Tambah Titik Bengkel / EV';
+    if (titleEl) titleEl.textContent = 'Tambah Titik / Spot';
     if (saveBtn) saveBtn.textContent = 'Bagikan ke Semua Rider';
     const rawCoordPattern = /^-?\d+\.\d+,\s*-?\d+\.\d+$/;
     const cleanName = (suggestedName && !rawCoordPattern.test(String(suggestedName).trim()))
@@ -183,7 +238,9 @@
       : '';
     if (nameEl) nameEl.value = cleanName;
     if (catEl) catEl.value = 'bengkel_ev';
+    if (customCatEl) customCatEl.value = '';
     if (notesEl) notesEl.value = '';
+    window.csOnCategoryChange();
     _csFormCoord = { lat, lng, source: 'Titik yang diketuk di peta' };
     _renderCoordPreview();
     if (typeof openNpSheet === 'function') openNpSheet('communitySpotFormSheet');
@@ -347,10 +404,12 @@
     }
     const nameEl = document.getElementById('csInputName');
     const catEl = document.getElementById('csInputCategory');
+    const customCatEl = document.getElementById('csInputCustomCat');
     const notesEl = document.getElementById('csInputNotes');
 
     const name = (nameEl ? nameEl.value : '').trim();
     const category = (catEl ? catEl.value : 'bengkel_ev').trim();
+    const customCategory = category === 'lainnya' ? (customCatEl ? customCatEl.value : '').trim() : '';
     const notes = (notesEl ? notesEl.value : '').trim();
 
     if (name.length < 2) {
@@ -361,19 +420,23 @@
       if (typeof showToast === 'function') showToast('Nama titik maksimal 80 karakter.');
       return;
     }
+    if (category === 'lainnya' && customCategory.length < 2) {
+      if (typeof showToast === 'function') showToast('Isi nama kategori custom (minimal 2 karakter).');
+      return;
+    }
     if (notes.length > 300) {
       if (typeof showToast === 'function') showToast('Catatan maksimal 300 karakter.');
       return;
     }
     if (!_csFormCoord || !Number.isFinite(_csFormCoord.lat) || !Number.isFinite(_csFormCoord.lng)) {
-      if (typeof showToast === 'function') showToast('Pilih lokasi GPS atau tengah peta dulu.');
+      if (typeof showToast === 'function') showToast('Pilih lokasi GPS atau titik di peta dulu.');
       return;
     }
 
     if (_csEditingId) {
-      Android.communityUpdateSpot(_csEditingId, name, category, _csFormCoord.lat, _csFormCoord.lng, notes);
+      Android.communityUpdateSpot(_csEditingId, name, category, customCategory, _csFormCoord.lat, _csFormCoord.lng, notes);
     } else {
-      Android.communityAddSpot(name, category, _csFormCoord.lat, _csFormCoord.lng, notes);
+      Android.communityAddSpot(name, category, customCategory, _csFormCoord.lat, _csFormCoord.lng, notes);
     }
   };
 
@@ -436,9 +499,12 @@
       box.innerHTML = `
         <div class="cs-auth-copy">
           <strong>${_escapeHtml(_csAuth.name || 'Rider')}</strong>
-          <span>Terhubung · Semua titik tersinkron real-time</span>
+          <span>${_csAuth.customName ? 'Username komunitas · Tersinkron' : 'Nama dari Google · Bisa diganti username custom'}</span>
         </div>
-        <button type="button" class="cs-auth-btn ghost" onclick="communitySignOutClick()">Keluar</button>
+        <div class="cs-auth-btns">
+          <button type="button" class="cs-auth-btn ghost" onclick="csToggleNickEdit()">Nama</button>
+          <button type="button" class="cs-auth-btn ghost" onclick="communitySignOutClick()">Keluar</button>
+        </div>
       `;
     } else {
       box.innerHTML = `
@@ -495,13 +561,13 @@
     }
 
     listEl.innerHTML = filtered.map((s) => {
-      const m = CAT_META[s.category] || CAT_META.bengkel_umum;
+      const m = CAT_META[s.category] || CAT_META.lainnya;
       const isOwner = _csAuth.uid && s.ownerId === _csAuth.uid;
       const safeId = _escapeHtml(s.id);
       return `
         <div class="cs-card" data-spot-id="${safeId}">
           <div class="cs-card-head">
-            <div class="cs-card-badge" style="--cs-accent:${m.color}">${m.icon} ${_escapeHtml(m.label)}</div>
+            <div class="cs-card-badge" style="--cs-accent:${m.color}">${m.icon} ${_escapeHtml(_catLabel(s))}</div>
             <span class="cs-card-dist">${_fmtDist(s._dist)}</span>
           </div>
           <div class="cs-card-title">${_escapeHtml(s.name)}</div>
@@ -535,7 +601,7 @@
       type: 'FeatureCollection',
       features: _csAuth.signedIn
         ? _csSpots.map((s) => {
-            const m = CAT_META[s.category] || CAT_META.bengkel_umum;
+            const m = CAT_META[s.category] || CAT_META.lainnya;
             return {
               type: 'Feature',
               properties: {

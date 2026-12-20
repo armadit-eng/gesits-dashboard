@@ -19,8 +19,12 @@
         },
         "category": {
           "type": "string",
-          "enum": ["bengkel_ev", "bengkel_umum", "tambal_ban", "cas_umum", "rest_area"],
+          "enum": ["bengkel_ev", "bengkel_umum", "tambal_ban", "cas_umum", "warung", "minimarket", "kafe", "rest_area", "lainnya"],
           "description": "Category classification of the spot."
+        },
+        "customCategory": {
+          "type": "string",
+          "description": "Optional custom label when category is 'lainnya' (0-32 chars)."
         },
         "lat": {
           "type": "number",
@@ -73,6 +77,27 @@
         "updatedAt"
       ]
     },
+    "RiderProfile": {
+      "title": "RiderProfile",
+      "description": "Private-write public-nickname preference for a signed-in rider (no email or phone PII).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Custom public username chosen by the rider (2-30 chars)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update (clients must write FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "updatedAt"]
+    },
     "SpotVote": {
       "title": "SpotVote",
       "description": "Per-user confirmation or closed report vote preventing duplicate voting on a CommunitySpot.",
@@ -104,6 +129,10 @@
     "/community_spots/{spotId}/votes/{userId}": {
       "schema": { "$ref": "#/entities/SpotVote" },
       "description": "Per-user vote ledger enforcing one confirm/closed vote per rider per spot."
+    },
+    "/rider_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/RiderProfile" },
+      "description": "Owner-only custom username profile synced across devices."
     }
   }
 }

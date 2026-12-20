@@ -226,3 +226,73 @@ test("Closed spot is terminally locked against further edits or votes", async ()
   batch.set(bobVoteRef, { userId: BOB_UID, vote: "closed", createdAt: new Date(Date.now() - 500) });
   await assertFails(batch.commit());
 });
+
+test("Expanded categories, customCategory, and ownerName updates work safely", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+
+  // New categories: warung, minimarket, kafe, lainnya + customCategory
+  for (const cat of ["warung", "minimarket", "kafe"]) {
+    await assertSucceeds(
+      aliceDb.collection("community_spots").doc(`spot_${cat}`).set(makeValidSpot(ALICE_UID, { category: cat }))
+    );
+  }
+  const customRef = aliceDb.collection("community_spots").doc("spot_custom");
+  await assertSucceeds(
+    customRef.set(makeValidSpot(ALICE_UID, {
+      category: "lainnya",
+      customCategory: "Cuci Steam EV",
+      ownerName: "G-Rider Solo",
+    }))
+  );
+
+  // Reject oversized customCategory (> 32 chars)
+  await assertFails(
+    aliceDb.collection("community_spots").doc("spot_bad_custom").set(makeValidSpot(ALICE_UID, {
+      category: "lainnya",
+      customCategory: "x".repeat(33),
+    }))
+  );
+
+  // Owner can update own ownerName; Bob cannot
+  await assertSucceeds(
+    customRef.update({ ownerName: "Aditya Solo", updatedAt: new Date(Date.now() - 500) })
+  );
+  await assertFails(
+    bobDb.collection("community_spots").doc("spot_custom").update({
+      ownerName: "Spoofed",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+});
+
+test("Rider profile custom username: owner-only read/write, no cross-user access or list", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const aliceProfile = aliceDb.collection("rider_profiles").doc(ALICE_UID);
+
+  await assertSucceeds(aliceProfile.set({
+    userId: ALICE_UID,
+    displayName: "G-Rider Solo",
+    updatedAt: new Date(Date.now() - 1000),
+  }));
+  await assertSucceeds(aliceProfile.get());
+  await assertSucceeds(aliceProfile.update({
+    displayName: "Rider Karanganyar",
+    updatedAt: new Date(Date.now() - 500),
+  }));
+
+  // Bob cannot read, list, or edit Alice's profile
+  await assertFails(bobDb.collection("rider_profiles").doc(ALICE_UID).get());
+  await assertFails(bobDb.collection("rider_profiles").get());
+  await assertFails(bobDb.collection("rider_profiles").doc(ALICE_UID).update({
+    displayName: "Hacked",
+    updatedAt: new Date(Date.now() - 500),
+  }));
+
+  // Reject too-short or too-long displayName
+  await assertFails(aliceProfile.update({
+    displayName: "A",
+    updatedAt: new Date(Date.now() - 500),
+  }));
+});

@@ -1290,16 +1290,23 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void communityAddSpot(String name, String category, double lat, double lng, String notes) {
+        public void communitySetUsername(String name) {
             if (communitySpotsManager != null) {
-                runOnUiThread(() -> communitySpotsManager.createSpot(name, category, lat, lng, notes));
+                runOnUiThread(() -> communitySpotsManager.setCustomUsername(name));
             }
         }
 
         @JavascriptInterface
-        public void communityUpdateSpot(String spotId, String name, String category, double lat, double lng, String notes) {
+        public void communityAddSpot(String name, String category, String customCategory, double lat, double lng, String notes) {
             if (communitySpotsManager != null) {
-                runOnUiThread(() -> communitySpotsManager.updateSpot(spotId, name, category, lat, lng, notes));
+                runOnUiThread(() -> communitySpotsManager.createSpot(name, category, customCategory, lat, lng, notes));
+            }
+        }
+
+        @JavascriptInterface
+        public void communityUpdateSpot(String spotId, String name, String category, String customCategory, double lat, double lng, String notes) {
+            if (communitySpotsManager != null) {
+                runOnUiThread(() -> communitySpotsManager.updateSpot(spotId, name, category, customCategory, lat, lng, notes));
             }
         }
 
