@@ -1084,6 +1084,94 @@
     } catch (e) {}
   };
 
+  const CAT_SYNONYMS = {
+    bengkel_ev:   'bengkel ev servis motor listrik molis gesits',
+    bengkel_umum: 'bengkel umum servis motor',
+    tambal_ban:   'tambal ban bocor pompa angin',
+    cas_umum:     'colokan cas charge charger listrik splu',
+    mushola:      'mushola musala musholla masjid surau langgar sholat',
+    warung:       'warung makan kuliner nasi soto bakso mie angkringan',
+    minimarket:   'minimarket alfamart indomaret mart alfa indo',
+    kafe:         'kafe cafe kopi coffee nongkrong',
+    rest_area:    'rest area istirahat gazebo tempat teduh',
+    lainnya:      '',
+  };
+
+  window.getCommunitySpots = function () {
+    if (!_csSpots.length && _hasNative()) {
+      try {
+        const s = JSON.parse(Android.getCommunitySpotsCache() || '[]');
+        if (Array.isArray(s) && s.length) _csSpots = s;
+      } catch (e) {}
+    }
+    return _csSpots.slice();
+  };
+
+  window.searchCommunitySpots = function (query) {
+    const q = String(query || '').trim().toLowerCase();
+    if (q.length < 2) return [];
+    const spots = window.getCommunitySpots();
+    if (!spots.length) return [];
+
+    const stopWords = new Set(['di', 'ke', 'dan', 'dekat', 'jalan', 'jl', 'yg', 'yang']);
+    const rawTokens = q.split(/\s+/).filter(Boolean);
+    const tokens = rawTokens.filter((t) => t.length >= 2 && !stopWords.has(t));
+    const checkTokens = tokens.length ? tokens : rawTokens;
+
+    const scored = [];
+    for (const s of spots) {
+      if (!s || !Number.isFinite(Number(s.lat)) || !Number.isFinite(Number(s.lng))) continue;
+      const catLbl = _catLabel(s);
+      const nameHay = String(s.name || '').toLowerCase();
+      const catHay = `${catLbl} ${s.customCategory || ''} ${CAT_SYNONYMS[s.category] || ''}`.toLowerCase();
+      const notesHay = String(s.notes || '').toLowerCase();
+      const ownerHay = String(s.ownerName || '').toLowerCase();
+      const fullHay = `${nameHay} ${catHay} ${notesHay} ${ownerHay}`;
+
+      let score = 0;
+      let matchedTokens = 0;
+      let strongHit = false;
+      if (nameHay.includes(q)) { score += 800; strongHit = true; }
+      else if (fullHay.includes(q)) { score += 600; strongHit = true; }
+
+      for (const t of checkTokens) {
+        let hit = false;
+        if (nameHay.includes(t)) { score += 160; hit = true; if (t.length >= 3) strongHit = true; }
+        else if (catHay.includes(t)) { score += 110; hit = true; if (t.length >= 3) strongHit = true; }
+        else if (notesHay.includes(t) || ownerHay.includes(t)) { score += 70; hit = true; }
+        if (hit) matchedTokens++;
+      }
+
+      if (!matchedTokens) continue;
+      if (checkTokens.length > 1 && matchedTokens === checkTokens.length) {
+        score += 220;
+      } else if (checkTokens.length > 1 && !strongHit) {
+        continue;
+      }
+
+      const distM = _distTo(s);
+      if (Number.isFinite(distM)) score -= Math.min(40, distM / 5000);
+      scored.push({ s, catLbl, distM, score });
+    }
+
+    scored.sort((a, b) => b.score - a.score || (a.distM - b.distM));
+    return scored.slice(0, 6).map(({ s, catLbl, distM }) => {
+      const iconKey = _resolveIconKey(s);
+      const def = ICON_DEFS[iconKey] || ICON_DEFS.lainnya;
+      const distTxt = Number.isFinite(distM) ? _fmtDist(distM) : '';
+      const shortNotes = s.notes ? String(s.notes).trim().slice(0, 48) : '';
+      return {
+        icon: `<span class="sri-svg-badge" style="background:${def.color}">${_csIconSvg(iconKey)}</span>`,
+        isCommunity: true,
+        spotId: s.id,
+        label: s.name,
+        sublabel: [distTxt, catLbl, 'Spot Komunitas', shortNotes].filter(Boolean).join(' · '),
+        lng: Number(s.lng),
+        lat: Number(s.lat),
+      };
+    });
+  };
+
   // Sinkron otomatis saat aplikasi dibuka
   setTimeout(_syncFromNative, 900);
 })();

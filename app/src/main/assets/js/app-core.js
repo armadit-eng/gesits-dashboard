@@ -19977,6 +19977,74 @@ async function _searchLocalSpkluMatches(query){
   });
 }
 
+function _searchLocalSavedPlaces(query){
+  const q = String(query || '').trim().toLowerCase();
+  if(q.length < 2) return [];
+  const out = [];
+  const pushUnique = (item) => {
+    if(!item || !Number.isFinite(item.lat) || !Number.isFinite(item.lng)) return;
+    if(out.some(x => Math.abs(x.lat - item.lat) < 0.00025 && Math.abs(x.lng - item.lng) < 0.00025 && x.label.toLowerCase() === String(item.label||'').toLowerCase())) return;
+    out.push(item);
+  };
+  // 1) Titik Komunitas (Bengkel EV, Tambal Ban, Mushola, Warung, Alfamart/Indomaret, dll)
+  try{
+    if(typeof window.searchCommunitySpots === 'function'){
+      window.searchCommunitySpots(q).forEach(pushUnique);
+    }
+  }catch(e){}
+  const stopWords = new Set(['di','ke','dan','dekat','jalan','jl']);
+  const tokens = q.split(/\s+/).filter(t => t.length >= 2 && !stopWords.has(t));
+  const checkTokens = tokens.length ? tokens : q.split(/\s+/).filter(Boolean);
+  const scoreText = (name, extra) => {
+    const n = String(name||'').toLowerCase();
+    const h = `${n} ${String(extra||'').toLowerCase()}`;
+    if(n.includes(q)) return 600;
+    if(h.includes(q)) return 400;
+    let hits = 0, nameHit = false;
+    for(const t of checkTokens){
+      if(n.includes(t)){ hits++; if(t.length >= 3) nameHit = true; }
+      else if(h.includes(t)){ hits++; }
+    }
+    if(!hits || (checkTokens.length > 1 && hits < checkTokens.length && !nameHit)) return 0;
+    return hits * 100;
+  };
+  // 2) Favorit tersimpan
+  try{
+    if(typeof getFavorites === 'function'){
+      getFavorites().map(f => {
+        const sc = scoreText(f && f.label, '');
+        if(!sc || !f || !Number.isFinite(Number(f.lat)) || !Number.isFinite(Number(f.lng))) return null;
+        const distM = (userLat != null && userLng != null) ? haversine(userLat, userLng, Number(f.lat), Number(f.lng)) : Infinity;
+        return { sc, distM, item: {
+          icon: '<span class="sri-svg-badge" style="background:#d97706"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>',
+          label: f.label || 'Favorit',
+          sublabel: (Number.isFinite(distM) ? `${(distM/1000).toFixed(1)} km · ` : '') + 'Favorit Saya',
+          lng: Number(f.lng), lat: Number(f.lat)
+        }};
+      }).filter(Boolean).sort((a,b)=>b.sc-a.sc||a.distM-b.distM).slice(0,3).forEach(x=>pushUnique(x.item));
+    }
+  }catch(e){}
+  // 3) Catatan tempat pribadi ("Catat nama")
+  try{
+    if(typeof catatLoad === 'function'){
+      catatLoad().map(c => {
+        if(!c || !Number.isFinite(Number(c.lat)) || !Number.isFinite(Number(c.lng))) return null;
+        const ti = typeof _catatTypeInfo === 'function' ? _catatTypeInfo(c.type) : { lbl: 'Catatan', ico: 'pin' };
+        const sc = scoreText(c.name, `${ti.lbl} ${c.note||''} ${c.op||''}`);
+        if(!sc) return null;
+        const distM = (userLat != null && userLng != null) ? haversine(userLat, userLng, Number(c.lat), Number(c.lng)) : Infinity;
+        return { sc, distM, item: {
+          icon: `<span class="sri-svg-badge" style="background:#475569">${typeof svgIco==='function'?svgIco(ti.ico,14):'📌'}</span>`,
+          label: c.name || 'Catatan',
+          sublabel: (Number.isFinite(distM) ? `${(distM/1000).toFixed(1)} km · ` : '') + `${ti.lbl} · Catatan Saya`,
+          lng: Number(c.lng), lat: Number(c.lat)
+        }};
+      }).filter(Boolean).sort((a,b)=>b.sc-a.sc||a.distM-b.distM).slice(0,3).forEach(x=>pushUnique(x.item));
+    }
+  }catch(e){}
+  return out;
+}
+
 let _geoSeq = 0;   // penanda pencarian terbaru: hasil dari pencarian lama diabaikan
 async function geocodeSearch(query){
   query = String(query||'').trim();
@@ -20042,20 +20110,29 @@ async function geocodeSearch(query){
     }
   }
 
+  const savedMatches = !isGmapsLink ? _searchLocalSavedPlaces(query) : [];
   const spkluMatches = !isGmapsLink ? await _searchLocalSpkluMatches(query).catch(()=>[]) : [];
   if(mySeq !== _geoSeq) return;
+  const localMatches = [...savedMatches];
+  spkluMatches.forEach(r => {
+    if(!localMatches.some(c => haversine(c.lat, c.lng, r.lat, r.lng) < 50)) localMatches.push(r);
+  });
+  // Tampilkan hasil lokal / komunitas seketika tanpa menunggu Nominatim
+  if(localMatches.length){
+    showSearchResults(localMatches);
+  }
   try{
     for(let qi=0; qi<queries.length; qi++){
       const results = await geocodeOne(queries[qi]);
       if(mySeq !== _geoSeq) return;
-      if(results.length || spkluMatches.length){
+      if(results.length || localMatches.length){
         // Hasil dari alamat (bukan nama persis) hanya perkiraan → beri tanda
         if(gmapsQueries && gmapsQueries[qi] && gmapsQueries[qi].approx){
           results.forEach(r=>{ r.sublabel = '≈ Perkiraan dari alamat · '+(r.sublabel||''); });
         }
-        const combined = [...spkluMatches];
+        const combined = [...localMatches];
         results.forEach(r => {
-          if(!combined.some(c => haversine(c.lat, c.lng, r.lat, r.lng) < 80)) combined.push(r);
+          if(!combined.some(c => haversine(c.lat, c.lng, r.lat, r.lng) < 60)) combined.push(r);
         });
         showSearchResults(combined); return;
       }
@@ -20066,7 +20143,7 @@ async function geocodeSearch(query){
       showSearchResults([]);
     }
   }catch(e){
-    if(spkluMatches.length){ showSearchResults(spkluMatches); return; }
+    if(localMatches.length){ showSearchResults(localMatches); return; }
     log('Geocode error: '+e.message,'err');
     showSearchResults([], 'Gagal mencari (cek koneksi internet)');
   }

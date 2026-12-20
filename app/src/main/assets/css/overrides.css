@@ -3006,3 +3006,13 @@ body.light .cs-pick-banner-copy span{color:#475569!important}
 body.light .cs-pick-btn.ghost{background:#f1f5f9!important;border-color:#cbd5e1!important;color:#0f172a!important}
 body.light .cs-pick-btn.primary{background:#16a34a!important;color:#fff!important}
 
+/* Colored SVG badge inside map search results */
+#screen-navigasi .sri-icon{display:flex;align-items:center;justify-content:center;min-width:26px}
+.sri-svg-badge{
+  width:26px;height:26px;border-radius:8px;
+  display:inline-flex;align-items:center;justify-content:center;
+  color:#fff;flex-shrink:0;box-shadow:0 2px 6px rgba(0,0,0,.28);
+}
+.sri-svg-badge svg{width:14px;height:14px;display:block}
+
+
