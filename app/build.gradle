@@ -1,5 +1,12 @@
 apply plugin: 'com.android.application'
-apply plugin: 'com.google.gms.google-services'
+def hasGoogleServicesJson = file('google-services.json').exists() ||
+        file('src/debug/google-services.json').exists() ||
+        file('src/release/google-services.json').exists()
+if (hasGoogleServicesJson) {
+    apply plugin: 'com.google.gms.google-services'
+} else {
+    logger.warn('google-services.json tidak ditemukan — plugin Google Services dilewati. Fitur cloud komunitas akan nonaktif pada build ini.')
+}
 
 android {
     // RootEncoder 2.8.1 minta compileSdk minimal 35. Kalau SDK Platform 36 belum

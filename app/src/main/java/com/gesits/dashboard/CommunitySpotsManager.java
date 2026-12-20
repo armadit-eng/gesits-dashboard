@@ -82,6 +82,11 @@ public class CommunitySpotsManager {
             if (FirebaseApp.getApps(activity).isEmpty()) {
                 FirebaseApp.initializeApp(activity);
             }
+            if (FirebaseApp.getApps(activity).isEmpty()) {
+                Log.w(TAG, "Firebase belum dikonfigurasi (google-services.json tidak ada saat build)");
+                initialized = false;
+                return;
+            }
             String dbId = activity.getString(R.string.firestore_database_id);
             if (dbId == null || dbId.trim().isEmpty()) {
                 Log.e(TAG, "firestore_database_id kosong");
@@ -150,7 +155,9 @@ public class CommunitySpotsManager {
         }
         String webClientId;
         try {
-            webClientId = activity.getString(R.string.default_web_client_id);
+            int resId = activity.getResources().getIdentifier(
+                    "default_web_client_id", "string", activity.getPackageName());
+            webClientId = resId != 0 ? activity.getString(resId) : "";
         } catch (Exception e) {
             webClientId = "";
         }

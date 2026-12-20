@@ -120,6 +120,31 @@ jobs:
       - name: Setup Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Prepare google-services.json (Firebase)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -f "app/google-services.json" ]; then
+            echo "Using app/google-services.json from repository"
+          elif [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            python3 - <<'EOF'
+          import base64, json, os
+          from pathlib import Path
+
+          raw = os.environ["GOOGLE_SERVICES_JSON"].strip()
+          if raw.startswith("{"):
+              data = raw
+          else:
+              compact = "".join(raw.split())
+              data = base64.b64decode(compact).decode("utf-8")
+          json.loads(data)  # validasi format JSON
+          Path("app/google-services.json").write_text(data, encoding="utf-8")
+          print("Restored app/google-services.json from GitHub Secret GOOGLE_SERVICES_JSON")
+          EOF
+          else
+            echo "::warning::app/google-services.json dan secrets.GOOGLE_SERVICES_JSON tidak ditemukan. Build APK tetap dilanjutkan, tetapi fitur Bengkel & Spot Komunitas memerlukan file google-services.json."
+          fi
+
       - name: Build Debug APK
         run: sh ./gradlew assembleDebug --no-daemon
 
