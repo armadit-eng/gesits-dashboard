@@ -32,6 +32,7 @@ const SHELL_FILES = [
   './js/riding-audio.js',
   './js/community-spots.js',
   './js/prayer-alert.js',
+  './js/mid-preview.js',
   './js/touring-suite.js',
   './js/motion.js',
   './charging_molis_indonesia.json',

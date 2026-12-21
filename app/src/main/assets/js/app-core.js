@@ -11557,9 +11557,17 @@ const MAPS_MAX_CHARS = 7000;
 let _lastWebGeoTs = 0, _lastWebGeoLat = null, _lastWebGeoLng = null, _lastWebGeoAcc = 999, _nativeGpsLogTs = 0;   // fix terakhir dari geolocation WebView (dedupe dengan GPS native)
 let _geoRejectStreak = 0, _geoEmaSpdKmh = null;
 const _VALID_MAP_LAYOUTS = ['full', 'split', 'text', 'hud'];
+const _VALID_HUD_STYLES = ['rambu', 'minimal', 'touring'];
+const _VALID_MID_THEMES = ['hijau_cyan', 'kuning_malam', 'amber_touring', 'putih_tajam'];
+const _VALID_MID_SCALES = ['normal', 'besar', 'xl'];
 const _rawMapLayout = localStorage.getItem('map_layout');
 let MAP_LAYOUT = _VALID_MAP_LAYOUTS.includes(_rawMapLayout) ? _rawMapLayout : 'full';
-let MID_HUD_STYLE = localStorage.getItem('mid_hud_style') === 'minimal' ? 'minimal' : 'rambu';
+const _rawHudStyle = localStorage.getItem('mid_hud_style');
+let MID_HUD_STYLE = _VALID_HUD_STYLES.includes(_rawHudStyle) ? _rawHudStyle : 'rambu';
+const _rawMidTheme = localStorage.getItem('mid_theme');
+let MID_THEME = _VALID_MID_THEMES.includes(_rawMidTheme) ? _rawMidTheme : 'hijau_cyan';
+const _rawMidScale = localStorage.getItem('mid_text_scale');
+let MID_TEXT_SCALE = _VALID_MID_SCALES.includes(_rawMidScale) ? _rawMidScale : 'normal';
 // Posisi rider di peta MID saat navigasi: 'low' (agak ke bawah, jalan di depan lebih luas) atau 'center'
 let RIDER_POS = localStorage.getItem('rider_pos') === 'center' ? 'center' : 'low';
 function setRiderPos(v){
@@ -11567,6 +11575,7 @@ function setRiderPos(v){
   localStorage.setItem('rider_pos', RIDER_POS);
   document.querySelectorAll('#riderPosSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v === RIDER_POS));
   try{ if(_nativeMapOn) nativeMapPush(); }catch(e){}
+  try{ if(typeof window.renderMidLivePreview==='function') window.renderMidLivePreview(); }catch(e){}
   try{ showToast(RIDER_POS==='low' ? 'Posisi rider: agak ke bawah' : 'Posisi rider: tengah'); }catch(e){}
 }
 function setMapLayout(v){
@@ -11574,21 +11583,87 @@ function setMapLayout(v){
   localStorage.setItem('map_layout', MAP_LAYOUT);
   _mapLayoutUI();
   try{ if(_nativeMapOn){ _syncNativeMapYield(true); nativeMapPush(); } }catch(e){}
-  const _lbl = { full:'peta penuh', split:'split (peta + info)', text:'teks OLED (hemat data)', hud:'HUD 3D OLED' }[MAP_LAYOUT] || MAP_LAYOUT;
+  const _lbl = { full:'peta penuh', split:'split (peta + info)', text:'teks OLED (simetris)', hud:'HUD 3D OLED' }[MAP_LAYOUT] || MAP_LAYOUT;
   try{ showToast('Tampilan MID: ' + _lbl); }catch(e){}
 }
 function setMidHudStyle(v){
-  MID_HUD_STYLE = (v === 'minimal') ? 'minimal' : 'rambu';
+  MID_HUD_STYLE = _VALID_HUD_STYLES.includes(v) ? v : 'rambu';
   localStorage.setItem('mid_hud_style', MID_HUD_STYLE);
   _mapLayoutUI();
   try{ if(_nativeMapOn){ _syncNativeMapYield(true); nativeMapPush(); } }catch(e){}
-  try{ showToast(MID_HUD_STYLE==='minimal' ? 'Gaya HUD MID: Minimal' : 'Gaya HUD MID: Rambu'); }catch(e){}
+  const _sl = { rambu:'Rambu', minimal:'Minimal', touring:'Touring EV' }[MID_HUD_STYLE] || MID_HUD_STYLE;
+  try{ showToast('Gaya HUD MID: ' + _sl); }catch(e){}
+}
+function setMidTheme(v){
+  MID_THEME = _VALID_MID_THEMES.includes(v) ? v : 'hijau_cyan';
+  localStorage.setItem('mid_theme', MID_THEME);
+  _mapLayoutUI();
+  try{ if(_nativeMapOn) nativeMapPush(); }catch(e){}
+  const _tl = { hijau_cyan:'Hijau-Cyan', kuning_malam:'Kuning Malam', amber_touring:'Amber Touring', putih_tajam:'Putih Tajam' }[MID_THEME] || MID_THEME;
+  try{ showToast('Tema warna MID: ' + _tl); }catch(e){}
+}
+function setMidTextScale(v){
+  MID_TEXT_SCALE = _VALID_MID_SCALES.includes(v) ? v : 'normal';
+  localStorage.setItem('mid_text_scale', MID_TEXT_SCALE);
+  _mapLayoutUI();
+  try{ if(_nativeMapOn) nativeMapPush(); }catch(e){}
+  const _xl = { normal:'Normal', besar:'Besar', xl:'XL' }[MID_TEXT_SCALE] || MID_TEXT_SCALE;
+  try{ showToast('Ukuran teks MID: ' + _xl); }catch(e){}
+}
+function _computeNearestSpotForMid(){
+  try{
+    if(typeof window.getCommunitySpots !== 'function') return null;
+    if(typeof userLat !== 'number' || typeof userLng !== 'number' || !Number.isFinite(userLat) || !Number.isFinite(userLng)) return null;
+    const spots = window.getCommunitySpots() || [];
+    if(!spots.length) return null;
+    // Prioritaskan Mushola bila mendekati waktu sholat (<= 25 mnt)
+    let preferMushola = false;
+    try{
+      if(typeof window.getTodayPrayerSchedule === 'function'){
+        const ps = window.getTodayPrayerSchedule();
+        if(ps && ps.next && ps.next.diffMin <= 25) preferMushola = true;
+      }
+    }catch(e){}
+    const labelOf = (cat, name) => {
+      const c = String(cat || '').toLowerCase();
+      const nm = String(name || '').toLowerCase();
+      if(c === 'mushola' || /mushol+a|musal+a|masjid|surau/.test(nm)) return { tag:'MUSHOLA', cat:'mushola', prio: preferMushola ? 0 : 3 };
+      if(c === 'spklu' || /spklu|charg|cas/.test(nm)) return { tag:'SPKLU', cat:'spklu', prio:1 };
+      if(c === 'bengkel_ev' || /listrik|\bev\b|gesits/.test(nm)) return { tag:'BENGKEL EV', cat:'bengkel_ev', prio:1 };
+      if(c === 'tambal_ban' || /tambal/.test(nm)) return { tag:'TAMBAL BAN', cat:'tambal_ban', prio:2 };
+      if(c === 'bengkel') return { tag:'BENGKEL', cat:'bengkel', prio:2 };
+      return null;
+    };
+    let best = null;
+    for(const s of spots){
+      const lat = Number(s.lat), lng = Number(s.lng);
+      if(!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+      const meta = labelOf(s.category, s.name);
+      if(!meta) continue;
+      const d = (typeof haversine === 'function')
+        ? haversine(userLat, userLng, lat, lng)
+        : Math.hypot((lat - userLat) * 111000, (lng - userLng) * 111000 * Math.cos(userLat * Math.PI / 180));
+      const maxD = (meta.cat === 'mushola' && preferMushola) ? 3000 : 2500;
+      if(d > maxD) continue;
+      const score = (preferMushola && meta.cat === 'mushola' ? d * 0.35 : d) + meta.prio * 120;
+      if(!best || score < best.score){
+        const ds = d >= 1000 ? (d / 1000).toFixed(1) + 'km' : Math.max(10, Math.round(d / 10) * 10) + 'm';
+        best = { cat: meta.cat, distM: Math.round(d), lbl: meta.tag + ' ' + ds, tag: meta.tag, distTxt: ds, name: String(s.name || '').slice(0, 32), score };
+      }
+    }
+    if(!best) return null;
+    delete best.score;
+    return best;
+  }catch(e){ return null; }
 }
 function _mapLayoutUI(){
   document.querySelectorAll('#mapLayoutSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v === MAP_LAYOUT));
   document.querySelectorAll('#midHudStyleSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v === MID_HUD_STYLE));
+  document.querySelectorAll('#midThemeSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v === MID_THEME));
+  document.querySelectorAll('#midScaleSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v === MID_TEXT_SCALE));
   const row = document.getElementById('midHudStyleRow');
   if(row) row.style.display = (MAP_LAYOUT === 'hud') ? 'flex' : 'none';
+  try{ if(typeof window.renderMidLivePreview === 'function') window.renderMidLivePreview(); }catch(e){}
 }
 setTimeout(()=>{ _mapLayoutUI(); document.querySelectorAll('#riderPosSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v === RIDER_POS)); }, 0);
 
@@ -11774,7 +11849,7 @@ function nativeMapCfg(tiles){
       overlayTiles = hybSrc.tiles.map(u=>String(u).replace(/^(gcache|gdark|glabels):\/\//,''));
     }
   }catch(e){}
-  return JSON.stringify({ tiles, overlayTiles, style:currentStyle, night:currentStyle==='night', zoom:nativeMapZoom(), pm:localStorage.getItem('native_pm_mode')||'off', w:SNAP_W, h:SNAP_H, gps:true, layout:MAP_LAYOUT, hudStyle:MID_HUD_STYLE, rider:RIDER_POS, nav:!!navActive });
+  return JSON.stringify({ tiles, overlayTiles, style:currentStyle, night:currentStyle==='night', zoom:nativeMapZoom(), pm:localStorage.getItem('native_pm_mode')||'off', w:SNAP_W, h:SNAP_H, gps:true, layout:MAP_LAYOUT, hudStyle:MID_HUD_STYLE, midTheme:MID_THEME, midScale:MID_TEXT_SCALE, rider:RIDER_POS, nav:!!navActive });
 }
 function shouldYieldNativeMapToWebView(){
   if(!NATIVE_MAP_ENABLED || !nativeMapBridgeOk()) return false;
@@ -11924,7 +11999,9 @@ function nativeMapPush(){
       }
     }
     try{ _tripSumActive(); }catch(e){}            // akhiri kartu ringkasan bila motor jalan lagi / waktunya habis
-    const o = { zoom:nativeMapZoom(), style:currentStyle, night:currentStyle==='night', layout:MAP_LAYOUT, hudStyle:MID_HUD_STYLE, rider:RIDER_POS, nav:!!navActive };
+    const o = { zoom:nativeMapZoom(), style:currentStyle, night:currentStyle==='night', layout:MAP_LAYOUT, hudStyle:MID_HUD_STYLE, midTheme:MID_THEME, midScale:MID_TEXT_SCALE, rider:RIDER_POS, nav:!!navActive };
+    const _ns = _computeNearestSpotForMid();
+    o.nearSpot = _ns || null;
     o.cursorStyle = (typeof getNavCursorStyle === 'function') ? getNavCursorStyle() : 'rider3d';
     const _rImg = _getNativeRiderPng();
     if(_rImg.key && _rImg.b64 && _nativeRiderImgKeySent !== _rImg.key){
@@ -24616,6 +24693,7 @@ function jumpSettingsSection(secId, chipEl){
 }
 
 function openSettings(){
+  setTimeout(()=>{ try{ if(typeof window.renderMidLivePreview==='function') window.renderMidLivePreview(); }catch(e){} }, 60);
   document.getElementById('inProfilNama').value=PROFIL_NAMA;
   if(PROFIL_AVATAR_B64){
     const prev=document.getElementById('profilAvatarPreview');

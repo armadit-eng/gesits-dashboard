@@ -5536,6 +5536,16 @@ window.uiSvg=function(name,size=14){
       <label class="dash-switch"><input type="checkbox" id="dashTogMidAdaptive" checked onchange="setMidAdaptiveEnabled(this.checked)"><span class="dash-switch-track"></span></label>
     </div>
     <div class="uuid-tip">Panel MID otomatis menyorot info paling relevan sesuai kondisi: hujan, baterai menipis (+SPKLU), tanjakan berat/suhu motor, atau alert Konvoi.</div>
+    <div class="mid-preview-card" id="midLivePreviewWrap">
+      <div class="mid-preview-hdr">
+        <span class="mid-preview-title">Pratinjau Live AT+MAPS</span>
+        <span class="mid-preview-badge" id="midLivePreviewBadge">350×225 · OLED</span>
+      </div>
+      <div class="mid-preview-screen">
+        <canvas id="midLivePreviewCanvas" width="350" height="225"></canvas>
+      </div>
+      <div class="mid-preview-hint" id="midLivePreviewHint">Simulasi saat tidak bernavigasi — otomatis mengikuti GPS &amp; rute asli saat aktif.</div>
+    </div>
     <div class="dash-toggle-row" style="flex-direction:column;align-items:stretch;gap:8px">
       <span class="dash-toggle-label">Tampilan peta di MID</span>
       <div class="seg-mini" id="mapLayoutSeg" style="display:flex;width:100%">
@@ -5545,11 +5555,29 @@ window.uiSvg=function(name,size=14){
         <button type="button" data-v="hud" style="flex:1;padding:8px 6px;white-space:nowrap" onclick="setMapLayout('hud')">HUD</button>
       </div>
     </div>
-    <div class="dash-toggle-row" id="midHudStyleRow" style="display:none">
+    <div class="dash-toggle-row" id="midHudStyleRow" style="display:none;flex-direction:column;align-items:stretch;gap:6px">
       <span class="dash-toggle-label">Gaya HUD di MID</span>
-      <div class="seg-mini" id="midHudStyleSeg">
-        <button type="button" data-v="rambu" onclick="setMidHudStyle('rambu')">Rambu</button>
-        <button type="button" data-v="minimal" onclick="setMidHudStyle('minimal')">Minimal</button>
+      <div class="seg-mini" id="midHudStyleSeg" style="display:flex;width:100%">
+        <button type="button" data-v="rambu" style="flex:1;padding:7px 4px;white-space:nowrap" onclick="setMidHudStyle('rambu')">Rambu</button>
+        <button type="button" data-v="minimal" style="flex:1;padding:7px 4px;white-space:nowrap" onclick="setMidHudStyle('minimal')">Minimal</button>
+        <button type="button" data-v="touring" style="flex:1;padding:7px 4px;white-space:nowrap" onclick="setMidHudStyle('touring')">Touring EV</button>
+      </div>
+    </div>
+    <div class="dash-toggle-row" id="midThemeRow" style="flex-direction:column;align-items:stretch;gap:6px">
+      <span class="dash-toggle-label">Tema warna teks &amp; HUD MID</span>
+      <div class="seg-mini" id="midThemeSeg" style="display:flex;width:100%">
+        <button type="button" data-v="hijau_cyan" style="flex:1;padding:7px 4px;white-space:nowrap" onclick="setMidTheme('hijau_cyan')"><span class="mid-swatch" style="background:#00e676"></span>Hijau</button>
+        <button type="button" data-v="kuning_malam" style="flex:1;padding:7px 4px;white-space:nowrap" onclick="setMidTheme('kuning_malam')"><span class="mid-swatch" style="background:#ffd54f"></span>Kuning</button>
+        <button type="button" data-v="amber_touring" style="flex:1;padding:7px 4px;white-space:nowrap" onclick="setMidTheme('amber_touring')"><span class="mid-swatch" style="background:#ff9100"></span>Amber</button>
+        <button type="button" data-v="putih_tajam" style="flex:1;padding:7px 4px;white-space:nowrap" onclick="setMidTheme('putih_tajam')"><span class="mid-swatch" style="background:#ffffff"></span>Putih</button>
+      </div>
+    </div>
+    <div class="dash-toggle-row" id="midScaleRow">
+      <span class="dash-toggle-label">Ukuran teks MID</span>
+      <div class="seg-mini" id="midScaleSeg">
+        <button type="button" data-v="normal" onclick="setMidTextScale('normal')">Normal</button>
+        <button type="button" data-v="besar" onclick="setMidTextScale('besar')">Besar</button>
+        <button type="button" data-v="xl" onclick="setMidTextScale('xl')">XL</button>
       </div>
     </div>
     <div class="dash-toggle-row">
@@ -5560,7 +5588,7 @@ window.uiSvg=function(name,size=14){
       </div>
     </div>
     <div class="uuid-tip">Bawah: titik rider digeser ke bawah peta supaya jalan yang akan dilalui terlihat lebih luas. Hanya berlaku saat navigasi; free ride tetap di tengah.</div>
-    <div class="uuid-tip"><b>Penuh</b>: peta penuh di MID. <b>Split</b>: peta kiri + info kanan. <b>Teks</b>: panah belokan, jarak, jalan &amp; ETA di layar hitam OLED (sangat ringan, tanpa unduh tile). <b>HUD</b>: jalur 3D neon hijau mengikuti belokan rute di layar hitam OLED dengan gaya <b>Rambu</b> (kecepatan, saran kecepatan tikungan/tanjakan, peringatan) atau <b>Minimal</b>.</div>
+    <div class="uuid-tip"><b>Penuh</b>: peta penuh. <b>Split</b>: peta kiri + info kanan. <b>Teks</b>: panah putih besar simetris, rambu kecepatan kiri, peringatan/spot terdekat kanan, dan instruksi jelas di latar hitam OLED. <b>HUD</b>: jalur 3D neon mengikuti rute + motor 3D GESITS dengan 3 gaya: <b>Rambu</b>, <b>Minimal</b>, atau <b>Touring EV</b> (grafik elevasi, Wh/km, suhu motor &amp; SOC tiba).</div>
     <div class="uuid-tip">Peta digambar langsung di Java (tidak lewat WebView): lebih ringan, tidak ikut telat saat Maps/aplikasi lain di depan atau layar terkunci. Hanya untuk provider peta <b>OSM</b>; provider lain / peta custom / mirror layar otomatis memakai cara lama. Butuh APK yang sudah memuat <code>NativeMapStreamer</code>.</div>
     <div class="prayer-card" id="prayerSettingsCard">
       <div class="dash-toggle-row" style="margin:0;padding:0;border:0">
@@ -6830,6 +6858,7 @@ const APP_VERSION_CODE = 141;
 <script src="./js/riding-audio.js"></script>
 <script src="./js/community-spots.js"></script>
 <script src="./js/prayer-alert.js"></script>
+<script src="./js/mid-preview.js"></script>
 <script src="./js/touring-suite.js"></script>
 <script src="./js/motion.js"></script>
 </body>
