@@ -113,6 +113,7 @@ public final class NativeMapStreamer {
     private static volatile String hudStyle = "rambu"; // rambu | minimal | touring
     private static volatile String midTheme = "hijau_cyan"; // hijau_cyan | kuning_malam | amber_touring | putih_tajam
     private static volatile String midScale = "normal"; // normal | besar | xl
+    private static volatile boolean navOverlayOn = true; // true = tampilkan info navigasi penuh; false = peta lebih murni/tajam
     private static volatile String nearSpotLbl = "", nearSpotCat = "", nearSpotTag = "", nearSpotDistTxt = "";
     private static volatile int nearSpotDistM = -1;
     private static String normalizeLayout(String v) {
@@ -166,11 +167,33 @@ public final class NativeMapStreamer {
         if ("putih_tajam".equals(midTheme)) return 0xFFE2E8F0;
         return 0xFFFFD54F;
     }
-    private static int themeRoadFill() {
-        if ("kuning_malam".equals(midTheme)) return 0xFF171406;
-        if ("amber_touring".equals(midTheme)) return 0xFF1A1006;
-        if ("putih_tajam".equals(midTheme)) return 0xFF111827;
-        return 0xFF061B12;
+    // Palet terang kontras tinggi khusus HUD (agar jelas di layar TFT LCD MID siang hari)
+    private static int hudLightAccent() {
+        if ("kuning_malam".equals(midTheme)) return 0xFFB45309;
+        if ("amber_touring".equals(midTheme)) return 0xFFEA580C;
+        if ("putih_tajam".equals(midTheme)) return 0xFF0F172A;
+        return 0xFF059669;
+    }
+    private static int hudLightMeta() {
+        if ("putih_tajam".equals(midTheme)) return 0xFF047857;
+        return 0xFF0369A1;
+    }
+    private static int hudLightWarn() {
+        if ("amber_touring".equals(midTheme) || "kuning_malam".equals(midTheme)) return 0xFFDC2626;
+        return 0xFFB45309;
+    }
+    private static int hudLightRoadFill() {
+        if ("kuning_malam".equals(midTheme)) return 0xFFFEF3C7;
+        if ("amber_touring".equals(midTheme)) return 0xFFFFEDD5;
+        if ("putih_tajam".equals(midTheme)) return 0xFFCBD5E1;
+        return 0xFFD1FAE5;
+    }
+    private static int spotCategoryColorLight(String cat) {
+        if ("mushola".equals(cat)) return 0xFF047857;
+        if ("spklu".equals(cat)) return 0xFFB45309;
+        if ("bengkel_ev".equals(cat)) return 0xFF0369A1;
+        if ("tambal_ban".equals(cat)) return 0xFFC2410C;
+        return 0xFF334155;
     }
     // posisi rider saat NAVIGASI: true = agak ke bawah (jalan di depan lebih luas), false = tengah peta
     private static volatile boolean riderLow = true;
@@ -300,6 +323,7 @@ public final class NativeMapStreamer {
             hudStyle = normalizeHudStyle(c.optString("hudStyle", "rambu"));
             midTheme = normalizeMidTheme(c.optString("midTheme", "hijau_cyan"));
             midScale = normalizeMidScale(c.optString("midScale", "normal"));
+            navOverlayOn = c.optBoolean("navOverlay", true);
             riderLow = !"center".equals(c.optString("rider", "low"));
             final boolean useGps = c.optBoolean("gps", true);
             useGpsCfg = useGps;
@@ -591,6 +615,10 @@ public final class NativeMapStreamer {
             if (o.has("midScale")) {
                 String ns = normalizeMidScale(o.optString("midScale", "normal"));
                 if (!ns.equals(midScale)) { midScale = ns; lastSig = ""; tilesLoaded++; }
+            }
+            if (o.has("navOverlay")) {
+                boolean no = o.optBoolean("navOverlay", true);
+                if (no != navOverlayOn) { navOverlayOn = no; lastSig = ""; tilesLoaded++; }
             }
             if (o.has("nearSpot")) {
                 JSONObject sp = o.optJSONObject("nearSpot");
@@ -983,15 +1011,42 @@ public final class NativeMapStreamer {
     }
 
     private static String encodeWithQ(Bitmap bmp) {
-        String fallback = null;
-        for (int q = 85; q >= 10; q -= 5) {
+        final int[] qs = { 85, 78, 70, 62, 54, 46, 38, 32, 26, 20, 15, 12, 10, 8, 6, 5 };
+        for (int q : qs) {
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
             bmp.compress(Bitmap.CompressFormat.JPEG, q, bos);
             String s = Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
-            if (s.length() <= MAX_CHARS) return s;
-            if (q == 10) fallback = s;
+            if (s.length() <= MAX_CHARS) {
+                if (q <= 15) Log.i(TAG, "AT+MAPS (" + layout + "/" + hudStyle + ") len=" + s.length() + " q=" + q);
+                return s;
+            }
         }
-        return fallback != null && fallback.length() <= MAX_CHARS ? fallback : null;
+        // Fallback aman: haluskan frekuensi tinggi via downscale->upscale ke ukuran asli (W×H) agar tidak pernah drop >7000 char
+        final float[] scales = { 0.84f, 0.72f, 0.60f, 0.50f };
+        final int[] fbQs = { 36, 26, 18, 12, 8, 5 };
+        final int origW = bmp.getWidth(), origH = bmp.getHeight();
+        for (float sc : scales) {
+            int sw = Math.max(80, Math.round(origW * sc));
+            int sh = Math.max(52, Math.round(origH * sc));
+            Bitmap small = null, smoothed = null;
+            try {
+                small = Bitmap.createScaledBitmap(bmp, sw, sh, true);
+                smoothed = Bitmap.createScaledBitmap(small, origW, origH, true);
+                for (int q : fbQs) {
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    smoothed.compress(Bitmap.CompressFormat.JPEG, q, bos);
+                    String s = Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
+                    if (s.length() <= MAX_CHARS) {
+                        Log.i(TAG, "AT+MAPS fallback (" + layout + "/" + hudStyle + ") sc=" + sc + " q=" + q + " len=" + s.length());
+                        return s;
+                    }
+                }
+            } finally {
+                if (small != null && small != bmp && !small.isRecycled()) small.recycle();
+                if (smoothed != null && smoothed != bmp && smoothed != small && !smoothed.isRecycled()) smoothed.recycle();
+            }
+        }
+        return null;
     }
 
     // ═════════════════════════ navigasi ═════════════════════════
@@ -1420,7 +1475,7 @@ public final class NativeMapStreamer {
         final boolean navOn = (st != null) || jsNavActive;
         // Posisi marker: saat navigasi rider agak ke bawah supaya jalan yang akan dilalui terlihat lebih luas.
         // Mode penuh: area peta efektif = di atas bar navigasi (78*SC); split: seluruh tinggi.
-        final float visH = (navOn && !split) ? H - 78 * SC : H;
+        final float visH = (navOn && !split && navOverlayOn) ? H - 78 * SC : H;
         final float mx = mapW / 2f, my = navOn ? visH * (riderLow ? 0.74f : 0.5f) : H * 0.5f;
         final float hd = hdg;
         final double zm = zoom + 1.0;
@@ -1538,7 +1593,7 @@ public final class NativeMapStreamer {
         c.restore();                                  // akhiri clip area peta
         if (mapAlertActive()) drawMapAlertBanner(c, split ? mapW : W, H, SC);
         if (split) drawSplitPanel(c, mapW, W, H, SC, st);
-        else if (navOn) drawNavBar(c, W, H, SC, st);
+        else if (navOn && navOverlayOn) drawNavBar(c, W, H, SC, st);
         return bmp;
     }
 
@@ -1714,7 +1769,7 @@ public final class NativeMapStreamer {
     /** Potongan tanda tangan keadaan panel supaya frame dikirim ulang saat angkanya berubah (hanya mode split). */
     private static String panelSig() {
         String focus = resolveAdaptiveFocus(effectiveNavStep());
-        String base = ",L:" + layout + ",T:" + midTheme + ",SC:" + midScale
+        String base = ",L:" + layout + ",T:" + midTheme + ",SC:" + midScale + ",NO:" + (navOverlayOn ? 1 : 0)
                 + ",CS:" + cursorStyle + (riderBmpKey.isEmpty() ? "" : ",RK:" + riderBmpKey)
                 + (nearSpotLbl.isEmpty() ? "" : ",NS:" + nearSpotLbl.hashCode())
                 + (riderLow ? ",rL" : ",rC") + (sumActive() ? ",SUM" : "")
@@ -1824,6 +1879,14 @@ public final class NativeMapStreamer {
         return t == 0 ? 0xFFC792EA : (t == 1 ? 0xFFA24BF0 : 0xFF7C4DFF);
     }
 
+    private static int gradeColorIntLight(double g) {
+        double a = Math.abs(g);
+        if (a < 2) return 0xFF059669;
+        int t = a < 4 ? 0 : (a < 7 ? 1 : 2);
+        if (g > 0) return t == 0 ? 0xFFB45309 : (t == 1 ? 0xFFEA580C : 0xFFDC2626);
+        return t == 0 ? 0xFF7C3AED : (t == 1 ? 0xFF6D28D9 : 0xFF4C1D95);
+    }
+
     private static final String[] CARD8 = { "UTARA", "TIMUR LAUT", "TIMUR", "TENGGARA", "SELATAN", "BARAT DAYA", "BARAT", "BARAT LAUT" };
 
     /** Teks tebal & tajam: font paling tebal + goresan cukup tebal agar tidak pudar/kabur setelah JPEG + silau siang hari. */
@@ -1833,12 +1896,16 @@ public final class NativeMapStreamer {
     }
 
     private static void thickLabel(TextPaint tp, float SC, float mult) {
-        tp.setStyle(Paint.Style.FILL_AND_STROKE);
-        tp.setStrokeWidth(Math.max(0.45f, mult * SC));
+        // sans-serif-black sudah tebal; FILL murni mencegah huruf kecil pecah/kabur & menghemat ukuran JPEG AT+MAPS
+        tp.setStyle(Paint.Style.FILL);
     }
 
-    /** Profil ketinggian rute ke depan: area berwarna menurut kemiringan, titik putih = posisi sekarang. */
+    /** Profil ketinggian rute ke depan: garis tipis tegas tanpa isian bawah (lebih tajam & hemat ukuran JPEG). */
     private static void drawProfile(Canvas c, Paint f, double[] p, int stepM, float x1, float y1, float x2, float y2, float SC) {
+        drawProfile(c, f, p, stepM, x1, y1, x2, y2, SC, false);
+    }
+
+    private static void drawProfile(Canvas c, Paint f, double[] p, int stepM, float x1, float y1, float x2, float y2, float SC, boolean light) {
         double mn = p[0], mx = p[0];
         for (double v : p) { if (v < mn) mn = v; if (v > mx) mx = v; }
         double range = Math.max(20.0, mx - mn);               // rute datar tidak tampak seperti gunung
@@ -1850,17 +1917,21 @@ public final class NativeMapStreamer {
             xs[i] = x1 + w * i / (n - 1f);
             ys[i] = (float) (y2 - (p[i] - base) / range * h);
         }
+        double totalGrade = (p[n - 1] - p[0]) / Math.max(1.0, (n - 1) * stepM) * 100.0;
+        int lineCol = light ? gradeColorIntLight(totalGrade) : gradeColorInt(totalGrade);
+        Path line = new Path();
+        line.moveTo(xs[0], ys[0]);
+        for (int i = 1; i < n; i++) line.lineTo(xs[i], ys[i]);
+        f.setStyle(Paint.Style.STROKE);
         f.setStrokeCap(Paint.Cap.ROUND);
-        for (int i = 1; i < n; i++) {
-            int col = gradeColorInt((p[i] - p[i - 1]) / stepM * 100.0);
-            Path q = new Path();
-            q.moveTo(xs[i - 1], y2); q.lineTo(xs[i - 1], ys[i - 1]); q.lineTo(xs[i] + 0.6f, ys[i]); q.lineTo(xs[i] + 0.6f, y2); q.close();
-            f.setStyle(Paint.Style.FILL); f.setColor((col & 0x00FFFFFF) | 0xB0000000); c.drawPath(q, f);
-            f.setStyle(Paint.Style.STROKE); f.setColor(col); f.setStrokeWidth(Math.max(4f, 5.5f * SC));
-            c.drawLine(xs[i - 1], ys[i - 1], xs[i], ys[i], f);
-        }
-        f.setStyle(Paint.Style.FILL); f.setColor(0xFFFFFFFF);
-        c.drawCircle(xs[0], ys[0], 5f * SC, f);
+        f.setStrokeJoin(Paint.Join.ROUND);
+        f.setColor(lineCol);
+        f.setStrokeWidth(Math.max(2.0f, 2.3f * SC));
+        c.drawPath(line, f);
+
+        f.setStyle(Paint.Style.FILL);
+        f.setColor(light ? 0xFF0F172A : 0xFFFFFFFF);
+        c.drawCircle(xs[0], ys[0], 3.2f * SC, f);
     }
 
     /**
@@ -1910,16 +1981,18 @@ public final class NativeMapStreamer {
             double d = distToStep(st);
             boolean unknownDist = "calculating".equals(st.type) && jsNavDist < 0 && Double.isNaN(jsDestLat);
             String distStr = unknownDist ? "--" : (d >= 1000 ? String.format(Locale.US, "%.1fkm", d / 1000) : Math.round(d) + "m");
-            tp.setColor(themeText());
+            tp.setColor(0xFFFFFFFF); // Jarak paling atas selalu putih agar tetap tajam di siang hari
             float ts = textScaleFactor();
             fitText(tp, distStr, pw - 62 * SC, (("CRUISE".equals(focus) ? 31 : 28) * Math.min(1.12f, ts)) * SC, 18 * SC);
             c.drawText(distStr, x0 + 57 * SC, midBase(tp, 30 * SC), tp);
 
-            Step nxtSplit = nextTurnStep(st);
-            if (nxtSplit != null) {
-                double nd = nextTurnGapM(st, nxtSplit);
-                String nLbl = nd >= 1000 ? String.format(Locale.US, "%.1fk", nd / 1000.0) : Math.round(nd) + "m";
-                drawNextTurnPill(c, f, W - 70 * SC, 45 * SC, 0.90f * SC, nxtSplit, nLbl);
+            if (navOverlayOn) {
+                Step nxtSplit = nextTurnStep(st);
+                if (nxtSplit != null) {
+                    double nd = nextTurnGapM(st, nxtSplit);
+                    String nLbl = nd >= 1000 ? String.format(Locale.US, "%.1fk", nd / 1000.0) : Math.round(nd) + "m";
+                    drawNextTurnPill(c, f, W - 70 * SC, 45 * SC, 0.90f * SC, nxtSplit, nLbl);
+                }
             }
 
             String act = action(st);
@@ -2029,10 +2102,11 @@ public final class NativeMapStreamer {
                 fitText(tp, ef, TW, 21 * SC, 14 * SC);
                 c.drawText(ef, L, midBase(tp, 162 * SC), tp);
             }
+            if (!navOverlayOn) return;
         }
 
         // Pill Mode Adaptif Otomatis di sudut kanan atas panel
-        if (!focus.isEmpty()) {
+        if (!focus.isEmpty() && navOverlayOn) {
             String fLbl = "RAIN".equals(focus) ? "HUJAN"
                     : ("LOW_BAT".equals(focus) ? "LOW BAT"
                     : ("CLIMB".equals(focus) ? "TANJAKAN"
@@ -2056,7 +2130,7 @@ public final class NativeMapStreamer {
         }
 
         // ── kartu profil ketinggian ke depan (navigasi) ──
-        if (st != null) {
+        if (st != null && navOverlayOn) {
             f.setStyle(Paint.Style.FILL); f.setColor(0xFF0F2030);
             c.drawRoundRect(new RectF(cx1, cy1, cx2, cy2), 4 * SC, 4 * SC, f);
             f.setStyle(Paint.Style.STROKE); f.setColor("CLIMB".equals(focus) ? 0xFFFFCA28 : ("LOW_BAT".equals(focus) ? 0xFFFF9100 : 0xFF28465D));
@@ -2417,11 +2491,15 @@ public final class NativeMapStreamer {
     }
 
     private static void drawNextTurnPill(Canvas c, Paint f, float x, float y, float SC, Step nxt, String distLbl) {
+        drawNextTurnPill(c, f, x, y, SC, nxt, distLbl, false);
+    }
+
+    private static void drawNextTurnPill(Canvas c, Paint f, float x, float y, float SC, Step nxt, String distLbl, boolean light) {
         float w = 78 * SC, h = 24 * SC;
-        int accent = themeAccent();
+        int accent = light ? hudLightAccent() : themeAccent();
         RectF pr = new RectF(x, y, x + w, y + h);
         f.setStyle(Paint.Style.FILL);
-        f.setColor(0xFF0E1D2E);
+        f.setColor(light ? 0xFFFFFFFF : 0xFF0E1D2E);
         c.drawRoundRect(pr, 11 * SC, 11 * SC, f);
         f.setStyle(Paint.Style.STROKE);
         f.setColor(accent);
@@ -2432,20 +2510,25 @@ public final class NativeMapStreamer {
         lp.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
         thickLabel(lp, SC, 0.55f);
         lp.setTextSize(Math.max(8.5f, 9.6f * SC));
-        lp.setColor(0xFFFFFFFF);
+        lp.setColor(light ? 0xFF0F172A : 0xFFFFFFFF);
         lp.setTextAlign(Paint.Align.LEFT);
         c.drawText("LALU", x + 6.5f * SC, midBase(lp, y + h * 0.5f), lp);
 
-        drawTurnArrow(c, f, nxt, x + 44 * SC, y + h * 0.5f, 7.2f * SC, 0xFFFFFFFF, accent, 0.8f * SC);
+        drawTurnArrow(c, f, nxt, x + 44 * SC, y + h * 0.5f, 7.2f * SC, light ? 0xFF0F172A : 0xFFFFFFFF, accent, 0.8f * SC);
 
-        lp.setColor(themeMeta());
+        lp.setColor(light ? hudLightMeta() : themeMeta());
         lp.setTextAlign(Paint.Align.RIGHT);
         c.drawText(distLbl, x + w - 6f * SC, midBase(lp, y + h * 0.5f), lp);
     }
 
     private static void drawSpotBadgeBox(Canvas c, Paint f, float cx, float y, float SC) {
+        drawSpotBadgeBox(c, f, cx, y, SC, false);
+    }
+
+    private static void drawSpotBadgeBox(Canvas c, Paint f, float cx, float y, float SC, boolean light) {
         if (nearSpotTag == null || nearSpotTag.isEmpty()) return;
-        int col = spotCategoryColor(nearSpotCat);
+        int col = light ? spotCategoryColorLight(nearSpotCat) : spotCategoryColor(nearSpotCat);
+        int bgCol = light ? 0xFFFFFFFF : 0xFF0E1D2E;
         boolean isMushola = "mushola".equals(nearSpotCat);
         TextPaint lp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         lp.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
@@ -2459,7 +2542,7 @@ public final class NativeMapStreamer {
         float x = cx - w * 0.5f;
         RectF pr = new RectF(x, y, x + w, y + h);
         f.setStyle(Paint.Style.FILL);
-        f.setColor(0xFF0E1D2E);
+        f.setColor(bgCol);
         c.drawRoundRect(pr, 9 * SC, 9 * SC, f);
         f.setStyle(Paint.Style.STROKE);
         f.setColor(col);
@@ -2471,7 +2554,7 @@ public final class NativeMapStreamer {
             f.setStyle(Paint.Style.FILL);
             f.setColor(col);
             c.drawCircle(icx, icy, 5.4f * SC, f);
-            f.setColor(0xFF0E1D2E);
+            f.setColor(bgCol);
             c.drawCircle(icx + 2.2f * SC, icy - 1.5f * SC, 4.4f * SC, f);
         } else {
             f.setStyle(Paint.Style.FILL);
@@ -2480,7 +2563,7 @@ public final class NativeMapStreamer {
         }
 
         lp.setTextSize(Math.max(9f, 10.2f * SC));
-        lp.setColor(0xFFFFFFFF);
+        lp.setColor(light ? 0xFF0F172A : 0xFFFFFFFF);
         lp.setTextAlign(Paint.Align.LEFT);
         String tagTxt = TextUtils.ellipsize(nearSpotTag, lp, w - 22 * SC, TextUtils.TruncateAt.END).toString();
         c.drawText(tagTxt, x + 20 * SC, midBase(lp, y + 12.5f * SC), lp);
@@ -2557,11 +2640,11 @@ public final class NativeMapStreamer {
             drawTurnArrow(c, f, st, W * 0.5f, 66 * SC, 33 * SC,
                     st.type.equals("arrive") ? 0xFFFFD740 : 0xFFFFFFFF, accent, 2.0f * SC);
 
-            // 3. Jarak sangat tebal tepat di bawah panah
+            // 3. Jarak sangat tebal tepat di bawah panah (selalu putih agar jelas di siang hari)
             double d = distToStep(st);
             boolean unknownDist = "calculating".equals(st.type) && jsNavDist < 0 && Double.isNaN(jsDestLat);
             String distStr = unknownDist ? "--" : (d >= 1000 ? String.format(Locale.US, "%.1f km", d / 1000.0) : Math.round(d) + " m");
-            tp.setColor(distCol);
+            tp.setColor(0xFFFFFFFF);
             fitText(tp, distStr, 165 * SC, Math.min(40f, 34f * k) * SC, 23 * SC);
             c.drawText(distStr, W * 0.5f, midBase(tp, 114 * SC), tp);
 
@@ -2749,9 +2832,9 @@ public final class NativeMapStreamer {
         }
     }
 
-    /** Mode HUD 3D OLED (350x225, kontras tinggi & garis tebal untuk layar TFT MID siang hari): Rambu, Minimal, dan Touring EV. */
+    /** Mode HUD 3D Terang (350x225, latar putih bersih & teks hitam tajam untuk layar TFT MID siang hari): Rambu, Minimal, dan Touring EV. */
     private static void drawHudMode(Canvas c, int W, int H, float SC, Step st) {
-        c.drawColor(0xFF000000);
+        c.drawColor(0xFFF1F5F9);
         final boolean minimal = "minimal".equals(hudStyle);
         final boolean touring = "touring".equals(hudStyle);
         boolean[] hu = { pHillUp };
@@ -2763,44 +2846,50 @@ public final class NativeMapStreamer {
         float curve = computeRouteCurvature(st);
         double spd = Math.max(0, panelSpeed());
 
-        final int accent = themeAccent();
-        final int distCol = themeDist();
-        final int txtCol = themeText();
-        final int metaCol = themeMeta();
-        final int warnCol = themeWarn();
+        final int accent = hudLightAccent();
+        final int inkCol = 0xFF0F172A;
+        final int subInkCol = 0xFF334155;
+        final int metaCol = hudLightMeta();
+        final int warnCol = hudLightWarn();
         final float k = textScaleFactor();
 
         Paint f = new Paint(Paint.ANTI_ALIAS_FLAG);
+        f.setStyle(Paint.Style.FILL);
+        f.setColor(ab != null ? ab.color : accent);
+        c.drawRect(0, 0, W, Math.max(4f, 4.5f * SC), f);
+
         TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         tp.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
         thick(tp, SC);
 
-        // 1. Arc indikator pinggir kiri (kecepatan) & kanan (SOC) — dipertebal agar jelas di bawah sinar matahari
-        f.setStyle(Paint.Style.STROKE);
-        f.setStrokeCap(Paint.Cap.ROUND);
-        f.setStrokeWidth(Math.max(4.4f, 5.6f * SC));
-        RectF leftArc = new RectF(6 * SC, 28 * SC, 86 * SC, H - 22 * SC);
-        f.setColor(0xFF283E52);
-        c.drawArc(leftArc, 140f, 82f, false, f);
-        float spdFrac = Math.max(0.04f, Math.min(1f, (float) (spd / 80.0)));
-        f.setColor(spd >= 60 ? 0xFFFF3D3D : (spd >= 45 ? warnCol : metaCol));
-        c.drawArc(leftArc, 222f - spdFrac * 82f, spdFrac * 82f, false, f);
+        // 1. Arc indikator pinggir kiri (kecepatan) & kanan (SOC) — hanya di Rambu/Minimal agar tidak tabrakan dengan panel Touring EV
+        if (!touring) {
+            f.setStyle(Paint.Style.STROKE);
+            f.setStrokeCap(Paint.Cap.ROUND);
+            f.setStrokeWidth(Math.max(4.4f, 5.4f * SC));
+            RectF leftArc = new RectF(6 * SC, 28 * SC, 86 * SC, H - 22 * SC);
+            f.setColor(0xFFCBD5E1);
+            c.drawArc(leftArc, 140f, 82f, false, f);
+            float spdFrac = Math.max(0.04f, Math.min(1f, (float) (spd / 80.0)));
+            f.setColor(spd >= 60 ? 0xFFDC2626 : (spd >= 45 ? warnCol : metaCol));
+            c.drawArc(leftArc, 222f - spdFrac * 82f, spdFrac * 82f, false, f);
 
-        RectF rightArc = new RectF(W - 86 * SC, 28 * SC, W - 6 * SC, H - 22 * SC);
-        f.setColor(0xFF283E52);
-        c.drawArc(rightArc, 318f, 82f, false, f);
-        if (pSoc >= 0) {
-            float socFrac = Math.max(0.04f, Math.min(1f, (float) (pSoc / 100.0)));
-            f.setColor(pSoc <= 15 ? 0xFFFF3D3D : (pSoc <= 30 ? 0xFFFF9100 : accent));
-            c.drawArc(rightArc, 40f - socFrac * 82f, socFrac * 82f, false, f);
+            RectF rightArc = new RectF(W - 86 * SC, 28 * SC, W - 6 * SC, H - 22 * SC);
+            f.setColor(0xFFCBD5E1);
+            c.drawArc(rightArc, 318f, 82f, false, f);
+            if (pSoc >= 0) {
+                float socFrac = Math.max(0.04f, Math.min(1f, (float) (pSoc / 100.0)));
+                f.setColor(pSoc <= 15 ? 0xFFDC2626 : (pSoc <= 30 ? 0xFFEA580C : accent));
+                c.drawArc(rightArc, 40f - socFrac * 82f, socFrac * 82f, false, f);
+            }
         }
 
-        // 2. Jalur 3D neon lebih lebar, kontras & tebal agar tidak hilang oleh kompresi JPEG
-        float bL = W * 0.5f - 66 * SC, bR = W * 0.5f + 66 * SC, bY = H - 28 * SC;
-        float tCX = W * 0.5f + curve * 46 * SC;
-        float tL = tCX - 18 * SC, tR = tCX + 18 * SC, tY = 74 * SC;
-        float cLX = W * 0.5f - 30 * SC + curve * 14 * SC;
-        float cRX = W * 0.5f + 30 * SC + curve * 14 * SC;
+        // 2. Jalur 3D terang ber-kontras tinggi
+        float bL = W * 0.5f - (touring ? 56 : 66) * SC, bR = W * 0.5f + (touring ? 56 : 66) * SC, bY = H - 28 * SC;
+        float tCX = W * 0.5f + curve * (touring ? 34 : 46) * SC;
+        float tL = tCX - 16 * SC, tR = tCX + 16 * SC, tY = 74 * SC;
+        float cLX = W * 0.5f - (touring ? 26 : 30) * SC + curve * 12 * SC;
+        float cRX = W * 0.5f + (touring ? 26 : 30) * SC + curve * 12 * SC;
         float cY = 128 * SC;
 
         Path roadFill = new Path();
@@ -2810,17 +2899,17 @@ public final class NativeMapStreamer {
         roadFill.quadTo(cRX, cY, bR, bY);
         roadFill.close();
         f.setStyle(Paint.Style.FILL);
-        f.setColor(themeRoadFill());
+        f.setColor(hudLightRoadFill());
         c.drawPath(roadFill, f);
 
-        if (!minimal) {
+        if (!minimal && !touring) {
             f.setStyle(Paint.Style.STROKE);
-            f.setColor((accent & 0x00FFFFFF) | 0x66000000);
-            f.setStrokeWidth(Math.max(1.8f, 2.2f * SC));
+            f.setColor((accent & 0x00FFFFFF) | 0x44000000);
+            f.setStrokeWidth(Math.max(1.6f, 2.0f * SC));
             for (int lane : new int[] { -1, 1 }) {
                 Path lp = new Path();
                 lp.moveTo(W * 0.5f + lane * 28 * SC, bY);
-                lp.quadTo(W * 0.5f + lane * 13 * SC + curve * 14 * SC, cY, tCX + lane * 7f * SC, tY);
+                lp.quadTo(W * 0.5f + lane * 13 * SC + curve * 12 * SC, cY, tCX + lane * 7f * SC, tY);
                 c.drawPath(lp, f);
             }
         }
@@ -2829,12 +2918,10 @@ public final class NativeMapStreamer {
         Path railR = new Path(); railR.moveTo(bR, bY); railR.quadTo(cRX, cY, tR, tY);
         f.setStyle(Paint.Style.STROKE);
         f.setStrokeCap(Paint.Cap.ROUND);
-        f.setColor(accent); f.setStrokeWidth(Math.max(4.6f, 5.8f * SC));
-        c.drawPath(railL, f); c.drawPath(railR, f);
-        f.setColor(0xFFFFFFFF); f.setStrokeWidth(Math.max(1.2f, 1.6f * SC));
+        f.setColor(accent); f.setStrokeWidth(Math.max(4.4f, (touring ? 4.8f : 5.4f) * SC));
         c.drawPath(railL, f); c.drawPath(railR, f);
 
-        // 3. Chevron penunjuk arah maju — tebal & terang
+        // 3. Chevron penunjuk arah maju — gelap & tegas di atas jalur terang
         float phase = (jsNavActive || spd > 3) ? ((sentCount % 3) * 0.11f) : 0f;
         f.setStyle(Paint.Style.STROKE);
         f.setStrokeJoin(Paint.Join.ROUND);
@@ -2846,8 +2933,8 @@ public final class NativeMapStreamer {
             float cy = omt * omt * bY + 2 * omt * t * cY + t * t * tY;
             float cw = (21f - 10f * t) * SC;
             float ch = (10f - 4.5f * t) * SC;
-            f.setColor(idx == 0 ? 0xFFFFFFFF : accent);
-            f.setStrokeWidth(Math.max(3.2f, (4.8f - 1.4f * t) * SC));
+            f.setColor(idx == 0 ? inkCol : accent);
+            f.setStrokeWidth(Math.max(3.0f, (4.4f - 1.2f * t) * SC));
             Path chv = new Path();
             chv.moveTo(cx - cw, cy + ch * 0.45f);
             chv.lineTo(cx, cy - ch * 0.55f);
@@ -2855,57 +2942,56 @@ public final class NativeMapStreamer {
             c.drawPath(chv, f);
         }
 
-        // 4. Ikon motor 3D GESITS + pengendara di tengah jalur (lebih besar & jelas)
-        drawHudScooter(c, f, W * 0.5f, 166 * SC, SC);
+        // 4. Ikon motor 3D GESITS + pengendara di tengah jalur
+        drawHudScooter(c, f, W * 0.5f, 166 * SC, SC, true);
 
-        // 5. Header atas: panah besar + jarak tebal + nama jalan tajam + pill LALU
+        // 5. Header atas: panah hitam tegas + jarak hitam tebal + nama jalan + pill LALU terang
         if (st != null) {
             double d = distToStep(st);
             boolean unknownDist = "calculating".equals(st.type) && jsNavDist < 0 && Double.isNaN(jsDestLat);
             String distStr = unknownDist ? "--" : (d >= 1000 ? String.format(Locale.US, "%.1f km", d / 1000.0) : Math.round(d) + " m");
             tp.setTextAlign(Paint.Align.LEFT);
-            tp.setColor(distCol);
+            tp.setColor(inkCol);
             tp.setTextSize(Math.min(34f, Math.max(24f, 29f * k)) * SC);
             float dw = tp.measureText(distStr);
             float arrowW = 34 * SC, gap = 8 * SC;
             Step nxt = nextTurnStep(st);
             float startX = nxt != null ? Math.max(18 * SC, (W - 84 * SC - (arrowW + gap + dw)) / 2f) : (W - (arrowW + gap + dw)) / 2f;
-            drawTurnArrow(c, f, st, startX + arrowW / 2f, 25 * SC, 16.5f * SC,
-                    st.type.equals("arrive") ? 0xFFFFD740 : 0xFFFFFFFF, accent, 1.6f * SC);
-            c.drawText(distStr, startX + arrowW + gap, midBase(tp, 26 * SC), tp);
+            drawTurnArrow(c, f, st, startX + arrowW / 2f, 26 * SC, 16.5f * SC,
+                    st.type.equals("arrive") ? 0xFFD97706 : inkCol, accent, 1.2f * SC);
+            c.drawText(distStr, startX + arrowW + gap, midBase(tp, 27 * SC), tp);
 
             if (nxt != null) {
                 double nd = nextTurnGapM(st, nxt);
                 String nLbl = nd >= 1000 ? String.format(Locale.US, "%.1fk", nd / 1000.0) : Math.round(nd) + "m";
-                drawNextTurnPill(c, f, W - 84 * SC, 11 * SC, 0.96f * SC, nxt, nLbl);
+                drawNextTurnPill(c, f, W - 84 * SC, 12 * SC, 0.96f * SC, nxt, nLbl, true);
             }
 
             String road = roadNameForNav(st);
             if (!road.isEmpty()) {
                 tp.setTextAlign(Paint.Align.CENTER);
-                tp.setColor(txtCol);
-                tp.setTextSize(Math.max(14f, 15.8f * SC));
+                tp.setColor(subInkCol);
+                tp.setTextSize(Math.max(14f, 15.6f * SC));
                 c.drawText(TextUtils.ellipsize(road, tp, W - 40 * SC, TextUtils.TruncateAt.END).toString(),
-                        W * 0.5f, midBase(tp, 54 * SC), tp);
+                        W * 0.5f, midBase(tp, 55 * SC), tp);
             }
         } else {
             float h360 = ((hdg % 360f) + 360f) % 360f;
             String card = CARD8[((int) Math.floor((h360 + 22.5f) / 45f)) % 8];
             tp.setTextAlign(Paint.Align.CENTER);
-            tp.setColor(distCol);
+            tp.setColor(inkCol);
             fitText(tp, card + " · " + Math.round(h360) + "°", W - 50 * SC, 27 * SC, 18 * SC);
-            c.drawText(card + " · " + Math.round(h360) + "°", W * 0.5f, midBase(tp, 26 * SC), tp);
+            c.drawText(card + " · " + Math.round(h360) + "°", W * 0.5f, midBase(tp, 27 * SC), tp);
             String road = (pRoad != null && !pRoad.isEmpty()) ? pRoad : "Mode Jelajah EV";
-            tp.setColor(txtCol);
-            tp.setTextSize(Math.max(14f, 15.8f * SC));
+            tp.setColor(subInkCol);
+            tp.setTextSize(Math.max(14f, 15.6f * SC));
             c.drawText(TextUtils.ellipsize(road, tp, W - 40 * SC, TextUtils.TruncateAt.END).toString(),
-                    W * 0.5f, midBase(tp, 54 * SC), tp);
+                    W * 0.5f, midBase(tp, 55 * SC), tp);
         }
 
-        // 6. Konten samping berdasarkan gaya HUD
+        // 6. Konten samping berdasarkan gaya HUD (panel terang bersih & hemat JPEG)
         boolean hasSpot = nearSpotTag != null && !nearSpotTag.isEmpty();
         if (touring) {
-            // Gaya ke-3: Touring EV — kartu telemetri tebal & tinggi kontras + grafik elevasi besar
             String effStr = pEff >= 0 ? Math.round(pEff) + " Wh/km" : "-- Wh";
             String tmpStr = "";
             if (!Double.isNaN(pTmot) && pTmot > 0) tmpStr += Math.round(pTmot) + "°";
@@ -2917,77 +3003,92 @@ public final class NativeMapStreamer {
             String[] cKeys = { "EFF", "MOT/INV", socLbl };
             String[] cVals = { effStr, tmpStr, socStr };
             int[] cCols = { accent, warnCol, metaCol };
+
+            // Panel telemetri kiri tunggal (putih solid + aksen kiri tegas)
+            RectF lPanel = new RectF(8 * SC, 72 * SC, 108 * SC, 184 * SC);
+            f.setStyle(Paint.Style.FILL);
+            f.setColor(0xFFFFFFFF);
+            c.drawRoundRect(lPanel, 7 * SC, 7 * SC, f);
+            f.setStyle(Paint.Style.STROKE); f.setColor(0xFFCBD5E1); f.setStrokeWidth(Math.max(1.2f, 1.4f * SC));
+            c.drawRoundRect(lPanel, 7 * SC, 7 * SC, f);
+            f.setStyle(Paint.Style.FILL);
+            f.setColor(accent);
+            c.drawRect(8 * SC, 79 * SC, 12 * SC, 177 * SC, f);
+
             TextPaint cp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
             cp.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
+            cp.setStyle(Paint.Style.FILL);
             for (int i = 0; i < 3; i++) {
-                float cy = (72 + i * 38) * SC;
-                RectF cr = new RectF(10 * SC, cy, 110 * SC, cy + 34 * SC);
-                f.setStyle(Paint.Style.FILL); f.setColor(0xFF0E1D2E);
-                c.drawRoundRect(cr, 8 * SC, 8 * SC, f);
-                f.setStyle(Paint.Style.STROKE); f.setColor(cCols[i]); f.setStrokeWidth(Math.max(2.0f, 2.3f * SC));
-                c.drawRoundRect(cr, 8 * SC, 8 * SC, f);
+                float cy = (74 + i * 36.5f) * SC;
+                if (i > 0) {
+                    f.setStyle(Paint.Style.FILL);
+                    f.setColor(0xFFE2E8F0);
+                    c.drawRect(17 * SC, cy - 1 * SC, 101 * SC, cy + 0.5f * SC, f);
+                }
                 cp.setTextAlign(Paint.Align.LEFT);
-                thickLabel(cp, SC, 0.45f);
-                cp.setColor(0xFFFFFFFF); cp.setTextSize(Math.max(8.5f, 9.6f * SC));
-                c.drawText(cKeys[i], 17 * SC, midBase(cp, cy + 10 * SC), cp);
-                thickLabel(cp, SC, 0.72f);
+                cp.setColor(0xFF475569); cp.setTextSize(Math.max(8.5f, 9.4f * SC));
+                c.drawText(cKeys[i], 18 * SC, midBase(cp, cy + 9.5f * SC), cp);
                 cp.setColor(cCols[i]); cp.setTextSize(Math.max(12.5f, 14.2f * SC));
-                c.drawText(TextUtils.ellipsize(cVals[i], cp, 88 * SC, TextUtils.TruncateAt.END).toString(),
-                        17 * SC, midBase(cp, cy + 23.5f * SC), cp);
+                c.drawText(TextUtils.ellipsize(cVals[i], cp, 83 * SC, TextUtils.TruncateAt.END).toString(),
+                        18 * SC, midBase(cp, cy + 23.5f * SC), cp);
             }
 
-            // Pill kecepatan biru tegas di kiri bawah
-            RectF spPill = new RectF(10 * SC, 187 * SC, 90 * SC, 212 * SC);
-            f.setStyle(Paint.Style.FILL); f.setColor(0xFF1565C0);
-            c.drawRoundRect(spPill, 12 * SC, 12 * SC, f);
-            f.setStyle(Paint.Style.STROKE); f.setColor(0xFFFFFFFF); f.setStrokeWidth(Math.max(2.0f, 2.2f * SC));
-            c.drawRoundRect(spPill, 12 * SC, 12 * SC, f);
+            // Pill kecepatan biru solid di kiri bawah
+            RectF spPill = new RectF(8 * SC, 189 * SC, 92 * SC, 212 * SC);
+            f.setStyle(Paint.Style.FILL); f.setColor(0xFF1D4ED8);
+            c.drawRoundRect(spPill, 11 * SC, 11 * SC, f);
             cp.setTextAlign(Paint.Align.CENTER);
-            thickLabel(cp, SC, 0.70f);
             cp.setColor(0xFFFFFFFF); cp.setTextSize(Math.max(11.5f, 13.0f * SC));
             c.drawText(Math.round(spd) + " km/h", spPill.centerX(), midBase(cp, spPill.centerY()), cp);
 
-            // Kanan atas: grafik kemiringan elevasi tebal & jelas
-            RectF gr = new RectF(W - 110 * SC, 72 * SC, W - 10 * SC, 148 * SC);
-            f.setStyle(Paint.Style.FILL); f.setColor(0xFF0E1D2E);
-            c.drawRoundRect(gr, 9 * SC, 9 * SC, f);
-            f.setStyle(Paint.Style.STROKE); f.setColor(accent); f.setStrokeWidth(Math.max(2.0f, 2.3f * SC));
-            c.drawRoundRect(gr, 9 * SC, 9 * SC, f);
+            // Panel kanan tunggal: grafik elevasi garis tipis (tanpa isian) + badge spot/alert
+            RectF rPanel = new RectF(W - 108 * SC, 72 * SC, W - 8 * SC, (hasSpot || ab != null) ? 196 * SC : 154 * SC);
+            f.setStyle(Paint.Style.FILL);
+            f.setColor(0xFFFFFFFF);
+            c.drawRoundRect(rPanel, 7 * SC, 7 * SC, f);
+            f.setStyle(Paint.Style.STROKE); f.setColor(0xFFCBD5E1); f.setStrokeWidth(Math.max(1.2f, 1.4f * SC));
+            c.drawRoundRect(rPanel, 7 * SC, 7 * SC, f);
+            f.setStyle(Paint.Style.FILL);
+            f.setColor(accent);
+            c.drawRect(W - 12 * SC, 79 * SC, W - 8 * SC, (hasSpot || ab != null) ? 189 * SC : 147 * SC, f);
+
             cp.setTextAlign(Paint.Align.LEFT);
-            thickLabel(cp, SC, 0.55f);
-            cp.setColor(0xFFFFFFFF); cp.setTextSize(Math.max(9.2f, 10.5f * SC));
+            cp.setColor(inkCol); cp.setTextSize(Math.max(9.0f, 10.2f * SC));
             String gTitle = (hill != null && !hill.isEmpty()) ? hill : (Double.isNaN(altNow()) ? "ELEVASI" : ("ELEV " + Math.round(altNow()) + "m"));
-            c.drawText(TextUtils.ellipsize(gTitle, cp, 86 * SC, TextUtils.TruncateAt.END).toString(),
-                    gr.left + 8 * SC, midBase(cp, gr.top + 12.5f * SC), cp);
-            double[] pr = elevValid() ? profileAhead(14, 150) : pProf;
+            c.drawText(TextUtils.ellipsize(gTitle, cp, 82 * SC, TextUtils.TruncateAt.END).toString(),
+                    rPanel.left + 8 * SC, midBase(cp, rPanel.top + 12.5f * SC), cp);
+            double[] pr = elevValid() ? profileAhead(12, 150) : pProf;
             if (pr != null && pr.length >= 2) {
-                drawProfile(c, f, pr, Math.max(50, pProfStep), gr.left + 8 * SC, gr.top + 25 * SC, gr.right - 8 * SC, gr.bottom - 9 * SC, SC * 1.15f);
+                drawProfile(c, f, pr, Math.max(50, pProfStep), rPanel.left + 8 * SC, rPanel.top + 25 * SC, rPanel.right - 10 * SC, 145 * SC, SC, true);
             } else {
                 cp.setTextAlign(Paint.Align.CENTER);
-                thickLabel(cp, SC, 0.65f);
                 cp.setColor(accent); cp.setTextSize(Math.max(11f, 13f * SC));
-                c.drawText(ab != null ? ab.label : "DATAR", gr.centerX(), midBase(cp, gr.centerY() + 8 * SC), cp);
+                c.drawText(ab != null ? ab.label : "DATAR", rPanel.centerX() - 2 * SC, midBase(cp, 118 * SC), cp);
             }
 
-            // Kanan bawah: spot komunitas terdekat atau alert
-            if (hasSpot) {
-                drawSpotBadgeBox(c, f, W - 60 * SC, 154 * SC, 0.96f * SC);
-            } else if (ab != null) {
-                RectF ap = new RectF(W - 110 * SC, 156 * SC, W - 10 * SC, 186 * SC);
-                f.setStyle(Paint.Style.FILL); f.setColor(0xFF0E1D2E);
-                c.drawRoundRect(ap, 9 * SC, 9 * SC, f);
-                f.setStyle(Paint.Style.STROKE); f.setColor(ab.color); f.setStrokeWidth(Math.max(2.0f, 2.3f * SC));
-                c.drawRoundRect(ap, 9 * SC, 9 * SC, f);
-                cp.setTextAlign(Paint.Align.CENTER);
-                thickLabel(cp, SC, 0.65f);
-                cp.setColor(ab.color); cp.setTextSize(Math.max(10f, 11.5f * SC));
-                c.drawText(TextUtils.ellipsize(ab.label, cp, 88 * SC, TextUtils.TruncateAt.END).toString(),
-                        ap.centerX(), midBase(cp, ap.centerY()), cp);
+            if (hasSpot || ab != null) {
+                f.setStyle(Paint.Style.FILL);
+                f.setColor(0xFFE2E8F0);
+                c.drawRect(rPanel.left + 8 * SC, 153 * SC, rPanel.right - 10 * SC, 154.5f * SC, f);
+                if (hasSpot) {
+                    int sCol = spotCategoryColorLight(nearSpotCat);
+                    cp.setTextAlign(Paint.Align.LEFT);
+                    cp.setColor(inkCol); cp.setTextSize(Math.max(8.8f, 9.8f * SC));
+                    c.drawText(TextUtils.ellipsize(nearSpotTag, cp, 82 * SC, TextUtils.TruncateAt.END).toString(),
+                            rPanel.left + 8 * SC, midBase(cp, 165 * SC), cp);
+                    cp.setColor(sCol); cp.setTextSize(Math.max(11.5f, 13.0f * SC));
+                    c.drawText(nearSpotDistTxt, rPanel.left + 8 * SC, midBase(cp, 181.5f * SC), cp);
+                } else {
+                    cp.setTextAlign(Paint.Align.CENTER);
+                    cp.setColor(ab.color); cp.setTextSize(Math.max(10f, 11.4f * SC));
+                    c.drawText(TextUtils.ellipsize(ab.label, cp, 82 * SC, TextUtils.TruncateAt.END).toString(),
+                            rPanel.centerX() - 2 * SC, midBase(cp, 174 * SC), cp);
+                }
             }
         } else if (!minimal) {
-            // Gaya Rambu (default) — lebih tebal & kontras
+            // Gaya Rambu (terang & sangat kontras)
             float bx = 54 * SC, by = 152 * SC, br = 26 * SC;
-            f.setStyle(Paint.Style.FILL); f.setColor(0xFF1565C0);
+            f.setStyle(Paint.Style.FILL); f.setColor(0xFF1D4ED8);
             c.drawCircle(bx, by, br, f);
             f.setStyle(Paint.Style.STROKE); f.setColor(0xFFFFFFFF); f.setStrokeWidth(Math.max(2.2f, 2.6f * SC));
             c.drawCircle(bx, by, br, f);
@@ -3003,17 +3104,17 @@ public final class NativeMapStreamer {
                 float sx = 46 * SC, sy = 96 * SC, sr = 22 * SC;
                 f.setStyle(Paint.Style.FILL); f.setColor(0xFFFFFFFF);
                 c.drawCircle(sx, sy, sr, f);
-                f.setStyle(Paint.Style.STROKE); f.setColor(0xFFFF2E2E); f.setStrokeWidth(Math.max(4.4f, 5.2f * SC));
+                f.setStyle(Paint.Style.STROKE); f.setColor(0xFFDC2626); f.setStrokeWidth(Math.max(4.4f, 5.2f * SC));
                 c.drawCircle(sx, sy, sr - 2.3f * SC, f);
                 tp.setTextAlign(Paint.Align.CENTER);
-                tp.setColor(0xFF0A0A0A);
+                tp.setColor(inkCol);
                 tp.setTextSize(19f * SC);
                 c.drawText(String.valueOf(advSpd), sx, midBase(tp, sy), tp);
             }
 
             if (ab != null) {
                 float ax = W - 54 * SC, ay = hasSpot ? 92 * SC : 112 * SC, ar = 19 * SC;
-                f.setStyle(Paint.Style.FILL); f.setColor(0xFF0E1D2E);
+                f.setStyle(Paint.Style.FILL); f.setColor(0xFFFFFFFF);
                 c.drawCircle(ax, ay, ar, f);
                 f.setStyle(Paint.Style.STROKE); f.setColor(ab.color); f.setStrokeWidth(Math.max(3.2f, 3.8f * SC));
                 c.drawCircle(ax, ay, ar, f);
@@ -3021,7 +3122,7 @@ public final class NativeMapStreamer {
                     f.setStyle(Paint.Style.FILL);
                     f.setColor(ab.color);
                     c.drawCircle(ax - 1 * SC, ay, 9.2f * SC, f);
-                    f.setColor(0xFF0E1D2E);
+                    f.setColor(0xFFFFFFFF);
                     c.drawCircle(ax + 3.4f * SC, ay - 2.2f * SC, 7.6f * SC, f);
                 } else {
                     tp.setTextAlign(Paint.Align.CENTER);
@@ -3037,29 +3138,29 @@ public final class NativeMapStreamer {
                 String shortLbl = TextUtils.ellipsize(ab.label, lp, 90 * SC, TextUtils.TruncateAt.END).toString();
                 float pw = Math.min(96 * SC, lp.measureText(shortLbl) + 14 * SC);
                 RectF pr = new RectF(ax - pw / 2f, ay + ar + 5 * SC, ax + pw / 2f, ay + ar + 23 * SC);
-                f.setStyle(Paint.Style.FILL); f.setColor(0xFF0E1D2E);
+                f.setStyle(Paint.Style.FILL); f.setColor(0xFFFFFFFF);
                 c.drawRoundRect(pr, 9 * SC, 9 * SC, f);
                 f.setStyle(Paint.Style.STROKE); f.setColor(ab.color); f.setStrokeWidth(Math.max(1.8f, 2.2f * SC));
                 c.drawRoundRect(pr, 9 * SC, 9 * SC, f);
-                lp.setColor(0xFFFFFFFF); lp.setTextAlign(Paint.Align.CENTER);
+                lp.setColor(inkCol); lp.setTextAlign(Paint.Align.CENTER);
                 c.drawText(shortLbl, pr.centerX(), midBase(lp, pr.centerY()), lp);
                 if (hasSpot) {
-                    drawSpotBadgeBox(c, f, W - 54 * SC, 140 * SC, 0.94f * SC);
+                    drawSpotBadgeBox(c, f, W - 54 * SC, 140 * SC, 0.94f * SC, true);
                 }
             } else {
                 if (hasSpot) {
-                    drawSpotBadgeBox(c, f, W - 54 * SC, 84 * SC, 0.98f * SC);
+                    drawSpotBadgeBox(c, f, W - 54 * SC, 84 * SC, 0.98f * SC, true);
                 }
                 if (st != null && !Double.isNaN(pArrSoc)) {
                     String txt = "TIBA " + Math.max(0, Math.round(pArrSoc)) + "%";
-                    int scCol = pArrSoc < 10 ? 0xFFFF3D3D : (pArrSoc < 20 ? 0xFFFF9100 : accent);
+                    int scCol = pArrSoc < 10 ? 0xFFDC2626 : (pArrSoc < 20 ? 0xFFEA580C : accent);
                     TextPaint lp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
                     lp.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
                     thickLabel(lp, SC, 0.65f);
                     lp.setTextSize(Math.max(10.5f, 12.0f * SC));
                     float pw = lp.measureText(txt) + 16 * SC;
                     RectF pr = new RectF(W - 12 * SC - pw, 134 * SC, W - 12 * SC, 159 * SC);
-                    f.setStyle(Paint.Style.FILL); f.setColor(0xFF0E1D2E);
+                    f.setStyle(Paint.Style.FILL); f.setColor(0xFFFFFFFF);
                     c.drawRoundRect(pr, 10 * SC, 10 * SC, f);
                     f.setStyle(Paint.Style.STROKE); f.setColor(scCol); f.setStrokeWidth(Math.max(1.8f, 2.2f * SC));
                     c.drawRoundRect(pr, 10 * SC, 10 * SC, f);
@@ -3069,13 +3170,13 @@ public final class NativeMapStreamer {
             }
         }
 
-        // 7. Footer bawah tebal & kontras putih penuh
+        // 7. Footer bawah tebal & hitam tajam
         tp.setTextAlign(Paint.Align.CENTER);
         if (st != null) {
             String[] eta = etaSummaryParts(remainingMeters());
             if (eta != null) {
                 String foot = eta[0] + " · " + eta[1] + " · " + eta[2];
-                tp.setColor(0xFFFFFFFF);
+                tp.setColor(inkCol);
                 tp.setTextSize(Math.max(13f, 14.5f * SC));
                 c.drawText(foot, W * 0.5f, midBase(tp, H - 12 * SC), tp);
             }
@@ -3086,20 +3187,20 @@ public final class NativeMapStreamer {
             if (pEff >= 0) foot += (foot.isEmpty() ? "" : " · ") + Math.round(pEff) + " Wh/km";
             if (pSoc >= 0) foot += (foot.isEmpty() ? "" : " · ") + "SOC " + Math.round(pSoc) + "%";
             if (foot.isEmpty()) foot = Math.round(spd) + " km/h · HUD";
-            tp.setColor(0xFFFFFFFF);
+            tp.setColor(inkCol);
             tp.setTextSize(Math.max(12.5f, 14.2f * SC));
             c.drawText(foot, W * 0.5f, midBase(tp, H - 12 * SC), tp);
         }
     }
 
     /** Marker Motor 3D GESITS + Pengendara (sama persis dengan peta aplikasi) untuk tengah jalur HUD. */
-    private static void drawHudScooter(Canvas c, Paint f, float cx, float cy, float SC) {
-        // Halo ground oval biru muda lebih tegas agar motor menonjol di layar MID siang hari
+    private static void drawHudScooter(Canvas c, Paint f, float cx, float cy, float SC, boolean light) {
+        // Halo ground oval biru tegas agar motor menonjol di layar MID siang hari
         f.setStyle(Paint.Style.FILL);
-        f.setColor(0x4D38BDF8);
+        f.setColor(light ? 0x330284C7 : 0x4D38BDF8);
         c.drawOval(new RectF(cx - 29 * SC, cy + 7 * SC, cx + 29 * SC, cy + 25 * SC), f);
         f.setStyle(Paint.Style.STROKE);
-        f.setColor(0xEEFFFFFF);
+        f.setColor(light ? 0xCC0369A1 : 0xEEFFFFFF);
         f.setStrokeWidth(Math.max(2.0f, 2.4f * SC));
         c.drawOval(new RectF(cx - 29 * SC, cy + 7 * SC, cx + 29 * SC, cy + 25 * SC), f);
 

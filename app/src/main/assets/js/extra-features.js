@@ -1614,23 +1614,23 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261221_1';
+const WHATS_NEW_REV = '20261221_3';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'mid_bold_sharp',
-    tag: 'PERBAIKAN',
-    title: 'Tampilan AT+MAPS Lebih Tebal & Tajam',
-    locPath: 'Tab Akun › Pengaturan › Pratinjau AT+MAPS',
-    desc: 'Huruf, border kartu EV, rel jalan 3D neon, chevron, grafik elevasi, dan ikon motor 3D GESITS di mode Teks & HUD (Rambu / Minimal / Touring EV) kini dipertebal dan ditingkatkan kontrasnya agar tetap tajam di layar MID siang hari.',
+    id: 'mid_hud_light_mode',
+    tag: 'BARU',
+    title: 'HUD Mode Terang (Jelas di Siang Hari)',
+    locPath: 'Tab Akun › Pengaturan › Tampilan peta di MID › HUD',
+    desc: 'Ketiga gaya HUD (Rambu, Minimal, Touring EV) kini memakai latar putih bersih dengan teks hitam tebal, rel jalan berwarna tegas, serta grafik elevasi garis tipis tanpa isian agar tajam di layar MID siang hari dan hemat karakter.',
     spotlightSel: '#midLivePreviewWrap',
     tabIdx: 3,
     tabName: 'akun',
     openFn: () => {
-      _markFeatureDiscovered('mid_bold_sharp');
+      _markFeatureDiscovered('mid_hud_light_mode');
       if(typeof openSettings === 'function') openSettings();
       setTimeout(() => {
         const el = document.getElementById('midLivePreviewWrap');
@@ -1645,33 +1645,19 @@ const WHATS_NEW_FEATURES = [
     }
   },
   {
-    id: 'at_nav_glitch_fix',
-    tag: 'PERBAIKAN',
-    title: 'Perbaikan Glitch Angka Menumpuk AT+NAV',
-    locPath: 'Layar MID AT+NAV (Otomatis)',
-    desc: 'Saat isi teks/angka AT+NAV berubah (misal dari jalan ke berhenti), aplikasi otomatis membersihkan baris dengan 20 spasi + jeda setelah frame AT+MAPS selesai serta mengurangi spam AT+TRIP agar karakter lama tidak lagi menumpuk.',
-    spotlightSel: '#midLivePreviewWrap',
-    tabIdx: 3,
-    tabName: 'akun',
-    openFn: () => {
-      _markFeatureDiscovered('at_nav_glitch_fix');
-      if(typeof openSettings === 'function') openSettings();
-    }
-  },
-  {
-    id: 'mid_live_preview',
+    id: 'mid_pure_map_toggle',
     tag: 'BARU',
-    title: 'Pratinjau Live, Tema & HUD Touring EV',
-    locPath: 'Tab Akun › Pengaturan › Tampilan peta di MID',
-    desc: 'Coba langsung 4 mode AT+MAPS (Penuh, Split, Teks Simetris, HUD Touring EV), 4 tema warna OLED, 3 ukuran teks, indikator LALU, dan badge spot komunitas terdekat.',
-    spotlightSel: '#midThemeRow',
+    title: 'Toggle Peta Murni vs Info Navigasi Lengkap',
+    locPath: 'Tab Akun › Pengaturan › Tambahan navigasi di peta',
+    desc: 'Pilih Peta Murni di mode Penuh atau Split saat bernavigasi untuk menyembunyikan bar bawah / meringkas panel kanan agar gambar peta jauh lebih tajam. Angka jarak paling atas di mode Split & Teks kini selalu putih.',
+    spotlightSel: '#midNavOverlayRow',
     tabIdx: 3,
     tabName: 'akun',
     openFn: () => {
-      _markFeatureDiscovered('mid_live_preview');
+      _markFeatureDiscovered('mid_pure_map_toggle');
       if(typeof openSettings === 'function') openSettings();
       setTimeout(() => {
-        const el = document.getElementById('midThemeRow');
+        const el = document.getElementById('midNavOverlayRow');
         if(el){
           el.scrollIntoView({ behavior:'smooth', block:'center' });
           el.classList.remove('feat-spotlight');

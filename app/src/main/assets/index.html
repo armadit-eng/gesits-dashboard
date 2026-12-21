@@ -5555,6 +5555,13 @@ window.uiSvg=function(name,size=14){
         <button type="button" data-v="hud" style="flex:1;padding:8px 6px;white-space:nowrap" onclick="setMapLayout('hud')">HUD</button>
       </div>
     </div>
+    <div class="dash-toggle-row" id="midNavOverlayRow">
+      <span class="dash-toggle-label">Tambahan navigasi di peta</span>
+      <div class="seg-mini" id="midNavOverlaySeg">
+        <button type="button" data-v="1" onclick="setMidNavOverlay(true)">Lengkap</button>
+        <button type="button" data-v="0" onclick="setMidNavOverlay(false)">Peta Murni</button>
+      </div>
+    </div>
     <div class="dash-toggle-row" id="midHudStyleRow" style="display:none;flex-direction:column;align-items:stretch;gap:6px">
       <span class="dash-toggle-label">Gaya HUD di MID</span>
       <div class="seg-mini" id="midHudStyleSeg" style="display:flex;width:100%">
@@ -5588,7 +5595,7 @@ window.uiSvg=function(name,size=14){
       </div>
     </div>
     <div class="uuid-tip">Bawah: titik rider digeser ke bawah peta supaya jalan yang akan dilalui terlihat lebih luas. Hanya berlaku saat navigasi; free ride tetap di tengah.</div>
-    <div class="uuid-tip"><b>Penuh</b>: peta penuh. <b>Split</b>: peta kiri + info kanan. <b>Teks</b>: panah putih besar simetris, rambu kecepatan kiri, peringatan/spot terdekat kanan, dan instruksi jelas di latar hitam OLED. <b>HUD</b>: jalur 3D neon mengikuti rute + motor 3D GESITS dengan 3 gaya: <b>Rambu</b>, <b>Minimal</b>, atau <b>Touring EV</b> (grafik elevasi, Wh/km, suhu motor &amp; SOC tiba).</div>
+    <div class="uuid-tip"><b>Penuh</b>: peta penuh. <b>Split</b>: peta kiri + info kanan. <b>Peta Murni</b> menyembunyikan bar navigasi bawah (Penuh) atau meringkas panel kanan (Split) saat navigasi agar peta jauh lebih tajam. <b>Teks</b>: panah putih besar simetris, jarak putih tajam, rambu kecepatan kiri &amp; spot terdekat kanan. <b>HUD</b>: <b>mode terang</b> berlatar putih bersih + teks hitam tebal (jelas di MID siang hari) dengan 3 gaya: <b>Rambu</b>, <b>Minimal</b>, atau <b>Touring EV</b>.</div>
     <div class="uuid-tip">Peta digambar langsung di Java (tidak lewat WebView): lebih ringan, tidak ikut telat saat Maps/aplikasi lain di depan atau layar terkunci. Hanya untuk provider peta <b>OSM</b>; provider lain / peta custom / mirror layar otomatis memakai cara lama. Butuh APK yang sudah memuat <code>NativeMapStreamer</code>.</div>
     <div class="prayer-card" id="prayerSettingsCard">
       <div class="dash-toggle-row" style="margin:0;padding:0;border:0">
