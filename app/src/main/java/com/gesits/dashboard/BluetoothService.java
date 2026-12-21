@@ -425,14 +425,21 @@ public class BluetoothService extends Service {
     private Thread  writerThread  = null;
     private volatile boolean writerRunning = false;
     private static final long WRITE_MIN_GAP_MS = 30; // jeda fisik antar tulisan byte
+    private static final long POST_MAPS_NAV_GAP_MS = 130; // beri waktu MID decode JPEG AT+MAPS sebelum AT+NAV
+    private static final long NAV_CLEAR_GAP_MS = 85; // beri waktu MID repaint baris kosong sebelum teks baru
+    private static final String NAV_CLEAR_CMD = "AT+NAV=\"                    \"\r\n";
     private volatile boolean mapsWriting = false;   // lagi menulis frame AT+MAPS ke socket
     private volatile long lastMapsWriteMs = 0;      // durasi tulis frame MAPS terakhir
+    private volatile long lastMapsFinishedAt = 0;   // timestamp selesai kirim AT+MAPS terakhir
+    private volatile String lastSentNavCmd = "";    // frame AT+NAV terakhir yang benar-benar tertulis
     private volatile long lastJsSendAt = 0;         // terakhir JS (foreground) kirim command
 
     private void startWriter() {
         stopWriter();
         writerRunning = true;
         writeQueue.clear();
+        lastSentNavCmd = "";
+        lastMapsFinishedAt = 0;
         writerThread = new Thread(() -> {
             long lastWriteAt = 0;
             while (writerRunning) {
@@ -443,21 +450,42 @@ public class BluetoothService extends Service {
                     break;
                 }
                 if (btOut == null) continue;
-                long wait = WRITE_MIN_GAP_MS - (System.currentTimeMillis() - lastWriteAt);
+                final boolean isMaps = cmd.startsWith("AT+MAPS=");
+                final boolean isNav = cmd.startsWith("AT+NAV=");
+                long minGap = WRITE_MIN_GAP_MS;
+                if (isNav && lastMapsFinishedAt > 0 && (System.currentTimeMillis() - lastMapsFinishedAt) < POST_MAPS_NAV_GAP_MS) {
+                    long extra = POST_MAPS_NAV_GAP_MS - (System.currentTimeMillis() - lastMapsFinishedAt);
+                    if (extra > 0) {
+                        try { Thread.sleep(extra); } catch (InterruptedException e) { break; }
+                    }
+                }
+                long wait = minGap - (System.currentTimeMillis() - lastWriteAt);
                 if (wait > 0) {
                     try { Thread.sleep(wait); } catch (InterruptedException e) { break; }
                 }
-                final boolean isMaps = cmd.startsWith("AT+MAPS=");
                 final long t0 = System.currentTimeMillis();
                 if (isMaps) mapsWriting = true;
                 try {
                     String full = cmd.endsWith("\r\n") ? cmd : cmd + "\r\n";
+                    // Workaround bug partial-redraw MID (angka AT+NAV menumpuk / glitch karakter sebelumnya):
+                    // saat isi AT+NAV berubah, bersihkan dulu dengan 20 spasi agar buffer glyph MID ter-clear penuh.
+                    if (isNav && !full.equals(NAV_CLEAR_CMD) && !lastSentNavCmd.isEmpty() && !full.equals(lastSentNavCmd)) {
+                        btOut.write(NAV_CLEAR_CMD.getBytes());
+                        btOut.flush();
+                        try { Thread.sleep(NAV_CLEAR_GAP_MS); } catch (InterruptedException e) { break; }
+                    }
                     btOut.write(full.getBytes());   // satu kali tulis: MID tidak mengenali frame yang dipotong
                     btOut.flush();
+                    if (isNav) lastSentNavCmd = full;
                 } catch (IOException e) {
                     Log.e(TAG, "Write failed: " + e.getMessage());
                 } finally {
-                    if (isMaps) { lastMapsWriteMs = System.currentTimeMillis() - t0; mapsWriting = false; }
+                    if (isMaps) {
+                        long end = System.currentTimeMillis();
+                        lastMapsWriteMs = end - t0;
+                        lastMapsFinishedAt = end;
+                        mapsWriting = false;
+                    }
                 }
                 lastWriteAt = System.currentTimeMillis();
                 BleCoex.markClassicWrite();   // beri tahu manager BLE bahwa jalur Classic sedang sibuk

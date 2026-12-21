@@ -12385,15 +12385,20 @@ function stopMapsStream(){
 }
 
 // ── AT+TRIP: sisa jarak (range), dikirim sering & independen dari AT+NAV ──
-let tripRangeTimer=null;
+let tripRangeTimer=null, _lastTripSent='', _lastTripSentAt=0;
 function startTripRangeSender(){
   if(tripRangeTimer) bgClearInterval(tripRangeTimer);
+  _lastTripSent = ''; _lastTripSentAt = 0;
   tripRangeTimer=bgSafeInterval(()=>{
     if(!isConnected) return;
-    sendCmd(`AT+TRIP="${lastRangeKm.toFixed(1)}"\r\n`);
-  }, 3000); // TRIP jarang berubah: cukup tiap 3 detik
+    const val = lastRangeKm.toFixed(1);
+    const now = Date.now();
+    if(val === _lastTripSent && (now - _lastTripSentAt) < 15000) return;
+    _lastTripSent = val; _lastTripSentAt = now;
+    sendCmd(`AT+TRIP="${val}"\r\n`);
+  }, 3000); // kirim segera bila berubah, atau keepalive tiap 15 detik
 }
-function stopTripRangeSender(){ if(tripRangeTimer){bgClearInterval(tripRangeTimer);tripRangeTimer=null;} }
+function stopTripRangeSender(){ if(tripRangeTimer){bgClearInterval(tripRangeTimer);tripRangeTimer=null;} _lastTripSent=''; _lastTripSentAt=0; }
 
 // ── HUD SEARCH (landscape mode) ──
 function toggleHudSearch(){

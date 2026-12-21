@@ -1614,23 +1614,23 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261220_3';
+const WHATS_NEW_REV = '20261221_1';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'mid_live_preview',
-    tag: 'BARU',
-    title: 'Pratinjau Live AT+MAPS di Pengaturan',
+    id: 'mid_bold_sharp',
+    tag: 'PERBAIKAN',
+    title: 'Tampilan AT+MAPS Lebih Tebal & Tajam',
     locPath: 'Tab Akun › Pengaturan › Pratinjau AT+MAPS',
-    desc: 'Lihat langsung hasil tampilan 350×225 OLED untuk semua mode (Penuh, Split, Teks, HUD), termasuk tema warna, ukuran teks, gaya HUD, dan spot terdekat sebelum dikirim ke motor.',
+    desc: 'Huruf, border kartu EV, rel jalan 3D neon, chevron, grafik elevasi, dan ikon motor 3D GESITS di mode Teks & HUD (Rambu / Minimal / Touring EV) kini dipertebal dan ditingkatkan kontrasnya agar tetap tajam di layar MID siang hari.',
     spotlightSel: '#midLivePreviewWrap',
     tabIdx: 3,
     tabName: 'akun',
     openFn: () => {
-      _markFeatureDiscovered('mid_live_preview');
+      _markFeatureDiscovered('mid_bold_sharp');
       if(typeof openSettings === 'function') openSettings();
       setTimeout(() => {
         const el = document.getElementById('midLivePreviewWrap');
@@ -1645,106 +1645,33 @@ const WHATS_NEW_FEATURES = [
     }
   },
   {
-    id: 'mid_text_sym_next',
-    tag: 'UPDATE',
-    title: 'Mode Teks Simetris & Indikator "LALU"',
-    locPath: 'Tab Akun › Pengaturan › Tampilan peta di MID › Teks',
-    desc: 'Tata letak Mode Teks OLED dirancang ulang simetris ala G Navi dengan panah besar di tengah, rambu batas saran kecepatan, dan pill "LALU" untuk belokan berikutnya (< 220 m).',
-    spotlightSel: '#mapLayoutSeg',
-    tabIdx: 3,
-    tabName: 'akun',
-    openFn: () => {
-      _markFeatureDiscovered('mid_text_sym_next');
-      if(typeof openSettings === 'function') openSettings();
-      setTimeout(() => {
-        const el = document.getElementById('mapLayoutSeg')?.closest('.dash-toggle-row');
-        if(el){
-          el.scrollIntoView({ behavior:'smooth', block:'center' });
-          el.classList.remove('feat-spotlight');
-          void el.offsetWidth;
-          el.classList.add('feat-spotlight');
-          setTimeout(() => el.classList.remove('feat-spotlight'), 2400);
-        }
-      }, 220);
-    }
-  },
-  {
-    id: 'mid_theme_scale',
-    tag: 'BARU',
-    title: 'Tema Warna & Ukuran Teks AT+MAPS',
-    locPath: 'Tab Akun › Pengaturan › Tema Warna & Ukuran Teks MID',
-    desc: 'Pilih 4 palet OLED kontras tinggi (Hijau-Cyan, Kuning Malam, Amber Touring, Putih Tajam) dan 3 ukuran teks (Normal, Besar, XL) agar nyaman terbaca di MID.',
-    spotlightSel: '#midThemeRow',
-    tabIdx: 3,
-    tabName: 'akun',
-    openFn: () => {
-      _markFeatureDiscovered('mid_theme_scale');
-      if(typeof openSettings === 'function') openSettings();
-      setTimeout(() => {
-        const el = document.getElementById('midThemeRow');
-        if(el){
-          el.scrollIntoView({ behavior:'smooth', block:'center' });
-          el.classList.remove('feat-spotlight');
-          void el.offsetWidth;
-          el.classList.add('feat-spotlight');
-          setTimeout(() => el.classList.remove('feat-spotlight'), 2400);
-        }
-      }, 220);
-    }
-  },
-  {
-    id: 'mid_hud_touring',
-    tag: 'BARU',
-    title: 'HUD Gaya ke-3: Touring EV',
-    locPath: 'Tab Akun › Pengaturan › Gaya HUD › Touring EV',
-    desc: 'Tambahan gaya HUD Touring EV dengan jalur 3D neon, grafik kemiringan elevasi di kanan, serta telemetri EV real-time (Wh/km, suhu MOT/INV °C, dan estimasi TIBA SOC%).',
-    spotlightSel: '#midHudStyleRow',
-    tabIdx: 3,
-    tabName: 'akun',
-    openFn: () => {
-      _markFeatureDiscovered('mid_hud_touring');
-      if(typeof openSettings === 'function') openSettings();
-      setTimeout(() => {
-        const el = document.getElementById('midHudStyleRow') || document.getElementById('mapLayoutSeg');
-        if(el){
-          el.scrollIntoView({ behavior:'smooth', block:'center' });
-          el.classList.remove('feat-spotlight');
-          void el.offsetWidth;
-          el.classList.add('feat-spotlight');
-          setTimeout(() => el.classList.remove('feat-spotlight'), 2400);
-        }
-      }, 220);
-    }
-  },
-  {
-    id: 'mid_near_spot_badge',
-    tag: 'BARU',
-    title: 'Badge Spot Komunitas Terdekat di MID',
-    locPath: 'Tab Navigasi › Bengkel & Spot Komunitas → AT+MAPS',
-    desc: 'Menampilkan SPKLU, Bengkel EV, Tambal Ban, atau Mushola terdekat langsung di layar AT+MAPS. Saat waktu sholat tinggal ≤ 25 menit, Mushola diprioritaskan otomatis.',
+    id: 'at_nav_glitch_fix',
+    tag: 'PERBAIKAN',
+    title: 'Perbaikan Glitch Angka Menumpuk AT+NAV',
+    locPath: 'Layar MID AT+NAV (Otomatis)',
+    desc: 'Saat isi teks/angka AT+NAV berubah (misal dari jalan ke berhenti), aplikasi otomatis membersihkan baris dengan 20 spasi + jeda setelah frame AT+MAPS selesai serta mengurangi spam AT+TRIP agar karakter lama tidak lagi menumpuk.',
     spotlightSel: '#midLivePreviewWrap',
     tabIdx: 3,
     tabName: 'akun',
     openFn: () => {
-      _markFeatureDiscovered('mid_near_spot_badge');
-      switchTab('navigasi', document.querySelectorAll('.tab')[2]);
-      setTimeout(() => { if(typeof openCommunitySpotsSheet === 'function') openCommunitySpotsSheet(); }, 220);
+      _markFeatureDiscovered('at_nav_glitch_fix');
+      if(typeof openSettings === 'function') openSettings();
     }
   },
   {
-    id: 'prayer_alert',
+    id: 'mid_live_preview',
     tag: 'BARU',
-    title: 'Pengingat Waktu Sholat Offline',
-    locPath: 'Tab Akun › Pengaturan › Pengingat Waktu Sholat',
-    desc: 'Jadwal 5 waktu standar Kemenag RI langsung dari GPS tanpa kuota, lengkap dengan suara TTS, ikon bulan sabit di AT+MAPS, dan tombol cepat Cari Mushola.',
-    spotlightSel: '#prayerSettingsCard',
+    title: 'Pratinjau Live, Tema & HUD Touring EV',
+    locPath: 'Tab Akun › Pengaturan › Tampilan peta di MID',
+    desc: 'Coba langsung 4 mode AT+MAPS (Penuh, Split, Teks Simetris, HUD Touring EV), 4 tema warna OLED, 3 ukuran teks, indikator LALU, dan badge spot komunitas terdekat.',
+    spotlightSel: '#midThemeRow',
     tabIdx: 3,
     tabName: 'akun',
     openFn: () => {
-      _markFeatureDiscovered('prayer_alert');
+      _markFeatureDiscovered('mid_live_preview');
       if(typeof openSettings === 'function') openSettings();
       setTimeout(() => {
-        const el = document.getElementById('prayerSettingsCard');
+        const el = document.getElementById('midThemeRow');
         if(el){
           el.scrollIntoView({ behavior:'smooth', block:'center' });
           el.classList.remove('feat-spotlight');

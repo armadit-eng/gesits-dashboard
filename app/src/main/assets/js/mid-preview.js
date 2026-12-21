@@ -129,14 +129,14 @@
   function _drawScooter(ctx, cx, cy, sc){
     ctx.save();
     // Ground oval
-    ctx.fillStyle = 'rgba(56,189,248,0.20)';
-    ctx.beginPath(); ctx.ellipse(cx, cy + 16*sc, 26*sc, 8*sc, 0, 0, Math.PI*2); ctx.fill();
-    ctx.strokeStyle = 'rgba(56,189,248,0.72)'; ctx.lineWidth = 1.4*sc; ctx.stroke();
+    ctx.fillStyle = 'rgba(56,189,248,0.32)';
+    ctx.beginPath(); ctx.ellipse(cx, cy + 16*sc, 29*sc, 9*sc, 0, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 2.4*sc; ctx.stroke();
 
     const rc = _getRiderCanvas();
     if(rc){
-      const sz = 72 * sc;
-      ctx.drawImage(rc, cx - sz*0.5, cy - sz*0.70, sz, sz);
+      const sz = 86 * sc;
+      ctx.drawImage(rc, cx - sz*0.5, cy - sz*0.72, sz, sz);
       ctx.restore();
       return;
     }
@@ -145,7 +145,7 @@
     ctx.fillStyle = '#F1F5F9'; _rr(ctx, cx-12*sc, cy-11*sc, 24*sc, 19*sc, 6*sc); ctx.fill();
     ctx.fillStyle = '#EF4444'; _rr(ctx, cx-8.5*sc, cy-5*sc, 17*sc, 4.5*sc, 2*sc); ctx.fill();
     ctx.fillStyle = '#1E293B'; _rr(ctx, cx-9*sc, cy-15*sc, 18*sc, 10*sc, 4*sc); ctx.fill();
-    ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.4*sc; ctx.lineCap = 'round';
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.6*sc; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(cx-16*sc, cy-22*sc); ctx.lineTo(cx+16*sc, cy-22*sc); ctx.stroke();
     ctx.fillStyle = '#64748B'; _rr(ctx, cx-10*sc, cy-27*sc, 20*sc, 17*sc, 6*sc); ctx.fill();
     ctx.fillStyle = '#CBD5E1'; ctx.beginPath(); ctx.arc(cx, cy-33*sc, 8.5*sc, 0, Math.PI*2); ctx.fill();
@@ -154,15 +154,15 @@
 
   function _drawNextTurnPill(ctx, x, y, sc, th, nextLabel, dir){
     ctx.save();
-    const w = 68 * sc, h = 21 * sc;
-    _rr(ctx, x, y, w, h, 10 * sc);
-    ctx.fillStyle = 'rgba(15,23,42,0.92)'; ctx.fill();
-    ctx.strokeStyle = th.accent; ctx.lineWidth = 1.2; ctx.stroke();
-    ctx.fillStyle = '#94A3B8'; ctx.font = '800 8.5px system-ui,sans-serif';
+    const w = 78 * sc, h = 24 * sc;
+    _rr(ctx, x, y, w, h, 11 * sc);
+    ctx.fillStyle = '#0E1D2E'; ctx.fill();
+    ctx.strokeStyle = th.accent; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.fillStyle = '#FFFFFF'; ctx.font = '900 9.6px system-ui,sans-serif';
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText('LALU', x + 7*sc, y + h/2 + 0.5);
-    _drawRightArrow(ctx, x + 40*sc, y + h/2, 6.2*sc, th.text, th.accent, 0.4, dir || 'left');
-    ctx.fillStyle = th.meta; ctx.font = '800 8.5px system-ui,sans-serif';
+    ctx.fillText('LALU', x + 6.5*sc, y + h/2 + 0.5);
+    _drawRightArrow(ctx, x + 44*sc, y + h/2, 7.2*sc, '#FFFFFF', th.accent, 0.8, dir || 'left');
+    ctx.fillStyle = th.meta; ctx.font = '900 9.6px system-ui,sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText(nextLabel || '90m', x + w - 6*sc, y + h/2 + 0.5);
     ctx.restore();
@@ -183,25 +183,28 @@
     const tag = spot.tag || 'MUSHOLA';
     const dtxt = spot.distTxt || '350m';
     ctx.save();
-    ctx.font = '800 9px system-ui,sans-serif';
-    const w = Math.min(92, Math.max(66, Math.max(ctx.measureText(tag).width, ctx.measureText(dtxt).width) + 22));
-    const h = 34;
+    ctx.font = '900 10.2px system-ui,sans-serif';
+    const tw = ctx.measureText(tag).width;
+    ctx.font = '900 13px system-ui,sans-serif';
+    const dw = ctx.measureText(dtxt).width;
+    const w = Math.min(100, Math.max(76, Math.max(tw, dw) + 24));
+    const h = 40;
     const x = cx - w/2;
     _rr(ctx, x, y, w, h, 9);
-    ctx.fillStyle = 'rgba(10,16,24,0.92)'; ctx.fill();
-    ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#0E1D2E'; ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.stroke();
     if(isMushola){
-      _drawMoonIcon(ctx, x + 11, y + 11, 5.2, col, '#0A1018');
+      _drawMoonIcon(ctx, x + 11.5, y + 12.5, 5.4, col, '#0E1D2E');
     } else {
       ctx.fillStyle = col;
-      ctx.beginPath(); ctx.arc(x + 11, y + 11, 4.2, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 11.5, y + 12.5, 4.8, 0, Math.PI*2); ctx.fill();
     }
-    ctx.fillStyle = '#FFFFFF'; ctx.font = '800 8.5px system-ui,sans-serif';
+    ctx.fillStyle = '#FFFFFF'; ctx.font = '900 10.2px system-ui,sans-serif';
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(_ellipsize(ctx, tag, w - 21), x + 19, y + 11.5);
-    ctx.fillStyle = col; ctx.font = '900 10px system-ui,sans-serif';
+    ctx.fillText(_ellipsize(ctx, tag, w - 22), x + 20, y + 12.5);
+    ctx.fillStyle = col; ctx.font = '900 13px system-ui,sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(dtxt, cx, y + 25);
+    ctx.fillText(dtxt, cx, y + 29);
     ctx.restore();
   }
 
@@ -339,61 +342,54 @@
 
   function _drawTextPreview(ctx, st, th, k){
     ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = th.accent; ctx.fillRect(0, 0, W, 3.5);
+    ctx.fillStyle = th.accent; ctx.fillRect(0, 0, W, 5);
 
-    // Top centered meta (G Navi style)
     ctx.fillStyle = th.topMeta; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = '800 13px system-ui,sans-serif';
+    ctx.font = '900 15px system-ui,sans-serif';
     ctx.fillText(st.topMeta, W/2, 20);
 
-    // Giant centered white arrow
-    _drawRightArrow(ctx, W/2, 66, 29, '#FFFFFF', th.accent, 1.0, 'right');
+    _drawRightArrow(ctx, W/2, 66, 33, '#FFFFFF', th.accent, 2.0, 'right');
 
-    // Bold distance right below arrow
     ctx.fillStyle = th.dist;
-    ctx.font = `900 ${Math.min(34, Math.round(28*k))}px system-ui,sans-serif`;
+    ctx.font = `900 ${Math.min(40, Math.round(34*k))}px system-ui,sans-serif`;
     ctx.fillText(st.distTxt, W/2, 114);
 
     // Left: Red advisory ring + overlapping blue speed circle
-    const sx = 48, sy = 76, sr = 21;
+    const sx = 47, sy = 74, sr = 23;
     ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI*2); ctx.fill();
-    ctx.strokeStyle = '#E53935'; ctx.lineWidth = 4.6; ctx.beginPath(); ctx.arc(sx, sy, sr - 2, 0, Math.PI*2); ctx.stroke();
-    ctx.fillStyle = '#111827'; ctx.font = '900 16px system-ui,sans-serif';
+    ctx.strokeStyle = '#FF2E2E'; ctx.lineWidth = 5.4; ctx.beginPath(); ctx.arc(sx, sy, sr - 2.4, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = '#0A0A0A'; ctx.font = '900 19px system-ui,sans-serif';
     ctx.fillText(String(st.advSpd), sx, sy + 1);
 
-    const bx = 76, by = 54, br = 15;
-    ctx.fillStyle = '#1976D2'; ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI*2); ctx.fill();
-    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.4; ctx.stroke();
-    ctx.fillStyle = '#FFFFFF'; ctx.font = '900 11.5px system-ui,sans-serif';
+    const bx = 77, by = 52, br = 16.5;
+    ctx.fillStyle = '#1565C0'; ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.fillStyle = '#FFFFFF'; ctx.font = '900 13.5px system-ui,sans-serif';
     ctx.fillText(String(st.spd), bx, by + 0.5);
 
-    // Next turn pill below left/center
-    _drawNextTurnPill(ctx, 18, 104, 0.94, th, st.nextTurn.distTxt, st.nextTurn.dir);
+    _drawNextTurnPill(ctx, 12, 104, 0.96, th, st.nextTurn.distTxt, st.nextTurn.dir);
 
-    // Right: Nearest community spot badge + prayer note pill
-    _drawSpotPill(ctx, W - 52, 48, st.spot);
+    _drawSpotPill(ctx, W - 52, 50, st.spot);
     if(st.prayerNote){
-      _rr(ctx, W - 98, 90, 90, 20, 10);
-      ctx.fillStyle = 'rgba(16,185,129,0.20)'; ctx.fill();
-      ctx.strokeStyle = '#10B981'; ctx.lineWidth = 1.1; ctx.stroke();
-      ctx.fillStyle = '#6EE7B7'; ctx.font = '800 8.5px system-ui,sans-serif';
-      ctx.fillText(_ellipsize(ctx, st.prayerNote, 80), W - 53, 100.5);
+      _rr(ctx, W - 102, 95, 96, 22, 11);
+      ctx.fillStyle = '#0E1D2E'; ctx.fill();
+      ctx.strokeStyle = '#10B981'; ctx.lineWidth = 2.0; ctx.stroke();
+      ctx.fillStyle = '#6EE7B7'; ctx.font = '900 9.6px system-ui,sans-serif';
+      ctx.fillText(_ellipsize(ctx, st.prayerNote, 84), W - 54, 106.5);
     }
 
-    // Center bright instruction (up to 2 lines)
     ctx.fillStyle = th.text;
-    ctx.font = `800 ${Math.min(20, Math.round(16.5*k))}px system-ui,sans-serif`;
-    const lines = _wrapLines(ctx, st.instr, W - 36, 2);
+    ctx.font = `900 ${Math.min(22, Math.round(18.5*k))}px system-ui,sans-serif`;
+    const lines = _wrapLines(ctx, st.instr, W - 26, 2);
     if(lines.length === 1){
       ctx.fillText(lines[0], W/2, 158);
     } else {
       ctx.fillText(lines[0], W/2, 148);
-      ctx.fillText(lines[1], W/2, 170);
+      ctx.fillText(lines[1], W/2, 171);
     }
 
-    // Bottom ETA line
-    ctx.fillStyle = '#1F2F3D'; ctx.fillRect(28, 190, W - 56, 1);
-    ctx.fillStyle = th.meta; ctx.font = '800 13.5px system-ui,sans-serif';
+    ctx.fillStyle = '#334E68'; ctx.fillRect(20, 189, W - 40, 2);
+    ctx.fillStyle = th.meta; ctx.font = '900 15.5px system-ui,sans-serif';
     ctx.fillText(st.etaFoot, W/2, 207);
   }
 
@@ -402,22 +398,22 @@
     const minimal = st.hudStyle === 'minimal';
     const touring = st.hudStyle === 'touring';
 
-    // Side arcs (speed left, SOC right)
-    ctx.lineCap = 'round'; ctx.lineWidth = 3.8;
-    ctx.strokeStyle = '#14212C';
+    // Thick side arcs (speed left, SOC right)
+    ctx.lineCap = 'round'; ctx.lineWidth = 5.6;
+    ctx.strokeStyle = '#283E52';
     ctx.beginPath(); ctx.arc(46, 115, 38, Math.PI*0.78, Math.PI*1.22); ctx.stroke();
     ctx.strokeStyle = th.meta;
     ctx.beginPath(); ctx.arc(46, 115, 38, Math.PI*0.92, Math.PI*1.22); ctx.stroke();
 
-    ctx.strokeStyle = '#14212C';
+    ctx.strokeStyle = '#283E52';
     ctx.beginPath(); ctx.arc(W - 46, 115, 38, -Math.PI*0.22, Math.PI*0.22); ctx.stroke();
     ctx.strokeStyle = th.accent;
     ctx.beginPath(); ctx.arc(W - 46, 115, 38, -Math.PI*0.14, Math.PI*0.22); ctx.stroke();
 
-    // 3D curved neon road
-    const bL = W/2 - 62, bR = W/2 + 62, bY = H - 27;
-    const tCX = W/2 + 24, tL = tCX - 14, tR = tCX + 14, tY = 74;
-    const cLX = W/2 - 21, cRX = W/2 + 35, cY = 128;
+    // Wider, thicker 3D neon road
+    const bL = W/2 - 66, bR = W/2 + 66, bY = H - 28;
+    const tCX = W/2 + 22, tL = tCX - 18, tR = tCX + 18, tY = 74;
+    const cLX = W/2 - 23, cRX = W/2 + 37, cY = 128;
 
     ctx.beginPath();
     ctx.moveTo(bL, bY); ctx.quadraticCurveTo(cLX, cY, tL, tY);
@@ -426,31 +422,31 @@
     ctx.fillStyle = th.roadFill; ctx.fill();
 
     if(!minimal){
-      ctx.strokeStyle = th.lane; ctx.lineWidth = 1.3;
+      ctx.strokeStyle = th.lane; ctx.lineWidth = 2.2;
       [-1, 1].forEach(lane => {
         ctx.beginPath();
-        ctx.moveTo(W/2 + lane*26, bY);
-        ctx.quadraticCurveTo(W/2 + lane*12 + 7, cY, tCX + lane*5.5, tY);
+        ctx.moveTo(W/2 + lane*28, bY);
+        ctx.quadraticCurveTo(W/2 + lane*13 + 7, cY, tCX + lane*7, tY);
         ctx.stroke();
       });
     }
 
-    ctx.strokeStyle = th.roadGlow; ctx.lineWidth = 8.5;
+    ctx.strokeStyle = th.accent; ctx.lineWidth = 5.8;
     ctx.beginPath(); ctx.moveTo(bL, bY); ctx.quadraticCurveTo(cLX, cY, tL, tY); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(bR, bY); ctx.quadraticCurveTo(cRX, cY, tR, tY); ctx.stroke();
-    ctx.strokeStyle = th.accent; ctx.lineWidth = 3;
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(bL, bY); ctx.quadraticCurveTo(cLX, cY, tL, tY); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(bR, bY); ctx.quadraticCurveTo(cRX, cY, tR, tY); ctx.stroke();
 
-    // Forward chevrons
+    // Bold forward chevrons
     for(let i = 0; i < 3; i++){
       const t = 0.28 + i * 0.25;
       const omt = 1 - t;
       const cx = omt*omt*(W/2) + 2*omt*t*(W/2 + 7) + t*t*tCX;
       const cy = omt*omt*bY + 2*omt*t*cY + t*t*tY;
-      const cw = 19 - 10*t, ch = 9 - 4.5*t;
-      ctx.strokeStyle = `rgba(${th.chev},${(0.55 + (1-t)*0.45).toFixed(2)})`;
-      ctx.lineWidth = 3 - 1.2*t; ctx.lineJoin = 'round';
+      const cw = 21 - 10*t, ch = 10 - 4.5*t;
+      ctx.strokeStyle = i === 0 ? '#FFFFFF' : th.accent;
+      ctx.lineWidth = 4.8 - 1.4*t; ctx.lineJoin = 'round';
       ctx.beginPath();
       ctx.moveTo(cx - cw, cy + ch*0.45);
       ctx.lineTo(cx, cy - ch*0.55);
@@ -458,99 +454,93 @@
       ctx.stroke();
     }
 
-    // 3D GESITS rider
-    _drawScooter(ctx, W/2, 168, 0.96);
+    _drawScooter(ctx, W/2, 166, 0.96);
 
-    // Header: arrow + distance + road + Next Turn pill
-    ctx.font = `900 ${Math.min(30, Math.round(25*k))}px system-ui,sans-serif`;
+    // Header: bold arrow + distance + road + Next Turn pill
+    ctx.font = `900 ${Math.min(34, Math.round(29*k))}px system-ui,sans-serif`;
     const dw = ctx.measureText(st.distTxt).width;
-    const startX = (W - (34 + dw)) / 2;
-    _drawRightArrow(ctx, startX + 12, 24, 13.5, '#FFFFFF', th.accent, 0.9, 'right');
+    const startX = Math.max(18, (W - 84 - (42 + dw)) / 2);
+    _drawRightArrow(ctx, startX + 14, 25, 16.5, '#FFFFFF', th.accent, 1.6, 'right');
     ctx.fillStyle = th.dist; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(st.distTxt, startX + 32, 25);
+    ctx.fillText(st.distTxt, startX + 42, 26);
 
     ctx.fillStyle = th.text; ctx.textAlign = 'center';
-    ctx.font = '800 13.5px system-ui,sans-serif';
-    ctx.fillText(_ellipsize(ctx, st.road, W - 110), W/2, 52);
+    ctx.font = '900 15.8px system-ui,sans-serif';
+    ctx.fillText(_ellipsize(ctx, st.road, W - 40), W/2, 54);
 
-    _drawNextTurnPill(ctx, W - 78, 12, 0.9, th, st.nextTurn.distTxt, st.nextTurn.dir);
+    _drawNextTurnPill(ctx, W - 84, 11, 0.96, th, st.nextTurn.distTxt, st.nextTurn.dir);
 
     if(touring){
-      // Left EV telemetry chips
       const chips = [
-        { k: 'EFISIENSI', v: st.eff + ' Wh/km', c: th.accent },
-        { k: 'MOT / INV', v: st.tmot + '° / ' + st.tinv + '°', c: '#FBBF24' },
-        { k: 'TIBA SOC',  v: st.arrSoc + '%', c: th.meta }
+        { k: 'EFF',     v: st.eff + ' Wh/km', c: th.accent },
+        { k: 'MOT/INV', v: st.tmot + '°/' + st.tinv + '°', c: '#FFD54F' },
+        { k: 'TIBA SOC',v: st.arrSoc + '%', c: th.meta }
       ];
       chips.forEach((ch, idx) => {
-        const y = 74 + idx * 34;
-        _rr(ctx, 14, y, 86, 29, 8);
-        ctx.fillStyle = 'rgba(11,22,32,0.92)'; ctx.fill();
-        ctx.strokeStyle = ch.c; ctx.lineWidth = 1.2; ctx.stroke();
-        ctx.fillStyle = '#94A3B8'; ctx.font = '800 7.5px system-ui,sans-serif';
-        ctx.textAlign = 'left'; ctx.fillText(ch.k, 21, y + 9);
-        ctx.fillStyle = ch.c; ctx.font = '900 11px system-ui,sans-serif';
-        ctx.fillText(ch.v, 21, y + 21);
+        const y = 72 + idx * 38;
+        _rr(ctx, 10, y, 100, 34, 8);
+        ctx.fillStyle = '#0E1D2E'; ctx.fill();
+        ctx.strokeStyle = ch.c; ctx.lineWidth = 2.3; ctx.stroke();
+        ctx.fillStyle = '#FFFFFF'; ctx.font = '900 9.6px system-ui,sans-serif';
+        ctx.textAlign = 'left'; ctx.fillText(ch.k, 17, y + 10);
+        ctx.fillStyle = ch.c; ctx.font = '900 14.2px system-ui,sans-serif';
+        ctx.fillText(ch.v, 17, y + 23.5);
       });
-      // Compact speed pill
-      _rr(ctx, 14, 176, 62, 24, 12);
-      ctx.fillStyle = '#1976D2'; ctx.fill();
-      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.2; ctx.stroke();
-      ctx.fillStyle = '#FFFFFF'; ctx.font = '900 11px system-ui,sans-serif';
-      ctx.textAlign = 'center'; ctx.fillText(st.spd + ' km/h', 45, 188.5);
+      _rr(ctx, 10, 187, 80, 25, 12);
+      ctx.fillStyle = '#1565C0'; ctx.fill();
+      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.fillStyle = '#FFFFFF'; ctx.font = '900 13px system-ui,sans-serif';
+      ctx.textAlign = 'center'; ctx.fillText(st.spd + ' km/h', 50, 200);
 
-      // Right mini elevation slope graph
-      const gx = W - 102, gy = 74, gw = 88, gh = 74;
+      // Bold right mini elevation slope graph
+      const gx = W - 110, gy = 72, gw = 100, gh = 76;
       _rr(ctx, gx, gy, gw, gh, 9);
-      ctx.fillStyle = 'rgba(11,22,32,0.92)'; ctx.fill();
-      ctx.strokeStyle = th.accent; ctx.lineWidth = 1.2; ctx.stroke();
-      ctx.fillStyle = '#CBD5E1'; ctx.font = '800 8px system-ui,sans-serif';
-      ctx.textAlign = 'left'; ctx.fillText('ELEVASI +4%', gx + 7, gy + 11);
+      ctx.fillStyle = '#0E1D2E'; ctx.fill();
+      ctx.strokeStyle = th.accent; ctx.lineWidth = 2.3; ctx.stroke();
+      ctx.fillStyle = '#FFFFFF'; ctx.font = '900 10.5px system-ui,sans-serif';
+      ctx.textAlign = 'left'; ctx.fillText('ELEV +4%', gx + 8, gy + 12.5);
       const pts = [0.76,0.68,0.64,0.48,0.34,0.28,0.38,0.52,0.42,0.24];
       ctx.beginPath();
-      ctx.moveTo(gx + 7, gy + gh - 8);
+      ctx.moveTo(gx + 8, gy + gh - 9);
       pts.forEach((v, i) => {
-        ctx.lineTo(gx + 7 + (gw - 14) * (i / (pts.length - 1)), gy + 20 + v * (gh - 28));
+        ctx.lineTo(gx + 8 + (gw - 16) * (i / (pts.length - 1)), gy + 24 + v * (gh - 33));
       });
-      ctx.lineTo(gx + gw - 7, gy + gh - 8);
+      ctx.lineTo(gx + gw - 8, gy + gh - 9);
       ctx.closePath();
       ctx.fillStyle = th.roadGlow; ctx.fill();
       ctx.beginPath();
       pts.forEach((v, i) => {
-        const px = gx + 7 + (gw - 14) * (i / (pts.length - 1));
-        const py = gy + 20 + v * (gh - 28);
+        const px = gx + 8 + (gw - 16) * (i / (pts.length - 1));
+        const py = gy + 24 + v * (gh - 33);
         if(i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       });
-      ctx.strokeStyle = th.accent; ctx.lineWidth = 2.6; ctx.stroke();
-      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(gx + 7, gy + 20 + pts[0]*(gh - 28), 3, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = th.accent; ctx.lineWidth = 4.6; ctx.stroke();
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(gx + 8, gy + 24 + pts[0]*(gh - 33), 4.5, 0, Math.PI*2); ctx.fill();
 
-      // Right bottom spot badge
-      _drawSpotPill(ctx, W - 58, 156, st.spot);
+      _drawSpotPill(ctx, W - 60, 154, st.spot);
     } else if(!minimal){
-      // Rambu style: left speed + red ring, right spot badge + TIBA SOC
-      ctx.fillStyle = '#1976D2'; ctx.beginPath(); ctx.arc(54, 152, 24, 0, Math.PI*2); ctx.fill();
-      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.font = '900 19px system-ui,sans-serif';
+      ctx.fillStyle = '#1565C0'; ctx.beginPath(); ctx.arc(54, 152, 26, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.font = '900 22px system-ui,sans-serif';
       ctx.fillText(String(st.spd), 54, 149);
-      ctx.fillStyle = '#E3F2FD'; ctx.font = '800 8px system-ui,sans-serif';
-      ctx.fillText('km/h', 54, 164);
+      ctx.fillStyle = '#FFFFFF'; ctx.font = '900 9.5px system-ui,sans-serif';
+      ctx.fillText('km/h', 54, 165);
 
-      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(46, 98, 20, 0, Math.PI*2); ctx.fill();
-      ctx.strokeStyle = '#E53935'; ctx.lineWidth = 4.4; ctx.beginPath(); ctx.arc(46, 98, 18, 0, Math.PI*2); ctx.stroke();
-      ctx.fillStyle = '#111827'; ctx.font = '900 16px system-ui,sans-serif';
-      ctx.fillText(String(st.advSpd), 46, 99);
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(46, 96, 22, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#FF2E2E'; ctx.lineWidth = 5.2; ctx.beginPath(); ctx.arc(46, 96, 19.7, 0, Math.PI*2); ctx.stroke();
+      ctx.fillStyle = '#0A0A0A'; ctx.font = '900 19px system-ui,sans-serif';
+      ctx.fillText(String(st.advSpd), 46, 97);
 
-      _drawSpotPill(ctx, W - 52, 86, st.spot);
+      _drawSpotPill(ctx, W - 54, 84, st.spot);
 
-      _rr(ctx, W - 92, 132, 78, 22, 11);
-      ctx.fillStyle = 'rgba(11,22,32,0.92)'; ctx.fill();
-      ctx.strokeStyle = th.accent; ctx.lineWidth = 1.1; ctx.stroke();
-      ctx.fillStyle = th.accent; ctx.font = '800 9.5px system-ui,sans-serif';
-      ctx.fillText('TIBA ' + st.arrSoc + '%', W - 53, 143.5);
+      _rr(ctx, W - 96, 134, 84, 25, 10);
+      ctx.fillStyle = '#0E1D2E'; ctx.fill();
+      ctx.strokeStyle = th.accent; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.fillStyle = th.accent; ctx.font = '900 12px system-ui,sans-serif';
+      ctx.fillText('TIBA ' + st.arrSoc + '%', W - 54, 147);
     }
 
-    // Footer
-    ctx.fillStyle = '#E2E8F0'; ctx.textAlign = 'center'; ctx.font = '700 11.5px system-ui,sans-serif';
+    ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.font = '900 14.5px system-ui,sans-serif';
     ctx.fillText('7 mnt · 3.4 km · 15:10', W/2, H - 12);
   }
 
