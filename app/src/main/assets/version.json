@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.162",
-  "versionCode": 143,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.162/GesitsDashboard-v1.0.1.162-vc143-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.162",
-  "notes": "- Improve AT+MAPS and AT+NAV display contrast"
+  "version": "1.0.1.163",
+  "versionCode": 144,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.163/GesitsDashboard-v1.0.1.163-vc144-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.163",
+  "notes": "- Add MID HUD light mode and native bridge support"
 }
