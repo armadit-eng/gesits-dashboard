@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.164",
-  "versionCode": 145,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.164/GesitsDashboard-v1.0.1.164-vc145-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.164",
-  "notes": "- Update bluetooth description and refactor app core and features"
+  "version": "1.0.1.165",
+  "versionCode": 146,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.165/GesitsDashboard-v1.0.1.165-vc146-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.165",
+  "notes": "- Add public transit schedule integration"
 }
