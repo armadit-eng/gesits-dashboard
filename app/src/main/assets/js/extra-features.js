@@ -1614,34 +1614,24 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261221_4';
+const WHATS_NEW_REV = '20261221_5';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'mid_settings_cleanup',
+    id: 'public_transit',
     tag: 'BARU',
-    title: 'Pengaturan Layar MID Lebih Rapi',
-    locPath: 'Tab Akun › Pengaturan › Layar MID & Peta',
-    desc: 'Pratinjau dan kontrol utama kini berada paling atas dengan bahasa yang lebih sederhana. Opsi tambahan seperti rotasi info, pengaturan lanjutan peta, dan layar tambahan dirapikan ke dalam lipatan terpisah.',
-    spotlightSel: '#setSecMid',
+    title: 'Jadwal KRL, Transjakarta, MRT/LRT & KAI',
+    locPath: 'Tab Akun › Perjalanan › Jadwal Transit',
+    desc: 'Cari stasiun & halte terdekat dari GPS, tandai favorit, lihat jadwal keberangkatan dari sumber komunitas terbuka (tersimpan di HP saat sinyal turun), lalu langsung arahkan rute motor ke lokasi park & ride.',
+    spotlightSel: '#akunTransitCard',
     tabIdx: 3,
     tabName: 'akun',
     openFn: () => {
-      _markFeatureDiscovered('mid_settings_cleanup');
-      if(typeof openSettings === 'function') openSettings();
-      setTimeout(() => {
-        const el = document.getElementById('midLivePreviewWrap') || document.getElementById('setSecMid');
-        if(el){
-          el.scrollIntoView({ behavior:'smooth', block:'center' });
-          el.classList.remove('feat-spotlight');
-          void el.offsetWidth;
-          el.classList.add('feat-spotlight');
-          setTimeout(() => el.classList.remove('feat-spotlight'), 2400);
-        }
-      }, 220);
+      _markFeatureDiscovered('public_transit');
+      if(typeof openTransitModal === 'function') openTransitModal();
     }
   }
 ];

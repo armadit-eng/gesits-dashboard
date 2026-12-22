@@ -3744,7 +3744,7 @@ function motoImgFallback(img){
 
   <div class="akun-section">
     <div class="akun-section-title">PERJALANAN</div>
-    <div class="akun-grid cols-3">
+    <div class="akun-grid cols-4">
       <div class="akun-card" onclick="openTripHistory()">
         <div class="akun-card-ico" style="background:rgba(41,182,246,.14);color:#29b6f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
         <div><div class="akun-card-title">Riwayat Perjalanan</div><div class="akun-card-sub">Lihat riwayat &amp; statistik perjalanan Anda</div></div>
@@ -3760,6 +3760,11 @@ function motoImgFallback(img){
       <div class="akun-card" onclick="openRangeCalcModal()">
         <div class="akun-card-ico" style="background:rgba(105,240,174,.14);color:#69f0ae"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></div>
         <div><div class="akun-card-title">Kalkulator Jarak</div><div class="akun-card-sub">Estimasi jarak tempuh &amp; eco speed</div></div>
+        <div class="akun-card-chev">›</div>
+      </div>
+      <div class="akun-card" id="akunTransitCard" onclick="openTransitModal()">
+        <div class="akun-card-ico" style="background:rgba(2,132,199,.15);color:#38bdf8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16"/><path d="M8 17l-2 4"/><path d="M16 17l2 4"/><circle cx="8.5" cy="14" r="1"/><circle cx="15.5" cy="14" r="1"/></svg></div>
+        <div><div class="akun-card-title">Jadwal Transit<span class="feat-new-pill" data-feat-badge="public_transit">Baru</span></div><div class="akun-card-sub">KRL, Transjakarta, MRT, LRT &amp; KAI</div></div>
         <div class="akun-card-chev">›</div>
       </div>
     </div>
@@ -6869,6 +6874,16 @@ const APP_VERSION_CODE = 145;
   </div>
 </div>
 
+<div class="np-sheet-bg" id="transitSheet" onclick="if(event.target===this)closeNpSheet('transitSheet')">
+  <div class="np-sheet">
+    <div class="np-sheet-hdr">
+      <div class="np-sheet-title"><span class="ui-ico" style="color:#38bdf8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16"/><path d="M8 17l-2 4"/><path d="M16 17l2 4"/><circle cx="8.5" cy="14" r="1"/><circle cx="15.5" cy="14" r="1"/></svg></span>Jadwal Transportasi Publik</div>
+      <button type="button" class="np-sheet-close" onclick="closeNpSheet('transitSheet')">✕</button>
+    </div>
+    <div class="np-sheet-body" id="transitSheetBody"></div>
+  </div>
+</div>
+
 <script src="./js/esp32-gmap.js"></script>
 <script src="./js/ar-maps.js"></script>
 <script src="./js/extra-features.js"></script>
@@ -6879,6 +6894,7 @@ const APP_VERSION_CODE = 145;
 <script src="./js/riding-audio.js"></script>
 <script src="./js/community-spots.js"></script>
 <script src="./js/prayer-alert.js"></script>
+<script src="./js/public-transit.js"></script>
 <script src="./js/mid-preview.js"></script>
 <script src="./js/touring-suite.js"></script>
 <script src="./js/motion.js"></script>
