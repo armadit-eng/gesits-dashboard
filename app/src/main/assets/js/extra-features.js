@@ -1614,42 +1614,26 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261221_6';
+const WHATS_NEW_REV = '20261221_7';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'transit_map_layer',
-    tag: 'BARU',
-    title: 'Layer Stasiun & Halte Transit di Peta',
+    id: 'transit_layer_fix',
+    tag: 'PERBAIKAN',
+    title: 'Perbaikan Titik Stasiun & Halte Transit di Peta',
     locPath: 'Tab Navigasi › Mode Peta › Titik Stasiun & Halte Transit',
-    desc: 'Aktifkan toggle ini untuk menampilkan titik KRL, Transjakarta, MRT & LRT di peta (default mati agar tetap ringan). Ketuk titik mana saja untuk langsung membuka jadwal dan rute motor ke lokasi.',
+    desc: 'Pengambilan titik stasiun kini jauh lebih stabil di Android, ikon & label tampil lebih kontras di atas bangunan 3D (baik peta terang maupun gelap), dan otomatis muncul notifikasi jumlah titik saat diaktifkan.',
     spotlightSel: '#npTogTransitLayer',
     tabIdx: 2,
     tabName: 'navigasi',
     openFn: () => {
-      _markFeatureDiscovered('transit_map_layer');
+      _markFeatureDiscovered('transit_layer_fix');
       const tabs = document.querySelectorAll('.tab');
       if(typeof switchTab === 'function' && tabs[2]) switchTab('navigasi', tabs[2]);
       setTimeout(() => { if(typeof openModePetaModal === 'function') openModePetaModal(); }, 250);
-    }
-  },
-  {
-    id: 'spklu_fetch_fix',
-    tag: 'PERBAIKAN',
-    title: 'Pengambilan Data SPKLU Lebih Stabil',
-    locPath: 'Tab Navigasi › Menu › SPKLU & Molis Terdekat',
-    desc: 'Server peta yang sedang bermasalah dilewati otomatis, permintaan dijalankan bergiliran (tidak lagi menumpuk), radius diperkecil ke 30 km agar lebih cepat, dan ada jeda istirahat saat server sibuk.',
-    spotlightSel: '#sideSpkluBtn',
-    tabIdx: 2,
-    tabName: 'navigasi',
-    openFn: () => {
-      _markFeatureDiscovered('spklu_fetch_fix');
-      const tabs = document.querySelectorAll('.tab');
-      if(typeof switchTab === 'function' && tabs[2]) switchTab('navigasi', tabs[2]);
-      setTimeout(() => { if(typeof openSpkluModal === 'function') openSpkluModal(); }, 250);
     }
   }
 ];

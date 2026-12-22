@@ -16954,6 +16954,7 @@ function initMap(){
     if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
     if(typeof _startChargingLayerRealtimeLoop==='function') _startChargingLayerRealtimeLoop();
     if(typeof updateRainRadarMapLayer==='function') updateRainRadarMapLayer({ force:true });
+    if(typeof updateTransitMapLayer==='function') updateTransitMapLayer(true);
   });
   _attachVectorFallback(mapInstance, ()=>currentStyle||'day', (stName)=>{
     _applyDarkMapContrastAnd3D(mapInstance, { isNight: stName==='night', add3d:false });
@@ -16961,6 +16962,7 @@ function initMap(){
     if(typeof updateMapRangeCircle==='function') updateMapRangeCircle(true);
     if(typeof updateChargingStatusMapLayer==='function') updateChargingStatusMapLayer({ force:true });
     if(typeof updateRainRadarMapLayer==='function') updateRainRadarMapLayer({ force:true });
+    if(typeof updateTransitMapLayer==='function') updateTransitMapLayer(true);
     updateMapAttribution();
   }, {
     onWebglFail: (msg)=>{

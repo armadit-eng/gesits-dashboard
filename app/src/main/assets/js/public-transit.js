@@ -34,6 +34,8 @@
   let _activeErrors = {};
   let _showPast = false;
   let _ptMapClickBound = false;
+  let _ptRetryBound = false;
+  let _ptLastStyleKey = '';
 
   const CAT_META = {
     krl:  { label: 'KRL',           color: '#ef4444', bg: 'rgba(239,68,68,.14)' },
@@ -98,8 +100,15 @@
   }
 
   async function fetchJson(url, timeoutMs) {
+    const tMs = timeoutMs || 15000;
+    if (typeof _smartFetchJson === 'function') {
+      return await _smartFetchJson(url, { timeoutMs: tMs });
+    }
+    if (typeof window._smartFetchJson === 'function') {
+      return await window._smartFetchJson(url, { timeoutMs: tMs });
+    }
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const t = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs || FETCH_TIMEOUT_MS) : null;
+    const t = ctrl ? setTimeout(() => ctrl.abort(), tMs) : null;
     try {
       const res = await fetch(url, ctrl ? { signal: ctrl.signal, headers: { Accept: 'application/json' } } : { headers: { Accept: 'application/json' } });
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -107,6 +116,37 @@
     } finally {
       if (t) clearTimeout(t);
     }
+  }
+
+  function parseCoord(val) {
+    if (val === null || val === undefined || val === '') return NaN;
+    const n = Number(val);
+    return isFinite(n) && n !== 0 ? n : NaN;
+  }
+
+  function extractLatLng(obj) {
+    if (!obj || typeof obj !== 'object') return { lat: NaN, lng: NaN };
+    const loc = obj.location || obj.coords || obj.coordinates || obj.position || null;
+    const lat = parseCoord(
+      obj.latitude ?? obj.lat ?? obj.Latitude ?? obj.LAT ??
+      (loc && (Array.isArray(loc) ? loc[1] : (loc.latitude ?? loc.lat)))
+    );
+    const lng = parseCoord(
+      obj.longitude ?? obj.lng ?? obj.lon ?? obj.Longitude ?? obj.LNG ??
+      (loc && (Array.isArray(loc) ? loc[0] : (loc.longitude ?? loc.lng ?? loc.lon)))
+    );
+    if (isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+      return { lat, lng };
+    }
+    return { lat: NaN, lng: NaN };
+  }
+
+  function countValidCoords(list) {
+    let n = 0;
+    for (let i = 0; i < list.length; i++) {
+      if (isFinite(list[i].lat) && isFinite(list[i].lng)) n++;
+    }
+    return n;
   }
 
   function getUserCoord() {
@@ -189,6 +229,7 @@
       const code = String(s.code || id.replace(/^[A-Z]+-/, ''));
       const name = String(s.name || s.officialName || id).trim();
       const lines = Array.isArray(s.lines) ? s.lines.map((l) => String(l).replace(/^[A-Z]+:/, '')).filter(Boolean) : [];
+      const pos = extractLatLng(s);
       return {
         uid: 'commute:' + (id || op + '-' + code),
         source: 'commute',
@@ -200,8 +241,8 @@
         name,
         city: String(s.regionCode || ''),
         lines,
-        lat: typeof s.latitude === 'number' ? s.latitude : (typeof s.lat === 'number' ? s.lat : NaN),
-        lng: typeof s.longitude === 'number' ? s.longitude : (typeof s.lng === 'number' ? s.lng : (typeof s.lon === 'number' ? s.lon : NaN))
+        lat: pos.lat,
+        lng: pos.lng
       };
     }).filter((x) => x.name && x.id);
   }
@@ -212,6 +253,7 @@
       const code = String(s.station_id || s.id || s.code || '').trim();
       const name = String(s.station_name || s.name || code).trim();
       const city = s.daop ? ('Daop ' + s.daop) : String(s.region || s.city || '');
+      const pos = extractLatLng(s);
       return {
         uid: 'comuline:' + code,
         source: 'comuline',
@@ -223,8 +265,8 @@
         name,
         city,
         lines: [],
-        lat: typeof s.latitude === 'number' ? s.latitude : (typeof s.lat === 'number' ? s.lat : NaN),
-        lng: typeof s.longitude === 'number' ? s.longitude : (typeof s.lng === 'number' ? s.lng : NaN)
+        lat: pos.lat,
+        lng: pos.lng
       };
     }).filter((x) => x.name && x.code);
   }
@@ -303,10 +345,18 @@
     }
   }
 
-  async function loadAllStations(force) {
+  async function loadAllStations(force, notifyMap) {
     if (_loadingStations) return;
-    if (!force && _stations.length && Date.now() - _stationsLoadedAt < STATION_TTL_MS) {
+    const cachedCoords = countValidCoords(_stations);
+    const cacheFresh = _stations.length > 0 && cachedCoords > 0 && (Date.now() - _stationsLoadedAt < STATION_TTL_MS);
+    if (!force && cacheFresh) {
       renderListView();
+      if (isTransitLayerEnabled()) {
+        updateTransitMapLayer(false);
+        if (notifyMap && typeof showToast === 'function') {
+          showToast(cachedCoords + ' titik transit ditampilkan di peta');
+        }
+      }
       return;
     }
     _loadingStations = true;
@@ -314,9 +364,9 @@
     renderListView();
 
     const [commuteRes, comulineRes, kaiRes] = await Promise.allSettled([
-      fetchJson(COMMUTE_BASE + '/stations', FETCH_TIMEOUT_MS),
-      fetchJson(COMULINE_BASE + '/v1/station', FETCH_TIMEOUT_MS),
-      fetchJson(KAI_STATIONS_URL, FETCH_TIMEOUT_MS)
+      fetchJson(COMMUTE_BASE + '/stations', 15000),
+      fetchJson(COMULINE_BASE + '/v1/station', 12000),
+      fetchJson(KAI_STATIONS_URL, 12000)
     ]);
 
     const merged = [];
@@ -324,16 +374,19 @@
 
     if (commuteRes.status === 'fulfilled') {
       const list = normalizeCommuteStations(commuteRes.value);
+      console.log('[TRANSIT] commute stations:', list.length, 'dengan koordinat:', countValidCoords(list));
       list.forEach((s) => {
         if (s.cat === 'krl' && s.code) seenKrlCodes.add(s.code.toUpperCase());
         merged.push(s);
       });
     } else {
       _activeErrors.commute = true;
+      console.warn('[TRANSIT] Gagal memuat Commute:', commuteRes.reason && commuteRes.reason.message || commuteRes.reason);
     }
 
     if (comulineRes.status === 'fulfilled') {
       const list = normalizeComulineStations(comulineRes.value);
+      console.log('[TRANSIT] comuline stations:', list.length, 'dengan koordinat:', countValidCoords(list));
       list.forEach((s) => {
         // Tambahkan stasiun KRL yg belum ada (mis. Yogyakarta–Solo) atau bila Commute sedang offline
         if (!seenKrlCodes.has(s.code.toUpperCase())) {
@@ -342,25 +395,37 @@
       });
     } else {
       _activeErrors.comuline = true;
+      console.warn('[TRANSIT] Gagal memuat Comuline:', comulineRes.reason && comulineRes.reason.message || comulineRes.reason);
     }
 
     if (kaiRes.status === 'fulfilled') {
       const list = normalizeKaiStations(kaiRes.value);
+      console.log('[TRANSIT] kai stations:', list.length);
       list.forEach((s) => merged.push(s));
     } else {
       _activeErrors.kai = true;
+      console.warn('[TRANSIT] Gagal memuat KAI:', kaiRes.reason && kaiRes.reason.message || kaiRes.reason);
     }
 
     _loadingStations = false;
-    if (merged.length) {
+    const mergedCoords = countValidCoords(merged);
+    if (merged.length && (mergedCoords > 0 || !cachedCoords)) {
       _stations = merged;
-      saveStationsCache(merged);
+      if (mergedCoords > 0) saveStationsCache(merged);
     } else if (!_stations.length) {
       loadStationsCache();
     }
+    const finalCoords = countValidCoords(_stations);
     renderListView();
     if (typeof window.updateTransitMapLayer === 'function') {
-      try { window.updateTransitMapLayer(false); } catch (e) {}
+      try { window.updateTransitMapLayer(true); } catch (e) { console.warn('[TRANSIT] updateTransitMapLayer gagal:', e); }
+    }
+    if ((notifyMap || isTransitLayerEnabled()) && typeof showToast === 'function') {
+      if (finalCoords > 0) {
+        showToast(finalCoords + ' titik stasiun & halte ditampilkan');
+      } else if (notifyMap) {
+        showToast('Koordinat stasiun gagal dimuat — periksa koneksi internet');
+      }
     }
   }
 
@@ -830,13 +895,30 @@
   function removeTransitMapLayers() {
     if (typeof mapInstance === 'undefined' || !mapInstance) return;
     try {
-      ['transit-stations-label', 'transit-stations-circle'].forEach((l) => {
+      ['transit-stations-label', 'transit-stations-circle', 'transit-stations-halo'].forEach((l) => {
         if (mapInstance.getLayer(l)) mapInstance.removeLayer(l);
       });
       if (mapInstance.getSource('transit-stations-src')) {
         mapInstance.removeSource('transit-stations-src');
       }
-    } catch (e) {}
+    } catch (e) {
+      console.warn('[TRANSIT] removeTransitMapLayers gagal:', e);
+    }
+  }
+
+  function scheduleTransitLayerRetry() {
+    if (_ptRetryBound || typeof mapInstance === 'undefined' || !mapInstance) return;
+    _ptRetryBound = true;
+    const retry = () => {
+      _ptRetryBound = false;
+      if (isTransitLayerEnabled()) updateTransitMapLayer(true);
+    };
+    try {
+      mapInstance.once('idle', retry);
+    } catch (e) {
+      _ptRetryBound = false;
+      setTimeout(retry, 900);
+    }
   }
 
   function updateTransitMapLayer(recreate) {
@@ -845,70 +927,112 @@
       removeTransitMapLayers();
       return;
     }
+    if (typeof mapInstance.isStyleLoaded === 'function' && !mapInstance.isStyleLoaded()) {
+      scheduleTransitLayerRetry();
+      return;
+    }
     if (!_stations.length) loadStationsCache();
     const features = _stations
       .filter((s) => isFinite(s.lat) && isFinite(s.lng))
       .map((s) => {
         const m = CAT_META[s.cat] || CAT_META.rail;
+        const shortTag = s.cat === 'tj' ? 'TJ' : (s.cat === 'krl' ? 'KRL' : (s.cat === 'kai' ? 'KAI' : 'MRT/LRT'));
         return {
           type: 'Feature',
           geometry: { type: 'Point', coordinates: [s.lng, s.lat] },
-          properties: { uid: s.uid, name: s.name, cat: s.cat, color: m.color }
+          properties: { uid: s.uid, name: s.name, tag: shortTag, cat: s.cat, color: m.color }
         };
       });
     const fc = { type: 'FeatureCollection', features };
+    const isLightMap = (typeof currentStyle === 'string' ? currentStyle === 'day' : true);
+    const styleKey = isLightMap ? 'light' : 'dark';
+    const needRecreate = !!recreate || (_ptLastStyleKey && _ptLastStyleKey !== styleKey);
 
     try {
       const src = mapInstance.getSource('transit-stations-src');
-      if (src && !recreate) {
+      if (src && !needRecreate) {
         src.setData(fc);
-        if (!mapInstance.getLayer('transit-stations-circle')) recreate = true;
-        else return;
+        if (!mapInstance.getLayer('transit-stations-circle')) {
+          // Lanjut buat ulang layer di bawah
+        } else {
+          return;
+        }
       }
       removeTransitMapLayers();
+      _ptLastStyleKey = styleKey;
       mapInstance.addSource('transit-stations-src', { type: 'geojson', data: fc });
+      mapInstance.addLayer({
+        id: 'transit-stations-halo',
+        type: 'circle',
+        source: 'transit-stations-src',
+        paint: {
+          'circle-color': isLightMap ? 'rgba(15, 23, 42, 0.35)' : 'rgba(0, 0, 0, 0.55)',
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 5.2, 11, 7.6, 14, 11.2, 17, 13.5],
+          'circle-blur': 0.25
+        }
+      });
       mapInstance.addLayer({
         id: 'transit-stations-circle',
         type: 'circle',
         source: 'transit-stations-src',
         paint: {
           'circle-color': ['get', 'color'],
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3.2, 12, 5.2, 15, 7.5],
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 3.6, 11, 5.6, 14, 8.2, 17, 10.2],
           'circle-stroke-color': '#ffffff',
-          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 1.0, 13, 1.8]
+          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 8, 1.4, 13, 2.3]
         }
       });
       try {
+        let labelFont = null;
+        const stObj = mapInstance.getStyle && mapInstance.getStyle();
+        if (stObj && Array.isArray(stObj.layers)) {
+          for (let i = 0; i < stObj.layers.length; i++) {
+            const ly = stObj.layers[i];
+            if (ly && ly.type === 'symbol' && ly.layout && Array.isArray(ly.layout['text-font']) && ly.layout['text-font'].length) {
+              labelFont = ly.layout['text-font'];
+              break;
+            }
+          }
+        }
+        const labelLayout = {
+          'text-field': ['concat', ['get', 'tag'], ' · ', ['get', 'name']],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 11.5, 10.5, 15, 12.2],
+          'text-offset': [0, 1.15],
+          'text-anchor': 'top',
+          'text-max-width': 10
+        };
+        if (labelFont) labelLayout['text-font'] = labelFont;
         mapInstance.addLayer({
           id: 'transit-stations-label',
           type: 'symbol',
           source: 'transit-stations-src',
-          minzoom: 12.8,
-          layout: {
-            'text-field': ['get', 'name'],
-            'text-size': 10.5,
-            'text-offset': [0, 1.0],
-            'text-anchor': 'top',
-            'text-optional': true,
-            'text-max-width': 9
-          },
+          minzoom: 11.5,
+          layout: labelLayout,
           paint: {
-            'text-color': '#e2e8f0',
-            'text-halo-color': '#0b1620',
-            'text-halo-width': 1.7
+            'text-color': isLightMap ? '#0f172a' : '#f8fafc',
+            'text-halo-color': isLightMap ? '#ffffff' : '#0b1620',
+            'text-halo-width': 2.2
           }
         });
-      } catch (e) {}
+      } catch (e) {
+        console.warn('[TRANSIT] Label layer gagal:', e && e.message || e);
+      }
 
       if (!_ptMapClickBound) {
         _ptMapClickBound = true;
-        mapInstance.on('click', 'transit-stations-circle', (e) => {
+        const onTransitTap = (e) => {
           const f = e.features && e.features[0];
           if (!f || !f.properties || !f.properties.uid) return;
           window.openTransitStation(f.properties.uid);
-        });
+        };
+        mapInstance.on('click', 'transit-stations-circle', onTransitTap);
+        mapInstance.on('click', 'transit-stations-label', onTransitTap);
       }
-    } catch (e) {}
+      console.log('[TRANSIT] Layer peta diperbarui:', features.length, 'titik (style:', styleKey + ')');
+    } catch (e) {
+      console.warn('[TRANSIT] updateTransitMapLayer gagal:', e && e.message || e);
+      scheduleTransitLayerRetry();
+    }
   }
 
   function setTransitLayerEnabled(on) {
@@ -917,9 +1041,15 @@
     if (chk) chk.checked = !!on;
     if (on) {
       if (!_stations.length) loadStationsCache();
+      const cachedCoords = countValidCoords(_stations);
       updateTransitMapLayer(true);
-      loadAllStations(false);
-      if (typeof showToast === 'function') showToast('Layer stasiun & halte transit ditampilkan');
+      if (cachedCoords > 0) {
+        if (typeof showToast === 'function') showToast(cachedCoords + ' titik stasiun & halte ditampilkan');
+        loadAllStations(false, false);
+      } else {
+        if (typeof showToast === 'function') showToast('Memuat titik stasiun & halte...');
+        loadAllStations(true, true);
+      }
     } else {
       removeTransitMapLayers();
       if (typeof showToast === 'function') showToast('Layer stasiun transit disembunyikan');
@@ -968,7 +1098,10 @@
     if (chk) chk.checked = isTransitLayerEnabled();
     if (isTransitLayerEnabled()) {
       if (!_stations.length) loadStationsCache();
-      setTimeout(() => updateTransitMapLayer(false), 1200);
+      updateTransitMapLayer(true);
+      if (countValidCoords(_stations) === 0) {
+        loadAllStations(false, false);
+      }
     }
   }
   if (document.readyState === 'loading') {
