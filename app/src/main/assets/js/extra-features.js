@@ -1614,50 +1614,26 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261221_3';
+const WHATS_NEW_REV = '20261221_4';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'mid_hud_light_mode',
+    id: 'mid_settings_cleanup',
     tag: 'BARU',
-    title: 'HUD Mode Terang (Jelas di Siang Hari)',
-    locPath: 'Tab Akun › Pengaturan › Tampilan peta di MID › HUD',
-    desc: 'Ketiga gaya HUD (Rambu, Minimal, Touring EV) kini memakai latar putih bersih dengan teks hitam tebal, rel jalan berwarna tegas, serta grafik elevasi garis tipis tanpa isian agar tajam di layar MID siang hari dan hemat karakter.',
-    spotlightSel: '#midLivePreviewWrap',
+    title: 'Pengaturan Layar MID Lebih Rapi',
+    locPath: 'Tab Akun › Pengaturan › Layar MID & Peta',
+    desc: 'Pratinjau dan kontrol utama kini berada paling atas dengan bahasa yang lebih sederhana. Opsi tambahan seperti rotasi info, pengaturan lanjutan peta, dan layar tambahan dirapikan ke dalam lipatan terpisah.',
+    spotlightSel: '#setSecMid',
     tabIdx: 3,
     tabName: 'akun',
     openFn: () => {
-      _markFeatureDiscovered('mid_hud_light_mode');
+      _markFeatureDiscovered('mid_settings_cleanup');
       if(typeof openSettings === 'function') openSettings();
       setTimeout(() => {
-        const el = document.getElementById('midLivePreviewWrap');
-        if(el){
-          el.scrollIntoView({ behavior:'smooth', block:'center' });
-          el.classList.remove('feat-spotlight');
-          void el.offsetWidth;
-          el.classList.add('feat-spotlight');
-          setTimeout(() => el.classList.remove('feat-spotlight'), 2400);
-        }
-      }, 220);
-    }
-  },
-  {
-    id: 'mid_pure_map_toggle',
-    tag: 'BARU',
-    title: 'Toggle Peta Murni vs Info Navigasi Lengkap',
-    locPath: 'Tab Akun › Pengaturan › Tambahan navigasi di peta',
-    desc: 'Pilih Peta Murni di mode Penuh atau Split saat bernavigasi untuk menyembunyikan bar bawah / meringkas panel kanan agar gambar peta jauh lebih tajam. Angka jarak paling atas di mode Split & Teks kini selalu putih.',
-    spotlightSel: '#midNavOverlayRow',
-    tabIdx: 3,
-    tabName: 'akun',
-    openFn: () => {
-      _markFeatureDiscovered('mid_pure_map_toggle');
-      if(typeof openSettings === 'function') openSettings();
-      setTimeout(() => {
-        const el = document.getElementById('midNavOverlayRow');
+        const el = document.getElementById('midLivePreviewWrap') || document.getElementById('setSecMid');
         if(el){
           el.scrollIntoView({ behavior:'smooth', block:'center' });
           el.classList.remove('feat-spotlight');

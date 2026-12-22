@@ -4890,7 +4890,7 @@ window.uiSvg=function(name,size=14){
         <div class="ui-ico-box" style="background:rgba(var(--green-rgb),.14);color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg></div>
         <div style="flex:1;min-width:0;text-align:left">
           <div style="font-size:14px;font-weight:700;color:var(--text)">Motor GESITS (MID)</div>
-          <div style="font-size:11px;color:var(--muted);margin-top:1px">Bluetooth Classic (RFCOMM) · AT+MID</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:1px">Bluetooth Classic (sambungan utama)</div>
           <div style="font-size:11px;font-weight:600;margin-top:3px" id="connChooserMotorSub">⚪ Belum terhubung</div>
         </div>
         <div style="font-size:18px;color:var(--muted)">›</div>
@@ -4899,8 +4899,8 @@ window.uiSvg=function(name,size=14){
         <div class="ui-ico-box" style="background:rgba(41,182,246,.14);color:#29b6f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></div>
         <div style="flex:1;min-width:0;text-align:left">
           <div style="font-size:14px;font-weight:700;color:var(--text)">Motor GESITS (LE)</div>
-          <div style="font-size:11px;color:var(--muted);margin-top:1px">Bluetooth LE — fallback, gak difilter</div>
-          <div style="font-size:10px;color:var(--muted);margin-top:2px">Peta live (AT+MAPS) dikirim bertahap — lebih lambat dari Classic</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:1px">Bluetooth LE (cadangan)</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px">Peta dikirim bertahap — lebih lambat dari sambungan utama</div>
         </div>
         <div style="font-size:18px;color:var(--muted)">›</div>
       </div>
@@ -4952,7 +4952,7 @@ window.uiSvg=function(name,size=14){
       <span>Kalibrasi kecepatan: <b id="fdCalibSummary" style="color:var(--text)">Rasio 1.0 · Ban 1450 mm</b></span>
     </div>
     <div id="fardriverPairUnsupported" style="display:none;font-size:12px;color:var(--warning);background:rgba(255,193,7,.08);border:1px solid rgba(255,193,7,.25);border-radius:10px;padding:10px;margin-bottom:10px">
-      Browser/WebView ini belum dukung Web Bluetooth. Buka pakai Chrome for Android versi terbaru atau gunakan aplikasi Android.
+      Browser ini belum mendukung Bluetooth web. Gunakan Chrome Android terbaru atau aplikasi Android.
     </div>
     <div class="modal-actions" style="flex-direction:column;gap:8px;align-items:stretch">
       <button class="modal-btn primary" id="fardriverScanBtn" onclick="fardriverConnect()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>Cari &amp; Sambungkan Fardriver</button>
@@ -4982,7 +4982,7 @@ window.uiSvg=function(name,size=14){
       <span id="bmsPairStatusText">Belum terhubung</span>
     </div>
     <div id="bmsPairUnsupported" style="display:none;font-size:12px;color:var(--warning);background:rgba(255,193,7,.08);border:1px solid rgba(255,193,7,.25);border-radius:10px;padding:10px;margin-bottom:10px">
-      Browser/WebView ini belum dukung Web Bluetooth. Buka pakai Chrome for Android versi terbaru, di luar embedded WebView.
+      Browser ini belum mendukung Bluetooth web. Gunakan Chrome Android terbaru.
     </div>
     <div class="modal-actions" style="flex-direction:column;gap:8px;align-items:stretch">
       <button class="modal-btn primary" id="bmsScanBtn" onclick="bmsConnect()"><span class="ui-ico" style="width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>Cari &amp; Sambungkan BMS</button>
@@ -5044,7 +5044,7 @@ window.uiSvg=function(name,size=14){
       <span id="esp32PairStatusText">Belum terhubung</span>
     </div>
     <div id="esp32PairUnsupported" style="display:none;font-size:12px;color:var(--warning);background:rgba(255,193,7,.08);border:1px solid rgba(255,193,7,.25);border-radius:10px;padding:10px;margin-bottom:10px">
-      Browser/WebView ini belum dukung Web Bluetooth. Buka pakai Chrome for Android versi terbaru, di luar embedded WebView.
+      Browser ini belum mendukung Bluetooth web. Gunakan Chrome Android terbaru.
     </div>
     <div style="margin:10px 0 4px;padding:11px 12px;border:1px solid rgba(94,230,160,.28);border-radius:12px;background:rgba(94,230,160,.05)">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
@@ -5472,80 +5472,22 @@ window.uiSvg=function(name,size=14){
     <details class="settings-sec-acc" id="setSecMid" open>
       <summary>
         <span class="settings-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>
-        <span class="settings-sec-meta"><span class="settings-sec-title">Layar MID, Peta &amp; Matrix</span><span class="settings-sec-sub">SPKLU, snapshot peta, native map, Mode Adaptif &amp; AT+NAV</span></span>
+        <span class="settings-sec-meta"><span class="settings-sec-title">Layar MID &amp; Peta</span><span class="settings-sec-sub">Tampilan peta, gaya HUD, pengingat sholat &amp; info motor</span></span>
         <span class="settings-sec-chev">▾</span>
       </summary>
       <div class="settings-sec-body">
-    <div style="font-size:13px;font-weight:600;margin-bottom:8px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>OpenChargeMap (Database SPKLU)</div>
-    <div class="token-field">
-      <label>API Key</label>
-      <input id="inOcmKey" type="text" spellcheck="false" readonly aria-label="OpenChargeMap API Key">
-    </div>
-    <div class="uuid-tip">API OpenChargeMap sudah <b>terpasang di aplikasi</b>. Tidak perlu memasukkan key manual. Data SPKLU akan memakai API ini saat koneksi internet tersedia.</div>
-    <hr class="modal-sep">
-    <div style="font-size:13px;font-weight:600;margin-bottom:8px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span>Resolusi Snapshot Maps</div>
-    <div style="margin:9px 0 12px">
-      <div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Preset</div>
-      <div class="preset-row" id="snapPresetBtns"></div>
-    </div>
-    <div class="uuid-field">
-      <label>Lebar (px)</label>
-      <input id="inSnapW" type="number" step="1" min="64" max="1024" inputmode="numeric" placeholder="350">
-    </div>
-    <div class="uuid-field">
-      <label>Tinggi (px)</label>
-      <input id="inSnapH" type="number" step="1" min="64" max="1024" inputmode="numeric" placeholder="220">
-    </div>
-    <div class="uuid-tip" id="snapSizeHint">💡 Ukuran lebih besar = gambar lebih detail tapi kualitas JPEG otomatis diturunkan supaya tetap muat di bawah <b>batas karakter Maps</b> (<code>MAPS_MAX_CHARS</code>, sekarang 7000). Layar motor kecil → 350×220 biasanya sudah cukup tajam; layar lebih besar bisa naikkan ukuran.</div>
-    <div class="uuid-field" style="margin-top:10px">
-      <label style="display:flex;justify-content:space-between"><span>Kualitas gambar (JPEG)</span><b id="mapsQLabel">80%</b></label>
-      <input id="inMapsQuality" type="range" min="20" max="95" step="5" value="80" oninput="setMapsQuality(this.value)" style="width:100%">
-      <div class="uuid-tip" id="mapsQInfo"></div>
-    </div>
-    <div class="dash-toggle-row">
-      <span class="dash-toggle-label">Kompas di snapshot peta</span>
-      <label class="dash-switch"><input type="checkbox" id="dashTogMapsCompass" onchange="setMapsCompass(this.checked)"><span class="dash-switch-track"></span></label>
-    </div>
-    <div class="uuid-tip">Peta mengikuti arah hadap motor (atas = depan). Kompas menunjukkan di mana <b>Utara</b> berada, plus arah hadap (mis. BD 225°).</div>
-    <div style="font-size:13px;font-weight:600;margin:16px 0 8px">Odometer MID</div>
-    <div class="uuid-field">
-      <label>Odo (km)</label>
-      <input id="odoManualInput" type="number" step="0.1" min="0" inputmode="decimal" placeholder="cth: 18500.5">
-    </div>
-    <button class="btn-std" style="margin-top:6px" onclick="setOdoManual()">Tulis ke MID</button>
-    <div class="uuid-tip">Kalau MID menampilkan angka maksimal (mis. 496729.5 km), aplikasi otomatis menulis odo-nya sendiri ke MID tiap tersambung. Isi manual di sini bila odo aplikasi belum diketahui.</div>
-    <div class="dash-toggle-row">
-      <span class="dash-toggle-label">Peta native (lebih lancar)</span>
-      <label class="dash-switch"><input type="checkbox" id="dashTogNativeMap" onchange="setNativeMap(this.checked)"><span class="dash-switch-track"></span></label>
-    </div>
-    <div class="dash-toggle-row">
-      <span class="dash-toggle-label">Sumber peta MID</span>
-      <select id="nativePmMode" onchange="localStorage.setItem('native_pm_mode',this.value); if(_nativeMapOn) nativeMapStart()">
-        <option value="off">Humanitarian</option>
-        <option value="auto">Otomatis (cadangan PMTiles)</option>
-        <option value="always">Selalu PMTiles</option>
-      </select>
-    </div>
-    <div class="dash-toggle-row">
-      <span class="dash-toggle-label">Layar boleh mati (hemat baterai)</span>
-      <label class="dash-switch"><input type="checkbox" id="dashTogNativeScreenOff" onchange="setNativeScreenOff(this.checked)"><span class="dash-switch-track"></span></label>
-    </div>
-    <div class="uuid-tip">Saat peta native aktif, aplikasi tidak lagi memaksa layar menyala / tampil di atas lockscreen. Mode Dashboard tetap menyalakan layar.</div>
-    <div class="dash-toggle-row">
-      <span class="dash-toggle-label">Mode Adaptif Otomatis MID</span>
-      <label class="dash-switch"><input type="checkbox" id="dashTogMidAdaptive" checked onchange="setMidAdaptiveEnabled(this.checked)"><span class="dash-switch-track"></span></label>
-    </div>
-    <div class="uuid-tip">Panel MID otomatis menyorot info paling relevan sesuai kondisi: hujan, baterai menipis (+SPKLU), tanjakan berat/suhu motor, atau alert Konvoi.</div>
+
     <div class="mid-preview-card" id="midLivePreviewWrap">
       <div class="mid-preview-hdr">
-        <span class="mid-preview-title">Pratinjau Live AT+MAPS</span>
-        <span class="mid-preview-badge" id="midLivePreviewBadge">350×225 · OLED</span>
+        <span class="mid-preview-title">Pratinjau Layar MID</span>
+        <span class="mid-preview-badge" id="midLivePreviewBadge">350×225 · MID</span>
       </div>
       <div class="mid-preview-screen">
         <canvas id="midLivePreviewCanvas" width="350" height="225"></canvas>
       </div>
       <div class="mid-preview-hint" id="midLivePreviewHint">Simulasi saat tidak bernavigasi — otomatis mengikuti GPS &amp; rute asli saat aktif.</div>
     </div>
+
     <div class="dash-toggle-row" style="flex-direction:column;align-items:stretch;gap:8px">
       <span class="dash-toggle-label">Tampilan peta di MID</span>
       <div class="seg-mini" id="mapLayoutSeg" style="display:flex;width:100%">
@@ -5563,7 +5505,7 @@ window.uiSvg=function(name,size=14){
       </div>
     </div>
     <div class="dash-toggle-row" id="midHudStyleRow" style="display:none;flex-direction:column;align-items:stretch;gap:6px">
-      <span class="dash-toggle-label">Gaya HUD di MID</span>
+      <span class="dash-toggle-label">Gaya HUD (mode terang)</span>
       <div class="seg-mini" id="midHudStyleSeg" style="display:flex;width:100%">
         <button type="button" data-v="rambu" style="flex:1;padding:7px 4px;white-space:nowrap" onclick="setMidHudStyle('rambu')">Rambu</button>
         <button type="button" data-v="minimal" style="flex:1;padding:7px 4px;white-space:nowrap" onclick="setMidHudStyle('minimal')">Minimal</button>
@@ -5571,7 +5513,7 @@ window.uiSvg=function(name,size=14){
       </div>
     </div>
     <div class="dash-toggle-row" id="midThemeRow" style="flex-direction:column;align-items:stretch;gap:6px">
-      <span class="dash-toggle-label">Tema warna teks &amp; HUD MID</span>
+      <span class="dash-toggle-label">Tema warna aksen</span>
       <div class="seg-mini" id="midThemeSeg" style="display:flex;width:100%">
         <button type="button" data-v="hijau_cyan" style="flex:1;padding:7px 4px;white-space:nowrap" onclick="setMidTheme('hijau_cyan')"><span class="mid-swatch" style="background:#00e676"></span>Hijau</button>
         <button type="button" data-v="kuning_malam" style="flex:1;padding:7px 4px;white-space:nowrap" onclick="setMidTheme('kuning_malam')"><span class="mid-swatch" style="background:#ffd54f"></span>Kuning</button>
@@ -5594,10 +5536,13 @@ window.uiSvg=function(name,size=14){
         <button type="button" data-v="low" onclick="setRiderPos('low')">Bawah</button>
       </div>
     </div>
-    <div class="uuid-tip">Bawah: titik rider digeser ke bawah peta supaya jalan yang akan dilalui terlihat lebih luas. Hanya berlaku saat navigasi; free ride tetap di tengah.</div>
-    <div class="uuid-tip"><b>Penuh</b>: peta penuh. <b>Split</b>: peta kiri + info kanan. <b>Peta Murni</b> menyembunyikan bar navigasi bawah (Penuh) atau meringkas panel kanan (Split) saat navigasi agar peta jauh lebih tajam. <b>Teks</b>: panah putih besar simetris, jarak putih tajam, rambu kecepatan kiri &amp; spot terdekat kanan. <b>HUD</b>: <b>mode terang</b> berlatar putih bersih + teks hitam tebal (jelas di MID siang hari) dengan 3 gaya: <b>Rambu</b>, <b>Minimal</b>, atau <b>Touring EV</b>.</div>
-    <div class="uuid-tip">Peta digambar langsung di Java (tidak lewat WebView): lebih ringan, tidak ikut telat saat Maps/aplikasi lain di depan atau layar terkunci. Hanya untuk provider peta <b>OSM</b>; provider lain / peta custom / mirror layar otomatis memakai cara lama. Butuh APK yang sudah memuat <code>NativeMapStreamer</code>.</div>
-    <div class="prayer-card" id="prayerSettingsCard">
+    <div class="dash-toggle-row">
+      <span class="dash-toggle-label">Mode Adaptif Otomatis</span>
+      <label class="dash-switch"><input type="checkbox" id="dashTogMidAdaptive" checked onchange="setMidAdaptiveEnabled(this.checked)"><span class="dash-switch-track"></span></label>
+    </div>
+    <div class="uuid-tip">Otomatis menyorot info penting saat hujan, baterai tipis, tanjakan, atau konvoi. Pilih <b>Peta Murni</b> untuk peta yang lebih tajam saat navigasi; <b>HUD</b> memakai latar terang agar jelas di siang hari.</div>
+
+    <div class="prayer-card" id="prayerSettingsCard" style="margin-top:10px">
       <div class="dash-toggle-row" style="margin:0;padding:0;border:0">
         <span class="dash-toggle-label">Pengingat Waktu Sholat</span>
         <label class="dash-switch"><input type="checkbox" id="dashTogPrayer" checked onchange="setPrayerEnabled(this.checked)"><span class="dash-switch-track"></span></label>
@@ -5618,11 +5563,11 @@ window.uiSvg=function(name,size=14){
           </div>
         </div>
         <div class="dash-toggle-row" style="margin-top:4px">
-          <span class="dash-toggle-label">Suara pengingat (TTS)</span>
+          <span class="dash-toggle-label">Suara pengingat</span>
           <label class="dash-switch"><input type="checkbox" id="dashTogPrayerVoice" checked onchange="setPrayerVoice(this.checked)"><span class="dash-switch-track"></span></label>
         </div>
         <div class="dash-toggle-row">
-          <span class="dash-toggle-label">Tampilkan di AT+MAPS (MID)</span>
+          <span class="dash-toggle-label">Tampilkan di layar MID</span>
           <label class="dash-switch"><input type="checkbox" id="dashTogPrayerMid" checked onchange="setPrayerMidAlert(this.checked)"><span class="dash-switch-track"></span></label>
         </div>
         <div class="prayer-actions-row">
@@ -5631,54 +5576,13 @@ window.uiSvg=function(name,size=14){
         </div>
       </div>
     </div>
-    <div class="dash-toggle-row" style="flex-direction:column;align-items:stretch;gap:8px;margin-top:10px">
-      <div class="dash-toggle-label">Peta Offline untuk ESP32 (unit peta)</div>
-      <div class="uuid-tip">Buat paket peta jalan dari data OpenStreetMap di sekitar posisimu (butuh internet), lalu kirim ke ESP32 lewat WiFi <b>GESITS-MAP</b> (sandi <b>gesitsmap</b>; nyalakan ulang ESP32 dulu, WiFi-nya aktif 60 detik; matikan data seluler saat mengirim). Setelah terkirim, ESP32 otomatis beralih ke mode kirim peta ke MID (WiFi dimatikan). Paket tersimpan di HP.</div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-        <select id="gmapRadius" style="padding:6px 8px;border-radius:8px;background:var(--card2);color:var(--text);border:1px solid var(--border)">
-          <option value="2">Radius 2 km</option><option value="3" selected>Radius 3 km</option><option value="4">Radius 4 km</option><option value="6">Radius 6 km</option>
-        </select>
-        <label style="font-size:12px;color:var(--muted)"><input type="checkbox" id="gmapSvc" checked> sertakan gang/jalan kecil</label>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn-std" id="gmapBuildBtn" onclick="gmapBuildUi()">Buat paket peta</button>
-        <button type="button" class="btn-std" id="gmapSendBtn" onclick="gmapSendUi()">Kirim paket ke ESP32</button>
-        <button type="button" class="btn-std" onclick="gmapSaveFileUi()">Simpan paket sebagai berkas</button>
-      </div>
-      <div class="uuid-tip" id="gmapStatus">Belum ada paket.</div>
-    </div>
-    <div class="dash-toggle-row">
-      <span class="dash-toggle-label"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>Kirim Gambar Custom (ganti live map)</span>
-      <label class="dash-switch"><input type="checkbox" id="dashTogMapsCustom" onchange="toggleCustomMapsImage(this.checked)"><span class="dash-switch-track"></span></label>
-    </div>
-    <div class="uuid-field" id="customMapsImageField" style="display:none">
-      <div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin:2px 0 6px">Resolusi Gambar Custom (bisa beda dari Maps)</div>
-      <div class="preset-row" id="customMapsPresetBtns" style="margin-bottom:10px"></div>
-      <div style="display:flex;gap:8px;margin-bottom:12px">
-        <div style="flex:1">
-          <label style="font-size:10px;color:var(--muted);display:block;margin-bottom:4px">Lebar (px)</label>
-          <input id="inCustomMapsW" type="number" step="1" min="64" max="1024" inputmode="numeric" placeholder="350" oninput="applyCustomMapsSize()">
-        </div>
-        <div style="flex:1">
-          <label style="font-size:10px;color:var(--muted);display:block;margin-bottom:4px">Tinggi (px)</label>
-          <input id="inCustomMapsH" type="number" step="1" min="64" max="1024" inputmode="numeric" placeholder="220" oninput="applyCustomMapsSize()">
-        </div>
-      </div>
-      <label>Pilih gambar (logo/wallpaper statis)</label>
-      <input id="inCustomMapsImage" type="file" accept="image/*" onchange="handleCustomMapsImageUpload(this.files[0])">
-      <div style="margin-top:8px;display:flex;align-items:center;gap:10px">
-        <img id="customMapsPreview" style="display:none;max-width:110px;border-radius:6px;border:1px solid var(--border)">
-        <span style="font-size:11px;color:var(--muted)" id="customMapsSizeInfo"></span>
-      </div>
-      <button type="button" class="preset-btn" id="customMapsRemoveBtn" style="display:none;margin-top:8px" onclick="removeCustomMapsImage()"><span style="display:inline-flex;width:12px;height:12px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>Hapus Gambar</button>
-    </div>
-    <div class="uuid-tip" id="customMapsHint" style="display:none">💡 Kalau aktif, layar <code>Maps</code> motor akan menampilkan gambar ini terus-menerus (statis) menggantikan live map — cocok buat logo/wallpaper. <b>Saat navigasi aktif, live map tetap dikirim</b>; gambar ini kembali tampil otomatis setelah tiba di tujuan atau navigasi dihentikan. Gambar otomatis di-crop & dikompres sesuai resolusi di atas (independen dari resolusi Maps), maks 7000 karakter. Ganti ukuran <b>sebelum</b> upload — kalau ukuran diubah setelah gambar keupload, upload ulang biar ke-crop ulang. Live map di layar HP tetap jalan normal.</div>
+
     <hr class="modal-sep">
-    <div style="font-size:13px;font-weight:600;margin-bottom:8px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>Tampilan Layar Dashboard (Navigasi)</div>
-    <div class="uuid-tip" style="margin-bottom:10px">💡 Data yang di-toggle aktif akan ditampilkan bergantian di layar motor lewat <code>Navigasi</code>, sesuai interval di bawah. Saat navigasi aktif, nama jalan ikut masuk ke giliran yang sama.</div>
-    <details class="settings-collapse">
-      <summary><span>Pilihan data AT+NAV<span class="collapse-sub">Buka/tutup daftar parameter yang diputar di layar Dashboard</span></span></summary>
+
+    <details class="settings-collapse" id="midInfoRotateCollapse">
+      <summary><span>Rotasi Info di Layar Motor<span class="collapse-sub">Pilih data yang bergantian tampil di panel teks MID</span></span></summary>
       <div class="settings-collapse-body">
+      <div class="uuid-tip" style="margin-bottom:8px">Data yang aktif akan tampil bergantian di layar motor. Saat navigasi aktif, nama jalan ikut masuk ke giliran.</div>
       <div class="dash-toggle-row">
         <span class="dash-toggle-label"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21 8 3M20 21 16 3M12 3v3M12 11v3M12 19v2"/></svg></span>Sisa Jarak (Range)</span>
         <label class="dash-switch"><input type="checkbox" id="dashTogRange" checked><span class="dash-switch-track"></span></label>
@@ -5700,7 +5604,7 @@ window.uiSvg=function(name,size=14){
         <label class="dash-switch"><input type="checkbox" id="dashTogCo2"><span class="dash-switch-track"></span></label>
       </div>
       <div class="dash-toggle-row">
-        <span class="dash-toggle-label"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg></span>Saran Cuaca Rider <span style="color:var(--muted);font-weight:500">(Teks MID)</span></span>
+        <span class="dash-toggle-label"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg></span>Saran Cuaca Rider</span>
         <label class="dash-switch"><input type="checkbox" id="dashTogCuaca"><span class="dash-switch-track"></span></label>
       </div>
       <div class="dash-toggle-row">
@@ -5712,15 +5616,15 @@ window.uiSvg=function(name,size=14){
         <label class="dash-switch"><input type="checkbox" id="dashTogCustom" onchange="document.getElementById('customTextField').style.display=this.checked?'block':'none'"><span class="dash-switch-track"></span></label>
       </div>
       <div class="dash-toggle-row">
-        <span class="dash-toggle-label"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="21"/><path d="M5 8l-3 6a3 3 0 0 0 6 0z"/><path d="M19 8l-3 6a3 3 0 0 0 6 0z"/><path d="M5 8h14"/><path d="M9 3h6"/></svg></span>Vdiff / Delta Sel (BMS)</span>
+        <span class="dash-toggle-label"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="21"/><path d="M5 8l-3 6a3 3 0 0 0 6 0z"/><path d="M19 8l-3 6a3 3 0 0 0 6 0z"/><path d="M5 8h14"/><path d="M9 3h6"/></svg></span>Selisih Sel Baterai</span>
         <label class="dash-switch"><input type="checkbox" id="dashTogVdiff"><span class="dash-switch-track"></span></label>
       </div>
       <div class="dash-toggle-row">
-        <span class="dash-toggle-label"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg></span>Cell Terendah (BMS)</span>
+        <span class="dash-toggle-label"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg></span>Sel Baterai Terendah</span>
         <label class="dash-switch"><input type="checkbox" id="dashTogCellmin"><span class="dash-switch-track"></span></label>
       </div>
       <div class="dash-toggle-row">
-        <span class="dash-toggle-label"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 21 4-13 4 13M2 21h20M9 12 5.5 3M15 12l3.5-9"/></svg></span>Elevasi (aktual + selisih dari start)</span>
+        <span class="dash-toggle-label"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 21 4-13 4 13M2 21h20M9 12 5.5 3M15 12l3.5-9"/></svg></span>Elevasi (aktual &amp; selisih)</span>
         <label class="dash-switch"><input type="checkbox" id="dashTogElevasi"><span class="dash-switch-track"></span></label>
       </div>
       <div class="dash-toggle-row">
@@ -5732,78 +5636,188 @@ window.uiSvg=function(name,size=14){
         <label class="dash-switch"><input type="checkbox" id="dashTogKmAh"><span class="dash-switch-track"></span></label>
       </div>
       <div class="dash-toggle-row">
-        <span class="dash-toggle-label">Tarif (biaya listrik trip)</span>
+        <span class="dash-toggle-label">Biaya listrik trip</span>
         <label class="dash-switch"><input type="checkbox" id="dashTogTarif"><span class="dash-switch-track"></span></label>
       </div>
       <div class="dash-toggle-row">
-        <span class="dash-toggle-label">Tarif per km</span>
+        <span class="dash-toggle-label">Biaya per km</span>
         <label class="dash-switch"><input type="checkbox" id="dashTogTarifKm"><span class="dash-switch-track"></span></label>
       </div>
+      <div class="uuid-field" id="customTextField" style="display:none;margin-top:8px">
+        <label>Teks yang ditampilkan ke layar motor</label>
+        <input id="inCustomNavText" type="text" maxlength="60" placeholder="Contoh: Hati-hati di jalan!">
+      </div>
+      <div class="uuid-field" style="margin-top:8px">
+        <label>Interval Pergantian (detik)</label>
+        <input id="inDashRotateSec" type="number" step="1" min="2" max="60" inputmode="numeric" placeholder="5">
+      </div>
       </div>
     </details>
-    <div class="uuid-field" id="customTextField" style="display:none">
-      <label>Teks yang ditampilkan ke layar motor</label>
-      <input id="inCustomNavText" type="text" maxlength="60" placeholder="Contoh: Hati-hati di jalan!">
-    </div>
-    <div class="uuid-tip" style="margin-bottom:10px">💡 Teks cuaca &gt;20 karakter otomatis dipecah jadi 2 slot rotasi, potong di batas kata.</div>
-    <div class="uuid-field">
-      <label>Interval Pergantian (detik)</label>
-      <input id="inDashRotateSec" type="number" step="1" min="2" max="60" inputmode="numeric" placeholder="5">
-    </div>
 
-    <!-- ── MATRIX MAX7219 — INDEPENDEN, TIDAK MENGIKUTI ROTASI TAMPILAN UTAMA ── -->
-    <hr class="modal-sep">
-    <div style="font-size:13px;font-weight:600;margin-bottom:8px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M6 9h12M6 13h8M6 17h5"/></svg></span>Tampilan Matrix ESP32 <small style="font-weight:500;color:var(--muted)">(fitur khusus developer)</small></div>
-    <div class="uuid-tip" style="margin-bottom:10px">💡 Pengiriman ke Matrix bersifat <b>independen</b> dan berjalan terpisah dari tampilan utama. Pilih sendiri parameter/data yang ingin dikirim. Pengiriman Matrix berjalan berurutan tanpa interval tetap.</div>
-    <div class="dash-toggle-row">
-      <span class="dash-toggle-label">Aktifkan Matrix</span>
-      <label class="dash-switch"><input type="checkbox" id="matrixEnabled"><span class="dash-switch-track"></span></label>
-    </div>
-    <details class="settings-collapse">
-      <summary><span>Pilihan data Matrix<span class="collapse-sub">Buka/tutup daftar parameter yang ditampilkan di MAX7219</span></span></summary>
+    <details class="settings-collapse" id="midAdvancedCollapse" style="margin-top:8px">
+      <summary><span>Pengaturan Lanjutan Peta &amp; Perangkat<span class="collapse-sub">Mode cepat, ukuran gambar, kompas, odometer, gambar custom &amp; peta offline</span></span></summary>
       <div class="settings-collapse-body">
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Kecepatan (km/h)</span><label class="dash-switch"><input type="checkbox" id="matrixTogSpeed"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">RPM BLDC (estimasi)</span><label class="dash-switch"><input type="checkbox" id="matrixTogRpm"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">SOC (%)</span><label class="dash-switch"><input type="checkbox" id="matrixTogSoc"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Voltase (V)</span><label class="dash-switch"><input type="checkbox" id="matrixTogVoltage"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Arus (A)</span><label class="dash-switch"><input type="checkbox" id="matrixTogCurrent"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Daya (W)</span><label class="dash-switch"><input type="checkbox" id="matrixTogPower"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Sisa Jarak (km)</span><label class="dash-switch"><input type="checkbox" id="matrixTogRange"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Trip (km)</span><label class="dash-switch"><input type="checkbox" id="matrixTogTrip"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Efisiensi (Wh/km)</span><label class="dash-switch"><input type="checkbox" id="matrixTogEfficiency"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Ah per Km</span><label class="dash-switch"><input type="checkbox" id="matrixTogAhKm"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Km per Ah</span><label class="dash-switch"><input type="checkbox" id="matrixTogKmAh"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Tarif (biaya listrik trip)</span><label class="dash-switch"><input type="checkbox" id="matrixTogTarif"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Tarif per km</span><label class="dash-switch"><input type="checkbox" id="matrixTogTarifKm"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Suhu Motor (°C)</span><label class="dash-switch"><input type="checkbox" id="matrixTogTmot"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Suhu Inverter (°C)</span><label class="dash-switch"><input type="checkbox" id="matrixTogTinv"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Suhu Baterai (°C)</span><label class="dash-switch"><input type="checkbox" id="matrixTogTbat"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Throttle (%)</span><label class="dash-switch"><input type="checkbox" id="matrixTogThrottle"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Mode berkendara</span><label class="dash-switch"><input type="checkbox" id="matrixTogMode"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Cruise Control</span><label class="dash-switch"><input type="checkbox" id="matrixTogCruise"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Side Stand</span><label class="dash-switch"><input type="checkbox" id="matrixTogSidestand"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">ODO (km)</span><label class="dash-switch"><input type="checkbox" id="matrixTogOdo"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Jam</span><label class="dash-switch"><input type="checkbox" id="matrixTogTime"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Teks custom</span><label class="dash-switch"><input type="checkbox" id="matrixTogCustom" onchange="document.getElementById('matrixCustomField').style.display=this.checked?'block':'none'"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Energi Terpakai</span><label class="dash-switch"><input type="checkbox" id="matrixTogNavEnergi"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">CO₂ Dihemat</span><label class="dash-switch"><input type="checkbox" id="matrixTogNavCo2"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Saran Cuaca Rider</span><label class="dash-switch"><input type="checkbox" id="matrixTogNavCuaca"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Nama Lokasi (Free Ride)</span><label class="dash-switch"><input type="checkbox" id="matrixTogNavLokasi"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Navigasi / Nama Jalan</span><label class="dash-switch"><input type="checkbox" id="matrixTogNavNavigasi"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Vdiff / Delta Sel (BMS)</span><label class="dash-switch"><input type="checkbox" id="matrixTogNavVdiff"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Cell Terendah (BMS)</span><label class="dash-switch"><input type="checkbox" id="matrixTogNavCellmin"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Elevasi (aktual + selisih dari start)</span><label class="dash-switch"><input type="checkbox" id="matrixTogNavElevasi"><span class="dash-switch-track"></span></label></div>
-      <div class="dash-toggle-row"><span class="dash-toggle-label">Notifikasi Google Maps (arah, jarak, ETA)</span><label class="dash-switch"><input type="checkbox" id="matrixTogNavMaps"><span class="dash-switch-track"></span></label></div>
+        <div class="dash-toggle-row">
+          <span class="dash-toggle-label">Mode peta cepat (lebih lancar)</span>
+          <label class="dash-switch"><input type="checkbox" id="dashTogNativeMap" onchange="setNativeMap(this.checked)"><span class="dash-switch-track"></span></label>
+        </div>
+        <div class="dash-toggle-row">
+          <span class="dash-toggle-label">Sumber peta MID</span>
+          <select id="nativePmMode" onchange="localStorage.setItem('native_pm_mode',this.value); if(_nativeMapOn) nativeMapStart()">
+            <option value="off">Standar (online)</option>
+            <option value="auto">Otomatis (cadangan offline)</option>
+            <option value="always">Selalu offline</option>
+          </select>
+        </div>
+        <div class="dash-toggle-row">
+          <span class="dash-toggle-label">Layar HP boleh mati (hemat baterai)</span>
+          <label class="dash-switch"><input type="checkbox" id="dashTogNativeScreenOff" onchange="setNativeScreenOff(this.checked)"><span class="dash-switch-track"></span></label>
+        </div>
+        <div class="uuid-tip">Mode peta cepat tetap jalan walau layar HP terkunci atau berpindah ke aplikasi lain.</div>
+        <div class="dash-toggle-row">
+          <span class="dash-toggle-label">Kompas di peta</span>
+          <label class="dash-switch"><input type="checkbox" id="dashTogMapsCompass" onchange="setMapsCompass(this.checked)"><span class="dash-switch-track"></span></label>
+        </div>
+
+        <hr class="modal-sep">
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px">Ukuran &amp; Kualitas Gambar Peta</div>
+        <div style="margin:6px 0 10px">
+          <div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Preset</div>
+          <div class="preset-row" id="snapPresetBtns"></div>
+        </div>
+        <div class="uuid-field">
+          <label>Lebar (px)</label>
+          <input id="inSnapW" type="number" step="1" min="64" max="1024" inputmode="numeric" placeholder="350">
+        </div>
+        <div class="uuid-field">
+          <label>Tinggi (px)</label>
+          <input id="inSnapH" type="number" step="1" min="64" max="1024" inputmode="numeric" placeholder="220">
+        </div>
+        <div class="uuid-tip" id="snapSizeHint">Ukuran lebih besar tampak lebih detail, tetapi kualitas gambar akan menyesuaikan otomatis agar tetap ringan dikirim ke MID. Standar 350×220 sudah pas untuk layar motor.</div>
+        <div class="uuid-field" style="margin-top:10px">
+          <label style="display:flex;justify-content:space-between"><span>Batas atas kualitas gambar</span><b id="mapsQLabel">80%</b></label>
+          <input id="inMapsQuality" type="range" min="20" max="95" step="5" value="80" oninput="setMapsQuality(this.value)" style="width:100%">
+          <div class="uuid-tip" id="mapsQInfo"></div>
+        </div>
+
+        <hr class="modal-sep">
+        <div class="dash-toggle-row">
+          <span class="dash-toggle-label">Gambar Custom (ganti peta saat diam)</span>
+          <label class="dash-switch"><input type="checkbox" id="dashTogMapsCustom" onchange="toggleCustomMapsImage(this.checked)"><span class="dash-switch-track"></span></label>
+        </div>
+        <div class="uuid-field" id="customMapsImageField" style="display:none">
+          <div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin:2px 0 6px">Resolusi Gambar Custom</div>
+          <div class="preset-row" id="customMapsPresetBtns" style="margin-bottom:10px"></div>
+          <div style="display:flex;gap:8px;margin-bottom:12px">
+            <div style="flex:1">
+              <label style="font-size:10px;color:var(--muted);display:block;margin-bottom:4px">Lebar (px)</label>
+              <input id="inCustomMapsW" type="number" step="1" min="64" max="1024" inputmode="numeric" placeholder="350" oninput="applyCustomMapsSize()">
+            </div>
+            <div style="flex:1">
+              <label style="font-size:10px;color:var(--muted);display:block;margin-bottom:4px">Tinggi (px)</label>
+              <input id="inCustomMapsH" type="number" step="1" min="64" max="1024" inputmode="numeric" placeholder="220" oninput="applyCustomMapsSize()">
+            </div>
+          </div>
+          <label>Pilih gambar (logo/wallpaper)</label>
+          <input id="inCustomMapsImage" type="file" accept="image/*" onchange="handleCustomMapsImageUpload(this.files[0])">
+          <div style="margin-top:8px;display:flex;align-items:center;gap:10px">
+            <img id="customMapsPreview" style="display:none;max-width:110px;border-radius:6px;border:1px solid var(--border)">
+            <span style="font-size:11px;color:var(--muted)" id="customMapsSizeInfo"></span>
+          </div>
+          <button type="button" class="preset-btn" id="customMapsRemoveBtn" style="display:none;margin-top:8px" onclick="removeCustomMapsImage()">Hapus Gambar</button>
+        </div>
+        <div class="uuid-tip" id="customMapsHint" style="display:none">Tampil sebagai pengganti peta saat tidak bernavigasi. Saat navigasi dimulai, peta otomatis kembali tampil di layar MID.</div>
+
+        <hr class="modal-sep">
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px">Odometer MID</div>
+        <div class="uuid-field">
+          <label>Odo (km)</label>
+          <input id="odoManualInput" type="number" step="0.1" min="0" inputmode="decimal" placeholder="cth: 18500.5">
+        </div>
+        <button class="btn-std" style="margin-top:6px" onclick="setOdoManual()">Tulis ke MID</button>
+        <div class="uuid-tip">Gunakan bila angka odometer di MID perlu disesuaikan manual.</div>
+
+        <hr class="modal-sep">
+        <div class="dash-toggle-row" style="flex-direction:column;align-items:stretch;gap:8px">
+          <div class="dash-toggle-label">Peta Offline untuk Modul Peta</div>
+          <div class="uuid-tip">Unduh peta area sekitar lalu kirim lewat WiFi <b>GESITS-MAP</b> (sandi <b>gesitsmap</b>). Matikan data seluler saat mengirim.</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <select id="gmapRadius" style="padding:6px 8px;border-radius:8px;background:var(--card2);color:var(--text);border:1px solid var(--border)">
+              <option value="2">Radius 2 km</option><option value="3" selected>Radius 3 km</option><option value="4">Radius 4 km</option><option value="6">Radius 6 km</option>
+            </select>
+            <label style="font-size:12px;color:var(--muted)"><input type="checkbox" id="gmapSvc" checked> sertakan gang/jalan kecil</label>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn-std" id="gmapBuildBtn" onclick="gmapBuildUi()">Buat paket peta</button>
+            <button type="button" class="btn-std" id="gmapSendBtn" onclick="gmapSendUi()">Kirim ke modul peta</button>
+            <button type="button" class="btn-std" onclick="gmapSaveFileUi()">Simpan berkas</button>
+          </div>
+          <div class="uuid-tip" id="gmapStatus">Belum ada paket.</div>
+        </div>
+
+        <hr class="modal-sep">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px">Database SPKLU</div>
+        <div class="token-field">
+          <label>Status layanan</label>
+          <input id="inOcmKey" type="text" spellcheck="false" readonly aria-label="OpenChargeMap API Key">
+        </div>
+        <div class="uuid-tip">Sudah aktif otomatis di aplikasi saat tersambung internet.</div>
       </div>
     </details>
-    <div class="uuid-field" id="matrixCustomField" style="display:none">
-      <label>Teks custom Matrix</label>
-      <input id="inMatrixCustomText" type="text" maxlength="80" placeholder="Contoh: HATI-HATI">
-    </div>
 
-    <div class="uuid-tip" style="margin:4px 0 8px">Matrix tidak memakai interval/durasi tetap. Data dikirim <b>satu per satu</b>; setelah satu perintah selesai dikirim, scheduler menunggu <b>MATRIX_DONE</b> dari ESP32, lalu hold <b>200 ms</b> sebelum mengirim data berikutnya.</div>
-    <button type="button" class="preset-btn" onclick="matrixSendNow()" style="width:100%;margin:4px 0 8px">Kirim Data Matrix Sekarang</button>
-    <div id="matrixSendStatus" class="uuid-tip" style="margin-bottom:0">Matrix: scheduler berjalan independen dari AT+NAV.</div>
+    <details class="settings-collapse" id="midMatrixCollapse" style="margin-top:8px">
+      <summary><span>Layar Tambahan (Matrix)<span class="collapse-sub">Opsional — untuk pengguna modul layar LED tambahan</span></span></summary>
+      <div class="settings-collapse-body">
+        <div class="dash-toggle-row">
+          <span class="dash-toggle-label">Aktifkan layar tambahan</span>
+          <label class="dash-switch"><input type="checkbox" id="matrixEnabled"><span class="dash-switch-track"></span></label>
+        </div>
+        <details class="settings-collapse" style="margin-top:6px">
+          <summary><span>Pilihan data yang ditampilkan<span class="collapse-sub">Pilih parameter untuk layar tambahan</span></span></summary>
+          <div class="settings-collapse-body">
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Kecepatan (km/h)</span><label class="dash-switch"><input type="checkbox" id="matrixTogSpeed"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">RPM (estimasi)</span><label class="dash-switch"><input type="checkbox" id="matrixTogRpm"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">SOC (%)</span><label class="dash-switch"><input type="checkbox" id="matrixTogSoc"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Voltase (V)</span><label class="dash-switch"><input type="checkbox" id="matrixTogVoltage"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Arus (A)</span><label class="dash-switch"><input type="checkbox" id="matrixTogCurrent"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Daya (W)</span><label class="dash-switch"><input type="checkbox" id="matrixTogPower"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Sisa Jarak (km)</span><label class="dash-switch"><input type="checkbox" id="matrixTogRange"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Trip (km)</span><label class="dash-switch"><input type="checkbox" id="matrixTogTrip"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Efisiensi (Wh/km)</span><label class="dash-switch"><input type="checkbox" id="matrixTogEfficiency"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Ah per Km</span><label class="dash-switch"><input type="checkbox" id="matrixTogAhKm"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Km per Ah</span><label class="dash-switch"><input type="checkbox" id="matrixTogKmAh"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Biaya listrik trip</span><label class="dash-switch"><input type="checkbox" id="matrixTogTarif"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Biaya per km</span><label class="dash-switch"><input type="checkbox" id="matrixTogTarifKm"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Suhu Motor (°C)</span><label class="dash-switch"><input type="checkbox" id="matrixTogTmot"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Suhu Inverter (°C)</span><label class="dash-switch"><input type="checkbox" id="matrixTogTinv"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Suhu Baterai (°C)</span><label class="dash-switch"><input type="checkbox" id="matrixTogTbat"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Throttle (%)</span><label class="dash-switch"><input type="checkbox" id="matrixTogThrottle"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Mode berkendara</span><label class="dash-switch"><input type="checkbox" id="matrixTogMode"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Cruise Control</span><label class="dash-switch"><input type="checkbox" id="matrixTogCruise"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Side Stand</span><label class="dash-switch"><input type="checkbox" id="matrixTogSidestand"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">ODO (km)</span><label class="dash-switch"><input type="checkbox" id="matrixTogOdo"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Jam</span><label class="dash-switch"><input type="checkbox" id="matrixTogTime"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Teks custom</span><label class="dash-switch"><input type="checkbox" id="matrixTogCustom" onchange="document.getElementById('matrixCustomField').style.display=this.checked?'block':'none'"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Energi Terpakai</span><label class="dash-switch"><input type="checkbox" id="matrixTogNavEnergi"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">CO₂ Dihemat</span><label class="dash-switch"><input type="checkbox" id="matrixTogNavCo2"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Saran Cuaca Rider</span><label class="dash-switch"><input type="checkbox" id="matrixTogNavCuaca"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Nama Lokasi (Free Ride)</span><label class="dash-switch"><input type="checkbox" id="matrixTogNavLokasi"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Navigasi / Nama Jalan</span><label class="dash-switch"><input type="checkbox" id="matrixTogNavNavigasi"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Selisih Sel Baterai</span><label class="dash-switch"><input type="checkbox" id="matrixTogNavVdiff"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Sel Baterai Terendah</span><label class="dash-switch"><input type="checkbox" id="matrixTogNavCellmin"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Elevasi (aktual &amp; selisih)</span><label class="dash-switch"><input type="checkbox" id="matrixTogNavElevasi"><span class="dash-switch-track"></span></label></div>
+          <div class="dash-toggle-row"><span class="dash-toggle-label">Notifikasi Google Maps</span><label class="dash-switch"><input type="checkbox" id="matrixTogNavMaps"><span class="dash-switch-track"></span></label></div>
+          </div>
+        </details>
+        <div class="uuid-field" id="matrixCustomField" style="display:none;margin-top:8px">
+          <label>Teks custom</label>
+          <input id="inMatrixCustomText" type="text" maxlength="80" placeholder="Contoh: HATI-HATI">
+        </div>
+        <div class="uuid-tip" style="margin:6px 0 8px">Data dikirim bergiliran satu per satu secara otomatis dan terpisah dari tampilan utama MID.</div>
+        <button type="button" class="preset-btn" onclick="matrixSendNow()" style="width:100%;margin:4px 0 8px">Kirim Sekarang</button>
+        <div id="matrixSendStatus" class="uuid-tip" style="margin-bottom:0">Siap mengirim data.</div>
+      </div>
+    </details>
       </div>
     </details>
     <details class="settings-sec-acc" id="setSecMotor" open>
@@ -5837,7 +5851,7 @@ window.uiSvg=function(name,size=14){
     </div>
     <hr class="modal-sep">
     <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg></span>Motor via Bluetooth LE <span style="text-transform:none;font-weight:500">(fallback, Web only)</span></div>
-    <p style="font-size:11px;color:var(--muted);margin:-4px 0 8px">Dipakai kalau modul BT motor lagi nyangkut mode LE & Classic ribet nyambungnya. Peta live (AT+MAPS) dikirim bertahap (potongan kecil) lewat jalur ini, jadi tiap frame butuh beberapa detik.</p>
+    <p style="font-size:11px;color:var(--muted);margin:-4px 0 8px">Cadangan jika sambungan Bluetooth utama bermasalah. Peta dikirim bertahap sehingga tampil lebih lambat.</p>
     <div class="uuid-field">
       <label>UUID Service</label>
       <input id="inMotorLeServiceUuid" type="text" placeholder="0000fff1-0000-1000-8000-00805f9b34fb">

@@ -11584,7 +11584,7 @@ function setMapLayout(v){
   localStorage.setItem('map_layout', MAP_LAYOUT);
   _mapLayoutUI();
   try{ if(_nativeMapOn){ _syncNativeMapYield(true); nativeMapPush(); } }catch(e){}
-  const _lbl = { full:'peta penuh', split:'split (peta + info)', text:'teks OLED (simetris)', hud:'HUD 3D OLED' }[MAP_LAYOUT] || MAP_LAYOUT;
+  const _lbl = { full:'Peta Penuh', split:'Split (peta + info)', text:'Teks (simetris)', hud:'HUD Terang' }[MAP_LAYOUT] || MAP_LAYOUT;
   try{ showToast('Tampilan MID: ' + _lbl); }catch(e){}
 }
 function setMidHudStyle(v){
@@ -12230,7 +12230,7 @@ function updateMirrorUI(){
   const ns=document.getElementById('mirrorNotifStatus');
   if(ns){
     let ok=false; try{ ok=!!(window.Android && Android.isNotifListenerEnabled && Android.isNotifListenerEnabled()); }catch(e){}
-    ns.textContent = ok ? 'Akses notifikasi: aktif ✓ (arah belok Maps ikut ke AT+NAV)' : 'Akses notifikasi: belum aktif';
+    ns.textContent = ok ? 'Akses notifikasi: aktif ✓ (arah belok Maps ikut tampil di motor)' : 'Akses notifikasi: belum aktif';
   }
   [['inMirrorLeft',MIRROR_LEFT],['inMirrorRight',MIRROR_RIGHT],['inMirrorTop',MIRROR_TOP],['inMirrorBottom',MIRROR_BOTTOM]].forEach(([id,v])=>{
     const el=document.getElementById(id); if(el && !el.value) el.value=v;
@@ -12322,8 +12322,8 @@ let _mapsLastQ=0, _mapsLastLen=0;
 function _updMapsQInfo(){
   const l=document.getElementById('mapsQLabel'); if(l) l.textContent=mapsQualityPct+'%';
   const i=document.getElementById('mapsQInfo');
-  if(i) i.innerHTML=svgIco('info',13)+' Ini <b>batas atas</b> kualitas — app selalu mulai dari sini lalu menurunkan otomatis hanya jika melebihi batas AT+MAPS firmware ('+MAPS_MAX_CHARS+' karakter).'+
-    (_mapsLastLen?'<br>Terpakai sekarang: <b>'+Math.round(_mapsLastQ*100)+'%</b> · '+_mapsLastLen+' / '+MAPS_MAX_CHARS+' karakter':'<br>Angka "Terpakai" muncul setelah snapshot pertama terkirim.');
+  if(i) i.innerHTML=svgIco('info',13)+' Batas atas kualitas — otomatis diturunkan jika ukuran gambar terlalu besar untuk layar motor.'+
+    (_mapsLastLen?'<br>Terpakai sekarang: <b>'+Math.round(_mapsLastQ*100)+'%</b>':'<br>Kualitas aktif tampil setelah peta pertama terkirim.');
 }
 function setMapsQuality(v){
   mapsQualityPct=Math.max(10,Math.min(100,parseInt(v,10)||80));
