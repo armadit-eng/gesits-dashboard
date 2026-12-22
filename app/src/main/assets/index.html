@@ -2154,6 +2154,13 @@ function motoImgFallback(img){
         </div>
         <label class="dash-switch"><input type="checkbox" id="npTogRainRadar" onchange="setRainRadarEnabled(this.checked)"><span class="dash-switch-track"></span></label>
       </div>
+      <div class="np-toggle-row">
+        <div style="min-width:0;padding-right:10px">
+          <div><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16"/><path d="M8 17l-2 4"/><path d="M16 17l2 4"/><circle cx="8.5" cy="14" r="1"/><circle cx="15.5" cy="14" r="1"/></svg></span>Titik Stasiun &amp; Halte Transit</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px">KRL, Transjakarta, MRT &amp; LRT — ketuk titik untuk jadwal</div>
+        </div>
+        <label class="dash-switch"><input type="checkbox" id="npTogTransitLayer" onchange="if(typeof setTransitLayerEnabled==='function')setTransitLayerEnabled(this.checked)"><span class="dash-switch-track"></span></label>
+      </div>
 
       <div id="offlineMapSection" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
         <div style="font-size:12.5px;font-weight:700;margin-bottom:3px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Peta Offline</div>
@@ -3227,6 +3234,11 @@ function motoImgFallback(img){
         <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');openCommunitySpotsSheet()">
           <span class="nm-action-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
           <div class="nm-action-copy"><div class="nm-action-title">Bengkel &amp; Spot Komunitas<span class="feat-new-pill" data-feat-badge="community_spots">Baru</span></div><div class="nm-action-sub">Tambah &amp; akses titik bengkel bersama semua rider</div></div>
+          <span class="nm-action-chev">›</span>
+        </button>
+        <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');openTransitModal()">
+          <span class="nm-action-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16"/><path d="M8 17l-2 4"/><path d="M16 17l2 4"/><circle cx="8.5" cy="14" r="1"/><circle cx="15.5" cy="14" r="1"/></svg></span>
+          <div class="nm-action-copy"><div class="nm-action-title">Jadwal Transit<span class="feat-new-pill" data-feat-badge="public_transit">Baru</span></div><div class="nm-action-sub">KRL, Transjakarta, MRT, LRT &amp; KAI</div></div>
           <span class="nm-action-chev">›</span>
         </button>
         <button type="button" class="nm-action-row" onclick="closeNpSheet('navMenuSheet');openKonvoiSheet()">

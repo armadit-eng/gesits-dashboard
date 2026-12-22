@@ -18,6 +18,7 @@
   const CACHE_OPENAPI_KEY = 'transit_commute_paths_v1';
   const CACHE_SCHED_PREFIX = 'transit_sched_v1_';
   const FAV_KEY = 'transit_fav_ids_v1';
+  const LAYER_ON_KEY = 'transit_map_layer_on';
   const STATION_TTL_MS = 24 * 3600 * 1000;
   const SCHED_TTL_MS = 10 * 60 * 1000;
   const FETCH_TIMEOUT_MS = 9000;
@@ -32,6 +33,7 @@
   let _styleInjected = false;
   let _activeErrors = {};
   let _showPast = false;
+  let _ptMapClickBound = false;
 
   const CAT_META = {
     krl:  { label: 'KRL',           color: '#ef4444', bg: 'rgba(239,68,68,.14)' },
@@ -357,6 +359,9 @@
       loadStationsCache();
     }
     renderListView();
+    if (typeof window.updateTransitMapLayer === 'function') {
+      try { window.updateTransitMapLayer(false); } catch (e) {}
+    }
   }
 
   function buildCandidateUrls(pathList, station) {
@@ -817,6 +822,110 @@
     wrap.innerHTML = html;
   }
 
+  // ── Layer Marker Stasiun / Halte di Peta (tanpa Overpass) ──
+  function isTransitLayerEnabled() {
+    try { return localStorage.getItem(LAYER_ON_KEY) === '1'; } catch (e) { return false; }
+  }
+
+  function removeTransitMapLayers() {
+    if (typeof mapInstance === 'undefined' || !mapInstance) return;
+    try {
+      ['transit-stations-label', 'transit-stations-circle'].forEach((l) => {
+        if (mapInstance.getLayer(l)) mapInstance.removeLayer(l);
+      });
+      if (mapInstance.getSource('transit-stations-src')) {
+        mapInstance.removeSource('transit-stations-src');
+      }
+    } catch (e) {}
+  }
+
+  function updateTransitMapLayer(recreate) {
+    if (typeof mapInstance === 'undefined' || !mapInstance) return;
+    if (!isTransitLayerEnabled()) {
+      removeTransitMapLayers();
+      return;
+    }
+    if (!_stations.length) loadStationsCache();
+    const features = _stations
+      .filter((s) => isFinite(s.lat) && isFinite(s.lng))
+      .map((s) => {
+        const m = CAT_META[s.cat] || CAT_META.rail;
+        return {
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [s.lng, s.lat] },
+          properties: { uid: s.uid, name: s.name, cat: s.cat, color: m.color }
+        };
+      });
+    const fc = { type: 'FeatureCollection', features };
+
+    try {
+      const src = mapInstance.getSource('transit-stations-src');
+      if (src && !recreate) {
+        src.setData(fc);
+        if (!mapInstance.getLayer('transit-stations-circle')) recreate = true;
+        else return;
+      }
+      removeTransitMapLayers();
+      mapInstance.addSource('transit-stations-src', { type: 'geojson', data: fc });
+      mapInstance.addLayer({
+        id: 'transit-stations-circle',
+        type: 'circle',
+        source: 'transit-stations-src',
+        paint: {
+          'circle-color': ['get', 'color'],
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3.2, 12, 5.2, 15, 7.5],
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 1.0, 13, 1.8]
+        }
+      });
+      try {
+        mapInstance.addLayer({
+          id: 'transit-stations-label',
+          type: 'symbol',
+          source: 'transit-stations-src',
+          minzoom: 12.8,
+          layout: {
+            'text-field': ['get', 'name'],
+            'text-size': 10.5,
+            'text-offset': [0, 1.0],
+            'text-anchor': 'top',
+            'text-optional': true,
+            'text-max-width': 9
+          },
+          paint: {
+            'text-color': '#e2e8f0',
+            'text-halo-color': '#0b1620',
+            'text-halo-width': 1.7
+          }
+        });
+      } catch (e) {}
+
+      if (!_ptMapClickBound) {
+        _ptMapClickBound = true;
+        mapInstance.on('click', 'transit-stations-circle', (e) => {
+          const f = e.features && e.features[0];
+          if (!f || !f.properties || !f.properties.uid) return;
+          window.openTransitStation(f.properties.uid);
+        });
+      }
+    } catch (e) {}
+  }
+
+  function setTransitLayerEnabled(on) {
+    try { localStorage.setItem(LAYER_ON_KEY, on ? '1' : '0'); } catch (e) {}
+    const chk = document.getElementById('npTogTransitLayer');
+    if (chk) chk.checked = !!on;
+    if (on) {
+      if (!_stations.length) loadStationsCache();
+      updateTransitMapLayer(true);
+      loadAllStations(false);
+      if (typeof showToast === 'function') showToast('Layer stasiun & halte transit ditampilkan');
+    } else {
+      removeTransitMapLayers();
+      if (typeof showToast === 'function') showToast('Layer stasiun transit disembunyikan');
+    }
+  }
+
   // ── Global handlers ──
   window.openTransitModal = function () {
     injectStyles();
@@ -826,6 +935,19 @@
     renderListView();
     loadAllStations(false);
   };
+  window.openTransitStation = function (uid) {
+    injectStyles();
+    if (!_stations.length) loadStationsCache();
+    const st = _stations.find((x) => x.uid === uid);
+    if (!st) { window.openTransitModal(); return; }
+    _selectedStation = st;
+    _showPast = false;
+    if (typeof openNpSheet === 'function') openNpSheet('transitSheet');
+    renderDetailView(false);
+  };
+  window.updateTransitMapLayer = updateTransitMapLayer;
+  window.setTransitLayerEnabled = setTransitLayerEnabled;
+  window.isTransitLayerEnabled = isTransitLayerEnabled;
   window._ptSetCat = function (c) { _activeCat = c; renderListView(); };
   window._ptSearch = function (v) { _searchQ = v; renderListView(); };
   window._ptRefreshAll = function () { loadAllStations(true); };
@@ -840,4 +962,18 @@
   window._ptTogglePast = function () { _showPast = !_showPast; if (_selectedStation) renderDetailView(false); };
   window._ptRoute = routeToStation;
   window._ptOpenExt = openExternalUrl;
+
+  function _syncTransitToggleUi() {
+    const chk = document.getElementById('npTogTransitLayer');
+    if (chk) chk.checked = isTransitLayerEnabled();
+    if (isTransitLayerEnabled()) {
+      if (!_stations.length) loadStationsCache();
+      setTimeout(() => updateTransitMapLayer(false), 1200);
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(_syncTransitToggleUi, 400));
+  } else {
+    setTimeout(_syncTransitToggleUi, 400);
+  }
 })();

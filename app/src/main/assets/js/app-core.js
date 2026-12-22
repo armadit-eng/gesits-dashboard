@@ -17316,6 +17316,7 @@ function setMapStyle(style){
     if(typeof updateRainRadarMapLayer==='function') updateRainRadarMapLayer({ force:true });
     if(typeof updateHazardsMapLayer==='function') updateHazardsMapLayer(true);
     if(typeof updateCommunitySpotsLayer==='function') updateCommunitySpotsLayer(true);
+    if(typeof updateTransitMapLayer==='function') updateTransitMapLayer(true);
     if(typeof updateKonvoiMapLayer==='function') updateKonvoiMapLayer(true);
     updateMapAttribution();
   };
@@ -17326,6 +17327,7 @@ function setMapStyle(style){
     if(typeof updateRainRadarMapLayer==='function') updateRainRadarMapLayer({ force:false });
     if(typeof updateHazardsMapLayer==='function') updateHazardsMapLayer(false);
     if(typeof updateCommunitySpotsLayer==='function') updateCommunitySpotsLayer(false);
+    if(typeof updateTransitMapLayer==='function') updateTransitMapLayer(false);
     if(typeof updateKonvoiMapLayer==='function') updateKonvoiMapLayer(false);
   });
   syncMiniMapsTheme();
@@ -21240,8 +21242,8 @@ let offlineRouteGraph=null, offlineRouteDB=null;   // offlineRouteGraph = graph 
 // yg otomatis ngisi kotak pencarian, BUKAN sumber koordinat lagi.
 const OFFLINE_ROUTE_PRESETS=['Sragen','Karanganyar','Wonogiri','Ngawi'];
 const OVERPASS_SERVERS=[
-  'https://overpass.private.coffee/api/interpreter',
   'https://overpass-api.de/api/interpreter',
+  'https://maps.vk.com/osm/tools/overpass/api/interpreter',
   'https://lz4.overpass-api.de/api/interpreter',
   'https://z.overpass-api.de/api/interpreter'
 ];
@@ -30001,25 +30003,38 @@ function _osmToSpklu(el){
     types:[...types].join(', '),maxKw:maxKw,opCount:isNaN(capacity)?cnt:capacity,available:!down,usageCost:cost,dist:0,fromOsm:true};
 }
 const _osmSpkluCache={};
-// Hasil: array (bisa kosong) kalau sukses, null kalau semua server gagal.
-// Server dicoba bertahap (0 dtk, 2,5 dtk, 5 dtk) dan yang tercepat dipakai; hasil di-cache 10 menit.
+let _osmSpkluBackoffUntil=0;
+// Hasil: array (bisa kosong) kalau sukses, null kalau semua server gagal / sedang jeda cooldown.
+// Server dicoba BERURUTAN (satu per satu) agar tidak memicu HTTP 429; gagal -> cooldown 3 mnt.
 function fetchOsmSpklu(lat,lng){
-  const key=lat.toFixed(2)+','+lng.toFixed(2), c=_osmSpkluCache[key];
-  if(c && c.data && Date.now()-c.ts<600000) return Promise.resolve(c.data);
+  const key=lat.toFixed(2)+','+lng.toFixed(2), c=_osmSpkluCache[key], now=Date.now();
+  if(c && c.data && now-c.ts<600000) return Promise.resolve(c.data);
   if(c && c.pending) return c.pending;
-  const q='[out:json][timeout:12];(node["amenity"="charging_station"](around:60000,'+lat+','+lng+');way["amenity"="charging_station"](around:60000,'+lat+','+lng+'););out center tags 150;';
-  const pending=new Promise(resolve=>{
-    let left=OVERPASS_SERVERS.length, done=false;
-    const fail=()=>{ if(--left===0 && !done){ done=true; delete _osmSpkluCache[key]; resolve(null); } };
-    OVERPASS_SERVERS.forEach((srv,idx)=>setTimeout(()=>{
-      if(done){ return; }
-      _nativeFetchPostForm(srv,'data='+encodeURIComponent(q),15000)
-        .then(txt=>{ const j=_parseOverpassPayload(txt); if(done) return; done=true;
-          const data=(j.elements||[]).map(_osmToSpklu).filter(Boolean);
-          _osmSpkluCache[key]={ts:Date.now(),data:data}; resolve(data); })
-        .catch(e=>{ console.warn('Overpass SPKLU gagal ('+srv+'):',e); fail(); });
-    }, idx*2500));
-  });
+  if(c && c.failUntil && now<c.failUntil) return Promise.resolve(null);
+  if(now<_osmSpkluBackoffUntil) return Promise.resolve(null);
+  const q='[out:json][timeout:10];(node["amenity"="charging_station"](around:30000,'+lat+','+lng+');way["amenity"="charging_station"](around:30000,'+lat+','+lng+'););out center tags 120;';
+  const pending=(async()=>{
+    let rateLimitedDe=false;
+    for(let i=0;i<OVERPASS_SERVERS.length;i++){
+      const srv=OVERPASS_SERVERS[i];
+      if(rateLimitedDe && /overpass-api\.de/i.test(srv)) continue;
+      try{
+        const txt=await _nativeFetchPostForm(srv,'data='+encodeURIComponent(q),12000);
+        const j=_parseOverpassPayload(txt);
+        const data=(j.elements||[]).map(_osmToSpklu).filter(Boolean);
+        _osmSpkluCache[key]={ts:Date.now(),data:data};
+        return data;
+      }catch(e){
+        const msg=String((e&&e.message)||e||'');
+        if(/\b429\b/.test(msg) && /overpass-api\.de/i.test(srv)) rateLimitedDe=true;
+        if(i===OVERPASS_SERVERS.length-1) console.warn('Overpass SPKLU sedang sibuk, jeda 3 menit:',msg);
+      }
+    }
+    const failUntil=Date.now()+(rateLimitedDe?180000:120000);
+    _osmSpkluBackoffUntil=Math.max(_osmSpkluBackoffUntil,Date.now()+90000);
+    _osmSpkluCache[key]={ts:0,data:null,failUntil:failUntil};
+    return null;
+  })();
   _osmSpkluCache[key]={ts:0,data:null,pending:pending};
   return pending;
 }
