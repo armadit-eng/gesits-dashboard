@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.168",
-  "versionCode": 149,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.168/GesitsDashboard-v1.0.1.168-vc149-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.168",
-  "notes": "- Update KRL Jogja-Solo transit data and UI controls"
+  "version": "1.0.1.169",
+  "versionCode": 150,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.169/GesitsDashboard-v1.0.1.169-vc150-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.169",
+  "notes": "- Pembaruan stabilitas, perbaikan bug, dan peningkatan performa aplikasi."
 }
