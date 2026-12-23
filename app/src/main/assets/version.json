@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.172",
-  "versionCode": 153,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.172/GesitsDashboard-v1.0.1.172-vc153-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.172",
-  "notes": "- Optimize MID map and text transmission timing"
+  "version": "1.0.1.173",
+  "versionCode": 154,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.173/GesitsDashboard-v1.0.1.173-vc154-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.173",
+  "notes": "- Revert MID navigation and map rendering logic to v1.0.1.170"
 }
