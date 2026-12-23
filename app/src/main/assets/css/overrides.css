@@ -3111,6 +3111,179 @@ body.light .mid-preview-card{background:#f0f9ff;border-color:#7dd3fc}
 body.light .mid-preview-badge{background:#e0f2fe;color:#0369a1;border-color:#38bdf8}
 body.light .mid-preview-screen{border-color:#334155}
 
+/* ── Refresh Tampilan Ringan & Minimalis (tanpa blur berat GPU) ── */
+.tabs{
+  background:rgba(9,21,31,.98)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  border-top:1px solid rgba(255,255,255,.08)!important;
+  border-radius:0!important;
+  box-shadow:0 -4px 18px rgba(0,0,0,.22)!important;
+  padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px))!important;
+  gap:2px!important;
+}
+.tab{
+  border-radius:14px!important;
+  padding:6px 0 6px!important;
+  gap:4px!important;
+  font-size:10px!important;
+  letter-spacing:.1px!important;
+  transition:transform .12s ease,color .15s ease,background-color .15s ease!important;
+}
+.tab:active{transform:scale(.95)!important;background:rgba(255,255,255,.05)!important}
+.tab.active::after{display:none!important}
+.tab.active .tab-ico::after{display:none!important}
+.tab .tab-ico{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:46px!important;height:28px!important;border-radius:999px!important;
+  transition:background-color .16s ease!important;
+}
+.tab.active .tab-ico{
+  transform:none!important;
+  background:rgba(var(--green-rgb),.18)!important;
+}
+.tab.active{font-weight:700!important}
+
+body.light .tabs{
+  background:rgba(255,255,255,.98)!important;
+  border-top:1px solid rgba(15,23,42,.08)!important;
+  box-shadow:0 -3px 16px rgba(15,23,42,.06)!important;
+}
+body.light .tab:active{background:rgba(15,23,42,.05)!important}
+body.light .tab.active .tab-ico{background:rgba(var(--green-rgb),.16)!important}
+
+/* Bottom sheet lebih rapi dengan pegangan tipis di atas */
+.np-sheet-bg{
+  background:rgba(4,10,16,.62)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+.np-sheet{
+  border-radius:24px 24px 0 0!important;
+  border-top:1px solid rgba(255,255,255,.10)!important;
+  box-shadow:0 -12px 34px rgba(0,0,0,.38)!important;
+}
+.np-sheet-hdr{
+  position:relative!important;
+  padding:22px 20px 12px!important;
+}
+.np-sheet-hdr::before{
+  content:'';
+  position:absolute;top:8px;left:50%;transform:translateX(-50%);
+  width:38px;height:4px;border-radius:999px;
+  background:rgba(148,163,184,.38);
+}
+.np-sheet-title{font-size:15.5px!important;font-weight:800!important;letter-spacing:-.1px!important}
+.np-sheet-close{
+  width:36px!important;height:36px!important;border-radius:50%!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  border:1px solid var(--border)!important;
+  background:var(--card2)!important;
+}
+body.light .np-sheet{
+  border-top:1px solid rgba(15,23,42,.08)!important;
+  box-shadow:0 -10px 28px rgba(15,23,42,.12)!important;
+}
+body.light .np-sheet-hdr::before{background:rgba(15,23,42,.18)}
+
+/* Permukaan kartu & kontrol peta: solid bersih tanpa blur GPU berat */
+#screen-navigasi .nav-search-input-wrap,
+#screen-navigasi .search-results,
+#screen-navigasi .side-zoom-grp,
+#screen-navigasi .side-ctrl-btn,
+#screen-navigasi .route-bar,
+#screen-navigasi .nav-stat-bar,
+#screen-navigasi .nav-bottom-bar,
+#screen-navigasi #spdOverlay,
+.prayer-banner{
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+#screen-navigasi .nav-search-input-wrap{
+  background:rgba(11,22,32,.96)!important;
+  border:1px solid rgba(255,255,255,.12)!important;
+  border-radius:999px!important;
+  padding:8px 14px!important;
+  box-shadow:0 4px 16px rgba(0,0,0,.22)!important;
+}
+#screen-navigasi .nav-search-btn{
+  border-radius:999px!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.24)!important;
+  transition:transform .12s ease!important;
+}
+#screen-navigasi .nav-search-btn:active{transform:scale(.94)!important}
+#screen-navigasi .side-zoom-grp,
+#screen-navigasi .side-ctrl-btn{
+  background:rgba(11,22,32,.94)!important;
+  border:1px solid rgba(255,255,255,.12)!important;
+  border-radius:14px!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.22)!important;
+  transition:transform .12s ease!important;
+}
+#screen-navigasi .side-ctrl-btn:active{transform:scale(.95)!important}
+#screen-navigasi #spdOverlay{
+  background:rgba(11,22,32,.94)!important;
+  border:1px solid rgba(255,255,255,.12)!important;
+  border-radius:18px!important;
+  box-shadow:0 6px 20px rgba(0,0,0,.26)!important;
+}
+#screen-navigasi #spdOverlay .spd-main,
+#screen-navigasi .rb-dist,
+.nsi-val{
+  font-variant-numeric:tabular-nums!important;
+}
+#screen-navigasi .route-bar{
+  background:rgba(11,22,32,.97)!important;
+  border:1px solid rgba(var(--green-rgb),.42)!important;
+  border-radius:20px!important;
+  box-shadow:0 8px 26px rgba(0,0,0,.34)!important;
+}
+#screen-navigasi .nav-stat-bar{
+  background:rgba(9,21,31,.98)!important;
+  border-top:1px solid rgba(255,255,255,.08)!important;
+}
+body.light #screen-navigasi .nav-search-input-wrap{
+  background:rgba(255,255,255,.97)!important;
+  border:1px solid rgba(15,23,42,.12)!important;
+  box-shadow:0 4px 14px rgba(15,23,42,.10)!important;
+}
+body.light #screen-navigasi .side-zoom-grp,
+body.light #screen-navigasi .side-ctrl-btn,
+body.light #screen-navigasi #spdOverlay{
+  background:rgba(255,255,255,.97)!important;
+  border:1px solid rgba(15,23,42,.12)!important;
+  box-shadow:0 4px 14px rgba(15,23,42,.10)!important;
+}
+body.light #screen-navigasi .route-bar{
+  background:rgba(255,255,255,.98)!important;
+  border:1px solid rgba(var(--green-rgb),.5)!important;
+  box-shadow:0 6px 20px rgba(15,23,42,.14)!important;
+}
+body.light #screen-navigasi .nav-stat-bar{
+  background:rgba(255,255,255,.98)!important;
+  border-top:1px solid rgba(15,23,42,.08)!important;
+}
+
+/* Topbar & kartu utama lebih tenang dan seragam */
+.topbar{
+  border-bottom:1px solid rgba(255,255,255,.05)!important;
+  box-shadow:none!important;
+}
+body.light .topbar{
+  border-bottom:1px solid rgba(15,23,42,.06)!important;
+}
+.np-toggle-row{
+  border-radius:14px!important;
+  padding:11px 12px!important;
+}
+.conn-chip,.conn-summary-chip{
+  border-radius:12px!important;
+  box-shadow:none!important;
+}
+button:active,.aksi-btn:active,.dash-primary-btn:active,.modal-btn:active{
+  transform:scale(.97);
+}
+
 
 
 

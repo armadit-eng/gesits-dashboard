@@ -2149,7 +2149,7 @@ function motoImgFallback(img){
       </div>
       <div class="np-toggle-row">
         <div style="min-width:0;padding-right:10px">
-          <div><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/><line x1="8" y1="19" x2="8" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="16" y1="19" x2="16" y2="21"/></svg></span>Radar Hujan Live <span style="color:var(--muted);font-weight:500">(RainViewer)</span></div>
+          <div><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/><line x1="8" y1="19" x2="8" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="16" y1="19" x2="16" y2="21"/></svg></span>Radar Hujan Live</div>
           <div id="npRainRadarMeta" style="font-size:10px;color:var(--muted);margin-top:2px">Pantau awan hujan real-time di peta</div>
         </div>
         <label class="dash-switch"><input type="checkbox" id="npTogRainRadar" onchange="setRainRadarEnabled(this.checked)"><span class="dash-switch-track"></span></label>
@@ -2162,11 +2162,11 @@ function motoImgFallback(img){
           </div>
           <label class="dash-switch"><input type="checkbox" id="npTogTransitLayer" onchange="if(typeof setTransitLayerEnabled==='function')setTransitLayerEnabled(this.checked)"><span class="dash-switch-track"></span></label>
         </div>
-        <div id="transitLayerCatsRow" style="display:none;gap:6px;flex-wrap:wrap">
-          <button type="button" data-tcat="krl" onclick="if(typeof toggleTransitLayerCat==='function')toggleTransitLayerCat('krl')" style="min-height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--border);background:var(--card2);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer">KRL</button>
-          <button type="button" data-tcat="tj" onclick="if(typeof toggleTransitLayerCat==='function')toggleTransitLayerCat('tj')" style="min-height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--border);background:var(--card2);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer">Transjakarta</button>
-          <button type="button" data-tcat="rail" onclick="if(typeof toggleTransitLayerCat==='function')toggleTransitLayerCat('rail')" style="min-height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--border);background:var(--card2);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer">MRT / LRT</button>
-          <button type="button" data-tcat="kai" onclick="if(typeof toggleTransitLayerCat==='function')toggleTransitLayerCat('kai')" style="min-height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--border);background:var(--card2);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer">KAI</button>
+        <div id="transitLayerCatsRow" style="display:none;gap:7px;flex-wrap:wrap">
+          <button type="button" data-tcat="krl" onclick="if(typeof toggleTransitLayerCat==='function')toggleTransitLayerCat('krl')" style="min-height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--border);background:var(--card2);color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer">KRL</button>
+          <button type="button" data-tcat="tj" onclick="if(typeof toggleTransitLayerCat==='function')toggleTransitLayerCat('tj')" style="min-height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--border);background:var(--card2);color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer">Transjakarta</button>
+          <button type="button" data-tcat="rail" onclick="if(typeof toggleTransitLayerCat==='function')toggleTransitLayerCat('rail')" style="min-height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--border);background:var(--card2);color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer">MRT / LRT</button>
+          <button type="button" data-tcat="kai" onclick="if(typeof toggleTransitLayerCat==='function')toggleTransitLayerCat('kai')" style="min-height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--border);background:var(--card2);color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer">KAI</button>
         </div>
       </div>
 
@@ -2179,18 +2179,18 @@ function motoImgFallback(img){
         <div id="offlineDownloadUi">
           <div id="pmtilesOfflineCard" style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 11px;margin-bottom:12px">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
-              <div style="font-size:11.5px;font-weight:700"><span class="ui-ico-inline" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>Peta Offline File (.pmtiles)</div>
-              <label class="dash-switch" title="Aktifkan peta .pmtiles">
+              <div style="font-size:11.5px;font-weight:700"><span class="ui-ico-inline" style="color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>Peta Offline (1 File)</div>
+              <label class="dash-switch" title="Aktifkan peta offline">
                 <input type="checkbox" id="pmtilesEnabledTog" onchange="togglePmtilesOffline(this.checked)">
                 <span class="dash-switch-track"></span>
               </label>
             </div>
             <div id="pmtilesStatusText" style="font-size:10px;color:var(--muted);line-height:1.4;margin-bottom:8px">
-              Belum ada file .pmtiles dipilih. Cocok untuk peta pulau Jawa / Indonesia dalam 1 file tanpa unduh ratusan ribu tile.
+              Belum ada file peta offline dipilih. Cocok untuk menyimpan peta pulau Jawa atau Indonesia dalam 1 file tanpa mengunduh ribuan potongan peta.
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
-              <button class="dash-primary-btn" id="pmtilesPickBtn" type="button" style="flex:1;min-width:120px;padding:8px 10px" onclick="pickPmtilesSource()">Pilih File .pmtiles</button>
-              <button class="dash-link-btn" id="pmtilesClearBtn" type="button" style="flex:0 0 auto;padding:8px 11px;display:none" onclick="clearPmtilesSource()">Lepas</button>
+              <button class="dash-primary-btn" id="pmtilesPickBtn" type="button" style="flex:1;min-width:120px;padding:9px 10px" onclick="pickPmtilesSource()">Pilih File Peta</button>
+              <button class="dash-link-btn" id="pmtilesClearBtn" type="button" style="flex:0 0 auto;padding:9px 12px;display:none" onclick="clearPmtilesSource()">Lepas</button>
             </div>
             <input id="pmtilesWebFileInput" type="file" accept=".pmtiles,application/octet-stream" style="display:none" onchange="handleWebPmtilesFile(this.files[0]);this.value='';">
           </div>

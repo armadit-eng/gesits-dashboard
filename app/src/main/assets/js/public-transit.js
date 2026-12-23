@@ -80,32 +80,32 @@
     st.textContent = `
       .pt-toolbar { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
       .pt-search-row { display:flex; gap:6px; align-items:center; }
-      .pt-search { flex:1; min-height:42px; border-radius:10px; border:1px solid var(--border); background:var(--card2); color:var(--text); padding:0 12px; font-size:13px; outline:none; }
+      .pt-search { flex:1; min-height:44px; border-radius:10px; border:1px solid var(--border); background:var(--card2); color:var(--text); padding:0 12px; font-size:13px; outline:none; }
       .pt-search:focus { border-color:var(--green); }
-      .pt-refresh-btn { min-width:42px; min-height:42px; border-radius:10px; border:1px solid var(--border); background:var(--card2); color:var(--text); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
-      .pt-cats { display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none; }
+      .pt-refresh-btn { min-width:44px; min-height:44px; border-radius:10px; border:1px solid var(--border); background:var(--card2); color:var(--text); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; font-size:16px; }
+      .pt-cats { display:flex; gap:7px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none; }
       .pt-cats::-webkit-scrollbar { display:none; }
-      .pt-chip { flex:0 0 auto; min-height:36px; padding:0 12px; border-radius:999px; border:1px solid var(--border); background:var(--card2); color:var(--muted); font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; }
-      .pt-chip.on { background:var(--green); color:#0b1620; border-color:var(--green); }
+      .pt-chip { flex:0 0 auto; min-height:40px; padding:0 14px; border-radius:999px; border:1px solid var(--border); background:var(--card2); color:var(--muted); font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; }
+      .pt-chip.on { background:var(--green); color:var(--on-primary,#0b1620); border-color:var(--green); }
       .pt-note { font-size:11px; color:var(--muted); line-height:1.4; padding:8px 10px; border-radius:10px; background:var(--card2); border:1px solid var(--border); margin-bottom:10px; }
       .pt-list { display:flex; flex-direction:column; gap:7px; }
-      .pt-item { display:flex; align-items:center; gap:10px; padding:11px 12px; border-radius:12px; background:var(--card2); border:1px solid var(--border); cursor:pointer; text-align:left; width:100%; }
+      .pt-item { display:flex; align-items:center; gap:10px; padding:10px 10px 10px 12px; border-radius:12px; background:var(--card2); border:1px solid var(--border); cursor:pointer; text-align:left; width:100%; }
       .pt-item:active { transform:scale(.99); }
       .pt-badge { flex:0 0 auto; font-size:10px; font-weight:800; padding:3px 7px; border-radius:6px; letter-spacing:.2px; text-transform:uppercase; }
       .pt-item-body { flex:1; min-width:0; }
       .pt-item-name { font-size:13.5px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
       .pt-item-sub { font-size:11px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
       .pt-item-dist { flex:0 0 auto; font-size:11px; font-weight:700; color:var(--green); }
-      .pt-star { flex:0 0 auto; width:34px; height:34px; border-radius:8px; border:0; background:transparent; color:var(--muted); font-size:17px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+      .pt-star { flex:0 0 auto; width:44px; height:44px; border-radius:10px; border:0; background:transparent; color:var(--muted); font-size:19px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
       .pt-star.on { color:#f59e0b; }
       .pt-detail-hdr { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
-      .pt-back-btn { min-height:38px; padding:0 12px; border-radius:10px; border:1px solid var(--border); background:var(--card2); color:var(--text); font-size:12px; font-weight:700; cursor:pointer; }
+      .pt-back-btn { min-height:42px; padding:0 14px; border-radius:10px; border:1px solid var(--border); background:var(--card2); color:var(--text); font-size:12.5px; font-weight:700; cursor:pointer; }
       .pt-detail-card { padding:12px; border-radius:12px; background:var(--card2); border:1px solid var(--border); margin-bottom:10px; }
       .pt-detail-title { font-size:16px; font-weight:800; color:var(--text); margin:4px 0 2px; }
       .pt-detail-meta { font-size:11.5px; color:var(--muted); }
       .pt-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
-      .pt-act-btn { flex:1 1 auto; min-height:40px; padding:0 12px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--text); font-size:12px; font-weight:700; cursor:pointer; }
-      .pt-act-btn.primary { background:var(--green); color:#0b1620; border-color:var(--green); }
+      .pt-act-btn { flex:1 1 auto; min-height:44px; padding:0 14px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--text); font-size:12.5px; font-weight:700; cursor:pointer; }
+      .pt-act-btn.primary { background:var(--green); color:var(--on-primary,#0b1620); border-color:var(--green); }
       .pt-sched-src { font-size:10.5px; color:var(--muted); margin:2px 0 8px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
       .pt-sched-row { display:flex; align-items:center; gap:10px; padding:9px 11px; border-radius:10px; background:var(--card2); border:1px solid var(--border); }
       .pt-sched-time { flex:0 0 auto; font-size:15px; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; min-width:50px; }
@@ -331,16 +331,44 @@
     return String(str || '').toLowerCase().replace(/\b\w/g, (m) => m.toUpperCase());
   }
 
+  function ensureSeedStations() {
+    const existing = new Set(_stations.map((s) => (s.cat === 'krl' && s.code ? s.code.toUpperCase() : '')));
+    let added = 0;
+    SOLO_JOGJA_KRL_STATIONS.forEach((s) => {
+      const upper = s.code.toUpperCase();
+      if (!existing.has(upper) && !(upper === 'PL' && existing.has('PLR')) && !(upper === 'KT' && existing.has('KLT'))) {
+        _stations.push({
+          uid: 'krl_daop6:' + upper,
+          source: 'comuline',
+          id: upper,
+          code: upper,
+          operator: 'KCI',
+          operatorLabel: 'KRL Jogja–Solo',
+          cat: 'krl',
+          name: s.name,
+          city: s.city,
+          lines: ['Jogja–Solo'],
+          lat: s.lat,
+          lng: s.lng
+        });
+        added++;
+      }
+    });
+    return added;
+  }
+
   function loadStationsCache() {
+    let loaded = false;
     try {
       const raw = JSON.parse(localStorage.getItem(CACHE_STATIONS_KEY) || 'null');
       if (raw && Array.isArray(raw.items) && raw.items.length) {
         _stations = raw.items;
         _stationsLoadedAt = raw.ts || 0;
-        return true;
+        loaded = true;
       }
     } catch (e) {}
-    return false;
+    ensureSeedStations();
+    return loaded;
   }
 
   function saveStationsCache(items) {
@@ -1035,24 +1063,42 @@
       if (isTransitLayerEnabled()) updateTransitMapLayer(true);
     };
     try {
-      mapInstance.once('idle', retry);
-    } catch (e) {
-      _ptRetryBound = false;
-      setTimeout(retry, 900);
-    }
+      mapInstance.once('style.load', retry);
+    } catch (e) {}
+    setTimeout(() => {
+      if (_ptRetryBound) retry();
+    }, 1000);
+  }
+
+  function bringTransitLayersToTop() {
+    if (typeof mapInstance === 'undefined' || !mapInstance) return;
+    ['transit-stations-halo', 'transit-stations-circle', 'transit-stations-label'].forEach((id) => {
+      try {
+        if (mapInstance.getLayer(id)) mapInstance.moveLayer(id);
+      } catch (e) {}
+    });
   }
 
   function updateTransitMapLayer(recreate) {
-    if (typeof mapInstance === 'undefined' || !mapInstance) return;
+    if (typeof mapInstance === 'undefined' || !mapInstance) {
+      return;
+    }
     if (!isTransitLayerEnabled()) {
       removeTransitMapLayers();
       return;
     }
-    if (typeof mapInstance.isStyleLoaded === 'function' && !mapInstance.isStyleLoaded()) {
+    // Gunakan getStyle() alih-alih isStyleLoaded() — di PMTiles offline atau sinyal lemah,
+    // isStyleLoaded() bisa terus false selama tile/font latar masih memuat sehingga layer tak pernah digambar.
+    let liveStyle = null;
+    try {
+      liveStyle = mapInstance.getStyle && mapInstance.getStyle();
+    } catch (e) {}
+    if (!liveStyle || !Array.isArray(liveStyle.layers)) {
       scheduleTransitLayerRetry();
       return;
     }
     if (!_stations.length) loadStationsCache();
+    else ensureSeedStations();
     const activeCats = getTransitLayerCats();
     const features = _stations
       .filter((s) => isFinite(s.lat) && isFinite(s.lng) && activeCats.has(s.cat))
@@ -1074,9 +1120,8 @@
       const src = mapInstance.getSource('transit-stations-src');
       if (src && !needRecreate) {
         src.setData(fc);
-        if (!mapInstance.getLayer('transit-stations-circle')) {
-          // Lanjut buat ulang layer di bawah
-        } else {
+        if (mapInstance.getLayer('transit-stations-circle')) {
+          bringTransitLayersToTop();
           return;
         }
       }
@@ -1164,17 +1209,14 @@
     syncTransitFilterChipsUi();
     if (on) {
       if (!_stations.length) loadStationsCache();
-      const cachedCoords = countValidCoords(_stations);
+      else ensureSeedStations();
+      const activeCats = getTransitLayerCats();
+      const shown = _stations.filter((s) => isFinite(s.lat) && isFinite(s.lng) && activeCats.has(s.cat)).length;
       updateTransitMapLayer(true);
-      if (cachedCoords > 0) {
-        const activeCats = getTransitLayerCats();
-        const shown = _stations.filter((s) => isFinite(s.lat) && isFinite(s.lng) && activeCats.has(s.cat)).length;
-        if (typeof showToast === 'function') showToast(shown + ' titik stasiun & halte ditampilkan');
-        loadAllStations(false, false);
-      } else {
-        if (typeof showToast === 'function') showToast('Memuat titik stasiun & halte...');
-        loadAllStations(true, true);
+      if (typeof showToast === 'function') {
+        showToast(shown + ' titik stasiun & halte ditampilkan (di peta Navigasi)');
       }
+      loadAllStations(countValidCoords(_stations) <= SOLO_JOGJA_KRL_STATIONS.length, false);
     } else {
       removeTransitMapLayers();
       if (typeof showToast === 'function') showToast('Layer stasiun transit disembunyikan');

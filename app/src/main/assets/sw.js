@@ -34,6 +34,7 @@ const SHELL_FILES = [
   './js/prayer-alert.js',
   './js/mid-preview.js',
   './js/touring-suite.js',
+  './js/public-transit.js',
   './js/motion.js',
   './charging_molis_indonesia.json',
   './firmware/gesits_can_minimal.ino',
@@ -70,6 +71,9 @@ const NO_CACHE_HOSTS = [
   'api.openchargemap.io',
   'api.rainviewer.com',
   'tilecache.rainviewer.com',
+  'api.commute.shiorilabs.id',
+  'api.comuline.com',
+  'booking.kai.id',
 ];
 
 self.addEventListener('install', (event) => {

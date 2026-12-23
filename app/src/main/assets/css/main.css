@@ -2746,8 +2746,8 @@ body.nav-fullscreen #screen-navigasi .nav-searchbar{left:62px}
 #screen-navigasi .side-ctrl-btn svg{width:18px;height:18px}
 #screen-navigasi .side-ctrl-btn span{font-size:9.5px;line-height:1.1}
 #screen-navigasi .side-ctrl-btn.active{background:rgba(var(--green-rgb),.10);border-color:rgba(var(--green-rgb),.55);box-shadow:0 0 16px rgba(var(--green-rgb),.10)}
-#screen-navigasi .side-ctrl-btn#sideRecenterBtn.panned-away{background:rgba(var(--green-rgb),.20);border-color:var(--green);box-shadow:0 0 18px rgba(var(--green-rgb),.28)}
-#screen-navigasi .side-ctrl-btn#sideRecenterBtn.panned-away svg,#screen-navigasi .side-ctrl-btn#sideRecenterBtn.panned-away span{color:var(--green)}
+#screen-navigasi .side-ctrl-btn#sideRecenterBtn.panned-away{background:var(--green);border-color:var(--green);box-shadow:0 6px 20px rgba(0,0,0,.32)}
+#screen-navigasi .side-ctrl-btn#sideRecenterBtn.panned-away svg,#screen-navigasi .side-ctrl-btn#sideRecenterBtn.panned-away span{color:var(--on-primary,#0b1620);font-weight:800}
 #screen-navigasi #mapZoomCtrl:not(.expanded) .side-ctrl-secondary{display:none!important}
 #screen-navigasi .side-more-btn.active{background:rgba(var(--green-rgb),.12);border-color:rgba(var(--green-rgb),.55);color:var(--green)}
 
