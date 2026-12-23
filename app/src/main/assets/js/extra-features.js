@@ -1614,38 +1614,23 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261223_1';
+const WHATS_NEW_REV = '20261223_2';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'mid_offline_map_steady',
+    id: 'mid_nav_maps_gap',
     tag: 'PERBAIKAN',
-    title: 'Peta Layar Motor (MID) Tidak Berkedip Lagi',
-    locPath: 'Tab Navigasi → Layar Motor (MID)',
-    desc: 'Peta pada layar motor kini tetap konsisten mengikuti mode peta offline atau online tanpa bergantian atau berkedip saat navigasi berlangsung, termasuk saat menggeser peta di HP atau layar HP mati.',
+    title: 'Jeda Pengiriman Teks & Peta MID Lebih Aman',
+    locPath: 'Layar Motor (MID)',
+    desc: 'Pengiriman teks rotasi dan gambar peta ke layar motor kini diberi jeda aman dua arah dan menghindari kirim ulang teks yang sama terlalu sering, agar risiko bentrok gambar saat layar motor berganti tema terang/gelap lebih kecil.',
     spotlightSel: '#screen-navigasi',
     tabIdx: 2,
     tabName: 'navigasi',
     openFn: () => {
-      _markFeatureDiscovered('mid_offline_map_steady');
-      const tabs = document.querySelectorAll('.tab');
-      if(typeof switchTab === 'function' && tabs[2]) switchTab('navigasi', tabs[2]);
-    }
-  },
-  {
-    id: 'recenter_btn_contrast',
-    tag: 'TAMPILAN',
-    title: 'Tombol Kembali di Peta Lebih Jelas',
-    locPath: 'Tab Navigasi → Tombol Kembali',
-    desc: 'Warna tombol Kembali saat menggeser peta kini kembali hijau cerah dengan teks dan ikon gelap yang kontras sehingga mudah dibaca di tema gelap maupun terang.',
-    spotlightSel: '#sideRecenterBtn',
-    tabIdx: 2,
-    tabName: 'navigasi',
-    openFn: () => {
-      _markFeatureDiscovered('recenter_btn_contrast');
+      _markFeatureDiscovered('mid_nav_maps_gap');
       const tabs = document.querySelectorAll('.tab');
       if(typeof switchTab === 'function' && tabs[2]) switchTab('navigasi', tabs[2]);
     }

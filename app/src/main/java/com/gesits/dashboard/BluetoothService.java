@@ -425,10 +425,12 @@ public class BluetoothService extends Service {
     private Thread  writerThread  = null;
     private volatile boolean writerRunning = false;
     private static final long WRITE_MIN_GAP_MS = 30; // jeda fisik antar tulisan byte
-    private static final long POST_MAPS_NAV_GAP_MS = 130; // beri waktu MID decode JPEG AT+MAPS sebelum AT+NAV
+    private static final long POST_MAPS_NAV_GAP_MS = 220; // beri waktu MID decode JPEG AT+MAPS sebelum AT+NAV
+    private static final long POST_NAV_MAPS_GAP_MS = 180; // beri waktu MID gambar AT+NAV sebelum AT+MAPS baru
     private volatile boolean mapsWriting = false;   // lagi menulis frame AT+MAPS ke socket
     private volatile long lastMapsWriteMs = 0;      // durasi tulis frame MAPS terakhir
     private volatile long lastMapsFinishedAt = 0;   // timestamp selesai kirim AT+MAPS terakhir
+    private volatile long lastNavFinishedAt = 0;    // timestamp selesai kirim AT+NAV terakhir
     private volatile long lastJsSendAt = 0;         // terakhir JS (foreground) kirim command
 
     private void startWriter() {
@@ -436,6 +438,7 @@ public class BluetoothService extends Service {
         writerRunning = true;
         writeQueue.clear();
         lastMapsFinishedAt = 0;
+        lastNavFinishedAt = 0;
         writerThread = new Thread(() -> {
             long lastWriteAt = 0;
             while (writerRunning) {
@@ -454,6 +457,11 @@ public class BluetoothService extends Service {
                     if (extra > 0) {
                         try { Thread.sleep(extra); } catch (InterruptedException e) { break; }
                     }
+                } else if (isMaps && lastNavFinishedAt > 0 && (System.currentTimeMillis() - lastNavFinishedAt) < POST_NAV_MAPS_GAP_MS) {
+                    long extra = POST_NAV_MAPS_GAP_MS - (System.currentTimeMillis() - lastNavFinishedAt);
+                    if (extra > 0) {
+                        try { Thread.sleep(extra); } catch (InterruptedException e) { break; }
+                    }
                 }
                 long wait = minGap - (System.currentTimeMillis() - lastWriteAt);
                 if (wait > 0) {
@@ -468,11 +476,13 @@ public class BluetoothService extends Service {
                 } catch (IOException e) {
                     Log.e(TAG, "Write failed: " + e.getMessage());
                 } finally {
+                    long end = System.currentTimeMillis();
                     if (isMaps) {
-                        long end = System.currentTimeMillis();
                         lastMapsWriteMs = end - t0;
                         lastMapsFinishedAt = end;
                         mapsWriting = false;
+                    } else if (isNav) {
+                        lastNavFinishedAt = end;
                     }
                 }
                 lastWriteAt = System.currentTimeMillis();
