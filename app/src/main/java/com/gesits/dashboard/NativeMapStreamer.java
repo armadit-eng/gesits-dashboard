@@ -95,7 +95,6 @@ public final class NativeMapStreamer {
     private static volatile JSONArray konvoi = new JSONArray();
     private static volatile String konvoiInfo = "";
     private static volatile String pmMode = "off";   // off | auto | always
-    private static volatile int cacheGen = 0;        // naik tiap ganti mode/style agar tile lama tidak menimpa cache
     private static volatile int outW = 350, outH = 225;
     private static volatile boolean night = false;
     private static volatile boolean yieldToWebView = false;
@@ -313,7 +312,6 @@ public final class NativeMapStreamer {
                 overlayUrls = ou;
             }
             String prevStyle = styleId;
-            boolean prevNight = night;
             String nextStyle = c.optString("style", "day").replaceAll("[^A-Za-z0-9_]", "");
             if (nextStyle.isEmpty()) nextStyle = "day";
             styleId = nextStyle;
@@ -329,14 +327,9 @@ public final class NativeMapStreamer {
             riderLow = !"center".equals(c.optString("rider", "low"));
             final boolean useGps = c.optBoolean("gps", true);
             useGpsCfg = useGps;
+            if (!nextStyle.equals(prevStyle)) failedAt.clear();
             String nextPm = c.optString("pm", "off");
-            if (!"always".equals(nextPm) && !"auto".equals(nextPm)) nextPm = "off";
-            if (!nextStyle.equals(prevStyle) || night != prevNight || !nextPm.equals(pmMode)) {
-                pmMode = nextPm;
-                cacheGen++;
-                mem.evictAll();
-                failedAt.clear();
-            }
+            if (!nextPm.equals(pmMode)) { pmMode = nextPm; mem.evictAll(); failedAt.clear(); }
 
             if (running) {
                 lastSig = "";
@@ -974,10 +967,8 @@ public final class NativeMapStreamer {
         bmp.recycle();
         if (b64 == null) { why = "frame > batas karakter"; Log.w(TAG, "frame > batas karakter"); return 1500; }
 
-        if (yieldToWebView) { why = "webview aktif (cek ulang)"; return 450; }
         stt = queueStatus(bt);                                     // cek ULANG tepat sebelum kirim
         if (queueBusy(stt, System.currentTimeMillis())) { why = "antrean BT sibuk (cek ulang) pending=" + stt[0]; return 300; }
-        if (yieldToWebView) { why = "webview aktif (pra-kirim)"; return 450; }
         bt.send("AT+MAPS=\"" + b64 + "\"");
         lastSig = sig;
         lastSendMs = now;
@@ -1363,15 +1354,12 @@ public final class NativeMapStreamer {
     private static void requestTile(final int z, final int x, final int y, final String k, final String st) {
         Long f = failedAt.get(k);
         if (f != null && System.currentTimeMillis() - f < 15000) return;
-        final int myGen = cacheGen;
-        final String curPm = pmMode;
         if (!loading.add(k)) return;
         final ExecutorService p = pool;
         if (p == null) { loading.remove(k); return; }
         try {
             p.execute(() -> {
                 try {
-                    if (myGen != cacheGen) return;
                     final boolean isSat = "sat".equals(st) || "hyb".equals(st);
                     final boolean isHyb = "hyb".equals(st);
                     final boolean isNight = "night4".equals(st);
@@ -1390,17 +1378,9 @@ public final class NativeMapStreamer {
                     }
                     String[] fbUrls = isSat ? null : FALLBACK_OSM_STD_TILES;
                     Bitmap b = null;
-                    if (!isSat && "always".equals(curPm)) {
-                        // Mode offline aktif: render konsisten dari PMTiles, jangan campur/kedip dengan tile Humanitarian
-                        b = PmTilesRaster.render(app, z, x, y);
-                    } else {
-                        b = downloadAndCacheTile(primaryFile, fbFile, pUrls, fbUrls, z, x, y, null);
-                        if (b == null && !isSat && "auto".equals(curPm)) b = PmTilesRaster.render(app, z, x, y);
-                    }
-                    if (myGen != cacheGen) {
-                        if (b != null) try { b.recycle(); } catch (Exception ignored) {}
-                        return;
-                    }
+                    if (!isSat && "always".equals(pmMode)) b = PmTilesRaster.render(app, z, x, y);
+                    if (b == null) b = downloadAndCacheTile(primaryFile, fbFile, pUrls, fbUrls, z, x, y, null);
+                    if (b == null && !isSat && "auto".equals(pmMode)) b = PmTilesRaster.render(app, z, x, y);
                     if (b != null) {
                         if (isHyb) {
                             File ovFile = new File(diskDir, "hybov4_" + z + "_" + x + "_" + y + ".png");
@@ -1426,16 +1406,12 @@ public final class NativeMapStreamer {
                                 b = darkBmp;
                             }
                         }
-                        if (myGen == cacheGen) {
-                            mem.put(k, b); tilesLoaded++; failedAt.remove(k);
-                        } else {
-                            try { b.recycle(); } catch (Exception ignored) {}
-                        }
-                    } else if (myGen == cacheGen) {
+                        mem.put(k, b); tilesLoaded++; failedAt.remove(k);
+                    } else {
                         failedAt.put(k, System.currentTimeMillis());
                     }
                 } catch (Exception e) {
-                    if (myGen == cacheGen) failedAt.put(k, System.currentTimeMillis());
+                    failedAt.put(k, System.currentTimeMillis());
                 } finally {
                     loading.remove(k);
                 }

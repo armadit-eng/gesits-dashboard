@@ -11853,13 +11853,6 @@ function nativeMapZoom(){
   }catch(e){}
   return (typeof _navFollowZoom==='number' && Number.isFinite(_navFollowZoom)) ? _navFollowZoom : 16.5;
 }
-function _effectiveNativePmMode(){
-  try{
-    if(typeof _isPmtilesReadyAndActive === 'function' && _isPmtilesReadyAndActive()) return 'always';
-  }catch(_){}
-  const v = localStorage.getItem('native_pm_mode') || 'off';
-  return (v === 'always' || v === 'auto') ? v : 'off';
-}
 function nativeMapCfg(tiles){
   let overlayTiles = ['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png','https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'];
   try{
@@ -11868,8 +11861,7 @@ function nativeMapCfg(tiles){
       overlayTiles = hybSrc.tiles.map(u=>String(u).replace(/^(gcache|gdark|glabels):\/\//,''));
     }
   }catch(e){}
-  const pm = _effectiveNativePmMode();
-  return JSON.stringify({ tiles, overlayTiles, style:currentStyle, night:currentStyle==='night', zoom:nativeMapZoom(), pm, w:SNAP_W, h:SNAP_H, gps:true, layout:MAP_LAYOUT, hudStyle:MID_HUD_STYLE, midTheme:MID_THEME, midScale:MID_TEXT_SCALE, navOverlay:MID_NAV_OVERLAY, rider:RIDER_POS, nav:!!navActive });
+  return JSON.stringify({ tiles, overlayTiles, style:currentStyle, night:currentStyle==='night', zoom:nativeMapZoom(), pm:localStorage.getItem('native_pm_mode')||'off', w:SNAP_W, h:SNAP_H, gps:true, layout:MAP_LAYOUT, hudStyle:MID_HUD_STYLE, midTheme:MID_THEME, midScale:MID_TEXT_SCALE, navOverlay:MID_NAV_OVERLAY, rider:RIDER_POS, nav:!!navActive });
 }
 function shouldYieldNativeMapToWebView(){
   if(!NATIVE_MAP_ENABLED || !nativeMapBridgeOk()) return false;
@@ -11961,7 +11953,7 @@ function _getNativeRiderPng(){
 function nativeMapStart(){
   const tiles = nativeMapTiles(); if(!tiles) return false;
   try{ Android.nativeMapStart(nativeMapCfg(tiles)); }catch(e){ return false; }
-  _nativeMapOn = true; _nativeMapCfgSig = currentStyle+'|'+SNAP_W+'x'+SNAP_H+'|'+_effectiveNativePmMode();
+  _nativeMapOn = true; _nativeMapCfgSig = currentStyle+'|'+SNAP_W+'x'+SNAP_H;
   _nativeMapYielded = null;
   _nativeRiderImgKeySent = '';
   _syncNativeMapYield(true);
@@ -12006,7 +11998,7 @@ window.nativeMapSync = nativeMapSync;
 function nativeMapPush(){
   if(!_nativeMapOn) return;
   try{
-    const sig = currentStyle+'|'+SNAP_W+'x'+SNAP_H+'|'+_effectiveNativePmMode();
+    const sig = currentStyle+'|'+SNAP_W+'x'+SNAP_H;
     if(sig !== _nativeMapCfgSig){ const t = nativeMapTiles(); if(t){ Android.nativeMapStart(nativeMapCfg(t)); _nativeMapCfgSig = sig; } }
     // Sinkronisasi diri rute: jika NativeMapStreamer kehilangan rute (mis. baru start / CUSTOM_MAPS_ENABLED baru lepas / reroute) → push ulang otomatis
     if(typeof Android.nativeMapRouteKey === 'function'){
@@ -15923,7 +15915,7 @@ async function _pmActivateAndRefreshMap(resetFirst){
     if(MAP_PROVIDER === 'osm' && typeof mapInstance !== 'undefined' && mapInstance && typeof setMapStyle === 'function'){
       setMapStyle(currentStyle || 'day');
     }
-    try{ if(typeof nativeMapSync === 'function') nativeMapSync(); if(_nativeMapOn && typeof nativeMapPush === 'function') nativeMapPush(); }catch(_){}
+    try{ if(typeof nativeMapSync === 'function') nativeMapSync(); }catch(_){}
     if(typeof refreshOfflineMapStatus === 'function') refreshOfflineMapStatus();
     return true;
   }catch(e){
@@ -15993,7 +15985,7 @@ function togglePmtilesOffline(checked){
     if(MAP_PROVIDER === 'osm' && typeof mapInstance !== 'undefined' && mapInstance && typeof setMapStyle === 'function'){
       setMapStyle(currentStyle || 'day');
     }
-    try{ if(typeof nativeMapSync === 'function') nativeMapSync(); if(_nativeMapOn && typeof nativeMapPush === 'function') nativeMapPush(); }catch(_){}
+    try{ if(typeof nativeMapSync === 'function') nativeMapSync(); }catch(_){}
     showToast('Mode peta offline dinonaktifkan');
   }
 }
@@ -23589,7 +23581,6 @@ async function captureAndSend(){
     const b64=await snapMapToBase64();
     _mapsSnapMs=Math.round(performance.now()-_t0);
     if(!b64) return;
-    if(typeof nativeMapSync==='function' && nativeMapSync()) return; // cegah kirim frame basi bila Java baru mengambil alih MID
     // Kirim AT+MAPS
     await sendCmd(`AT+MAPS="${b64}"\r\n`);
     log(`→ AT+MAPS [${b64.length} chr]`,'tx');

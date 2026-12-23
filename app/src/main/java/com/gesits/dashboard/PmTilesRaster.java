@@ -20,36 +20,33 @@ import java.util.zip.GZIPInputStream;
 
 /** Gambar tile 256 px bergaya mirip Humanitarian dari file .pmtiles vektor (skema Protomaps). */
 final class PmTilesRaster {
-    private static final Object IO_LOCK = new Object();
     private static String openUri = "";
     private static ParcelFileDescriptor pfd;
     private static FileChannel ch;
     private static long rootOff, rootLen, leafOff, dataOff;
-    private static int dirComp, tileComp, minZoom, maxZoom;
+    private static int dirComp, tileComp, maxZoom;
     private static final LruCache<Long, long[][]> dirs = new LruCache<>(32);
 
-    private static boolean openLocked(Context ctx) throws IOException {
+    private static synchronized boolean open(Context ctx) throws IOException {
         String uri = ctx.getSharedPreferences("gesits_prefs", Context.MODE_PRIVATE).getString("pmtiles_uri", "");
         if (uri.isEmpty()) return false;
-        if (uri.equals(openUri) && ch != null && ch.isOpen()) return true;
+        if (uri.equals(openUri)) return true;
         if (pfd != null) try { pfd.close(); } catch (IOException ignored) {}
-        pfd = null; ch = null;
         openUri = "";
         dirs.evictAll();
         pfd = ctx.getContentResolver().openFileDescriptor(Uri.parse(uri), "r");
         if (pfd == null) return false;
         ch = new FileInputStream(pfd.getFileDescriptor()).getChannel();
-        ByteBuffer h = ByteBuffer.wrap(readLocked(0, 127)).order(ByteOrder.LITTLE_ENDIAN);
+        ByteBuffer h = ByteBuffer.wrap(read(0, 127)).order(ByteOrder.LITTLE_ENDIAN);
         if (h.get(0) != 'P' || h.get(7) != 3 || h.get(99) != 1) return false;   // hanya v3 vektor
         rootOff = h.getLong(8);  rootLen = h.getLong(16);
         leafOff = h.getLong(40); dataOff = h.getLong(56);
-        dirComp = h.get(97) & 0xFF; tileComp = h.get(98) & 0xFF;
-        minZoom = h.get(100) & 0xFF; maxZoom = h.get(101) & 0xFF;
+        dirComp = h.get(97); tileComp = h.get(98); maxZoom = h.get(101);
         openUri = uri;
         return true;
     }
 
-    private static byte[] readLocked(long off, int len) throws IOException {
+    private static byte[] read(long off, int len) throws IOException {
         ByteBuffer b = ByteBuffer.allocate(len);
         while (b.hasRemaining()) if (ch.read(b, off + b.position()) < 0) throw new EOFException();
         return b.array();
@@ -75,7 +72,7 @@ final class PmTilesRaster {
         String str() { Pb s = sub(); return new String(d, s.p, s.end - s.p, java.nio.charset.StandardCharsets.UTF_8); }
     }
 
-    private static byte[] tileDataLocked(int z, int x, int y) throws IOException {
+    private static byte[] tileData(int z, int x, int y) throws IOException {
         long id = ((1L << (2 * z)) - 1) / 3;
         long tx = x, ty = y;
         for (long s = (1L << z) / 2; s > 0; s /= 2) {
@@ -90,7 +87,7 @@ final class PmTilesRaster {
         for (int depth = 0; depth < 4; depth++) {
             long[][] e = dirs.get(off);
             if (e == null) {
-                byte[] raw = unzip(readLocked(off, (int) len), dirComp);
+                byte[] raw = unzip(read(off, (int) len), dirComp);
                 Pb r = new Pb(raw, 0, raw.length);
                 int n = (int) r.v();
                 e = new long[4][n];                       // id, run, panjang, offset
@@ -106,26 +103,16 @@ final class PmTilesRaster {
             if (i < 0) return null;
             if (e[1][i] == 0) { off = leafOff + e[3][i]; len = e[2][i]; continue; }
             if (id - e[0][i] >= e[1][i]) return null;
-            return unzip(readLocked(dataOff + e[3][i], (int) e[2][i]), tileComp);
+            return unzip(read(dataOff + e[3][i], (int) e[2][i]), tileComp);
         }
         return null;
     }
 
     static Bitmap render(Context ctx, int z, int x, int y) {
         try {
-            byte[] data = null;
-            int dz, up = 0;
-            synchronized (IO_LOCK) {
-                if (!openLocked(ctx)) return null;
-                dz = Math.max(minZoom, Math.min(maxZoom, z - 1));
-                for (int step = 0; step <= 2 && dz - step >= minZoom; step++) {
-                    int tryZ = dz - step;
-                    int tryUp = z - tryZ;
-                    if (tryUp < 0 || tryUp > 6) continue;
-                    byte[] d = tileDataLocked(tryZ, x >> tryUp, y >> tryUp);
-                    if (d != null) { data = d; dz = tryZ; up = tryUp; break; }
-                }
-            }
+            if (!open(ctx)) return null;
+            int dz = Math.max(0, Math.min(maxZoom, z - 1)), up = z - dz;
+            byte[] data = tileData(dz, x >> up, y >> up);
             if (data == null) return null;
             float size = 256f * (1 << up);
             float ox = -256f * (x & ((1 << up) - 1)), oy = -256f * (y & ((1 << up) - 1));
