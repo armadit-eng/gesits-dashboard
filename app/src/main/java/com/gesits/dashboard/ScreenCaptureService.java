@@ -49,7 +49,7 @@ public class ScreenCaptureService extends Service {
     /** Ukuran frame yang dikirim ke MID. Diisi JS (setMirrorSize) dari pengaturan Resolusi Maps; dibaca saat mirror mulai. */
     public static volatile int reqW = 350, reqH = 225;
     private int OUT_W = 350, OUT_H = 225;                   // ukuran aktif sesi ini
-    private static final int MAX_CHARS = 7000;              // sama dengan MAPS_MAX_CHARS
+    private static final int MAX_CHARS = 5800;              // sama dengan MAPS_MAX_CHARS aman
     private static final long INTERVAL_MS = 1500;           // jeda antar frame
     private static final int CAP_WIDTH = 720;               // resolusi tangkap (hemat CPU)
     private static final String CHANNEL_ID = "screen_mirror";

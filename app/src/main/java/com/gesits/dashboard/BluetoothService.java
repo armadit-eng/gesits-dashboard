@@ -41,11 +41,11 @@ public class BluetoothService extends Service {
     private static final int    NOTIF_ID   = 1;
 
     // Bluetooth
-    private BluetoothSocket  btSocket;
-    private InputStream      btIn;
-    private OutputStream     btOut;
-    private Thread           readThread;
-    private volatile boolean running         = false;
+    private volatile BluetoothSocket  btSocket;
+    private volatile InputStream      btIn;
+    private volatile OutputStream     btOut;
+    private Thread                    readThread;
+    private volatile boolean          running         = false;
 
     // Reconnect
     private String           lastMac         = null;
@@ -424,18 +424,31 @@ public class BluetoothService extends Service {
     private final BlockingQueue<String> writeQueue = new LinkedBlockingQueue<>();
     private Thread  writerThread  = null;
     private volatile boolean writerRunning = false;
-    private static final long WRITE_MIN_GAP_MS = 30; // jeda fisik antar tulisan byte
-    private static final long POST_MAPS_NAV_GAP_MS = 130; // beri waktu MID decode JPEG AT+MAPS sebelum AT+NAV
-    private volatile boolean mapsWriting = false;   // lagi menulis frame AT+MAPS ke socket
-    private volatile long lastMapsWriteMs = 0;      // durasi tulis frame MAPS terakhir
-    private volatile long lastMapsFinishedAt = 0;   // timestamp selesai kirim AT+MAPS terakhir
-    private volatile long lastJsSendAt = 0;         // terakhir JS (foreground) kirim command
+    private static final long WRITE_MIN_GAP_MS = 30;      // jeda fisik antar tulisan byte pendek
+    private static final long POST_MAPS_ANY_GAP_MS = 350; // beri waktu BT/UART + decode JPEG MID selesai sebelum perintah berikut
+    private static final long MIN_MAPS_INTERVAL_MS = 1400; // cegah dua frame AT+MAPS besar bertabrakan di MID
+    private volatile boolean mapsWriting = false;         // lagi menulis frame AT+MAPS ke socket
+    private volatile long lastMapsWriteMs = 0;            // durasi tulis frame MAPS terakhir
+    private volatile long lastMapsFinishedAt = 0;         // timestamp selesai kirim AT+MAPS terakhir
+    private volatile int  lastMapsBytes = 0;              // ukuran frame AT+MAPS terakhir (byte)
+    private volatile long lastJsSendAt = 0;               // terakhir JS (foreground) kirim command
+
+    private long postMapsCooldownMs() {
+        return Math.max(POST_MAPS_ANY_GAP_MS, Math.min(600L, lastMapsBytes / 16L));
+    }
+
+    private boolean isMapsBusy() {
+        if (mapsWriting) return true;
+        long doneAt = lastMapsFinishedAt;
+        return doneAt > 0 && (System.currentTimeMillis() - doneAt) < postMapsCooldownMs();
+    }
 
     private void startWriter() {
         stopWriter();
         writerRunning = true;
         writeQueue.clear();
         lastMapsFinishedAt = 0;
+        lastMapsBytes = 0;
         writerThread = new Thread(() -> {
             long lastWriteAt = 0;
             while (writerRunning) {
@@ -445,32 +458,39 @@ public class BluetoothService extends Service {
                 } catch (InterruptedException e) {
                     break;
                 }
-                if (btOut == null) continue;
+                final OutputStream out = btOut;
+                if (out == null) continue;
                 final boolean isMaps = cmd.startsWith("AT+MAPS=");
-                final boolean isNav = cmd.startsWith("AT+NAV=");
-                long minGap = WRITE_MIN_GAP_MS;
-                if (isNav && lastMapsFinishedAt > 0 && (System.currentTimeMillis() - lastMapsFinishedAt) < POST_MAPS_NAV_GAP_MS) {
-                    long extra = POST_MAPS_NAV_GAP_MS - (System.currentTimeMillis() - lastMapsFinishedAt);
+                long now = System.currentTimeMillis();
+                // Setelah AT+MAPS besar selesai di-flush ke socket, tahan SEMUA perintah berikutnya
+                // (polling, AT+TRIP, AT+NAV, AT+TIME, maupun AT+MAPS berikut) agar RX/dekoder JPEG MID tidak overflow.
+                if (lastMapsFinishedAt > 0) {
+                    long requiredAfterMaps = isMaps ? MIN_MAPS_INTERVAL_MS : postMapsCooldownMs();
+                    long extra = requiredAfterMaps - (now - lastMapsFinishedAt);
                     if (extra > 0) {
                         try { Thread.sleep(extra); } catch (InterruptedException e) { break; }
                     }
                 }
-                long wait = minGap - (System.currentTimeMillis() - lastWriteAt);
+                long wait = WRITE_MIN_GAP_MS - (System.currentTimeMillis() - lastWriteAt);
                 if (wait > 0) {
                     try { Thread.sleep(wait); } catch (InterruptedException e) { break; }
                 }
+                final OutputStream outNow = btOut;
+                if (outNow == null || !writerRunning) continue;
                 final long t0 = System.currentTimeMillis();
+                final byte[] payload = (cmd.endsWith("\r\n") ? cmd : cmd + "\r\n")
+                        .getBytes(java.nio.charset.StandardCharsets.US_ASCII);
                 if (isMaps) mapsWriting = true;
                 try {
-                    String full = cmd.endsWith("\r\n") ? cmd : cmd + "\r\n";
-                    btOut.write(full.getBytes());   // satu kali tulis: MID tidak mengenali frame yang dipotong
-                    btOut.flush();
+                    outNow.write(payload);   // satu kali tulis: MID tidak mengenali frame yang dipotong
+                    outNow.flush();
                 } catch (IOException e) {
                     Log.e(TAG, "Write failed: " + e.getMessage());
                 } finally {
                     if (isMaps) {
                         long end = System.currentTimeMillis();
                         lastMapsWriteMs = end - t0;
+                        lastMapsBytes = payload.length;
                         lastMapsFinishedAt = end;
                         mapsWriting = false;
                     }
@@ -520,9 +540,9 @@ public class BluetoothService extends Service {
         writeQueue.offer(command);
     }
 
-    // "jumlahMapsAntre,durasiTulisMapsTerakhirMs" — dibaca JS sebelum capture peta
+    // "jumlahMapsAntreAtauCooldown,durasiTulisMapsTerakhirMs" — dibaca JS/native sebelum capture peta & polling
     public String mapsStatus() {
-        int n = mapsWriting ? 1 : 0;
+        int n = isMapsBusy() ? 1 : 0;
         for (String c : writeQueue) if (c.startsWith("AT+MAPS=")) n++;
         return n + "," + lastMapsWriteMs;
     }
@@ -578,7 +598,7 @@ public class BluetoothService extends Service {
                 } catch (InterruptedException e) {
                     break;
                 }
-                if (!bgPollRunning || !running || btOut == null) continue;
+                if (!bgPollRunning || !running || btOut == null || isMapsBusy()) continue;
 
                 // JS foreground masih aktif kirim polling sendiri -> jangan dobel
                 if (System.currentTimeMillis() - lastJsSendAt < 2000) continue;
@@ -675,7 +695,7 @@ public class BluetoothService extends Service {
             long lastSentAt = 0;
             while (navRotRunning && running) {
                 try { Thread.sleep(500); } catch (InterruptedException e) { break; }
-                if (!navRotRunning || !running || btOut == null) continue;
+                if (!navRotRunning || !running || btOut == null || isMapsBusy()) continue;
                 long now = System.currentTimeMillis();
                 int period = Math.max(4000, navRotateMs);      // beri MID waktu menyelesaikan animasi teks sebelum ganti
                 // JS masih memutar AT+NAV sendiri -> biarkan (hindari dobel)

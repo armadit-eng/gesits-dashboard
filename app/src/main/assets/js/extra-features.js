@@ -1614,23 +1614,23 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261223_4';
+const WHATS_NEW_REV = '20261223_5';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'mid_revert_170',
+    id: 'mid_anti_freeze_fix',
     tag: 'PERBAIKAN',
-    title: 'Pengiriman & Render Peta MID Kembali ke v1.0.1.170',
+    title: 'Perbaikan Peta Layar Motor Glitch & Freeze',
     locPath: 'Layar Motor (MID)',
-    desc: 'Seluruh logika render peta layar motor (MID) dan jeda pengiriman teks/peta telah dikembalikan penuh ke kondisi v1.0.1.170 agar kembali stabil seperti semula.',
+    desc: 'Jeda pengiriman data setelah gambar peta dikirim diperlebar untuk semua perintah, dan batas ukuran serta laju kirim gambar diturunkan ke tingkat aman agar layar motor tidak penuh sesak atau macet.',
     spotlightSel: '#screen-navigasi',
     tabIdx: 2,
     tabName: 'navigasi',
     openFn: () => {
-      _markFeatureDiscovered('mid_revert_170');
+      _markFeatureDiscovered('mid_anti_freeze_fix');
       const tabs = document.querySelectorAll('.tab');
       if(typeof switchTab === 'function' && tabs[2]) switchTab('navigasi', tabs[2]);
     }

@@ -59,7 +59,7 @@ import java.util.concurrent.Executors;
  */
 public final class NativeMapStreamer {
     private static final String TAG = "NativeMap";
-    private static final int MAX_CHARS = 7000;        // sama dengan MAPS_MAX_CHARS di JS
+    private static final int MAX_CHARS = 5800;        // batas aman agar buffer RX & dekoder JPEG MID tidak overflow
     private static final int TILE = 256;
 
     private NativeMapStreamer() {}
@@ -973,7 +973,7 @@ public final class NativeMapStreamer {
         lastSig = sig;
         lastSendMs = now;
         sentCount++; why = "terkirim";
-        return Math.max(1000, Math.round(lastWriteMs * 1.2));
+        return Math.max(1400, Math.round(lastWriteMs * 1.2));
     }
 
     /** Log ringkas tiap 10 dtk: kalau peta "macet", baris ini menunjukkan di mana berhentinya (thread mati? GPS? antrean BT? frame?). */
