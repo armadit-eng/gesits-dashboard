@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.174",
-  "versionCode": 155,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.174/GesitsDashboard-v1.0.1.174-vc155-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.174",
-  "notes": "- Resolve map freeze and screen glitch issues"
+  "version": "1.0.1.175",
+  "versionCode": 156,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.175/GesitsDashboard-v1.0.1.175-vc156-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.175",
+  "notes": "- Optimize MID map streamer and limit to 6900 chars"
 }
