@@ -1614,23 +1614,23 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261223_5';
+const WHATS_NEW_REV = '20261223_6';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'mid_anti_freeze_fix',
-    tag: 'PERBAIKAN',
-    title: 'Perbaikan Peta Layar Motor Glitch & Freeze',
+    id: 'mid_limit_6900',
+    tag: 'OPTIMASI',
+    title: 'Batas Peta Layar Motor 6.900 Karakter & 1 Detik',
     locPath: 'Layar Motor (MID)',
-    desc: 'Jeda pengiriman data setelah gambar peta dikirim diperlebar untuk semua perintah, dan batas ukuran serta laju kirim gambar diturunkan ke tingkat aman agar layar motor tidak penuh sesak atau macet.',
+    desc: 'Kualitas gambar peta layar motor (MID) dikembalikan lebih tajam hingga batas aman 6.900 karakter dengan pembaruan tiap 1 detik saat navigasi, sambil tetap menjaga jeda tenang agar koneksi stabil.',
     spotlightSel: '#screen-navigasi',
     tabIdx: 2,
     tabName: 'navigasi',
     openFn: () => {
-      _markFeatureDiscovered('mid_anti_freeze_fix');
+      _markFeatureDiscovered('mid_limit_6900');
       const tabs = document.querySelectorAll('.tab');
       if(typeof switchTab === 'function' && tabs[2]) switchTab('navigasi', tabs[2]);
     }

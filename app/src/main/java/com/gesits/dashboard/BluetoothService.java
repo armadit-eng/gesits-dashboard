@@ -426,7 +426,7 @@ public class BluetoothService extends Service {
     private volatile boolean writerRunning = false;
     private static final long WRITE_MIN_GAP_MS = 30;      // jeda fisik antar tulisan byte pendek
     private static final long POST_MAPS_ANY_GAP_MS = 350; // beri waktu BT/UART + decode JPEG MID selesai sebelum perintah berikut
-    private static final long MIN_MAPS_INTERVAL_MS = 1400; // cegah dua frame AT+MAPS besar bertabrakan di MID
+    private static final long MIN_MAPS_INTERVAL_MS = 1000; // cegah dua frame AT+MAPS besar bertabrakan di MID
     private volatile boolean mapsWriting = false;         // lagi menulis frame AT+MAPS ke socket
     private volatile long lastMapsWriteMs = 0;            // durasi tulis frame MAPS terakhir
     private volatile long lastMapsFinishedAt = 0;         // timestamp selesai kirim AT+MAPS terakhir

@@ -11551,7 +11551,7 @@ function svgIco(name,size){
   return '<svg viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0">'+(_ICO[name]||'')+'</svg>';
 }
 function statusDot(color){ return '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:'+color+';margin-right:5px;vertical-align:1px"></span>'; }
-const MAPS_MAX_CHARS = 5800;
+const MAPS_MAX_CHARS = 6900;
 
 // ── LAYOUT PETA DI MID: penuh vs split (separuh kiri peta, separuh kanan info) ──
 let _lastWebGeoTs = 0, _lastWebGeoLat = null, _lastWebGeoLng = null, _lastWebGeoAcc = 999, _nativeGpsLogTs = 0;   // fix terakhir dari geolocation WebView (dedupe dengan GPS native)
@@ -12381,8 +12381,8 @@ function startMapsStream(){
         finally { mapsStreamBusy = false; }
       }
     }
-    // interval dasar 1.4s (navigasi) / 3s, memberi jeda aman bagi MID menerima & decode JPEG
-    const delay = Math.max(navActive ? 1400 : 3000, Math.round(_mapsLastWriteMs*1.2));
+    // interval dasar 1s (navigasi) / 3s, tetap terlindungi jeda tenang setelah AT+MAPS di BluetoothService
+    const delay = Math.max(navActive ? 1000 : 3000, Math.round(_mapsLastWriteMs*1.2));
     mapsStreamTimer = bgTimeout(tick, delay);
   };
   if(isConnected){ try{ if(typeof nativeMapSync==='function') nativeMapSync(); }catch(_){} }
