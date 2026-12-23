@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.170",
-  "versionCode": 151,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.170/GesitsDashboard-v1.0.1.170-vc151-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.170",
-  "notes": "- Fix offline map blinking and add recenter contrast"
+  "version": "1.0.1.171",
+  "versionCode": 152,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.171/GesitsDashboard-v1.0.1.171-vc152-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.171",
+  "notes": "- Optimize MID map and text transmission intervals"
 }
