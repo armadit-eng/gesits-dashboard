@@ -13471,7 +13471,6 @@ if(DASH_TOGGLES.efisiensi){
   return items;
 }
 
-let _lastJsNavSent = '', _lastJsNavSentAt = 0;
 function sendDashRotationTick(){
   if(!isConnected) return;
   const items = getDashRotationItems();
@@ -13479,12 +13478,7 @@ function sendDashRotationTick(){
   if(dashRotateIdx >= items.length) dashRotateIdx = 0;
   const text = padNavText(items[dashRotateIdx]);
   dashRotateIdx = (dashRotateIdx+1) % items.length;
-  const now = Date.now();
-  if(text !== _lastJsNavSent || (now - _lastJsNavSentAt) >= 15000){
-    _lastJsNavSent = text;
-    _lastJsNavSentAt = now;
-    sendCmd(`AT+NAV="${text}"\r\n`);
-  }
+  sendCmd(`AT+NAV="${text}"\r\n`);
   // Update Java dengan data NAV terkini agar bisa dikirim ulang saat layar mati
   if(IS_NATIVE_ANDROID) {
     try { Android.setNavData(text); } catch(e) {}
@@ -13503,11 +13497,10 @@ function sendDashRotationTick(){
 function startDashRotation(){
   if(dashRotateTimer) bgClearInterval(dashRotateTimer);
   dashRotateIdx=0;
-  _lastJsNavSent=''; _lastJsNavSentAt=0;
   sendDashRotationTick(); // kirim item pertama langsung, jangan nunggu interval awal
   dashRotateTimer=bgSafeInterval(sendDashRotationTick, Math.max(2,DASH_ROTATE_SEC)*1000);   // Worker: tidak diredam saat layar terkunci
 }
-function stopDashRotation(){ if(dashRotateTimer){bgClearInterval(dashRotateTimer);dashRotateTimer=null;} dashRotateIdx=0; _lastJsNavSent=''; _lastJsNavSentAt=0; }
+function stopDashRotation(){ if(dashRotateTimer){bgClearInterval(dashRotateTimer);dashRotateTimer=null;} dashRotateIdx=0; }
 function restartDashRotation(){ if(isConnected) startDashRotation(); }
 
 // ── MATRIX MAX7219 — PENGIRIMAN INDEPENDEN ──

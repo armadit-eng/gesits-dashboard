@@ -1614,23 +1614,23 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261223_2';
+const WHATS_NEW_REV = '20261223_3';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'mid_nav_maps_gap',
+    id: 'mid_timing_restored',
     tag: 'PERBAIKAN',
-    title: 'Jeda Pengiriman Teks & Peta MID Lebih Aman',
+    title: 'Pengiriman Peta MID Dikembalikan ke Normal',
     locPath: 'Layar Motor (MID)',
-    desc: 'Pengiriman teks rotasi dan gambar peta ke layar motor kini diberi jeda aman dua arah dan menghindari kirim ulang teks yang sama terlalu sering, agar risiko bentrok gambar saat layar motor berganti tema terang/gelap lebih kecil.',
+    desc: 'Pengaturan jeda pengiriman teks dan peta ke layar motor dikembalikan ke semula agar gambar peta di layar motor tidak ikut rusak atau bergaris warna.',
     spotlightSel: '#screen-navigasi',
     tabIdx: 2,
     tabName: 'navigasi',
     openFn: () => {
-      _markFeatureDiscovered('mid_nav_maps_gap');
+      _markFeatureDiscovered('mid_timing_restored');
       const tabs = document.querySelectorAll('.tab');
       if(typeof switchTab === 'function' && tabs[2]) switchTab('navigasi', tabs[2]);
     }
