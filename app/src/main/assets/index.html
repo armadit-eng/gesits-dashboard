@@ -137,19 +137,19 @@
     btnEl = document.createElement('div');
     btnEl.id = 'devDebugFab';
     btnEl.textContent = '🐞';
-    btnEl.style.cssText = 'position:fixed;top:8px;right:8px;width:32px;height:32px;' +
-      'background:rgba(0,0,0,.55);border-radius:50%;display:none;align-items:center;' +
-      'justify-content:center;font-size:16px;z-index:999998;box-shadow:0 2px 6px rgba(0,0,0,.4);cursor:pointer;';
+    btnEl.style.cssText = 'position:fixed;bottom:146px;left:12px;width:36px;height:36px;' +
+      'background:rgba(0,0,0,.62);border-radius:50%;display:none;align-items:center;' +
+      'justify-content:center;font-size:16px;z-index:999998;box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:pointer;border:1px solid rgba(255,255,255,.2);';
     btnEl.addEventListener('click', function(){
       var showing = panelEl.style.display !== 'none';
       panelEl.style.display = showing ? 'none' : 'flex';
-      btnEl.style.background = 'rgba(0,0,0,.55)'; // reset indikator merah begitu dibuka
+      btnEl.style.background = 'rgba(0,0,0,.62)'; // reset indikator merah begitu dibuka
       if(!showing) renderLogs();
     });
     document.body.appendChild(btnEl);
 
     panelEl = document.createElement('div');
-    panelEl.style.cssText = 'position:fixed;top:44px;right:8px;left:8px;bottom:80px;' +
+    panelEl.style.cssText = 'position:fixed;top:48px;right:8px;left:8px;bottom:192px;' +
       'background:rgba(10,15,20,.95);border:1px solid rgba(255,255,255,.15);border-radius:10px;' +
       'z-index:999997;display:none;flex-direction:column;font:11px/1.4 monospace;overflow:hidden;';
 
@@ -1752,7 +1752,7 @@ function motoImgFallback(img){
     <div class="nav-search-input-wrap">
       <span class="nav-search-icon" style="display:inline-flex;width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
       <input id="navSearchInput" type="text"
-        placeholder="Cari tujuan atau paste link Google Maps..."
+        placeholder="Cari tujuan atau tempel link..."
         oninput="onSearchInput(this.value)"
         onfocus="onSearchFocus()"
         onkeydown="if(event.key==='Enter')doSearch()">
@@ -1913,9 +1913,9 @@ function motoImgFallback(img){
       <div style="opacity:.8;display:flex;justify-content:center"><span style="display:inline-flex;width:40px;height:40px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span></div>
       <div style="font-weight:600">Menyiapkan peta OpenStreetMap…</div>
       <button onclick="if(typeof initMap==='function')initMap()" style="background:var(--green);color:var(--on-primary);border:none;border-radius:10px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;margin-top:4px"><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0 0 20.49 15"/></svg></span>Muat Peta</button>
-      <div style="font-size:11px;opacity:.7">Menggunakan peta gratis <b>OpenStreetMap (OSM)</b> tanpa API key</div>
+      <div style="font-size:11px;opacity:.7">Menggunakan peta gratis <b>OpenStreetMap</b></div>
     </div>
-    <div id="mapAttribution" style="display:none;position:absolute;bottom:4px;right:8px;z-index:5;font-size:9px;color:rgba(255,255,255,0.45);pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6)"></div>
+    <div id="mapAttribution" style="display:none;position:absolute;bottom:6px;right:8px;z-index:5;font-size:9.5px;font-weight:600;color:rgba(255,255,255,0.85);background:rgba(11,22,32,0.62);padding:2px 7px;border-radius:6px;pointer-events:none;backdrop-filter:blur(3px);max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
   </div>
 
   <!-- Kolom kontrol kanan: Zoom, Mode Peta, SPKLU, Lokasi Saya, Setelan (ref desain) -->
@@ -2154,12 +2154,20 @@ function motoImgFallback(img){
         </div>
         <label class="dash-switch"><input type="checkbox" id="npTogRainRadar" onchange="setRainRadarEnabled(this.checked)"><span class="dash-switch-track"></span></label>
       </div>
-      <div class="np-toggle-row">
-        <div style="min-width:0;padding-right:10px">
-          <div><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16"/><path d="M8 17l-2 4"/><path d="M16 17l2 4"/><circle cx="8.5" cy="14" r="1"/><circle cx="15.5" cy="14" r="1"/></svg></span>Titik Stasiun &amp; Halte Transit</div>
-          <div style="font-size:10px;color:var(--muted);margin-top:2px">KRL, Transjakarta, MRT &amp; LRT — ketuk titik untuk jadwal</div>
+      <div class="np-toggle-row" style="flex-direction:column;align-items:stretch;gap:8px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%">
+          <div style="min-width:0;padding-right:6px">
+            <div><span style="display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:5px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16"/><path d="M8 17l-2 4"/><path d="M16 17l2 4"/><circle cx="8.5" cy="14" r="1"/><circle cx="15.5" cy="14" r="1"/></svg></span>Titik Stasiun &amp; Halte Transit</div>
+            <div style="font-size:10px;color:var(--muted);margin-top:2px">KRL (Jabodetabek &amp; Jogja–Solo), Transjakarta, MRT/LRT &amp; KAI</div>
+          </div>
+          <label class="dash-switch"><input type="checkbox" id="npTogTransitLayer" onchange="if(typeof setTransitLayerEnabled==='function')setTransitLayerEnabled(this.checked)"><span class="dash-switch-track"></span></label>
         </div>
-        <label class="dash-switch"><input type="checkbox" id="npTogTransitLayer" onchange="if(typeof setTransitLayerEnabled==='function')setTransitLayerEnabled(this.checked)"><span class="dash-switch-track"></span></label>
+        <div id="transitLayerCatsRow" style="display:none;gap:6px;flex-wrap:wrap">
+          <button type="button" data-tcat="krl" onclick="if(typeof toggleTransitLayerCat==='function')toggleTransitLayerCat('krl')" style="min-height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--border);background:var(--card2);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer">KRL</button>
+          <button type="button" data-tcat="tj" onclick="if(typeof toggleTransitLayerCat==='function')toggleTransitLayerCat('tj')" style="min-height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--border);background:var(--card2);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer">Transjakarta</button>
+          <button type="button" data-tcat="rail" onclick="if(typeof toggleTransitLayerCat==='function')toggleTransitLayerCat('rail')" style="min-height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--border);background:var(--card2);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer">MRT / LRT</button>
+          <button type="button" data-tcat="kai" onclick="if(typeof toggleTransitLayerCat==='function')toggleTransitLayerCat('kai')" style="min-height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--border);background:var(--card2);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer">KAI</button>
+        </div>
       </div>
 
       <div id="offlineMapSection" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">

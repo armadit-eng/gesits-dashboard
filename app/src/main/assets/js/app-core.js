@@ -15921,7 +15921,7 @@ async function _pmActivateAndRefreshMap(resetFirst){
   }catch(e){
     _pmState.error = (e && e.message) || String(e);
     _pmRefreshUi();
-    showToast('❌ PMTiles gagal dibaca: ' + _pmState.error);
+    showToast('❌ File peta offline gagal dibaca: ' + _pmState.error);
     return false;
   }
 }
@@ -15942,7 +15942,7 @@ async function handleWebPmtilesFile(file){
   try{ localStorage.setItem(PMTILES_ENABLED_KEY, '1'); }catch(_){}
   const ok = await _pmActivateAndRefreshMap(true);
   if(ok && _pmState.header){
-    showToast(`✅ Peta .pmtiles aktif: ${file.name} (Zoom ${_pmState.header.minZoom}–${_pmState.header.maxZoom})`);
+    showToast(`✅ Peta offline aktif: ${file.name} (Zoom ${_pmState.header.minZoom}–${_pmState.header.maxZoom})`);
   }
 }
 
@@ -15961,7 +15961,7 @@ window.onNativePmtilesPicked = async function(rawJson){
   try{ localStorage.setItem(PMTILES_ENABLED_KEY, '1'); }catch(_){}
   const ok = await _pmActivateAndRefreshMap(true);
   if(ok && _pmState.header){
-    showToast(`✅ Peta .pmtiles aktif: ${obj.name || 'peta.pmtiles'} (Zoom ${_pmState.header.minZoom}–${_pmState.header.maxZoom})`);
+    showToast(`✅ Peta offline aktif: ${obj.name || 'Peta Offline'} (Zoom ${_pmState.header.minZoom}–${_pmState.header.maxZoom})`);
   }
 };
 
@@ -15977,7 +15977,7 @@ function togglePmtilesOffline(checked){
     _pmState.enabled = true;
     try{ localStorage.setItem(PMTILES_ENABLED_KEY, '1'); }catch(_){}
     _pmActivateAndRefreshMap(false);
-    showToast('📦 Mode peta offline .pmtiles diaktifkan');
+    showToast('Mode peta offline diaktifkan');
   } else {
     _pmState.enabled = false;
     try{ localStorage.setItem(PMTILES_ENABLED_KEY, '0'); }catch(_){}
@@ -15986,7 +15986,7 @@ function togglePmtilesOffline(checked){
       setMapStyle(currentStyle || 'day');
     }
     try{ if(typeof nativeMapSync === 'function') nativeMapSync(); }catch(_){}
-    showToast('🌐 Peta .pmtiles dinonaktifkan');
+    showToast('Mode peta offline dinonaktifkan');
   }
 }
 
@@ -16011,7 +16011,7 @@ function clearPmtilesSource(){
   if(MAP_PROVIDER === 'osm' && typeof mapInstance !== 'undefined' && mapInstance && typeof setMapStyle === 'function'){
     setMapStyle(currentStyle || 'day');
   }
-  showToast('🗑️ File peta .pmtiles dilepas');
+  showToast('File peta offline dilepas');
 }
 
 (function _pmAutoBoot(){
@@ -16699,13 +16699,23 @@ function updateMapAttribution(){
       if(liveStyle && liveStyle._isPmtiles) actualIsPmtiles = true;
     }catch(_){}
     if(actualIsPmtiles){
-      el.textContent = (st && st.attribution) ? st.attribution : '📦 PMTiles Offline · © OpenStreetMap contributors';
+      el.textContent = (st && st.attribution) ? String(st.attribution).replace(/📦\s*PMTiles\s*Offline/i, 'Peta Offline') : 'Peta Offline · © OpenStreetMap';
     } else if(forceRaster){
-      el.textContent = (st && st.attribution ? st.attribution : '© OpenStreetMap contributors') + ' (Hemat Data)';
+      el.textContent = (st && st.attribution ? st.attribution : '© OpenStreetMap') + ' (Hemat Data)';
     } else if(actualHasOpenMapTiles && currentStyle==='night'){
-      el.textContent = '© OpenFreeMap · © OpenStreetMap contributors · Dark';
+      el.textContent = '© OpenFreeMap · © OpenStreetMap · Dark';
     } else {
-      el.textContent = (st && st.attribution) ? st.attribution : ((typeof st==='string') ? '© OpenFreeMap · © OpenStreetMap contributors' : (MAP_STYLES_OSM.day.attribution || ''));
+      el.textContent = (st && st.attribution) ? st.attribution : ((typeof st==='string') ? '© OpenFreeMap · © OpenStreetMap' : (MAP_STYLES_OSM.day.attribution || ''));
+    }
+    const isLightBg = (currentStyle === 'day' || !currentStyle);
+    if(isLightBg){
+      el.style.color = 'rgba(15,23,42,0.82)';
+      el.style.background = 'rgba(255,255,255,0.82)';
+      el.style.border = '1px solid rgba(15,23,42,0.12)';
+    } else {
+      el.style.color = 'rgba(255,255,255,0.88)';
+      el.style.background = 'rgba(11,22,32,0.68)';
+      el.style.border = '1px solid rgba(255,255,255,0.14)';
     }
     el.style.display='block';
   } else {
@@ -16966,7 +16976,7 @@ function initMap(){
     updateMapAttribution();
   }, {
     onWebglFail: (msg)=>{
-      if(typeof showToast==='function') showToast('⚠️ WebGL gagal merender peta: ' + msg);
+      if(typeof showToast==='function') showToast('⚠️ Tampilan peta gagal dimuat: ' + msg);
       const ph = document.getElementById('mapPlaceholder');
       if(ph){
         ph.style.display = 'flex';
@@ -18743,7 +18753,7 @@ async function exportMolisJson(){
   a.download = 'charging_molis_export.json';
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
-  showToast(`📤 Mengekspor ${payload.length} titik JSON`);
+  showToast(`📤 Mengekspor ${payload.length} titik lokasi charging`);
 }
 
 function toggleMolisAutoSync(checked){
@@ -18984,7 +18994,7 @@ async function exportMolisWithCheckinsJson(){
   a.download = 'charging_molis_indonesia.json';
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
-  showToast(`📤 JSON komunitas diekspor (${merged.length} titik)`);
+  showToast(`📤 Data komunitas diekspor (${merged.length} titik)`);
 }
 
 // ── MODE TOURING & DARURAT CEPAT (SOS) ──
@@ -30267,7 +30277,7 @@ async function fetchChargingStations(opts){
 
   }catch(e){
     log('SPKLU error: '+e.message,'err');
-    if(!quiet) showToast('Gagal memuat data SPKLU — cek koneksi/API key');
+    if(!quiet) showToast('Gagal memuat data SPKLU — periksa koneksi internet');
   }
 }
 function escapeHtml(s){

@@ -14,14 +14,42 @@
   const COMULINE_BASE = 'https://api.comuline.com';
   const KAI_STATIONS_URL = 'https://booking.kai.id/api/stations2';
 
-  const CACHE_STATIONS_KEY = 'transit_stations_v1';
+  const CACHE_STATIONS_KEY = 'transit_stations_v2';
   const CACHE_OPENAPI_KEY = 'transit_commute_paths_v1';
   const CACHE_SCHED_PREFIX = 'transit_sched_v1_';
   const FAV_KEY = 'transit_fav_ids_v1';
   const LAYER_ON_KEY = 'transit_map_layer_on';
+  const LAYER_CATS_KEY = 'transit_map_layer_cats_v1';
+  const ALL_CATS = ['krl', 'tj', 'rail', 'kai'];
   const STATION_TTL_MS = 24 * 3600 * 1000;
   const SCHED_TTL_MS = 10 * 60 * 1000;
   const FETCH_TIMEOUT_MS = 9000;
+
+  // Koordinat resmi stasiun lintas KRL Yogyakarta–Solo–Palur (Daop 6) agar tampil di peta
+  // dan diurutkan otomatis berdasarkan jarak di area Soloraya & Yogyakarta.
+  // Jadwal tetap diambil langsung dari layanan komunitas / rujukan resmi (tidak pernah dipalsukan).
+  const SOLO_JOGJA_KRL_STATIONS = [
+    { code: 'YK',  name: 'Yogyakarta (Tugu)', city: 'Yogyakarta', lat: -7.7892, lng: 110.3635 },
+    { code: 'LPN', name: 'Lempuyangan',       city: 'Yogyakarta', lat: -7.7925, lng: 110.3756 },
+    { code: 'MGW', name: 'Maguwo',            city: 'Sleman',     lat: -7.7849, lng: 110.4368 },
+    { code: 'BBN', name: 'Brambanan',         city: 'Klaten',     lat: -7.7566, lng: 110.5005 },
+    { code: 'SWT', name: 'Srowot',            city: 'Klaten',     lat: -7.7413, lng: 110.5491 },
+    { code: 'KT',  name: 'Klaten',            city: 'Klaten',     lat: -7.7122, lng: 110.6030 },
+    { code: 'CE',  name: 'Ceper',             city: 'Klaten',     lat: -7.6689, lng: 110.6749 },
+    { code: 'DL',  name: 'Delanggu',          city: 'Klaten',     lat: -7.6223, lng: 110.7066 },
+    { code: 'GW',  name: 'Gawok',             city: 'Sukoharjo',  lat: -7.5892, lng: 110.7445 },
+    { code: 'PWS', name: 'Purwosari',         city: 'Surakarta',  lat: -7.5617, lng: 110.7965 },
+    { code: 'SLO', name: 'Solo Balapan',      city: 'Surakarta',  lat: -7.5568, lng: 110.8214 },
+    { code: 'SK',  name: 'Solo Jebres',       city: 'Surakarta',  lat: -7.5619, lng: 110.8392 },
+    { code: 'PL',  name: 'Palur',             city: 'Karanganyar',lat: -7.5680, lng: 110.8754 }
+  ];
+
+  const KNOWN_STATION_COORDS = {};
+  SOLO_JOGJA_KRL_STATIONS.forEach((s) => {
+    KNOWN_STATION_COORDS[s.code] = { lat: s.lat, lng: s.lng, city: s.city };
+  });
+  KNOWN_STATION_COORDS['PLR'] = KNOWN_STATION_COORDS['PL'];
+  KNOWN_STATION_COORDS['KLT'] = KNOWN_STATION_COORDS['KT'];
 
   let _stations = [];          // daftar gabungan ter-normalisasi
   let _stationsLoadedAt = 0;
@@ -250,10 +278,13 @@
   function normalizeComulineStations(json) {
     const arr = Array.isArray(json) ? json : (Array.isArray(json && json.data) ? json.data : []);
     return arr.map((s) => {
-      const code = String(s.station_id || s.id || s.code || '').trim();
+      const code = String(s.station_id || s.id || s.code || '').trim().toUpperCase();
       const name = String(s.station_name || s.name || code).trim();
-      const city = s.daop ? ('Daop ' + s.daop) : String(s.region || s.city || '');
+      const known = KNOWN_STATION_COORDS[code];
+      const city = s.daop ? ('Daop ' + s.daop) : String(s.region || s.city || (known && known.city) || '');
       const pos = extractLatLng(s);
+      const lat = isFinite(pos.lat) ? pos.lat : (known ? known.lat : NaN);
+      const lng = isFinite(pos.lng) ? pos.lng : (known ? known.lng : NaN);
       return {
         uid: 'comuline:' + code,
         source: 'comuline',
@@ -264,9 +295,9 @@
         cat: 'krl',
         name,
         city,
-        lines: [],
-        lat: pos.lat,
-        lng: pos.lng
+        lines: known ? ['Jogja–Solo'] : [],
+        lat,
+        lng
       };
     }).filter((x) => x.name && x.code);
   }
@@ -278,6 +309,7 @@
       const name = String(s.name || s.station_name || code).trim();
       const city = String(s.cityname || s.city || '').trim();
       if (!code || !name) return null;
+      const known = KNOWN_STATION_COORDS[code];
       return {
         uid: 'kai:' + code,
         source: 'kai',
@@ -287,10 +319,10 @@
         operatorLabel: 'Kereta Api (KAI)',
         cat: 'kai',
         name: toTitleCase(name),
-        city: toTitleCase(city),
-        lines: [],
-        lat: NaN,
-        lng: NaN
+        city: toTitleCase(city || (known && known.city) || ''),
+        lines: known ? ['Lintas Jogja–Solo'] : [],
+        lat: known ? known.lat : NaN,
+        lng: known ? known.lng : NaN
       };
     }).filter(Boolean);
   }
@@ -406,6 +438,29 @@
       _activeErrors.kai = true;
       console.warn('[TRANSIT] Gagal memuat KAI:', kaiRes.reason && kaiRes.reason.message || kaiRes.reason);
     }
+
+    // Pastikan stasiun lintas KRL Yogyakarta–Solo–Palur selalu tersedia di daftar KRL & peta Soloraya
+    // (karena layanan Commute hanya mencakup Jabodetabek).
+    SOLO_JOGJA_KRL_STATIONS.forEach((s) => {
+      const upper = s.code.toUpperCase();
+      if (!seenKrlCodes.has(upper) && !(upper === 'PL' && seenKrlCodes.has('PLR')) && !(upper === 'KT' && seenKrlCodes.has('KLT'))) {
+        seenKrlCodes.add(upper);
+        merged.push({
+          uid: 'krl_daop6:' + upper,
+          source: 'comuline',
+          id: upper,
+          code: upper,
+          operator: 'KCI',
+          operatorLabel: 'KRL Jogja–Solo',
+          cat: 'krl',
+          name: s.name,
+          city: s.city,
+          lines: ['Jogja–Solo'],
+          lat: s.lat,
+          lng: s.lng
+        });
+      }
+    });
 
     _loadingStations = false;
     const mergedCoords = countValidCoords(merged);
@@ -708,9 +763,51 @@
     try { window.open(url, '_blank', 'noopener'); } catch (e) {}
   }
 
+  function ensureListShell(body) {
+    if (document.getElementById('ptListWrap') && document.getElementById('ptSearchInput')) {
+      return;
+    }
+    const cats = [
+      { id: 'all', label: 'Semua' },
+      { id: 'krl', label: 'KRL' },
+      { id: 'tj', label: 'Transjakarta' },
+      { id: 'rail', label: 'MRT / LRT' },
+      { id: 'kai', label: 'Kereta Api' }
+    ];
+    body.innerHTML =
+      `<div class="pt-toolbar">`
+      + `<div class="pt-search-row">`
+      + `<input id="ptSearchInput" class="pt-search" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Cari stasiun, halte, kode, atau kota..." value="${esc(_searchQ)}" oninput="window._ptSearch(this.value)">`
+      + `<button type="button" class="pt-refresh-btn" aria-label="Muat ulang" onclick="window._ptRefreshAll()">↻</button>`
+      + `</div>`
+      + `<div class="pt-cats" id="ptCatsBar">`
+      + cats.map((c) => `<button type="button" data-cat="${c.id}" class="pt-chip${_activeCat === c.id ? ' on' : ''}" onclick="window._ptSetCat('${c.id}')">${esc(c.label)}</button>`).join('')
+      + `</div>`
+      + `</div>`
+      + `<div id="ptStatusNote" class="pt-note"></div>`
+      + `<div id="ptListWrap"></div>`;
+  }
+
   function renderListView() {
     const body = document.getElementById('transitSheetBody');
     if (!body) return;
+    ensureListShell(body);
+
+    const catsBar = document.getElementById('ptCatsBar');
+    if (catsBar) {
+      catsBar.querySelectorAll('.pt-chip').forEach((btn) => {
+        btn.classList.toggle('on', btn.getAttribute('data-cat') === _activeCat);
+      });
+    }
+
+    const searchInp = document.getElementById('ptSearchInput');
+    if (searchInp && document.activeElement !== searchInp && searchInp.value !== _searchQ) {
+      searchInp.value = _searchQ;
+    }
+
+    const noteEl = document.getElementById('ptStatusNote');
+    const wrapEl = document.getElementById('ptListWrap');
+    if (!wrapEl) return;
 
     const favs = getFavs();
     const coord = getUserCoord();
@@ -737,13 +834,6 @@
       });
 
     const visible = filtered.slice(0, 60);
-    const cats = [
-      { id: 'all', label: 'Semua' },
-      { id: 'krl', label: 'KRL' },
-      { id: 'tj', label: 'Transjakarta' },
-      { id: 'rail', label: 'MRT / LRT' },
-      { id: 'kai', label: 'Kereta Api' }
-    ];
 
     let statusNote = '';
     if (_loadingStations && !_stations.length) {
@@ -753,8 +843,9 @@
     } else {
       const updated = _stationsLoadedAt ? (' · Diperbarui ' + fmtTimeAgo(_stationsLoadedAt)) : '';
       const partial = (Object.keys(_activeErrors).length > 0) ? ' · Sebagian layanan belum merespons' : '';
-      statusNote = 'Sumber data komunitas terbuka' + updated + partial + '. Jadwal dapat berbeda dari operasional resmi.';
+      statusNote = 'Mencakup Jabodetabek, KRL Jogja–Solo & KAI nasional' + updated + partial + '. Jadwal dapat berbeda dari operasional resmi.';
     }
+    if (noteEl) noteEl.textContent = statusNote;
 
     let listHtml = '';
     if (_loadingStations && !_stations.length) {
@@ -779,25 +870,7 @@
         listHtml += `<div class="pt-note" style="margin-top:8px;margin-bottom:0;text-align:center">Menampilkan ${visible.length} dari ${filtered.length} lokasi. Gunakan kolom pencarian untuk mempersempit.</div>`;
       }
     }
-
-    body.innerHTML =
-      `<div class="pt-toolbar">`
-      + `<div class="pt-search-row">`
-      + `<input id="ptSearchInput" class="pt-search" type="search" placeholder="Cari stasiun, halte, kode, atau jalur..." value="${esc(_searchQ)}" oninput="window._ptSearch(this.value)">`
-      + `<button type="button" class="pt-refresh-btn" aria-label="Muat ulang" onclick="window._ptRefreshAll()">↻</button>`
-      + `</div>`
-      + `<div class="pt-cats">`
-      + cats.map((c) => `<button type="button" class="pt-chip${_activeCat === c.id ? ' on' : ''}" onclick="window._ptSetCat('${c.id}')">${esc(c.label)}</button>`).join('')
-      + `</div>`
-      + `</div>`
-      + `<div class="pt-note">${esc(statusNote)}</div>`
-      + listHtml;
-
-    // Pertahankan fokus & kursor saat mengetik
-    if (document.activeElement && document.activeElement.id === 'ptSearchInput') {
-      const inp = document.getElementById('ptSearchInput');
-      if (inp) { inp.focus(); inp.setSelectionRange(_searchQ.length, _searchQ.length); }
-    }
+    wrapEl.innerHTML = listHtml;
   }
 
   async function renderDetailView(forceReload) {
@@ -888,6 +961,54 @@
   }
 
   // ── Layer Marker Stasiun / Halte di Peta (tanpa Overpass) ──
+  function getTransitLayerCats() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LAYER_CATS_KEY) || 'null');
+      if (Array.isArray(raw)) {
+        return new Set(raw.filter((c) => ALL_CATS.includes(c)));
+      }
+    } catch (e) {}
+    return new Set(ALL_CATS);
+  }
+
+  function saveTransitLayerCats(set) {
+    try { localStorage.setItem(LAYER_CATS_KEY, JSON.stringify([...set])); } catch (e) {}
+  }
+
+  function syncTransitFilterChipsUi() {
+    const row = document.getElementById('transitLayerCatsRow');
+    if (!row) return;
+    const on = isTransitLayerEnabled();
+    row.style.display = on ? 'flex' : 'none';
+    const activeSet = getTransitLayerCats();
+    row.querySelectorAll('[data-tcat]').forEach((btn) => {
+      const cat = btn.getAttribute('data-tcat');
+      const isOn = activeSet.has(cat);
+      btn.style.background = isOn ? (CAT_META[cat]?.color || 'var(--green)') : 'var(--card2)';
+      btn.style.color = isOn ? '#ffffff' : 'var(--muted)';
+      btn.style.borderColor = isOn ? (CAT_META[cat]?.color || 'var(--green)') : 'var(--border)';
+    });
+  }
+
+  function toggleTransitLayerCat(cat) {
+    if (!ALL_CATS.includes(cat)) return;
+    const set = getTransitLayerCats();
+    if (set.has(cat)) {
+      if (set.size <= 1) {
+        if (typeof showToast === 'function') showToast('Minimal satu jenis transit harus dipilih');
+        return;
+      }
+      set.delete(cat);
+    } else {
+      set.add(cat);
+    }
+    saveTransitLayerCats(set);
+    syncTransitFilterChipsUi();
+    updateTransitMapLayer(false);
+    const activeCount = _stations.filter((s) => isFinite(s.lat) && isFinite(s.lng) && set.has(s.cat)).length;
+    if (typeof showToast === 'function') showToast(activeCount + ' titik ditampilkan di peta');
+  }
+
   function isTransitLayerEnabled() {
     try { return localStorage.getItem(LAYER_ON_KEY) === '1'; } catch (e) { return false; }
   }
@@ -932,8 +1053,9 @@
       return;
     }
     if (!_stations.length) loadStationsCache();
+    const activeCats = getTransitLayerCats();
     const features = _stations
-      .filter((s) => isFinite(s.lat) && isFinite(s.lng))
+      .filter((s) => isFinite(s.lat) && isFinite(s.lng) && activeCats.has(s.cat))
       .map((s) => {
         const m = CAT_META[s.cat] || CAT_META.rail;
         const shortTag = s.cat === 'tj' ? 'TJ' : (s.cat === 'krl' ? 'KRL' : (s.cat === 'kai' ? 'KAI' : 'MRT/LRT'));
@@ -1039,12 +1161,15 @@
     try { localStorage.setItem(LAYER_ON_KEY, on ? '1' : '0'); } catch (e) {}
     const chk = document.getElementById('npTogTransitLayer');
     if (chk) chk.checked = !!on;
+    syncTransitFilterChipsUi();
     if (on) {
       if (!_stations.length) loadStationsCache();
       const cachedCoords = countValidCoords(_stations);
       updateTransitMapLayer(true);
       if (cachedCoords > 0) {
-        if (typeof showToast === 'function') showToast(cachedCoords + ' titik stasiun & halte ditampilkan');
+        const activeCats = getTransitLayerCats();
+        const shown = _stations.filter((s) => isFinite(s.lat) && isFinite(s.lng) && activeCats.has(s.cat)).length;
+        if (typeof showToast === 'function') showToast(shown + ' titik stasiun & halte ditampilkan');
         loadAllStations(false, false);
       } else {
         if (typeof showToast === 'function') showToast('Memuat titik stasiun & halte...');
@@ -1078,6 +1203,8 @@
   window.updateTransitMapLayer = updateTransitMapLayer;
   window.setTransitLayerEnabled = setTransitLayerEnabled;
   window.isTransitLayerEnabled = isTransitLayerEnabled;
+  window.toggleTransitLayerCat = toggleTransitLayerCat;
+  window.getTransitLayerCats = getTransitLayerCats;
   window._ptSetCat = function (c) { _activeCat = c; renderListView(); };
   window._ptSearch = function (v) { _searchQ = v; renderListView(); };
   window._ptRefreshAll = function () { loadAllStations(true); };
@@ -1096,6 +1223,7 @@
   function _syncTransitToggleUi() {
     const chk = document.getElementById('npTogTransitLayer');
     if (chk) chk.checked = isTransitLayerEnabled();
+    syncTransitFilterChipsUi();
     if (isTransitLayerEnabled()) {
       if (!_stations.length) loadStationsCache();
       updateTransitMapLayer(true);

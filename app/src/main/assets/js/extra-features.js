@@ -1614,26 +1614,39 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261221_7';
+const WHATS_NEW_REV = '20261222_1';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'transit_layer_fix',
+    id: 'transit_soloraya_search_fix',
     tag: 'PERBAIKAN',
-    title: 'Perbaikan Titik Stasiun & Halte Transit di Peta',
-    locPath: 'Tab Navigasi › Mode Peta › Titik Stasiun & Halte Transit',
-    desc: 'Pengambilan titik stasiun kini jauh lebih stabil di Android, ikon & label tampil lebih kontras di atas bangunan 3D (baik peta terang maupun gelap), dan otomatis muncul notifikasi jumlah titik saat diaktifkan.',
+    title: 'KRL Jogja–Solo & Kolom Cari Stasiun',
+    locPath: 'Tab Akun › Jadwal Transit / Tab Navigasi › Mode Peta',
+    desc: 'Keyboard tidak lagi menutup setiap ketik satu huruf saat mencari stasiun. Ditambahkan seluruh 13 stasiun KRL Yogyakarta–Solo–Palur lengkap dengan titik peta, serta filter jenis transit (KRL, Transjakarta, MRT/LRT, KAI) langsung di Mode Peta.',
     spotlightSel: '#npTogTransitLayer',
     tabIdx: 2,
     tabName: 'navigasi',
     openFn: () => {
-      _markFeatureDiscovered('transit_layer_fix');
+      _markFeatureDiscovered('transit_soloraya_search_fix');
+      if(typeof openTransitModal === 'function') openTransitModal();
+    }
+  },
+  {
+    id: 'map_ui_polish',
+    tag: 'RAPI',
+    title: 'Perapihan Peta & Tombol Navigasi',
+    locPath: 'Tab Navigasi',
+    desc: 'Tombol debug dipindah ke kiri bawah agar tidak menimpa tombol Cari, tulisan sumber peta kini kontras di peta terang maupun gelap, kolom cari lebih ringkas, dan pesan notifikasi bebas istilah teknis.',
+    spotlightSel: '#navSearchBar',
+    tabIdx: 2,
+    tabName: 'navigasi',
+    openFn: () => {
+      _markFeatureDiscovered('map_ui_polish');
       const tabs = document.querySelectorAll('.tab');
       if(typeof switchTab === 'function' && tabs[2]) switchTab('navigasi', tabs[2]);
-      setTimeout(() => { if(typeof openModePetaModal === 'function') openModePetaModal(); }, 250);
     }
   }
 ];
