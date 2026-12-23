@@ -3221,6 +3221,19 @@ body.light .np-sheet-hdr::before{background:rgba(15,23,42,.18)}
   transition:transform .12s ease!important;
 }
 #screen-navigasi .side-ctrl-btn:active{transform:scale(.95)!important}
+#screen-navigasi .side-ctrl-btn#sideRecenterBtn.panned-away,
+body.light #screen-navigasi .side-ctrl-btn#sideRecenterBtn.panned-away{
+  background:var(--green)!important;
+  border-color:var(--green)!important;
+  box-shadow:0 6px 20px rgba(0,0,0,.32)!important;
+}
+#screen-navigasi .side-ctrl-btn#sideRecenterBtn.panned-away svg,
+#screen-navigasi .side-ctrl-btn#sideRecenterBtn.panned-away span,
+body.light #screen-navigasi .side-ctrl-btn#sideRecenterBtn.panned-away svg,
+body.light #screen-navigasi .side-ctrl-btn#sideRecenterBtn.panned-away span{
+  color:var(--on-primary,#0b1620)!important;
+  font-weight:800!important;
+}
 #screen-navigasi #spdOverlay{
   background:rgba(11,22,32,.94)!important;
   border:1px solid rgba(255,255,255,.12)!important;

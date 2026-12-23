@@ -1614,23 +1614,38 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261222_4';
+const WHATS_NEW_REV = '20261223_1';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'clean_lightweight_ui',
-    tag: 'TAMPILAN',
-    title: 'Tampilan Lebih Bersih & Ringan',
-    locPath: 'Seluruh Layar & Tab Navigasi',
-    desc: 'Efek blur latar yang berat dihilangkan agar layar terasa lebih enteng dan halus, bilah tab bawah memakai indikator kapsul minimalis, panel tarik bawah dilengkapi pegangan atas, serta kolom cari dan kontrol peta tampil lebih tajam dan rapi.',
-    spotlightSel: '.tabs',
+    id: 'mid_offline_map_steady',
+    tag: 'PERBAIKAN',
+    title: 'Peta Layar Motor (MID) Tidak Berkedip Lagi',
+    locPath: 'Tab Navigasi → Layar Motor (MID)',
+    desc: 'Peta pada layar motor kini tetap konsisten mengikuti mode peta offline atau online tanpa bergantian atau berkedip saat navigasi berlangsung, termasuk saat menggeser peta di HP atau layar HP mati.',
+    spotlightSel: '#screen-navigasi',
     tabIdx: 2,
     tabName: 'navigasi',
     openFn: () => {
-      _markFeatureDiscovered('clean_lightweight_ui');
+      _markFeatureDiscovered('mid_offline_map_steady');
+      const tabs = document.querySelectorAll('.tab');
+      if(typeof switchTab === 'function' && tabs[2]) switchTab('navigasi', tabs[2]);
+    }
+  },
+  {
+    id: 'recenter_btn_contrast',
+    tag: 'TAMPILAN',
+    title: 'Tombol Kembali di Peta Lebih Jelas',
+    locPath: 'Tab Navigasi → Tombol Kembali',
+    desc: 'Warna tombol Kembali saat menggeser peta kini kembali hijau cerah dengan teks dan ikon gelap yang kontras sehingga mudah dibaca di tema gelap maupun terang.',
+    spotlightSel: '#sideRecenterBtn',
+    tabIdx: 2,
+    tabName: 'navigasi',
+    openFn: () => {
+      _markFeatureDiscovered('recenter_btn_contrast');
       const tabs = document.querySelectorAll('.tab');
       if(typeof switchTab === 'function' && tabs[2]) switchTab('navigasi', tabs[2]);
     }
