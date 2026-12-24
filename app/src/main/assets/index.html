@@ -1573,6 +1573,30 @@ function motoImgFallback(img){
       </button>
     </div>
 
+    <!-- Floating split-pane turn card khusus mode Proyeksi AR -->
+    <div class="ar-spatial-card" id="arSpatialCard" role="status" aria-live="polite" onclick="arSpatialCardTap()">
+      <div class="ar-sp-left">
+        <div class="ar-sp-arrow" id="arSpArrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><polyline points="6 11 12 5 18 11"/></svg>
+        </div>
+        <div class="ar-sp-copy">
+          <div class="ar-sp-action" id="arSpAction">Jelajah AR</div>
+          <div class="ar-sp-dist" id="arSpDist">Arahkan kamera ke jalan</div>
+        </div>
+      </div>
+      <div class="ar-sp-div" aria-hidden="true"></div>
+      <div class="ar-sp-right">
+        <div class="ar-sp-meta">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span id="arSpRem">— km</span>
+        </div>
+        <div class="ar-sp-meta">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+          <span id="arSpEta">— mnt</span>
+        </div>
+      </div>
+    </div>
+
     <!-- Floating expand button di pojok Mini-Map saat mode Mini-Map aktif -->
     <button type="button" class="ar-minimap-expand" id="arMiniMapExpandBtn" onclick="cycleArMapViewMode()" title="Ubah tampilan peta AR">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>

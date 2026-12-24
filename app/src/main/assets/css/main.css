@@ -4038,6 +4038,144 @@ body.light .hu-status-pill.off{
   z-index:0!important;
 }
 
+/* 4) Proyeksi AR (kamera penuh + wireframe jalan putih + pita rute cyan bercahaya + kartu melayang) */
+#screen-navigasi.ar-active.ar-view-spatial #mapContainer{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  opacity:0!important;
+  pointer-events:none!important;
+  z-index:0!important;
+}
+#screen-navigasi.ar-active.ar-view-spatial .ar-compass-canvas,
+#screen-navigasi.ar-active.ar-view-spatial .ar-nav-pill,
+#screen-navigasi.ar-active.ar-view-spatial .ar-coach-pill{
+  display:none!important;
+}
+#screen-navigasi.ar-active.ar-view-spatial .ar-cond-pill:not(.has-alert){
+  display:none!important;
+}
+#screen-navigasi.ar-active.ar-view-spatial .ar-top-stack{
+  align-items:center;
+  padding-top:max(10px, env(safe-area-inset-top, 10px));
+}
+#screen-navigasi.ar-active.ar-view-spatial .ar-tel-pill{
+  background:rgba(12,18,28,.54);
+  border-color:rgba(255,255,255,.22);
+  border-radius:999px;
+  padding:5px 13px;
+}
+#screen-navigasi.ar-active.ar-view-spatial .ar-cam-scrim{
+  background:linear-gradient(180deg, rgba(2,6,14,.42) 0%, rgba(2,6,14,.04) 30%, rgba(2,6,14,.06) 68%, rgba(2,6,14,.58) 100%);
+}
+.ar-spatial-card{
+  display:none;
+  position:absolute;
+  left:50%;
+  top:26%;
+  transform:translate3d(-50%, 0, 0);
+  width:min(320px, calc(100% - 34px));
+  min-height:66px;
+  padding:11px 15px;
+  border-radius:18px;
+  background:rgba(18, 25, 36, 0.56);
+  border:1.2px solid rgba(255, 255, 255, 0.44);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  box-shadow:0 12px 34px rgba(0, 0, 0, 0.42), 0 0 22px rgba(56, 189, 248, 0.16);
+  color:#f8fafc;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  z-index:6;
+  pointer-events:auto;
+  cursor:pointer;
+  transition:transform .22s ease-out, border-color .2s ease;
+}
+.ar-spatial-card.is-nav{
+  border-color:rgba(186, 230, 253, 0.58);
+}
+#screen-navigasi.ar-active.ar-view-spatial:not(.ar-search-open):not(.ar-dest-open) .ar-spatial-card{
+  display:flex;
+}
+.ar-sp-left{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  flex:1 1 auto;
+}
+.ar-sp-arrow{
+  width:34px;
+  height:34px;
+  color:#ffffff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+  filter:drop-shadow(0 0 8px rgba(125,211,252,.55));
+}
+.ar-sp-arrow svg{
+  width:30px;
+  height:30px;
+}
+.ar-sp-copy{
+  min-width:0;
+}
+.ar-sp-action{
+  font-size:16px;
+  font-weight:800;
+  line-height:1.15;
+  color:#ffffff;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  letter-spacing:-0.01em;
+}
+.ar-sp-dist{
+  font-size:13px;
+  font-weight:500;
+  color:rgba(241, 245, 249, 0.9);
+  margin-top:2px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.ar-sp-div{
+  width:1px;
+  height:38px;
+  background:rgba(255, 255, 255, 0.3);
+  flex-shrink:0;
+}
+.ar-sp-right{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  flex-shrink:0;
+  min-width:74px;
+}
+.ar-sp-meta{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:12.5px;
+  font-weight:600;
+  color:#f8fafc;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.ar-sp-meta svg{
+  width:14px;
+  height:14px;
+  color:rgba(224,242,254,.92);
+  flex-shrink:0;
+}
+body.landscape-mode #screen-navigasi.ar-active .ar-spatial-card{
+  top:18%;
+  width:min(330px, 68vw);
+}
+
 /* Landscape penyesuaian AR */
 body.landscape-mode #screen-navigasi.ar-active .ar-top-stack{
   padding:8px 14px 0;

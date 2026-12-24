@@ -1614,25 +1614,26 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261223_6';
+const WHATS_NEW_REV = '20261223_7';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'mid_limit_6900',
-    tag: 'OPTIMASI',
-    title: 'Batas Peta Layar Motor 6.900 Karakter & 1 Detik',
-    locPath: 'Layar Motor (MID)',
-    desc: 'Kualitas gambar peta layar motor (MID) dikembalikan lebih tajam hingga batas aman 6.900 karakter dengan pembaruan tiap 1 detik saat navigasi, sambil tetap menjaga jeda tenang agar koneksi stabil.',
-    spotlightSel: '#screen-navigasi',
+    id: 'ar_spatial_proj',
+    tag: 'BARU',
+    title: 'Mode Proyeksi AR di Kamera HP',
+    locPath: 'Navigasi → AR Cam → Proyeksi',
+    desc: 'Tampilan kamera penuh dengan proyeksi garis jalan di aspal, pita rute biru bercahaya dengan panah arah bergerak, lingkaran posisi pengendara, dan kartu petunjuk belok melayang.',
+    spotlightSel: '#navQaArBtn',
     tabIdx: 2,
     tabName: 'navigasi',
     openFn: () => {
-      _markFeatureDiscovered('mid_limit_6900');
+      _markFeatureDiscovered('ar_spatial_proj');
       const tabs = document.querySelectorAll('.tab');
       if(typeof switchTab === 'function' && tabs[2]) switchTab('navigasi', tabs[2]);
+      setTimeout(() => { if(typeof setArMapsMode === 'function') setArMapsMode(true); }, 180);
     }
   }
 ];

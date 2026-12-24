@@ -14,7 +14,7 @@
   const AR_MAP_FLAT_KEY    = 'gesits_ar_map_flat';
   const AR_ROAD_SCALE_KEY  = 'gesits_ar_road_scale';
 
-  const VIEW_MODES = ['minimap', 'blend', 'hud'];
+  const VIEW_MODES = ['spatial', 'minimap', 'blend', 'hud'];
   const OPACITY_STEPS = [0.40, 0.65, 0.85];
   const ROAD_SCALES = [
     { id: 'normal', label: 'Jalan ×1', zoom: 18.4, mul: 1.35, laneHalfM: 1.5 },
@@ -27,7 +27,8 @@
   function _save(k, v){ try{ localStorage.setItem(k, String(v)); }catch(_){} }
 
   window.arMapsActive = false;
-  window.arMapViewMode = VIEW_MODES.includes(_readStr(AR_VIEW_KEY, 'minimap')) ? _readStr(AR_VIEW_KEY, 'minimap') : 'minimap';
+  const _savedViewMode = _readStr(AR_VIEW_KEY, 'spatial');
+  window.arMapViewMode = VIEW_MODES.includes(_savedViewMode) ? _savedViewMode : 'spatial';
 
   const _rawOp = _readNum(AR_OPACITY_KEY, 0.65);
   let _arOpacity = OPACITY_STEPS.includes(_rawOp) ? _rawOp : (_rawOp <= 0.42 ? 0.40 : (_rawOp >= 0.72 ? 0.85 : 0.65));
@@ -147,7 +148,7 @@
       }
       const style = (typeof mapInstance.getStyle === 'function') ? mapInstance.getStyle() : null;
       const layers = (style && Array.isArray(style.layers)) ? style.layers : [];
-      const shouldScale = !!(apply && window.arMapsActive && window.arMapViewMode !== 'hud');
+      const shouldScale = !!(apply && window.arMapsActive && window.arMapViewMode !== 'hud' && window.arMapViewMode !== 'spatial');
       const isBlend = !!(apply && window.arMapsActive && window.arMapViewMode === 'blend');
       const mul = _getArRoadScaleCfg().mul;
 
@@ -459,6 +460,7 @@
     window._arMapFlatActive = !!_arMapFlat;
 
     scr.classList.toggle('ar-active', !!window.arMapsActive);
+    scr.classList.toggle('ar-view-spatial', window.arMapsActive && window.arMapViewMode === 'spatial');
     scr.classList.toggle('ar-view-minimap', window.arMapsActive && window.arMapViewMode === 'minimap');
     scr.classList.toggle('ar-view-blend', window.arMapsActive && window.arMapViewMode === 'blend');
     scr.classList.toggle('ar-view-hud', window.arMapsActive && window.arMapViewMode === 'hud');
@@ -477,12 +479,13 @@
     _syncArScreenClasses();
 
     const modeLabels = {
+      spatial: 'Proyeksi',
       minimap: 'Mini-Map',
       blend: 'Transparan',
       hud: 'HUD Saja'
     };
     const modeLbl = document.getElementById('arViewModeLbl');
-    if(modeLbl) modeLbl.textContent = modeLabels[window.arMapViewMode] || 'Mini-Map';
+    if(modeLbl) modeLbl.textContent = modeLabels[window.arMapViewMode] || 'Proyeksi';
 
     const modeBtn = document.getElementById('arViewModeBtn');
     if(modeBtn) modeBtn.classList.toggle('active', window.arMapViewMode !== 'hud');
@@ -493,7 +496,7 @@
     if(opLbl) opLbl.textContent = Math.round(_arOpacity * 100) + '%';
 
     const sideTools = document.getElementById('arSideTools');
-    if(sideTools) sideTools.style.display = (window.arMapsActive && window.arMapViewMode !== 'hud') ? 'flex' : 'none';
+    if(sideTools) sideTools.style.display = (window.arMapsActive && window.arMapViewMode !== 'hud' && window.arMapViewMode !== 'spatial') ? 'flex' : 'none';
 
     const tiltBtn = document.getElementById('arMapTiltBtn');
     const tiltLbl = document.getElementById('arMapTiltLbl');
@@ -517,8 +520,8 @@
     if(nmRow) nmRow.classList.toggle('active', !!window.arMapsActive);
     if(nmSub){
       nmSub.textContent = window.arMapsActive
-        ? `Aktif · Tampilan ${modeLabels[window.arMapViewMode] || 'Mini-Map'} (ketuk untuk tutup)`
-        : 'Kamera live dengan panah AR & peta transparan/mini-map';
+        ? `Aktif · Tampilan ${modeLabels[window.arMapViewMode] || 'Proyeksi'} (ketuk untuk tutup)`
+        : 'Kamera live dengan proyeksi jalur AR & peta';
     }
 
     const qaBtn = document.getElementById('navQaArBtn');
@@ -608,9 +611,12 @@
       }
     }catch(_){}
 
+    const condPill = document.getElementById('arCondPill');
+    let hasAlertBanner = false;
     if(condTxt && condDot && condBadge){
       condDot.className = 'ar-cond-dot';
       if(nearestHaz){
+        hasAlertBanner = true;
         const meta = (typeof HAZARD_META !== 'undefined' && HAZARD_META[nearestHaz.hz.type])
           ? HAZARD_META[nearestHaz.hz.type]
           : { icon: '⚠️', label: 'Hati-hati di depan' };
@@ -619,11 +625,13 @@
         condBadge.textContent = _fmtDist(nearestHaz.distM);
         condBadge.style.display = 'inline-block';
       } else if(typeof _rainRouteState !== 'undefined' && _rainRouteState && _rainRouteState.detected){
+        hasAlertBanner = true;
         condDot.classList.add(_rainRouteState.heavy ? 'crit' : 'warn');
         condTxt.textContent = _rainRouteState.text || '🌧️ Hujan terdeteksi di jalur depan';
         condBadge.textContent = _rainRouteState.distKm > 0 ? (_rainRouteState.distKm < 1 ? Math.round(_rainRouteState.distKm * 1000) + ' m' : _rainRouteState.distKm.toFixed(1) + ' km') : 'HUJAN';
         condBadge.style.display = 'inline-block';
       } else if(ha && ha.h){
+        hasAlertBanner = !!ha.h.steep;
         const up = ha.h.type === 'UP';
         const g = Math.abs(ha.h.avg).toFixed(0);
         if(ha.h.steep) condDot.classList.add('warn');
@@ -641,6 +649,7 @@
         }
         condBadge.style.display = 'none';
       }
+      if(condPill) condPill.classList.toggle('has-alert', hasAlertBanner);
     }
 
     // 3. Panduan Navigasi Aktif
@@ -693,7 +702,104 @@
       if(coachTxt) coachTxt.textContent = c.text || '';
       if(coachBadge) coachBadge.textContent = `${c.profileShort} · ${c.badge}`;
     }
+
+    // 5. Floating Split-Pane Maneuver Card (khusus mode Proyeksi AR)
+    _syncSpatialCard(isNavigating, spd, soc);
   }
+
+  let _lastSpArrowKey = '';
+  function _spatialArrowSvg(step){
+    const t = ((step && step.maneuver && step.maneuver.type) || '').toLowerCase();
+    const m = ((step && step.maneuver && step.maneuver.modifier) || '').toLowerCase();
+    if(t === 'arrive'){
+      return { key:'arrive', svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>' };
+    }
+    if(m.includes('uturn')){
+      return { key:'uturn', svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19V9a4 4 0 0 1 8 0v10"/><polyline points="13 15 17 19 21 15"/></svg>' };
+    }
+    if(m.includes('sharp') && m.includes('left')){
+      return { key:'sl', svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 19V8.5L7 15.5"/><polyline points="7 9.5 7 15.5 13 15.5"/></svg>' };
+    }
+    if(m.includes('sharp') && m.includes('right')){
+      return { key:'sr', svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19V8.5L17 15.5"/><polyline points="17 9.5 17 15.5 11 15.5"/></svg>' };
+    }
+    if(m.includes('slight') && m.includes('left')){
+      return { key:'sll', svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 20v-7.5L8 5.5"/><polyline points="8 11.5 8 5.5 14 5.5"/></svg>' };
+    }
+    if(m.includes('slight') && m.includes('right')){
+      return { key:'slr', svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20v-7.5L16 5.5"/><polyline points="10 5.5 16 5.5 16 11.5"/></svg>' };
+    }
+    if(m.includes('left')){
+      return { key:'left', svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 19v-7a3 3 0 0 0-3-3H6"/><polyline points="10.5 4.5 6 9 10.5 13.5"/></svg>' };
+    }
+    if(m.includes('right')){
+      return { key:'right', svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19v-7a3 3 0 0 1 3-3h8"/><polyline points="13.5 4.5 18 9 13.5 13.5"/></svg>' };
+    }
+    return { key:'straight', svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><polyline points="6.5 10.5 12 5 17.5 10.5"/></svg>' };
+  }
+
+  function _syncSpatialCard(isNavigating, spd, soc){
+    if(window.arMapViewMode !== 'spatial') return;
+    const card = document.getElementById('arSpatialCard');
+    const arrowEl = document.getElementById('arSpArrow');
+    const actEl = document.getElementById('arSpAction');
+    const distEl = document.getElementById('arSpDist');
+    const remEl = document.getElementById('arSpRem');
+    const etaEl = document.getElementById('arSpEta');
+    if(!card || !actEl || !distEl || !remEl || !etaEl) return;
+
+    card.classList.toggle('is-nav', isNavigating);
+    let offsetX = 0;
+
+    if(isNavigating){
+      const idx = Math.max(0, Math.min(routeSteps.length - 1, Number(typeof currentStepIdx !== 'undefined' ? currentStepIdx : 0)));
+      const step = routeSteps[idx];
+      const dTurn = (typeof navStepDist === 'function') ? navStepDist(idx) : (step?.distance || 0);
+      const act = (typeof maneuverActionID === 'function') ? maneuverActionID(step) : 'Lurus';
+      const capAct = act.charAt(0).toUpperCase() + act.slice(1);
+      actEl.textContent = capAct;
+      distEl.textContent = `dalam ${_fmtDist(dTurn)}`;
+      const remDist = (typeof calcRemainingDist === 'function') ? calcRemainingDist() : null;
+      remEl.textContent = remDist != null ? _fmtDist(remDist) : '— km';
+      etaEl.textContent = (typeof lastEtaSec !== 'undefined') ? _fmtEta(lastEtaSec) : '— mnt';
+      const ic = _spatialArrowSvg(step);
+      if(arrowEl && _lastSpArrowKey !== ic.key){ arrowEl.innerHTML = ic.svg; _lastSpArrowKey = ic.key; }
+      if(step && step.maneuver && Array.isArray(step.maneuver.location) && typeof userLat === 'number' && typeof userLng === 'number' && typeof mvBearingDeg === 'function'){
+        const brg = mvBearingDeg(userLat, userLng, step.maneuver.location[1], step.maneuver.location[0]);
+        const diff = _angDiff(brg, _arSmoothHeadingDeg);
+        offsetX = Math.max(-28, Math.min(28, diff * 0.9));
+      }
+    } else if(typeof routeCoords !== 'undefined' && Array.isArray(routeCoords) && routeCoords.length >= 2){
+      actEl.textContent = 'Mulai Rute';
+      distEl.textContent = (typeof destLabel === 'string' && destLabel.trim()) ? destLabel.trim() : 'Ketuk untuk mulai';
+      const remDist = (typeof calcRemainingDist === 'function') ? calcRemainingDist() : null;
+      remEl.textContent = remDist != null ? _fmtDist(remDist) : 'Siap';
+      etaEl.textContent = (typeof lastEtaSec !== 'undefined') ? _fmtEta(lastEtaSec) : 'AR';
+      const ic = _spatialArrowSvg(null);
+      if(arrowEl && _lastSpArrowKey !== ic.key){ arrowEl.innerHTML = ic.svg; _lastSpArrowKey = ic.key; }
+    } else {
+      const road = (typeof _currentRoadName === 'string' && _currentRoadName.trim()) ? _currentRoadName.trim() : '';
+      actEl.textContent = 'Proyeksi AR';
+      distEl.textContent = road || 'Ketuk untuk cari tujuan';
+      remEl.textContent = `${spd} km/j`;
+      etaEl.textContent = (soc != null && Number.isFinite(Number(soc))) ? `${Math.round(Number(soc))}%` : '—%';
+      const ic = _spatialArrowSvg(null);
+      if(arrowEl && _lastSpArrowKey !== ic.key){ arrowEl.innerHTML = ic.svg; _lastSpArrowKey = ic.key; }
+    }
+    card.style.transform = `translate3d(calc(-50% + ${offsetX.toFixed(1)}px), 0, 0)`;
+  }
+
+  window.arSpatialCardTap = function(){
+    const isNavigating = (typeof navActive !== 'undefined' && !!navActive);
+    const hasRoute = (typeof routeCoords !== 'undefined' && Array.isArray(routeCoords) && routeCoords.length >= 2);
+    if(!isNavigating && hasRoute && typeof startNavigation === 'function'){
+      startNavigation();
+    } else if(!isNavigating && typeof window.arToggleSearchBar === 'function'){
+      window.arToggleSearchBar();
+    } else if(typeof showToast === 'function'){
+      showToast('Menampilkan rute proyeksi AR aktif');
+    }
+  };
 
   function _syncArMiniMapFollow(now, force){
     if(!force && (now - _arLastMapSyncTs < 240)) return;
@@ -706,9 +812,10 @@
     const dp = document.getElementById('destPanel');
     const destOpen = !!(dp && dp.style.display === 'flex');
     if(!isNavigating && destOpen) return;
+    const isSpatial = (window.arMapViewMode === 'spatial');
     const isBlend = (window.arMapViewMode === 'blend' && !_arSearchOpen && !destOpen);
     const panned = (typeof userPannedMap !== 'undefined' && !!userPannedMap);
-    const shouldFollow = force || isBlend || (!panned && (isNavigating || (typeof userFollow !== 'undefined' && !!userFollow)));
+    const shouldFollow = force || isSpatial || isBlend || (!panned && (isNavigating || (typeof userFollow !== 'undefined' && !!userFollow)));
     if(!shouldFollow) return;
     try{
       let followLat = userLat;
@@ -726,15 +833,15 @@
         }
       }
       const cfg = _getArRoadScaleCfg();
-      const targetZoom = window.arMapViewMode === 'minimap'
-        ? Math.max(17.5, cfg.zoom - 1.2)
-        : cfg.zoom;
+      const targetZoom = isSpatial
+        ? 17.6
+        : (window.arMapViewMode === 'minimap' ? Math.max(17.5, cfg.zoom - 1.2) : cfg.zoom);
       const cam = {
         center: [followLng, followLat],
         bearing: _arSmoothHeadingDeg,
-        pitch: window.arMapViewMode === 'minimap' ? 54 : 60,
-        offset: (typeof getNavCamOffset === 'function') ? getNavCamOffset() : [0, 0],
-        duration: force ? 240 : 200
+        pitch: isSpatial ? 0 : (window.arMapViewMode === 'minimap' ? 54 : 60),
+        offset: isSpatial ? [0, 0] : ((typeof getNavCamOffset === 'function') ? getNavCamOffset() : [0, 0]),
+        duration: force ? 240 : (isSpatial ? 420 : 200)
       };
       if(!destOpen) cam.zoom = targetZoom;
       mapInstance.easeTo(cam);
@@ -1044,11 +1151,18 @@
     const tgtPitch = Math.max(-15, Math.min(40, _arRawPitchDeg + _arCalibPitchDeg));
     _arSmoothPitchDeg += (tgtPitch - _arSmoothPitchDeg) * 0.18;
 
-    // 1. Compass Ribbon pada canvas terpisah di puncak stack (anti-tabrakan dengan telemetry pill)
-    _drawCompassRibbon(_arSmoothHeadingDeg);
+    // 1. Compass Ribbon pada canvas terpisah (disembunyikan di mode spatial agar pandangan bersih)
+    if(window.arMapViewMode !== 'spatial'){
+      _drawCompassRibbon(_arSmoothHeadingDeg);
+    }
 
     // Pitch efektif untuk proyeksi karpet jalan (minimal 12° menunduk agar jalur selalu terbentang wajar di paruh bawah)
     const groundPitch = Math.max(12, _arSmoothPitchDeg);
+
+    if(window.arMapViewMode === 'spatial'){
+      _drawSpatialArProjection(ctx, w, h, groundPitch, now);
+      return;
+    }
 
     // 2. Horizon edge ticks halus
     const horizonPt = _projectWorld(
@@ -1431,6 +1545,356 @@
     }catch(_){}
   }
 
+  // ── SPATIAL AR PROJECTION (Wireframe jalan putih + pita rute cyan bercahaya + origin halo) ──
+  let _spRoadCache = [];
+  let _spRoadCacheTs = 0;
+
+  function _refreshSpatialRoads(now){
+    if(now - _spRoadCacheTs < 480) return;
+    _spRoadCacheTs = now;
+    const out = [];
+    try{
+      if(typeof mapInstance === 'undefined' || !mapInstance || typeof mapInstance.queryRenderedFeatures !== 'function') return;
+      const style = typeof mapInstance.getStyle === 'function' ? mapInstance.getStyle() : null;
+      const layers = (style && Array.isArray(style.layers)) ? style.layers : [];
+      const roadLayers = [];
+      for(let i = 0; i < layers.length; i++){
+        const lyr = layers[i];
+        if(!lyr || !lyr.id || lyr.type !== 'line') continue;
+        const id = lyr.id;
+        if(/route|rail|water|boundar|admin|casing/.test(id)) continue;
+        const sl = String(lyr['source-layer'] || '');
+        if(sl === 'transportation' || sl === 'roads' || /(^|_)(road|highway|street|primary|secondary|tertiary|minor|service|trunk|motorway)/.test(id)){
+          roadLayers.push(id);
+        }
+      }
+      if(!roadLayers.length){ _spRoadCache = []; return; }
+      const feats = mapInstance.queryRenderedFeatures({ layers: roadLayers }) || [];
+      const seen = new Set();
+      for(let i = 0; i < feats.length && out.length < 44; i++){
+        const g = feats[i] && feats[i].geometry;
+        if(!g || !g.coordinates) continue;
+        const parts = g.type === 'MultiLineString' ? g.coordinates : (g.type === 'LineString' ? [g.coordinates] : []);
+        for(let p = 0; p < parts.length && out.length < 44; p++){
+          const coords = parts[p];
+          if(!Array.isArray(coords) || coords.length < 2) continue;
+          const key = coords[0][0].toFixed(5) + ',' + coords[0][1].toFixed(5) + ':' + coords.length;
+          if(seen.has(key)) continue;
+          seen.add(key);
+          out.push(coords);
+        }
+      }
+      _spRoadCache = out;
+    }catch(_){
+      _spRoadCache = [];
+    }
+  }
+
+  function _drawSpatialArrowhead(ctx, tip, prev, sz){
+    const ang = Math.atan2(tip.y - prev.y, tip.x - prev.x);
+    ctx.save();
+    ctx.translate(tip.x, tip.y);
+    ctx.rotate(ang);
+    ctx.shadowColor = 'rgba(56, 189, 248, 0.95)';
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.moveTo(sz * 1.15, 0);
+    ctx.lineTo(-sz * 0.72, -sz * 0.68);
+    ctx.lineTo(-sz * 0.36, 0);
+    ctx.lineTo(-sz * 0.72, sz * 0.68);
+    ctx.closePath();
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fill();
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function _drawSpatialOriginHalo(ctx, ox, oy){
+    // Soft headlight fan cone radiating forward from rider origin
+    ctx.save();
+    const fanGrad = ctx.createRadialGradient(ox, oy, 8, ox, oy - 75, 195);
+    fanGrad.addColorStop(0, 'rgba(186, 230, 253, 0.38)');
+    fanGrad.addColorStop(0.45, 'rgba(56, 189, 248, 0.16)');
+    fanGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = fanGrad;
+    ctx.beginPath();
+    ctx.moveTo(ox - 16, oy + 6);
+    ctx.lineTo(ox - 155, oy - 210);
+    ctx.lineTo(ox + 155, oy - 210);
+    ctx.lineTo(ox + 16, oy + 6);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing perspective circular halo ring
+    ctx.beginPath();
+    ctx.ellipse(ox, oy, 40, 17, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+    ctx.lineWidth = 1.8;
+    ctx.shadowColor = 'rgba(56, 189, 248, 0.9)';
+    ctx.shadowBlur = 14;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.ellipse(ox, oy, 26, 11, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    // Crisp white navigation triangle at bottom-center
+    ctx.shadowColor = 'rgba(56, 189, 248, 1)';
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.moveTo(ox, oy - 30);
+    ctx.lineTo(ox - 19, oy + 11);
+    ctx.lineTo(ox, oy + 3);
+    ctx.lineTo(ox + 19, oy + 11);
+    ctx.closePath();
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = '#bae6fd';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function _drawSpatialArProjection(ctx, w, h, groundPitch, now){
+    const projPitch = Math.max(17, Math.min(34, groundPitch + 4));
+    const hasGps = (typeof userLat === 'number' && typeof userLng === 'number');
+    const hasRoute = hasGps && (typeof routeCoords !== 'undefined' && Array.isArray(routeCoords) && routeCoords.length >= 2);
+    const ox = w * 0.5;
+    const oy = h * 0.785;
+
+    // 1) Wireframe jalan putih di atas aspal (dari data vector peta aktif + garis curb fallback)
+    if(hasGps){
+      _refreshSpatialRoads(now);
+      const cosL = Math.cos(userLat * Math.PI / 180);
+      if(_spRoadCache.length){
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for(let i = 0; i < _spRoadCache.length; i++){
+          const line = _spRoadCache[i];
+          const pts3D = [];
+          for(let j = 0; j < line.length; j++){
+            const lng = line[j][0], lat = line[j][1];
+            const eM = (lng - userLng) * 111320 * cosL;
+            const nM = (lat - userLat) * 111132;
+            if(Math.abs(eM) > 120 || Math.abs(nM) > 120) continue;
+            pts3D.push(_worldToCam3D(eM, nM, 0, _arSmoothHeadingDeg, projPitch));
+          }
+          if(pts3D.length < 2) continue;
+          const runs = _clipAndProjectPolyline3D(pts3D, w, h, 3.0);
+          for(let r = 0; r < runs.length; r++){
+            const run = runs[r];
+            ctx.beginPath();
+            ctx.moveTo(run[0].x, run[0].y);
+            for(let k = 1; k < run.length; k++) ctx.lineTo(run[k].x, run[k].y);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.lineWidth = 4.2;
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.68)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      } else {
+        // Fallback curb wireframe elegan agar perspektif jalan selalu terasa menempel di aspal
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.lineWidth = 1.5;
+        const hr = _arSmoothHeadingDeg * Math.PI / 180;
+        const fe = Math.sin(hr), fn = Math.cos(hr);
+        const re = Math.cos(hr), rn = -Math.sin(hr);
+        const offsets = [-6.2, -3.4, 3.4, 6.2];
+        for(let i = 0; i < offsets.length; i++){
+          const off = offsets[i];
+          const p0 = _projectWorld(fe * 5 + re * off, fn * 5 + rn * off, 0, _arSmoothHeadingDeg, projPitch, w, h);
+          const p1 = _projectWorld(fe * 48 + re * off, fn * 48 + rn * off, 0, _arSmoothHeadingDeg, projPitch, w, h);
+          if(p0 && p1){
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+          }
+        }
+        // Cross-street hint near upcoming maneuver horizon
+        const cl0 = _projectWorld(fe * 26 - re * 16, fn * 26 - rn * 16, 0, _arSmoothHeadingDeg, projPitch, w, h);
+        const cl1 = _projectWorld(fe * 26 + re * 16, fn * 26 + rn * 16, 0, _arSmoothHeadingDeg, projPitch, w, h);
+        if(cl0 && cl1){
+          ctx.beginPath();
+          ctx.moveTo(cl0.x, cl0.y);
+          ctx.lineTo(cl1.x, cl1.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    // 2) Pita rute elektrik cyan bercahaya + ujung panah melengkung
+    if(hasRoute){
+      const snap = _snapToRoute(userLat, userLng, routeCoords);
+      const originLat = (snap && snap.distM <= 14) ? snap.lat : userLat;
+      const originLng = (snap && snap.distM <= 14) ? snap.lng : userLng;
+      const cosOrigin = Math.cos(originLat * Math.PI / 180);
+      const routePts = _sampleRouteAhead(routeCoords, originLat, originLng, 88, 4.0, snap);
+      if(routePts.length >= 2){
+        const laneHalfM = 1.42;
+        const locs = routePts.map(pt => ({
+          n: (pt.lat - originLat) * 111132,
+          e: (pt.lng - originLng) * 111320 * cosOrigin
+        }));
+        const left3D = [], center3D = [], right3D = [];
+        for(let i = 0; i < locs.length; i++){
+          const prev = locs[Math.max(0, i - 1)];
+          const next = locs[Math.min(locs.length - 1, i + 1)];
+          const de = next.e - prev.e;
+          const dn = next.n - prev.n;
+          const len = Math.hypot(de, dn) || 1;
+          const re = dn / len, rn = -de / len;
+          const cur = locs[i];
+          left3D.push(_worldToCam3D(cur.e - re * laneHalfM, cur.n - rn * laneHalfM, 0, _arSmoothHeadingDeg, projPitch));
+          center3D.push(_worldToCam3D(cur.e, cur.n, 0, _arSmoothHeadingDeg, projPitch));
+          right3D.push(_worldToCam3D(cur.e + re * laneHalfM, cur.n + rn * laneHalfM, 0, _arSmoothHeadingDeg, projPitch));
+        }
+
+        const zNear = 2.8;
+        const lerpC3 = (a, b, t) => ({
+          right: a.right + (b.right - a.right) * t,
+          yCam: a.yCam + (b.yCam - a.yCam) * t,
+          zCam: Math.max(2.2, a.zCam + (b.zCam - a.zCam) * t)
+        });
+        const lRun = [], cRun = [], rRun = [];
+        for(let i = 0; i < center3D.length; i++){
+          const c = center3D[i];
+          if(c.zCam >= zNear){
+            lRun.push(_cam3DToScreen({ ...left3D[i], zCam: Math.max(2.2, left3D[i].zCam) }, w, h));
+            cRun.push(_cam3DToScreen(c, w, h));
+            rRun.push(_cam3DToScreen({ ...right3D[i], zCam: Math.max(2.2, right3D[i].zCam) }, w, h));
+          } else if(i > 0 && center3D[i - 1].zCam >= zNear){
+            const t = (zNear - center3D[i - 1].zCam) / (c.zCam - center3D[i - 1].zCam);
+            lRun.push(_cam3DToScreen(lerpC3(left3D[i - 1], left3D[i], t), w, h));
+            cRun.push(_cam3DToScreen(lerpC3(center3D[i - 1], c, t), w, h));
+            rRun.push(_cam3DToScreen(lerpC3(right3D[i - 1], right3D[i], t), w, h));
+            break;
+          }
+        }
+
+        if(cRun.length >= 2){
+          ctx.save();
+          // Outer soft neon cyan glow ribbon
+          ctx.shadowColor = 'rgba(14, 165, 233, 0.85)';
+          ctx.shadowBlur = 18;
+          const grad = ctx.createLinearGradient(0, h * 0.82, 0, Math.min(cRun[cRun.length - 1].y, h * 0.36));
+          grad.addColorStop(0, 'rgba(56, 189, 248, 0.72)');
+          grad.addColorStop(0.55, 'rgba(14, 165, 233, 0.56)');
+          grad.addColorStop(1, 'rgba(125, 211, 252, 0.68)');
+          ctx.fillStyle = grad;
+          for(let i = 0; i < cRun.length - 1; i++){
+            const l0 = lRun[i], r0 = rRun[i], l1 = lRun[i + 1], r1 = rRun[i + 1];
+            if(Math.max(Math.abs(l0.x), Math.abs(r0.x), Math.abs(l1.x), Math.abs(r1.x)) > w * 2.2) continue;
+            ctx.beginPath();
+            ctx.moveTo(l0.x, l0.y);
+            ctx.lineTo(l1.x, l1.y);
+            ctx.lineTo(r1.x, r1.y);
+            ctx.lineTo(r0.x, r0.y);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // Crisp bright ice-white outer rims
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = 'rgba(186, 230, 253, 0.9)';
+          ctx.strokeStyle = 'rgba(224, 242, 254, 0.94)';
+          ctx.lineWidth = 2.0;
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(lRun[0].x, lRun[0].y);
+          for(let i = 1; i < lRun.length; i++) ctx.lineTo(lRun[i].x, lRun[i].y);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(rRun[0].x, rRun[0].y);
+          for(let i = 1; i < rRun.length; i++) ctx.lineTo(rRun[i].x, rRun[i].y);
+          ctx.stroke();
+
+          // Animated light wave gliding forward along center path
+          const wavePos = ((now % 1350) / 1350) * (cRun.length - 1);
+          for(let i = 0; i < cRun.length - 1; i++){
+            const d = Math.abs(i - wavePos);
+            if(d > 2.2) continue;
+            const alpha = Math.max(0, 1 - d / 2.2) * 0.92;
+            const p = cRun[i], pn = cRun[i + 1];
+            const ang = Math.atan2(pn.y - p.y, pn.x - p.x);
+            const sz = Math.max(6, 12 * p.scale);
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(ang);
+            ctx.beginPath();
+            ctx.moveTo(-sz * 0.5, -sz * 0.65);
+            ctx.lineTo(sz * 0.55, 0);
+            ctx.lineTo(-sz * 0.5, sz * 0.65);
+            ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.restore();
+
+          // Glowing arrowhead at the end of visible path
+          const tipIdx = cRun.length - 1;
+          const prevIdx = Math.max(0, tipIdx - 1);
+          _drawSpatialArrowhead(ctx, cRun[tipIdx], cRun[prevIdx], Math.max(11, Math.min(20, 17 * cRun[tipIdx].scale)));
+        }
+      }
+    } else {
+      // Free-ride preview ribbon pointing forward from rider halo so AR camera looks alive before picking a route
+      const topY = h * 0.48;
+      ctx.save();
+      const grad = ctx.createLinearGradient(ox, oy, ox, topY);
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0.56)');
+      grad.addColorStop(0.65, 'rgba(14, 165, 233, 0.34)');
+      grad.addColorStop(1, 'rgba(125, 211, 252, 0.14)');
+      ctx.fillStyle = grad;
+      ctx.shadowColor = 'rgba(14, 165, 233, 0.65)';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.moveTo(ox - 24, oy - 4);
+      ctx.lineTo(ox - 8, topY + 12);
+      ctx.lineTo(ox + 8, topY + 12);
+      ctx.lineTo(ox + 24, oy - 4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.72)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(ox - 24, oy - 4);
+      ctx.lineTo(ox - 8, topY + 12);
+      ctx.moveTo(ox + 24, oy - 4);
+      ctx.lineTo(ox + 8, topY + 12);
+      ctx.stroke();
+
+      // Animated subtle pulse arrow gliding up the preview lane
+      const t = (now % 1600) / 1600;
+      const py = oy - 16 - t * (oy - topY - 34);
+      const sz = 11 - t * 4;
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - t) * 0.85})`;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(ox - sz, py + sz * 0.55);
+      ctx.lineTo(ox, py - sz * 0.45);
+      ctx.lineTo(ox + sz, py + sz * 0.55);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3) Rider origin headlight fan + circular halo + white chevron
+    _drawSpatialOriginHalo(ctx, ox, oy);
+  }
+
   function _startLoop(){
     if(_arRafId) return;
     const step = (now) => {
@@ -1753,7 +2217,7 @@
 
     // 3. Layer Peta (Blend Transparan — Horizontal Perspective atau Tegak — atau Mini-Map pojok kiri-bawah)
     try{
-      if(window.arMapViewMode !== 'hud' && typeof mapInstance !== 'undefined' && mapInstance && typeof mapInstance.getCanvas === 'function'){
+      if(window.arMapViewMode !== 'hud' && window.arMapViewMode !== 'spatial' && typeof mapInstance !== 'undefined' && mapInstance && typeof mapInstance.getCanvas === 'function'){
         const mapCanvas = mapInstance.getCanvas();
         if(mapCanvas && mapCanvas.width > 0 && mapCanvas.height > 0){
           if(window.arMapViewMode === 'blend'){
@@ -2381,7 +2845,9 @@
       if(typeof _markFeatureDiscovered === 'function') _markFeatureDiscovered('ar_maps');
       if(typeof window._arTrackSessionStat === 'function') window._arTrackSessionStat();
       if(!silent && typeof showToast === 'function'){
-        const modeTxt = window.arMapViewMode === 'blend' ? 'Peta Transparan' : (window.arMapViewMode === 'hud' ? 'HUD Saja' : 'Mini-Map');
+        const modeTxt = window.arMapViewMode === 'spatial'
+          ? 'Proyeksi AR'
+          : (window.arMapViewMode === 'blend' ? 'Peta Transparan' : (window.arMapViewMode === 'hud' ? 'HUD Saja' : 'Mini-Map'));
         showToast(`📷 Mode AR Kamera + Maps aktif (${modeTxt})`);
       }
     } else {
@@ -2429,6 +2895,7 @@
     _syncArMiniMapFollow(performance.now(), true);
     if(typeof showToast === 'function'){
       const names = {
+        spatial: '✨ Proyeksi AR Jalan (Kamera Penuh)',
         minimap: '🗺️ AR + Mini-Map Live',
         blend: '🔮 AR + Peta Transparan di layar kamera',
         hud: '🎯 AR HUD Saja (Kamera Penuh)'
