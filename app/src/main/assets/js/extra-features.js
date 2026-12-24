@@ -1614,31 +1614,25 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261224_1';
+const WHATS_NEW_REV = '20261224_2';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'ar_geoar_mode',
+    id: 'nav_road_width_arrows',
     tag: 'BARU',
-    title: 'Mode GeoAR di Kamera HP',
-    locPath: 'Navigasi → AR Cam → GeoAR',
-    desc: 'Tampilan kamera penuh dengan penggaris kompas atas, deretan panah 3D hijau-mint bercahaya, penanda belokan & pin tujuan pink melayang, mini-map bulat, serta tombol Akhiri, Peta, dan Lanjut.',
-    spotlightSel: '#navQaArBtn',
+    title: 'Rute Selebar Jalan & Panah Belokan',
+    locPath: 'Navigasi → Mulai Rute',
+    desc: 'Lebar garis rute biru kini otomatis menyesuaikan lebar jalan saat diperbesar, lengkap dengan tanda panah putih melengkung di setiap belokan yang dilalui.',
+    spotlightSel: '#navSearchBar',
     tabIdx: 2,
     tabName: 'navigasi',
     openFn: () => {
-      _markFeatureDiscovered('ar_geoar_mode');
-      try{ localStorage.setItem('gesits_ar_view_mode', 'geoar'); }catch(e){}
-      window.arMapViewMode = 'geoar';
+      _markFeatureDiscovered('nav_road_width_arrows');
       const tabs = document.querySelectorAll('.tab');
       if(typeof switchTab === 'function' && tabs[2]) switchTab('navigasi', tabs[2]);
-      setTimeout(() => {
-        if(typeof setArMapsMode === 'function') setArMapsMode(true);
-        if(typeof window._syncArMapsUi === 'function') window._syncArMapsUi();
-      }, 180);
     }
   }
 ];

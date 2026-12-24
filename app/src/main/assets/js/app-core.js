@@ -22074,6 +22074,199 @@ function selectRoute(i){
   applySelectedRoute(false);
 }
 
+// ── Lebar rute dinamis mengikuti skala jalan saat zoom in/out ──
+function _isCompactVectorRoadStyle(map){
+  try{
+    if(!map || typeof map.getLayer !== 'function') return false;
+    return !!(map.getLayer('pm_road_major') || map.getLayer('road_primary_trunk'));
+  }catch(_){ return false; }
+}
+function _routeWidthExpr(compact, kind){
+  // compact = style vektor lokal (PMTiles/OFM) yg lebar jalannya lebih ramping;
+  // non-compact = Mapbox/OSM raster yg lebar jalannya melebar tajam di z17-z21.
+  if(kind === 'casing'){
+    return compact
+      ? ['interpolate', ['exponential', 1.55], ['zoom'], 10, 6.5, 13, 9, 15, 12, 16, 15, 17, 19.5, 18, 25, 19, 33, 20, 44, 21, 60, 22, 80]
+      : ['interpolate', ['exponential', 1.65], ['zoom'], 10, 7, 13, 10, 15, 14, 16, 18.5, 17, 25.5, 18, 36, 19, 51, 20, 72, 21, 100, 22, 132];
+  }
+  if(kind === 'alt'){
+    return compact
+      ? ['interpolate', ['exponential', 1.55], ['zoom'], 10, 3.2, 13, 4.6, 15, 6.5, 16, 8.2, 17, 10.5, 18, 13.5, 19, 18.5, 20, 25, 21, 35, 22, 46]
+      : ['interpolate', ['exponential', 1.65], ['zoom'], 10, 3.5, 13, 5.2, 15, 7.5, 16, 10.2, 17, 14, 18, 20, 19, 28, 20, 40, 21, 56, 22, 74];
+  }
+  if(kind === 'hills'){
+    return compact
+      ? ['interpolate', ['exponential', 1.55], ['zoom'], 10, 2.2, 13, 3.2, 15, 4.4, 16, 5.6, 17, 7.2, 18, 9.5, 19, 13, 20, 17.5, 21, 24, 22, 32]
+      : ['interpolate', ['exponential', 1.65], ['zoom'], 10, 2.4, 13, 3.6, 15, 5.2, 16, 7, 17, 9.5, 18, 13.5, 19, 19, 20, 27, 21, 38, 22, 50];
+  }
+  if(kind === 'arrow-outline'){
+    return compact
+      ? ['interpolate', ['exponential', 1.55], ['zoom'], 13, 3.8, 15, 5.6, 16, 7.4, 17, 9.8, 18, 13, 19, 17.5, 20, 24, 21, 33, 22, 44]
+      : ['interpolate', ['exponential', 1.65], ['zoom'], 13, 4.2, 15, 6.4, 16, 9, 17, 12.5, 18, 18, 19, 26, 20, 36, 21, 51, 22, 68];
+  }
+  if(kind === 'arrow-core'){
+    return compact
+      ? ['interpolate', ['exponential', 1.55], ['zoom'], 13, 2.0, 15, 3.2, 16, 4.4, 17, 6.0, 18, 8.2, 19, 11.4, 20, 16, 21, 22, 22, 30]
+      : ['interpolate', ['exponential', 1.65], ['zoom'], 13, 2.3, 15, 3.8, 16, 5.5, 17, 7.8, 18, 11.5, 19, 17, 20, 24, 21, 34, 22, 46];
+  }
+  // default: 'route'
+  return compact
+    ? ['interpolate', ['exponential', 1.55], ['zoom'], 10, 4, 13, 6, 15, 8.5, 16, 11, 17, 14.5, 18, 19, 19, 26, 20, 36, 21, 50, 22, 68]
+    : ['interpolate', ['exponential', 1.65], ['zoom'], 10, 4.5, 13, 6.8, 15, 10, 16, 14, 17, 19.5, 18, 28, 19, 41, 20, 58, 21, 82, 22, 110];
+}
+function _routeTurnHeadSizeExpr(compact){
+  return compact
+    ? ['interpolate', ['exponential', 1.55], ['zoom'], 13, 0.22, 15, 0.34, 16, 0.44, 17, 0.58, 18, 0.78, 19, 1.05, 20, 1.44, 21, 1.98, 22, 2.68]
+    : ['interpolate', ['exponential', 1.65], ['zoom'], 13, 0.25, 15, 0.40, 16, 0.55, 17, 0.76, 18, 1.08, 19, 1.56, 20, 2.22, 21, 3.12, 22, 4.20];
+}
+function _ensureRouteTurnHeadImage(map, isNight){
+  const imgId = isNight ? 'route-turn-head-night' : 'route-turn-head-day';
+  try{
+    if(map.hasImage(imgId)) return imgId;
+    const sz = 48;
+    const cv = document.createElement('canvas');
+    cv.width = sz; cv.height = sz;
+    const ctx = cv.getContext('2d');
+    if(!ctx) return imgId;
+    // Segitiga panah putih dengan outline biru tua menghadap ke atas (0°)
+    ctx.beginPath();
+    ctx.moveTo(sz * 0.5, 5);
+    ctx.lineTo(sz - 6, sz - 9);
+    ctx.lineTo(sz * 0.5, sz - 15);
+    ctx.lineTo(6, sz - 9);
+    ctx.closePath();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = isNight ? '#061326' : '#0b2f66';
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    map.addImage(imgId, ctx.getImageData(0, 0, sz, sz));
+  }catch(_){}
+  return imgId;
+}
+function _buildRouteTurnArrowsFC(route){
+  const lineFeats = [];
+  const headFeats = [];
+  try{
+    const coords = route && route.geometry && route.geometry.coordinates;
+    if(!Array.isArray(coords) || coords.length < 3) return { lines: lineFeats, heads: headFeats };
+    const distM = (a, b) => {
+      if(typeof haversine === 'function') return haversine(a[1], a[0], b[1], b[0]);
+      const cosL = Math.cos(((a[1] + b[1]) * 0.5) * Math.PI / 180);
+      return Math.hypot((b[0] - a[0]) * 111320 * cosL, (b[1] - a[1]) * 111132);
+    };
+    const bearingDeg = (a, b) => {
+      if(typeof mvBearingDeg === 'function') return mvBearingDeg(a[1], a[0], b[1], b[0]);
+      const cosL = Math.cos(a[1] * Math.PI / 180);
+      return ((Math.atan2((b[0] - a[0]) * cosL, b[1] - a[1]) * 180 / Math.PI) + 360) % 360;
+    };
+    const angDiff = (a, b) => ((b - a + 540) % 360) - 180;
+    const lerpPt = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
+    // Hitung panjang kumulatif tiap titik rute
+    const cum = [0];
+    for(let i = 1; i < coords.length; i++){
+      cum.push(cum[i - 1] + distM(coords[i - 1], coords[i]));
+    }
+    const totalLen = cum[cum.length - 1];
+    if(totalLen < 24) return { lines: lineFeats, heads: headFeats };
+
+    // Cari titik sudut dari route.legs[0].steps (utamakan manuver belokan asli)
+    const anchors = [];
+    const steps = route && route.legs && route.legs[0] && Array.isArray(route.legs[0].steps) ? route.legs[0].steps : [];
+    let searchFrom = 0;
+    for(let s = 0; s < steps.length; s++){
+      const st = steps[s];
+      const m = st && st.maneuver;
+      if(!m || !Array.isArray(m.location)) continue;
+      const t = String(m.type || '').toLowerCase();
+      const mod = String(m.modifier || '').toLowerCase();
+      if(t === 'depart' || t === 'arrive') continue;
+      if(t === 'continue' && (mod === 'straight' || !mod)) continue;
+      const loc = m.location;
+      let bestIdx = -1, bestD = 38;
+      for(let i = searchFrom; i < coords.length; i++){
+        const d = distM(loc, coords[i]);
+        if(d < bestD){ bestD = d; bestIdx = i; }
+        if(bestIdx >= 0 && d > bestD + 60) break;
+      }
+      if(bestIdx > 0 && bestIdx < coords.length - 1){
+        searchFrom = bestIdx;
+        anchors.push({ idx: bestIdx, d: cum[bestIdx], force: true });
+      }
+    }
+
+    // Jika rute tidak punya detail step lengkap, deteksi belokan tajam (>= 36°) langsung dari geometri
+    if(!anchors.length){
+      for(let i = 1; i < coords.length - 1; i++){
+        const dCur = cum[i];
+        if(dCur < 12 || totalLen - dCur < 12) continue;
+        const bIn = bearingDeg(coords[i - 1], coords[i]);
+        const bOut = bearingDeg(coords[i], coords[i + 1]);
+        if(Math.abs(angDiff(bIn, bOut)) >= 36){
+          if(!anchors.length || (dCur - anchors[anchors.length - 1].d) >= 24){
+            anchors.push({ idx: i, d: dCur, force: false });
+          }
+        }
+      }
+    }
+
+    // Ambil sub-polyline melengkung di setiap titik belokan agar panah mengikuti sudut jalan asli
+    const sampleAtDist = (targetD) => {
+      const clamped = Math.max(0, Math.min(totalLen, targetD));
+      let lo = 0, hi = cum.length - 1;
+      while(lo + 1 < hi){
+        const mid = (lo + hi) >> 1;
+        if(cum[mid] <= clamped) lo = mid; else hi = mid;
+      }
+      const seg = cum[hi] - cum[lo];
+      const f = seg > 0.01 ? (clamped - cum[lo]) / seg : 0;
+      return lerpPt(coords[lo], coords[hi], f);
+    };
+
+    for(let a = 0; a < anchors.length; a++){
+      const cur = anchors[a];
+      const prevD = a > 0 ? anchors[a - 1].d : 0;
+      const nextD = a < anchors.length - 1 ? anchors[a + 1].d : totalLen;
+      const availBack = Math.max(6, (cur.d - prevD) * 0.44);
+      const availFwd  = Math.max(6, (nextD - cur.d) * 0.44);
+      const arm = Math.min(18, Math.max(9, Math.min(availBack, availFwd)));
+      const dStart = Math.max(0, cur.d - arm);
+      const dEnd   = Math.min(totalLen, cur.d + arm);
+      if(dEnd - dStart < 10) continue;
+
+      // Pastikan benar-benar ada perubahan arah (abaikan titik lurus palsu)
+      const pStart = sampleAtDist(dStart);
+      const pMid   = sampleAtDist(cur.d);
+      const pEnd   = sampleAtDist(dEnd);
+      const bIn  = bearingDeg(pStart, pMid);
+      const bOut = bearingDeg(pMid, pEnd);
+      const turnAbs = Math.abs(angDiff(bIn, bOut));
+      if(!cur.force && turnAbs < 28) continue;
+      if(cur.force && turnAbs < 16) continue;
+
+      // Bangun garis halus dari dStart ke sedikit sebelum dEnd (supaya kepala panah menyatu rapi)
+      const dLineEnd = Math.max(dStart + 6, dEnd - 2.2);
+      const pts = [sampleAtDist(dStart)];
+      for(let i = 1; i < coords.length - 1; i++){
+        if(cum[i] > dStart + 0.5 && cum[i] < dLineEnd - 0.5){
+          pts.push(coords[i]);
+        }
+      }
+      pts.push(sampleAtDist(dLineEnd));
+
+      const tipPt = sampleAtDist(dEnd);
+      const tailRef = pts.length >= 2 ? pts[pts.length - 2] : pMid;
+      const tipBrg = bearingDeg(tailRef, tipPt);
+
+      lineFeats.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: pts } });
+      headFeats.push({ type: 'Feature', properties: { bearing: tipBrg }, geometry: { type: 'Point', coordinates: tipPt } });
+    }
+  }catch(_){}
+  return { lines: lineFeats, heads: headFeats };
+}
+
 function drawRouteLayer(){
   if(!mapInstance || !allRoutes.length) return;
   clearRouteLayer();
@@ -22084,6 +22277,7 @@ function drawRouteLayer(){
   }))};
   const beforeId = (typeof _findRouteBeforeLabelId==='function') ? _findRouteBeforeLabelId(mapInstance) : undefined;
   const isNight = currentStyle==='night';
+  const compact = _isCompactVectorRoadStyle(mapInstance);
   mapInstance.addSource('route',{type:'geojson',data:fc,maxzoom:15,buffer:256});
   const showAlts = !navActive && allRoutes.length>1;
   if(showAlts){
@@ -22091,19 +22285,42 @@ function drawRouteLayer(){
     mapInstance.addLayer({id:'route-alt',type:'line',source:'route',
       filter:['!=',['get','idx'],selectedRouteIdx],
       layout:{'line-join':'round','line-cap':'round'},
-      paint:{'line-color': isNight ? '#5b7290' : '#9e9e9e','line-width':8,'line-opacity':0.6}}, beforeId);
+      paint:{'line-color': isNight ? '#5b7290' : '#9e9e9e','line-width':_routeWidthExpr(compact,'alt'),'line-opacity':0.62}}, beforeId);
     mapInstance.on('click','route-alt',onRouteAltMapClick);
   }
   // Casing di bawah rute terpilih (gelap di night mode agar tidak silau, putih di day)
   mapInstance.addLayer({id:'route-casing',type:'line',source:'route',
     filter:['==',['get','idx'],selectedRouteIdx],
     layout:{'line-join':'round','line-cap':'round'},
-    paint:{'line-color': isNight ? '#0a1424' : '#ffffff','line-width':14,'line-opacity':0.92}}, beforeId);
-  // Garis biru rute terpilih, di atas
+    paint:{'line-color': isNight ? '#0a1424' : '#ffffff','line-width':_routeWidthExpr(compact,'casing'),'line-opacity':0.94}}, beforeId);
+  // Garis biru rute terpilih, selebar jalan mengikuti level zoom
   mapInstance.addLayer({id:'route',type:'line',source:'route',
     filter:['==',['get','idx'],selectedRouteIdx],
     layout:{'line-join':'round','line-cap':'round'},
-    paint:{'line-color': isNight ? '#3b8eff' : '#2979ff','line-width':10,'line-opacity':1.0}}, beforeId);
+    paint:{'line-color': isNight ? '#3b8eff' : '#2979ff','line-width':_routeWidthExpr(compact,'route'),'line-opacity':1.0}}, beforeId);
+
+  // Panah putih melengkung di setiap belokan rute aktif (mengikuti sudut jalan sebenarnya)
+  const activeRoute = allRoutes[selectedRouteIdx];
+  const turnData = _buildRouteTurnArrowsFC(activeRoute);
+  if(turnData.lines.length){
+    const headImgId = _ensureRouteTurnHeadImage(mapInstance, isNight);
+    mapInstance.addSource('route-turn-arrows',{type:'geojson',data:{type:'FeatureCollection',features:turnData.lines},maxzoom:16,buffer:256});
+    mapInstance.addSource('route-turn-heads',{type:'geojson',data:{type:'FeatureCollection',features:turnData.heads}});
+    mapInstance.addLayer({id:'route-turn-arrows-outline',type:'line',source:'route-turn-arrows',minzoom:13,
+      layout:{'line-join':'round','line-cap':'round'},
+      paint:{'line-color': isNight ? '#061326' : '#0b2f66','line-width':_routeWidthExpr(compact,'arrow-outline'),
+        'line-opacity':['interpolate',['linear'],['zoom'],13,0,14.2,0.95]}}, beforeId);
+    mapInstance.addLayer({id:'route-turn-arrows-core',type:'line',source:'route-turn-arrows',minzoom:13,
+      layout:{'line-join':'round','line-cap':'round'},
+      paint:{'line-color':'#ffffff','line-width':_routeWidthExpr(compact,'arrow-core'),
+        'line-opacity':['interpolate',['linear'],['zoom'],13,0,14.2,1.0]}}, beforeId);
+    mapInstance.addLayer({id:'route-turn-arrows-head',type:'symbol',source:'route-turn-heads',minzoom:13,
+      layout:{'icon-image':headImgId,'icon-size':_routeTurnHeadSizeExpr(compact),
+        'icon-rotate':['get','bearing'],'icon-rotation-alignment':'map','icon-pitch-alignment':'map',
+        'icon-allow-overlap':true,'icon-ignore-placement':true},
+      paint:{'icon-opacity':['interpolate',['linear'],['zoom'],13,0,14.2,1.0]}}, beforeId);
+  }
+
   renderRouteBubbles();
   _hillDrawMap();     // warnai ruas tanjakan/turunan (kalau data elevasi sudah ada)
   if(typeof _rainRouteTick==='function') _rainRouteTick(true);
@@ -22118,8 +22335,8 @@ function clearRouteLayer(){
   if(!mapInstance) return;
   try{
     if(mapInstance.getLayer('route-alt')){ mapInstance.off('click','route-alt',onRouteAltMapClick); mapInstance.removeLayer('route-alt'); }
-    ['route-hills','elev-cursor','route-casing','route'].forEach(l=>{if(mapInstance.getLayer(l))mapInstance.removeLayer(l)});
-    ['route-hills','elev-cursor','route'].forEach(l=>{if(mapInstance.getSource(l))mapInstance.removeSource(l)});
+    ['route-turn-arrows-head','route-turn-arrows-core','route-turn-arrows-outline','route-hills','elev-cursor','route-casing','route'].forEach(l=>{if(mapInstance.getLayer(l))mapInstance.removeLayer(l)});
+    ['route-turn-heads','route-turn-arrows','route-hills','elev-cursor','route'].forEach(l=>{if(mapInstance.getSource(l))mapInstance.removeSource(l)});
   }catch(e){}
   clearRouteBubbles();
   routeActive=false;
@@ -22427,11 +22644,14 @@ function _hillDrawMap(){
       geometry:{type:'LineString', coordinates:_sliceByDist(_hillCur.coords, _hillCur.data.cum, x.startM, x.endM)}
     }));
     if(!feats.length) return;
-    const beforeId=(typeof _findRouteBeforeLabelId==='function') ? _findRouteBeforeLabelId(mapInstance) : undefined;
+    const beforeId = mapInstance.getLayer('route-turn-arrows-outline')
+      ? 'route-turn-arrows-outline'
+      : ((typeof _findRouteBeforeLabelId==='function') ? _findRouteBeforeLabelId(mapInstance) : undefined);
+    const compact = _isCompactVectorRoadStyle(mapInstance);
     mapInstance.addSource('route-hills',{type:'geojson',data:{type:'FeatureCollection',features:feats},maxzoom:15,buffer:256});
     mapInstance.addLayer({id:'route-hills',type:'line',source:'route-hills',
       layout:{'line-join':'round','line-cap':'round'},
-      paint:{'line-color':['get','color'],'line-width':5,'line-opacity':0.95}}, beforeId);
+      paint:{'line-color':['get','color'],'line-width':_routeWidthExpr(compact,'hills'),'line-opacity':0.95}}, beforeId);
     if(typeof window._applyArRoadScaleToMap==='function' && window.arMapsActive) window._applyArRoadScaleToMap(true);
   }catch(e){}
 }
@@ -23704,16 +23924,17 @@ function midSyncFollowMapRoute(){
       midFollowMap.getSource('mid-follow-route').setData(fc);
     } else {
       const beforeId = (typeof _findRouteBeforeLabelId==='function') ? _findRouteBeforeLabelId(midFollowMap) : undefined;
+      const compactMid = _isCompactVectorRoadStyle(midFollowMap);
       midFollowMap.addSource('mid-follow-route', { type:'geojson', data: fc });
       midFollowMap.addLayer({
         id:'mid-follow-route-casing', type:'line', source:'mid-follow-route',
         layout:{ 'line-cap':'round', 'line-join':'round' },
-        paint:{ 'line-color': isNight ? '#0a1424' : '#ffffff', 'line-width': 11, 'line-opacity': 0.92 }
+        paint:{ 'line-color': isNight ? '#0a1424' : '#ffffff', 'line-width': _routeWidthExpr(compactMid, 'casing'), 'line-opacity': 0.92 }
       }, beforeId);
       midFollowMap.addLayer({
         id:'mid-follow-route-line', type:'line', source:'mid-follow-route',
         layout:{ 'line-cap':'round', 'line-join':'round' },
-        paint:{ 'line-color': isNight ? '#3b8eff' : '#2979ff', 'line-width': 7.5, 'line-opacity': 1.0 }
+        paint:{ 'line-color': isNight ? '#3b8eff' : '#2979ff', 'line-width': _routeWidthExpr(compactMid, 'route'), 'line-opacity': 1.0 }
       }, beforeId);
     }
   }catch(_){}
@@ -30760,7 +30981,9 @@ function _getRainRadarBeforeLayerId(map){
     const overlayIds = new Set([
       'osm_hybrid',
       'nav-range-fill', 'nav-range-line',
-      'route-alt', 'route-casing', 'route', 'route-hills', 'elev-cursor',
+      'route-alt', 'route-casing', 'route', 'route-hills',
+      'route-turn-arrows-outline', 'route-turn-arrows-core', 'route-turn-arrows-head',
+      'elev-cursor',
       'gesits-charging-status-halo-layer', 'gesits-charging-status-layer',
       'nav-3d-buildings'
     ]);
