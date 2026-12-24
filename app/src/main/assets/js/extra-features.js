@@ -1614,26 +1614,31 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261223_7';
+const WHATS_NEW_REV = '20261224_1';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'ar_spatial_proj',
+    id: 'ar_geoar_mode',
     tag: 'BARU',
-    title: 'Mode Proyeksi AR di Kamera HP',
-    locPath: 'Navigasi → AR Cam → Proyeksi',
-    desc: 'Tampilan kamera penuh dengan proyeksi garis jalan di aspal, pita rute biru bercahaya dengan panah arah bergerak, lingkaran posisi pengendara, dan kartu petunjuk belok melayang.',
+    title: 'Mode GeoAR di Kamera HP',
+    locPath: 'Navigasi → AR Cam → GeoAR',
+    desc: 'Tampilan kamera penuh dengan penggaris kompas atas, deretan panah 3D hijau-mint bercahaya, penanda belokan & pin tujuan pink melayang, mini-map bulat, serta tombol Akhiri, Peta, dan Lanjut.',
     spotlightSel: '#navQaArBtn',
     tabIdx: 2,
     tabName: 'navigasi',
     openFn: () => {
-      _markFeatureDiscovered('ar_spatial_proj');
+      _markFeatureDiscovered('ar_geoar_mode');
+      try{ localStorage.setItem('gesits_ar_view_mode', 'geoar'); }catch(e){}
+      window.arMapViewMode = 'geoar';
       const tabs = document.querySelectorAll('.tab');
       if(typeof switchTab === 'function' && tabs[2]) switchTab('navigasi', tabs[2]);
-      setTimeout(() => { if(typeof setArMapsMode === 'function') setArMapsMode(true); }, 180);
+      setTimeout(() => {
+        if(typeof setArMapsMode === 'function') setArMapsMode(true);
+        if(typeof window._syncArMapsUi === 'function') window._syncArMapsUi();
+      }, 180);
     }
   }
 ];

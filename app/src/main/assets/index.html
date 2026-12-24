@@ -1597,6 +1597,56 @@ function motoImgFallback(img){
       </div>
     </div>
 
+    <!-- ══ MODE GeoAR (ala Pokemon GO / Live View: kompas atas, chevron 3D mint, pin tujuan pink, mini-map bulat, tombol Akhiri/Peta/Lanjut) ══ -->
+    <div class="ar-geo-top" id="arGeoTop" aria-hidden="true">
+      <div class="ar-geo-instr" id="arGeoInstr">Arahkan kamera ke depan jalan</div>
+    </div>
+
+    <div class="ar-geo-util" id="arGeoUtil">
+      <button type="button" class="ar-geo-util-btn" onclick="arCalibrateHorizon()" aria-label="Kalibrasi arah dan kompas AR">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
+      </button>
+      <button type="button" class="ar-geo-util-btn" id="arGeoSearchBtn" onclick="arToggleSearchBar()" aria-label="Cari tujuan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+      <button type="button" class="ar-geo-util-btn" onclick="switchArCameraFacing()" aria-label="Ganti kamera depan atau belakang">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3.17l-1.83-2H9L7.17 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M15 13a3 3 0 1 1-6 0"/></svg>
+      </button>
+      <button type="button" class="ar-geo-util-btn" id="arGeoRecBtn" onclick="toggleArRecording()" aria-label="Rekam video GeoAR">
+        <svg id="arGeoRecIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5" fill="#ff5252" stroke="none"/></svg>
+      </button>
+    </div>
+
+    <button type="button" class="ar-geo-minimap-tap" id="arGeoMiniMapTap" onclick="cycleArMapViewMode()" aria-label="Ganti tampilan peta AR"></button>
+
+    <div class="ar-geo-footer" id="arGeoFooter">
+      <div class="ar-geo-rem" id="arGeoRem">Siap AR</div>
+      <div class="ar-geo-meta" id="arGeoMeta">GPS aktif · Ketuk Cari</div>
+      <div class="ar-geo-dest" id="arGeoDest">Jelajah GeoAR</div>
+      <div class="ar-geo-disclaimer">Posisi AR adalah perkiraan. Perhatikan jalan dan sekitar.</div>
+    </div>
+
+    <div class="ar-geo-actions" id="arGeoActions">
+      <button type="button" class="ar-geo-act" onclick="arGeoEndAction()" aria-label="Akhiri navigasi atau tutup AR">
+        <span class="ar-geo-circle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </span>
+        <span class="ar-geo-act-lbl" id="arGeoEndLbl">Tutup</span>
+      </button>
+      <button type="button" class="ar-geo-act" onclick="cycleArMapViewMode()" aria-label="Ubah tampilan peta AR">
+        <span class="ar-geo-circle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+        </span>
+        <span class="ar-geo-act-lbl">Peta</span>
+      </button>
+      <button type="button" class="ar-geo-act primary" onclick="arGeoPrimaryAction()" aria-label="Lanjut navigasi atau cari tujuan">
+        <span class="ar-geo-circle primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 11 12 5 18 11"/><polyline points="6 18 12 12 18 18"/></svg>
+        </span>
+        <span class="ar-geo-act-lbl" id="arGeoPrimLbl">Lanjut</span>
+      </button>
+    </div>
+
     <!-- Floating expand button di pojok Mini-Map saat mode Mini-Map aktif -->
     <button type="button" class="ar-minimap-expand" id="arMiniMapExpandBtn" onclick="cycleArMapViewMode()" title="Ubah tampilan peta AR">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>

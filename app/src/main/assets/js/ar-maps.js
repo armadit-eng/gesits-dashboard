@@ -14,7 +14,7 @@
   const AR_MAP_FLAT_KEY    = 'gesits_ar_map_flat';
   const AR_ROAD_SCALE_KEY  = 'gesits_ar_road_scale';
 
-  const VIEW_MODES = ['spatial', 'minimap', 'blend', 'hud'];
+  const VIEW_MODES = ['geoar', 'spatial', 'minimap', 'blend', 'hud'];
   const OPACITY_STEPS = [0.40, 0.65, 0.85];
   const ROAD_SCALES = [
     { id: 'normal', label: 'Jalan ×1', zoom: 18.4, mul: 1.35, laneHalfM: 1.5 },
@@ -27,8 +27,8 @@
   function _save(k, v){ try{ localStorage.setItem(k, String(v)); }catch(_){} }
 
   window.arMapsActive = false;
-  const _savedViewMode = _readStr(AR_VIEW_KEY, 'spatial');
-  window.arMapViewMode = VIEW_MODES.includes(_savedViewMode) ? _savedViewMode : 'spatial';
+  const _savedViewMode = _readStr(AR_VIEW_KEY, 'geoar');
+  window.arMapViewMode = VIEW_MODES.includes(_savedViewMode) ? _savedViewMode : 'geoar';
 
   const _rawOp = _readNum(AR_OPACITY_KEY, 0.65);
   let _arOpacity = OPACITY_STEPS.includes(_rawOp) ? _rawOp : (_rawOp <= 0.42 ? 0.40 : (_rawOp >= 0.72 ? 0.85 : 0.65));
@@ -148,7 +148,7 @@
       }
       const style = (typeof mapInstance.getStyle === 'function') ? mapInstance.getStyle() : null;
       const layers = (style && Array.isArray(style.layers)) ? style.layers : [];
-      const shouldScale = !!(apply && window.arMapsActive && window.arMapViewMode !== 'hud' && window.arMapViewMode !== 'spatial');
+      const shouldScale = !!(apply && window.arMapsActive && window.arMapViewMode !== 'hud' && window.arMapViewMode !== 'spatial' && window.arMapViewMode !== 'geoar');
       const isBlend = !!(apply && window.arMapsActive && window.arMapViewMode === 'blend');
       const mul = _getArRoadScaleCfg().mul;
 
@@ -460,6 +460,7 @@
     window._arMapFlatActive = !!_arMapFlat;
 
     scr.classList.toggle('ar-active', !!window.arMapsActive);
+    scr.classList.toggle('ar-view-geoar', window.arMapsActive && window.arMapViewMode === 'geoar');
     scr.classList.toggle('ar-view-spatial', window.arMapsActive && window.arMapViewMode === 'spatial');
     scr.classList.toggle('ar-view-minimap', window.arMapsActive && window.arMapViewMode === 'minimap');
     scr.classList.toggle('ar-view-blend', window.arMapsActive && window.arMapViewMode === 'blend');
@@ -479,13 +480,14 @@
     _syncArScreenClasses();
 
     const modeLabels = {
+      geoar: 'GeoAR',
       spatial: 'Proyeksi',
       minimap: 'Mini-Map',
       blend: 'Transparan',
       hud: 'HUD Saja'
     };
     const modeLbl = document.getElementById('arViewModeLbl');
-    if(modeLbl) modeLbl.textContent = modeLabels[window.arMapViewMode] || 'Proyeksi';
+    if(modeLbl) modeLbl.textContent = modeLabels[window.arMapViewMode] || 'GeoAR';
 
     const modeBtn = document.getElementById('arViewModeBtn');
     if(modeBtn) modeBtn.classList.toggle('active', window.arMapViewMode !== 'hud');
@@ -496,7 +498,7 @@
     if(opLbl) opLbl.textContent = Math.round(_arOpacity * 100) + '%';
 
     const sideTools = document.getElementById('arSideTools');
-    if(sideTools) sideTools.style.display = (window.arMapsActive && window.arMapViewMode !== 'hud' && window.arMapViewMode !== 'spatial') ? 'flex' : 'none';
+    if(sideTools) sideTools.style.display = (window.arMapsActive && window.arMapViewMode !== 'hud' && window.arMapViewMode !== 'spatial' && window.arMapViewMode !== 'geoar') ? 'flex' : 'none';
 
     const tiltBtn = document.getElementById('arMapTiltBtn');
     const tiltLbl = document.getElementById('arMapTiltLbl');
@@ -705,6 +707,9 @@
 
     // 5. Floating Split-Pane Maneuver Card (khusus mode Proyeksi AR)
     _syncSpatialCard(isNavigating, spd, soc);
+
+    // 6. GeoAR Overlay DOM (instruksi atas, jarak tersisa, GPS akurasi, nama tujuan, label tombol)
+    _syncGeoArDom(isNavigating, spd, soc);
   }
 
   let _lastSpArrowKey = '';
@@ -813,9 +818,10 @@
     const destOpen = !!(dp && dp.style.display === 'flex');
     if(!isNavigating && destOpen) return;
     const isSpatial = (window.arMapViewMode === 'spatial');
+    const isGeoAr = (window.arMapViewMode === 'geoar');
     const isBlend = (window.arMapViewMode === 'blend' && !_arSearchOpen && !destOpen);
     const panned = (typeof userPannedMap !== 'undefined' && !!userPannedMap);
-    const shouldFollow = force || isSpatial || isBlend || (!panned && (isNavigating || (typeof userFollow !== 'undefined' && !!userFollow)));
+    const shouldFollow = force || isSpatial || isGeoAr || isBlend || (!panned && (isNavigating || (typeof userFollow !== 'undefined' && !!userFollow)));
     if(!shouldFollow) return;
     try{
       let followLat = userLat;
@@ -835,13 +841,13 @@
       const cfg = _getArRoadScaleCfg();
       const targetZoom = isSpatial
         ? 17.6
-        : (window.arMapViewMode === 'minimap' ? Math.max(17.5, cfg.zoom - 1.2) : cfg.zoom);
+        : (isGeoAr ? 17.2 : (window.arMapViewMode === 'minimap' ? Math.max(17.5, cfg.zoom - 1.2) : cfg.zoom));
       const cam = {
         center: [followLng, followLat],
         bearing: _arSmoothHeadingDeg,
-        pitch: isSpatial ? 0 : (window.arMapViewMode === 'minimap' ? 54 : 60),
-        offset: isSpatial ? [0, 0] : ((typeof getNavCamOffset === 'function') ? getNavCamOffset() : [0, 0]),
-        duration: force ? 240 : (isSpatial ? 420 : 200)
+        pitch: (isSpatial || isGeoAr) ? 0 : (window.arMapViewMode === 'minimap' ? 54 : 60),
+        offset: (isSpatial || isGeoAr) ? [0, 0] : ((typeof getNavCamOffset === 'function') ? getNavCamOffset() : [0, 0]),
+        duration: force ? 240 : (isSpatial ? 420 : (isGeoAr ? 260 : 200))
       };
       if(!destOpen) cam.zoom = targetZoom;
       mapInstance.easeTo(cam);
@@ -1151,14 +1157,20 @@
     const tgtPitch = Math.max(-15, Math.min(40, _arRawPitchDeg + _arCalibPitchDeg));
     _arSmoothPitchDeg += (tgtPitch - _arSmoothPitchDeg) * 0.18;
 
-    // 1. Compass Ribbon pada canvas terpisah (disembunyikan di mode spatial agar pandangan bersih)
-    if(window.arMapViewMode !== 'spatial'){
+    // 1. Compass Ribbon pada canvas terpisah
+    if(window.arMapViewMode === 'geoar'){
+      _drawGeoCompassRibbon(_arSmoothHeadingDeg);
+    } else if(window.arMapViewMode !== 'spatial'){
       _drawCompassRibbon(_arSmoothHeadingDeg);
     }
 
     // Pitch efektif untuk proyeksi karpet jalan (minimal 12° menunduk agar jalur selalu terbentang wajar di paruh bawah)
     const groundPitch = Math.max(12, _arSmoothPitchDeg);
 
+    if(window.arMapViewMode === 'geoar'){
+      _drawGeoArProjection(ctx, w, h, groundPitch, now);
+      return;
+    }
     if(window.arMapViewMode === 'spatial'){
       _drawSpatialArProjection(ctx, w, h, groundPitch, now);
       return;
@@ -1895,6 +1907,587 @@
     _drawSpatialOriginHalo(ctx, ox, oy);
   }
 
+  // ── MODE GeoAR (ala Pokemon GO / Live View: kompas penggaris atas, chevron 3D mint, pin tujuan pink) ──
+  function _getActiveDestPoint(){
+    try{
+      if(typeof routeCoords !== 'undefined' && Array.isArray(routeCoords) && routeCoords.length >= 2){
+        const last = routeCoords[routeCoords.length - 1];
+        if(last && last.length >= 2 && Number.isFinite(Number(last[0])) && Number.isFinite(Number(last[1]))){
+          return {
+            lng: Number(last[0]),
+            lat: Number(last[1]),
+            label: (typeof destLabel === 'string' && destLabel.trim()) ? destLabel.trim() : 'Tujuan'
+          };
+        }
+      }
+      if(typeof destLatLng !== 'undefined' && destLatLng && Number.isFinite(Number(destLatLng.lat)) && Number.isFinite(Number(destLatLng.lng))){
+        return {
+          lng: Number(destLatLng.lng),
+          lat: Number(destLatLng.lat),
+          label: (typeof destLabel === 'string' && destLabel.trim()) ? destLabel.trim() : 'Tujuan'
+        };
+      }
+    }catch(_){}
+    return null;
+  }
+
+  function _drawGeoCompassRibbon(hdg){
+    const cCanvas = document.getElementById('arCompassCanvas');
+    if(!cCanvas) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = cCanvas.clientWidth || 280;
+    const h = cCanvas.clientHeight || 46;
+    const tw = Math.round(w * dpr), th = Math.round(h * dpr);
+    if(cCanvas.width !== tw || cCanvas.height !== th){
+      cCanvas.width = tw;
+      cCanvas.height = th;
+    }
+    const ctx = cCanvas.getContext('2d');
+    if(!ctx) return;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const cx = w * 0.5;
+    const spanDeg = 100;
+    const pxPerDeg = (w - 20) / spanDeg;
+    const tickY = 24;
+
+    ctx.save();
+    // Fade left & right edges cleanly via alpha calculation
+    const startDeg = Math.floor((hdg - 55) / 5) * 5;
+    const endDeg = Math.ceil((hdg + 55) / 5) * 5;
+    const cardinals = { 0:'U', 45:'TL', 90:'T', 135:'TG', 180:'S', 225:'BD', 270:'B', 315:'BL' };
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for(let d = startDeg; d <= endDeg; d += 5){
+      const nd = _normDeg(d);
+      const diff = _angDiff(nd, hdg);
+      const tx = cx + diff * pxPerDeg;
+      if(tx < 8 || tx > w - 8) continue;
+      const edgeFade = Math.max(0, Math.min(1, 1 - Math.abs(diff) / 52));
+      const lbl = cardinals[nd];
+      // Clear center zone slightly for the bright degree readout
+      const centerMask = (Math.abs(diff) < 12) ? 0.16 : 1;
+      const alpha = edgeFade * centerMask;
+
+      if(lbl){
+        ctx.font = '800 11.5px -apple-system,BlinkMacSystemFont,sans-serif';
+        ctx.shadowColor = 'rgba(0,0,0,0.85)';
+        ctx.shadowBlur = 4;
+        ctx.fillStyle = `rgba(255,255,255,${(alpha * 0.96).toFixed(2)})`;
+        ctx.fillText(lbl, tx, tickY);
+        ctx.shadowBlur = 0;
+      } else if(nd % 15 === 0){
+        ctx.strokeStyle = `rgba(255,255,255,${(alpha * 0.72).toFixed(2)})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(tx, tickY - 4);
+        ctx.lineTo(tx, tickY + 4);
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = `rgba(255,255,255,${(alpha * 0.44).toFixed(2)})`;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(tx, tickY - 2);
+        ctx.lineTo(tx, tickY + 2);
+        ctx.stroke();
+      }
+    }
+
+    // Destination pink dot along compass ruler
+    const dest = _getActiveDestPoint();
+    if(dest && typeof userLat === 'number' && typeof userLng === 'number' && typeof mvBearingDeg === 'function'){
+      const dBrg = mvBearingDeg(userLat, userLng, dest.lat, dest.lng);
+      const dDiff = Math.max(-46, Math.min(46, _angDiff(dBrg, hdg)));
+      const dx = cx + dDiff * pxPerDeg;
+      ctx.beginPath();
+      ctx.arc(dx, tickY + 12.5, 4.0, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff4d8d';
+      ctx.shadowColor = 'rgba(255,77,141,0.9)';
+      ctx.shadowBlur = 8;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // Center bright mint degree readout + upward chevron indicator
+    const degTxt = Math.round(_normDeg(hdg)) + '°';
+    ctx.font = '800 13.5px -apple-system,BlinkMacSystemFont,sans-serif';
+    ctx.fillStyle = '#4ef0b8';
+    ctx.shadowColor = 'rgba(0,0,0,0.88)';
+    ctx.shadowBlur = 6;
+    ctx.fillText(degTxt, cx, 11);
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = '#4ef0b8';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - 6, tickY + 14.5);
+    ctx.lineTo(cx, tickY + 9.5);
+    ctx.lineTo(cx + 6, tickY + 14.5);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function _syncGeoArDom(isNavigating, spd, soc){
+    if(window.arMapViewMode !== 'geoar') return;
+    const instrEl = document.getElementById('arGeoInstr');
+    const remEl = document.getElementById('arGeoRem');
+    const metaEl = document.getElementById('arGeoMeta');
+    const destEl = document.getElementById('arGeoDest');
+    const endLbl = document.getElementById('arGeoEndLbl');
+    const primLbl = document.getElementById('arGeoPrimLbl');
+
+    const acc = (typeof userAcc !== 'undefined' && Number.isFinite(Number(userAcc))) ? Math.round(Number(userAcc)) : null;
+    const accTxt = acc ? `GPS ±${acc} m` : 'GPS aktif';
+    const hasRoute = (typeof routeCoords !== 'undefined' && Array.isArray(routeCoords) && routeCoords.length >= 2);
+    const destName = (typeof destLabel === 'string' && destLabel.trim()) ? destLabel.trim() : 'Tujuan';
+
+    if(isNavigating){
+      const idx = Math.max(0, Math.min(routeSteps.length - 1, Number(typeof currentStepIdx !== 'undefined' ? currentStepIdx : 0)));
+      const step = routeSteps[idx];
+      const act = (typeof maneuverActionID === 'function') ? maneuverActionID(step) : 'Lurus terus';
+      const capAct = act.charAt(0).toUpperCase() + act.slice(1);
+      const stName = (step && step.name && step.name.trim()) ? ` ke ${step.name.trim()}` : '';
+      if(instrEl) instrEl.textContent = `${capAct}${stName}`;
+      const remDist = (typeof calcRemainingDist === 'function') ? calcRemainingDist() : null;
+      if(remEl) remEl.textContent = remDist != null ? `${_fmtDist(remDist)} lagi` : 'Dalam perjalanan';
+      const etaTxt = (typeof lastEtaSec !== 'undefined' && Number(lastEtaSec) > 0) ? `±${_fmtEta(lastEtaSec)}` : 'Menghitung';
+      if(metaEl) metaEl.textContent = `${etaTxt} · ${accTxt}`;
+      if(destEl) destEl.textContent = destName;
+      if(endLbl) endLbl.textContent = 'Akhiri';
+      if(primLbl) primLbl.textContent = 'Lanjut';
+    } else if(hasRoute){
+      if(instrEl) instrEl.textContent = `Rute siap ke ${destName}`;
+      const remDist = (typeof calcRemainingDist === 'function') ? calcRemainingDist() : null;
+      if(remEl) remEl.textContent = remDist != null ? `${_fmtDist(remDist)}` : 'Rute Siap';
+      const etaTxt = (typeof lastEtaSec !== 'undefined' && Number(lastEtaSec) > 0) ? `±${_fmtEta(lastEtaSec)}` : 'Ketuk Lanjut';
+      if(metaEl) metaEl.textContent = `${etaTxt} · ${accTxt}`;
+      if(destEl) destEl.textContent = destName;
+      if(endLbl) endLbl.textContent = 'Tutup';
+      if(primLbl) primLbl.textContent = 'Mulai';
+    } else {
+      const road = (typeof _currentRoadName === 'string' && _currentRoadName.trim()) ? _currentRoadName.trim() : '';
+      if(instrEl) instrEl.textContent = road ? `Jelajah · ${road}` : 'Arahkan kamera ke depan jalan';
+      if(remEl) remEl.textContent = `${spd} km/j`;
+      const socTxt = (soc != null && Number.isFinite(Number(soc))) ? `Baterai ${Math.round(Number(soc))}%` : 'Siap AR';
+      if(metaEl) metaEl.textContent = `${socTxt} · ${accTxt}`;
+      if(destEl) destEl.textContent = 'Ketuk Lanjut untuk cari tujuan';
+      if(endLbl) endLbl.textContent = 'Tutup';
+      if(primLbl) primLbl.textContent = 'Cari';
+    }
+  }
+
+  window.arGeoEndAction = function(){
+    const isNavigating = (typeof navActive !== 'undefined' && !!navActive);
+    if(isNavigating && typeof stopNavigation === 'function'){
+      stopNavigation();
+      if(typeof showToast === 'function') showToast('Navigasi GeoAR diakhiri');
+    } else {
+      window.stopArMapsMode();
+    }
+  };
+
+  window.arGeoPrimaryAction = function(){
+    const isNavigating = (typeof navActive !== 'undefined' && !!navActive);
+    const hasRoute = (typeof routeCoords !== 'undefined' && Array.isArray(routeCoords) && routeCoords.length >= 2);
+    if(!isNavigating && hasRoute && typeof startNavigation === 'function'){
+      startNavigation();
+      if(typeof showToast === 'function') showToast('Navigasi GeoAR dimulai');
+    } else if(!hasRoute && typeof window.arToggleSearchBar === 'function'){
+      window.arToggleSearchBar();
+    } else if(typeof showToast === 'function'){
+      showToast('Ikuti deretan panah hijau menuju tujuan');
+    }
+  };
+
+  function _drawGeoChevronTile(ctx, cx, cy, halfW, depth, ang, glow){
+    ctx.save();
+    ctx.translate(cx, cy);
+    // Keep perspective squash mild when angled slightly on curves
+    ctx.rotate(ang * 0.28);
+
+    const tipY = -depth * 0.68;
+    const armY = depth * 0.42;
+    const notchY = -depth * 0.08;
+    const thick = Math.max(3, depth * 0.34);
+
+    // 1) Soft dark ground drop shadow
+    ctx.save();
+    ctx.translate(0, Math.max(4, thick * 1.15));
+    ctx.beginPath();
+    ctx.moveTo(0, tipY);
+    ctx.lineTo(halfW, armY);
+    ctx.lineTo(halfW * 0.62, armY);
+    ctx.lineTo(0, notchY);
+    ctx.lineTo(-halfW * 0.62, armY);
+    ctx.lineTo(-halfW, armY);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.fill();
+    ctx.restore();
+
+    // 2) Dark glossy 3D beveled side wall (extrusion)
+    ctx.beginPath();
+    ctx.moveTo(0, tipY + thick * 0.9);
+    ctx.lineTo(halfW * 1.04, armY + thick * 0.9);
+    ctx.lineTo(halfW * 0.60, armY + thick * 0.9);
+    ctx.lineTo(0, notchY + thick * 0.95);
+    ctx.lineTo(-halfW * 0.60, armY + thick * 0.9);
+    ctx.lineTo(-halfW * 1.04, armY + thick * 0.9);
+    ctx.closePath();
+    ctx.fillStyle = '#071412';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(78,240,184,0.42)';
+    ctx.lineWidth = 1.0;
+    ctx.stroke();
+
+    // 3) Outer dark bezel rim around top face
+    ctx.beginPath();
+    ctx.moveTo(0, tipY - 1.5);
+    ctx.lineTo(halfW * 1.04, armY + 1.5);
+    ctx.lineTo(halfW * 0.60, armY + 1.5);
+    ctx.lineTo(0, notchY - 1.0);
+    ctx.lineTo(-halfW * 0.60, armY + 1.5);
+    ctx.lineTo(-halfW * 1.04, armY + 1.5);
+    ctx.closePath();
+    ctx.fillStyle = '#0d221c';
+    ctx.fill();
+
+    // 4) Glowing mint-green top chevron face
+    const grad = ctx.createLinearGradient(0, tipY, 0, armY);
+    if(glow > 0.45){
+      grad.addColorStop(0, '#c8ffea');
+      grad.addColorStop(0.45, '#5ef5c2');
+      grad.addColorStop(1, '#1dc990');
+    } else {
+      grad.addColorStop(0, '#96f7d6');
+      grad.addColorStop(0.55, '#3ee8b0');
+      grad.addColorStop(1, '#19b380');
+    }
+    ctx.beginPath();
+    ctx.moveTo(0, tipY + 2.2);
+    ctx.lineTo(halfW * 0.88, armY - 1.6);
+    ctx.lineTo(halfW * 0.63, armY - 1.6);
+    ctx.lineTo(0, notchY - 3.6);
+    ctx.lineTo(-halfW * 0.63, armY - 1.6);
+    ctx.lineTo(-halfW * 0.88, armY - 1.6);
+    ctx.closePath();
+    ctx.shadowColor = `rgba(78, 240, 184, ${(0.52 + glow * 0.44).toFixed(2)})`;
+    ctx.shadowBlur = 10 + glow * 14;
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // 5) Crisp white inner specular crest line
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.moveTo(-halfW * 0.64, armY - 3.5);
+    ctx.lineTo(0, tipY + 5.2);
+    ctx.lineTo(halfW * 0.64, armY - 3.5);
+    ctx.strokeStyle = `rgba(255,255,255,${(0.62 + glow * 0.35).toFixed(2)})`;
+    ctx.lineWidth = Math.max(1.2, depth * 0.08);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function _drawGeoTurnArrow(ctx, step, r){
+    const t = ((step && step.maneuver && step.maneuver.type) || '').toLowerCase();
+    const m = ((step && step.maneuver && step.maneuver.modifier) || '').toLowerCase();
+    ctx.save();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    if(t === 'arrive'){
+      ctx.arc(0, -r * 0.12, r * 0.28, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if(m.includes('uturn')){
+      ctx.moveTo(-r * 0.26, r * 0.34);
+      ctx.lineTo(-r * 0.26, -r * 0.12);
+      ctx.arc(0, -r * 0.12, r * 0.26, Math.PI, 0, false);
+      ctx.lineTo(r * 0.26, r * 0.28);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(r * 0.12, r * 0.12);
+      ctx.lineTo(r * 0.26, r * 0.30);
+      ctx.lineTo(r * 0.40, r * 0.12);
+      ctx.stroke();
+    } else if(m.includes('left')){
+      ctx.moveTo(r * 0.22, r * 0.34);
+      ctx.lineTo(r * 0.22, 0);
+      ctx.quadraticCurveTo(r * 0.22, -r * 0.22, 0, -r * 0.22);
+      ctx.lineTo(-r * 0.30, -r * 0.22);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.12, -r * 0.40);
+      ctx.lineTo(-r * 0.34, -r * 0.22);
+      ctx.lineTo(-r * 0.12, -r * 0.04);
+      ctx.stroke();
+    } else if(m.includes('right')){
+      ctx.moveTo(-r * 0.22, r * 0.34);
+      ctx.lineTo(-r * 0.22, 0);
+      ctx.quadraticCurveTo(-r * 0.22, -r * 0.22, 0, -r * 0.22);
+      ctx.lineTo(r * 0.30, -r * 0.22);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(r * 0.12, -r * 0.40);
+      ctx.lineTo(r * 0.34, -r * 0.22);
+      ctx.lineTo(r * 0.12, -r * 0.04);
+      ctx.stroke();
+    } else {
+      ctx.moveTo(0, r * 0.34);
+      ctx.lineTo(0, -r * 0.32);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.22, -r * 0.10);
+      ctx.lineTo(0, -r * 0.34);
+      ctx.lineTo(r * 0.22, -r * 0.10);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function _drawGeoTurnBeacon(ctx, cx, cy, step, distM){
+    const r = 27;
+    ctx.save();
+    // Outer halo ring
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(78, 240, 184, 0.34)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Dark translucent circular medallion with bright mint rim
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(6, 18, 16, 0.78)';
+    ctx.shadowColor = 'rgba(78, 240, 184, 0.72)';
+    ctx.shadowBlur = 16;
+    ctx.fill();
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = '#5cf5c2';
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Crisp turn arrow inside
+    ctx.save();
+    ctx.translate(cx, cy);
+    _drawGeoTurnArrow(ctx, step, r);
+    ctx.restore();
+
+    // Glowing mint distance label underneath
+    const dTxt = _fmtDist(distM);
+    ctx.font = '800 22px -apple-system,BlinkMacSystemFont,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = '#5cf5c2';
+    ctx.fillText(dTxt, cx, cy + r + 10);
+    ctx.restore();
+  }
+
+  function _drawGeoDestPin(ctx, cx, cy, label, distM){
+    ctx.save();
+    // Pink ground glow ellipse
+    const gRad = ctx.createRadialGradient(cx, cy + 28, 2, cx, cy + 28, 34);
+    gRad.addColorStop(0, 'rgba(255, 77, 141, 0.65)');
+    gRad.addColorStop(0.6, 'rgba(255, 77, 141, 0.18)');
+    gRad.addColorStop(1, 'rgba(255, 77, 141, 0)');
+    ctx.fillStyle = gRad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 28, 34, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sculpted pink teardrop pin
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + 26);
+    ctx.bezierCurveTo(cx - 18, cy + 6, cx - 20, cy - 16, cx, cy - 16);
+    ctx.bezierCurveTo(cx + 20, cy - 16, cx + 18, cy + 6, cx, cy + 26);
+    ctx.closePath();
+    const pGrad = ctx.createLinearGradient(cx - 12, cy - 14, cx + 12, cy + 22);
+    pGrad.addColorStop(0, '#ff85b3');
+    pGrad.addColorStop(0.55, '#ff4d8d');
+    pGrad.addColorStop(1, '#d91f63');
+    ctx.shadowColor = 'rgba(255, 77, 141, 0.85)';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = pGrad;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // White inner dot
+    ctx.beginPath();
+    ctx.arc(cx, cy - 1, 5.2, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.fill();
+
+    // Floating destination label + distance above pin
+    const shortName = String(label || 'Tujuan').slice(0, 22);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.shadowColor = 'rgba(0,0,0,0.95)';
+    ctx.shadowBlur = 7;
+    ctx.font = '800 13.5px -apple-system,BlinkMacSystemFont,sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(shortName, cx, cy - 34);
+    ctx.font = '700 12px -apple-system,BlinkMacSystemFont,sans-serif';
+    ctx.fillStyle = 'rgba(241,245,249,0.94)';
+    ctx.fillText(_fmtDist(distM), cx, cy - 19);
+    ctx.restore();
+  }
+
+  function _drawGeoArProjection(ctx, w, h, groundPitch, now){
+    const projPitch = Math.max(15, Math.min(30, groundPitch + 2));
+    const hasGps = (typeof userLat === 'number' && typeof userLng === 'number');
+    const hasRoute = hasGps && (typeof routeCoords !== 'undefined' && Array.isArray(routeCoords) && routeCoords.length >= 2);
+    const laneHalfM = 1.15;
+
+    // 1) Deretan chevron 3D hijau-mint + rel cahaya kiri/kanan di sepanjang rute nyata
+    const screenTiles = [];
+    const lRail = [], rRail = [];
+    if(hasRoute){
+      const snap = _snapToRoute(userLat, userLng, routeCoords);
+      const originLat = (snap && snap.distM <= 16) ? snap.lat : userLat;
+      const originLng = (snap && snap.distM <= 16) ? snap.lng : userLng;
+      const cosOrigin = Math.cos(originLat * Math.PI / 180);
+      const pts = _sampleRouteAhead(routeCoords, originLat, originLng, 68, 5.2, snap);
+      for(let i = 0; i < pts.length; i++){
+        const cur = pts[i];
+        const next = pts[Math.min(pts.length - 1, i + 1)];
+        const prev = pts[Math.max(0, i - 1)];
+        const cE = (cur.lng - originLng) * 111320 * cosOrigin;
+        const cN = (cur.lat - originLat) * 111132;
+        const nE = (next.lng - originLng) * 111320 * cosOrigin;
+        const nN = (next.lat - originLat) * 111132;
+        const pE = (prev.lng - originLng) * 111320 * cosOrigin;
+        const pN = (prev.lat - originLat) * 111132;
+        const dE = nE - pE, dN = nN - pN;
+        const len = Math.hypot(dE, dN) || 1;
+        const re = dN / len, rn = -dE / len;
+        const c3C = _worldToCam3D(cE, cN, 0, _arSmoothHeadingDeg, projPitch);
+        if(c3C.zCam < 3.4) continue;
+        const sc = _cam3DToScreen(c3C, w, h);
+        const scL = _projectWorld(cE - re * laneHalfM, cN - rn * laneHalfM, 0, _arSmoothHeadingDeg, projPitch, w, h);
+        const scR = _projectWorld(cE + re * laneHalfM, cN + rn * laneHalfM, 0, _arSmoothHeadingDeg, projPitch, w, h);
+        if(!sc || sc.y < h * 0.28 || sc.y > h * 0.90) continue;
+        if(scL && scR && scR.x > scL.x + 8){
+          lRail.push(scL);
+          rRail.push(scR);
+          const halfW = Math.max(14, Math.min(72, (scR.x - scL.x) * 0.44));
+          const depth = Math.max(9, Math.min(34, halfW * 0.46));
+          screenTiles.push({ x: sc.x, y: sc.y, halfW, depth, z: sc.z });
+        }
+      }
+    }
+
+    // Jika belum ada rute aktif (atau GPS masih di luar rute di kamera), tampilkan barisan chevron panduan awal
+    if(screenTiles.length < 2){
+      screenTiles.length = 0;
+      lRail.length = 0;
+      rRail.length = 0;
+      const baseX = w * 0.45;
+      const count = 6;
+      for(let i = 0; i < count; i++){
+        const t = i / (count - 1); // 0 = nearest bottom, 1 = far horizon
+        const p = Math.pow(t, 1.38);
+        const y = h * 0.72 - p * (h * 0.34);
+        const halfW = 62 - p * 41;
+        const depth = 27 - p * 17;
+        const railSpread = halfW * 1.18;
+        lRail.push({ x: baseX - railSpread, y: y + 4 });
+        rRail.push({ x: baseX + railSpread, y: y + 4 });
+        screenTiles.push({ x: baseX, y, halfW, depth, z: 4 + i * 5 });
+      }
+    }
+
+    // Draw glowing mint-green ground rails behind chevrons
+    if(lRail.length >= 2 && rRail.length >= 2){
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.shadowColor = 'rgba(78, 240, 184, 0.92)';
+      ctx.shadowBlur = 16;
+
+      // Soft translucent lane carpet under rails
+      const cGrad = ctx.createLinearGradient(0, lRail[0].y, 0, lRail[lRail.length - 1].y);
+      cGrad.addColorStop(0, 'rgba(78, 240, 184, 0.24)');
+      cGrad.addColorStop(1, 'rgba(78, 240, 184, 0.03)');
+      ctx.fillStyle = cGrad;
+      ctx.beginPath();
+      ctx.moveTo(lRail[0].x, lRail[0].y);
+      for(let i = 1; i < lRail.length; i++) ctx.lineTo(lRail[i].x, lRail[i].y);
+      for(let i = rRail.length - 1; i >= 0; i--) ctx.lineTo(rRail[i].x, rRail[i].y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Left & right bright beam lines
+      const drawRail = (arr) => {
+        ctx.beginPath();
+        ctx.moveTo(arr[0].x, arr[0].y);
+        for(let i = 1; i < arr.length; i++) ctx.lineTo(arr[i].x, arr[i].y);
+        ctx.strokeStyle = 'rgba(78, 240, 184, 0.62)';
+        ctx.lineWidth = 7.5;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(200, 255, 234, 0.92)';
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+      };
+      drawRail(lRail);
+      drawRail(rRail);
+      ctx.restore();
+    }
+
+    // Draw 3D beveled chevron tiles back-to-front so closer tiles sit cleanly on top
+    const wave = ((now % 1500) / 1500) * (screenTiles.length + 1.5);
+    for(let i = screenTiles.length - 1; i >= 0; i--){
+      const tile = screenTiles[i];
+      const next = screenTiles[Math.min(screenTiles.length - 1, i + 1)];
+      const prev = screenTiles[Math.max(0, i - 1)];
+      const ang = (i === screenTiles.length - 1 && i === 0) ? 0 : Math.atan2(next.x - prev.x, prev.y - next.y);
+      const glow = Math.max(0, 1 - Math.abs(i - wave) / 1.7);
+      _drawGeoChevronTile(ctx, tile.x, tile.y, tile.halfW, tile.depth, ang, glow);
+    }
+
+    // 2) Floating circular turn beacon + distance label
+    const isNavigating = (typeof navActive !== 'undefined' && !!navActive && typeof routeSteps !== 'undefined' && Array.isArray(routeSteps) && routeSteps.length > 0);
+    if(isNavigating && hasGps){
+      const idx = Math.max(0, Math.min(routeSteps.length - 1, Number(typeof currentStepIdx !== 'undefined' ? currentStepIdx : 0)));
+      const step = routeSteps[idx];
+      if(step && step.maneuver && Array.isArray(step.maneuver.location)){
+        const mLng = step.maneuver.location[0], mLat = step.maneuver.location[1];
+        const dTurn = (typeof navStepDist === 'function') ? navStepDist(idx) : (typeof haversine === 'function' ? haversine(userLat, userLng, mLat, mLng) : 0);
+        if(dTurn <= 600){
+          const brg = (typeof mvBearingDeg === 'function') ? mvBearingDeg(userLat, userLng, mLat, mLng) : _arSmoothHeadingDeg;
+          const diff = _angDiff(brg, _arSmoothHeadingDeg);
+          const bx = Math.max(54, Math.min(w - 54, w * 0.5 + diff * (w / 72)));
+          const by = Math.max(h * 0.30, Math.min(h * 0.44, h * 0.37));
+          _drawGeoTurnBeacon(ctx, bx, by, step, dTurn);
+        }
+      }
+    }
+
+    // 3) Floating pink destination pin hovering over real landmark bearing
+    const dest = _getActiveDestPoint();
+    if(dest && hasGps && typeof haversine === 'function' && typeof mvBearingDeg === 'function'){
+      const dDest = haversine(userLat, userLng, dest.lat, dest.lng);
+      const dBrg = mvBearingDeg(userLat, userLng, dest.lat, dest.lng);
+      const diff = _angDiff(dBrg, _arSmoothHeadingDeg);
+      if(Math.abs(diff) <= 58 || dDest <= 400){
+        const clampedDiff = Math.max(-36, Math.min(36, diff));
+        const px = Math.max(66, Math.min(w - 66, w * 0.52 + clampedDiff * (w / 78)));
+        const py = h * 0.415;
+        _drawGeoDestPin(ctx, px, py, dest.label, dDest);
+      }
+    }
+  }
+
   function _startLoop(){
     if(_arRafId) return;
     const step = (now) => {
@@ -1990,6 +2583,14 @@
     }
     if(lbl && !_arRecActive){
       lbl.textContent = _arRecStarting ? 'Siap…' : 'Rekam';
+    }
+    const geoBtn = document.getElementById('arGeoRecBtn');
+    const geoIco = document.getElementById('arGeoRecIco');
+    if(geoBtn) geoBtn.classList.toggle('recording', _arRecActive);
+    if(geoIco){
+      geoIco.innerHTML = _arRecActive
+        ? '<rect x="6.5" y="6.5" width="11" height="11" rx="2.4" fill="#ff5252" stroke="none"/>'
+        : '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5" fill="#ff5252" stroke="none"/>';
     }
   }
 
@@ -2297,6 +2898,24 @@
             ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
             ctx.stroke();
             ctx.restore();
+          } else if(window.arMapViewMode === 'geoar'){
+            const d = 98 * scaleX;
+            const mx = 14 * scaleX;
+            const my = H - d - 46 * scaleY;
+            const cx = mx + d * 0.5, cy = my + d * 0.5, r = d * 0.5;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.drawImage(mapCanvas, mx, my, d, d);
+            ctx.restore();
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.lineWidth = Math.max(2, 2.5 * scaleX);
+            ctx.strokeStyle = '#4ef0b8';
+            ctx.stroke();
+            ctx.restore();
           }
         }
       }
@@ -2314,15 +2933,53 @@
     try{
       const cmpCv = document.getElementById('arCompassCanvas');
       if(cmpCv && cmpCv.width > 0 && cmpCv.height > 0){
-        const cw = Math.min(280 * scaleX, W * 0.72);
+        const cw = Math.min((window.arMapViewMode === 'geoar' ? 286 : 280) * scaleX, W * 0.78);
         const ch = (cmpCv.height / cmpCv.width) * cw;
-        ctx.drawImage(cmpCv, (W - cw) * 0.5, 8 * scaleY, cw, ch);
+        ctx.drawImage(cmpCv, (W - cw) * 0.5, (window.arMapViewMode === 'geoar' ? 12 : 8) * scaleY, cw, ch);
       }
     }catch(_){}
 
-    // 6. Smart-Glasses HUD Pills (Telemetry, Kondisi Jalan/Hujan/Tanjakan, Navigasi)
+    // 6. Smart-Glasses HUD Pills (atau header/footer khusus GeoAR)
     try{
-      _drawArHudPillsOnRec(ctx, W, H, scrW, scrH);
+      if(window.arMapViewMode === 'geoar'){
+        const instr = (document.getElementById('arGeoInstr')?.textContent || '').trim();
+        const rem = (document.getElementById('arGeoRem')?.textContent || '').trim();
+        const meta = (document.getElementById('arGeoMeta')?.textContent || '').trim();
+        const dest = (document.getElementById('arGeoDest')?.textContent || '').trim();
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.shadowColor = 'rgba(0,0,0,0.9)';
+        ctx.shadowBlur = 8 * scaleX;
+        if(instr){
+          ctx.font = `800 ${Math.round(16 * scaleX)}px -apple-system,BlinkMacSystemFont,sans-serif`;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(instr, W * 0.5, 76 * scaleY);
+        }
+        ctx.textAlign = 'left';
+        const fx = 124 * scaleX;
+        if(rem){
+          ctx.font = `800 ${Math.round(20 * scaleX)}px -apple-system,BlinkMacSystemFont,sans-serif`;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(rem, fx, H - 72 * scaleY);
+        }
+        if(meta){
+          ctx.font = `600 ${Math.round(11.5 * scaleX)}px -apple-system,BlinkMacSystemFont,sans-serif`;
+          ctx.fillStyle = 'rgba(241,245,249,0.92)';
+          ctx.fillText(meta, fx, H - 52 * scaleY);
+        }
+        if(dest){
+          ctx.font = `700 ${Math.round(12 * scaleX)}px -apple-system,BlinkMacSystemFont,sans-serif`;
+          ctx.fillStyle = '#ff6b9d';
+          ctx.fillText(dest, fx, H - 34 * scaleY);
+        }
+        ctx.textAlign = 'center';
+        ctx.font = `600 ${Math.round(10 * scaleX)}px -apple-system,BlinkMacSystemFont,sans-serif`;
+        ctx.fillStyle = 'rgba(248,250,252,0.82)';
+        ctx.fillText('Posisi AR adalah perkiraan. Perhatikan jalan dan sekitar.', W * 0.5, H - 14 * scaleY);
+        ctx.restore();
+      } else {
+        _drawArHudPillsOnRec(ctx, W, H, scrW, scrH);
+      }
     }catch(_){}
   }
 
@@ -2845,9 +3502,11 @@
       if(typeof _markFeatureDiscovered === 'function') _markFeatureDiscovered('ar_maps');
       if(typeof window._arTrackSessionStat === 'function') window._arTrackSessionStat();
       if(!silent && typeof showToast === 'function'){
-        const modeTxt = window.arMapViewMode === 'spatial'
-          ? 'Proyeksi AR'
-          : (window.arMapViewMode === 'blend' ? 'Peta Transparan' : (window.arMapViewMode === 'hud' ? 'HUD Saja' : 'Mini-Map'));
+        const modeTxt = window.arMapViewMode === 'geoar'
+          ? 'GeoAR'
+          : (window.arMapViewMode === 'spatial'
+            ? 'Proyeksi AR'
+            : (window.arMapViewMode === 'blend' ? 'Peta Transparan' : (window.arMapViewMode === 'hud' ? 'HUD Saja' : 'Mini-Map')));
         showToast(`📷 Mode AR Kamera + Maps aktif (${modeTxt})`);
       }
     } else {
@@ -2895,6 +3554,7 @@
     _syncArMiniMapFollow(performance.now(), true);
     if(typeof showToast === 'function'){
       const names = {
+        geoar: '🧭 GeoAR (Chevron 3D + Pin Tujuan)',
         spatial: '✨ Proyeksi AR Jalan (Kamera Penuh)',
         minimap: '🗺️ AR + Mini-Map Live',
         blend: '🔮 AR + Peta Transparan di layar kamera',
