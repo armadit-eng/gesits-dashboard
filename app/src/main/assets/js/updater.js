@@ -891,29 +891,35 @@ function dashSyncMiniMapRoute(forceRestyle){
       if(dashMiniMap.getSource('hud-dest')) dashMiniMap.getSource('hud-dest').setData(destFc);
       if(forceRestyle || _dashMiniMapRouteMidStyle !== isMidSplit){
         _dashMiniMapRouteMidStyle = isMidSplit;
+        const compactHud = (typeof _isCompactVectorRoadStyle==='function') ? _isCompactVectorRoadStyle(dashMiniMap) : false;
+        const casingW = (isMidSplit && typeof _routeWidthExpr==='function') ? _routeWidthExpr(compactHud, 'casing') : (isMidSplit ? 12 : 7);
+        const lineW = (isMidSplit && typeof _routeWidthExpr==='function') ? _routeWidthExpr(compactHud, 'route') : (isMidSplit ? 8.5 : 4.5);
         if(dashMiniMap.getLayer('hud-route-casing')){
           dashMiniMap.setPaintProperty('hud-route-casing','line-color', isMidSplit ? '#FFFFFF' : 'rgba(0,0,0,.70)');
-          dashMiniMap.setPaintProperty('hud-route-casing','line-width', isMidSplit ? 9 : 7);
+          dashMiniMap.setPaintProperty('hud-route-casing','line-width', casingW);
         }
         if(dashMiniMap.getLayer('hud-route-line')){
           dashMiniMap.setPaintProperty('hud-route-line','line-color', isMidSplit ? '#2979FF' : '#00e676');
-          dashMiniMap.setPaintProperty('hud-route-line','line-width', isMidSplit ? 5.5 : 4.5);
+          dashMiniMap.setPaintProperty('hud-route-line','line-width', lineW);
           dashMiniMap.setPaintProperty('hud-route-line','line-opacity', isMidSplit ? 1 : 0.95);
         }
       }
     }else{
       const beforeId=(typeof _findRouteBeforeLabelId==='function') ? _findRouteBeforeLabelId(dashMiniMap) : undefined;
       _dashMiniMapRouteMidStyle = isMidSplit;
+      const compactHud = (typeof _isCompactVectorRoadStyle==='function') ? _isCompactVectorRoadStyle(dashMiniMap) : false;
+      const casingW = (isMidSplit && typeof _routeWidthExpr==='function') ? _routeWidthExpr(compactHud, 'casing') : (isMidSplit ? 12 : 7);
+      const lineW = (isMidSplit && typeof _routeWidthExpr==='function') ? _routeWidthExpr(compactHud, 'route') : (isMidSplit ? 8.5 : 4.5);
       dashMiniMap.addSource('hud-route',{type:'geojson',data:fc});
       dashMiniMap.addLayer({
         id:'hud-route-casing', type:'line', source:'hud-route',
         layout:{'line-cap':'round','line-join':'round'},
-        paint:{'line-color': isMidSplit ? '#FFFFFF' : 'rgba(0,0,0,.70)','line-width': isMidSplit ? 9 : 7}
+        paint:{'line-color': isMidSplit ? '#FFFFFF' : 'rgba(0,0,0,.70)','line-width': casingW}
       }, beforeId);
       dashMiniMap.addLayer({
         id:'hud-route-line', type:'line', source:'hud-route',
         layout:{'line-cap':'round','line-join':'round'},
-        paint:{'line-color': isMidSplit ? '#2979FF' : '#00e676','line-width': isMidSplit ? 5.5 : 4.5,'line-opacity': isMidSplit ? 1 : 0.95}
+        paint:{'line-color': isMidSplit ? '#2979FF' : '#00e676','line-width': lineW,'line-opacity': isMidSplit ? 1 : 0.95}
       }, beforeId);
       dashMiniMap.addSource('hud-dest',{type:'geojson',data:destFc});
       dashMiniMap.addLayer({

@@ -1686,22 +1686,196 @@ public final class NativeMapStreamer {
             prevLng = r.lng[i]; prevLat = r.lat[i]; prevAlong = along;
         }
         if (!started) return;
+        // Lebar rute mengikuti skala fisik jalan (~10.5 m) agar selalu selebar aspal saat zoom in/out
+        final float routeFillW = (float) Math.max(8f / sc, Math.min(34f / sc, 10.5 / Math.max(0.05, mpp)));
+        final float routeCasingW = routeFillW + (float) Math.max(3.0f / sc, Math.min(6.0f / sc, 2.2 / Math.max(0.05, mpp)));
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeJoin(Paint.Join.ROUND);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setColor(0xFFFFFFFF);
-        p.setStrokeWidth(10f / sc);
+        p.setStrokeWidth(routeCasingW);
         c.drawPath(path, p);
         p.setColor(0xFF2979FF);
-        p.setStrokeWidth(6f / sc);
+        p.setStrokeWidth(routeFillW);
         c.drawPath(path, p);
+        drawRouteTurnArrows(c, r, tz, cx, cy, sc, bestProg, limitM, routeFillW);
         if (reachedEnd) {                                                              // titik tujuan
             int e = r.lng.length - 1;
             float x = (float) (worldX(r.lng[e], tz) - cx), y = (float) (worldY(r.lat[e], tz) - cy);
             Paint d = new Paint(Paint.ANTI_ALIAS_FLAG);
             d.setColor(0xFFFFFFFF); c.drawCircle(x, y, 9f / sc, d);
             d.setColor(0xFFE53935); c.drawCircle(x, y, 6f / sc, d);
+        }
+    }
+
+    private static double[] sampleRouteDist(Route r, double targetD) {
+        final int n = r.lng.length;
+        final double total = r.cum[n - 1];
+        final double clamped = Math.max(0, Math.min(total, targetD));
+        int lo = 0, hi = n - 1;
+        while (lo + 1 < hi) {
+            int mid = (lo + hi) >>> 1;
+            if (r.cum[mid] <= clamped) lo = mid; else hi = mid;
+        }
+        double seg = r.cum[hi] - r.cum[lo];
+        double f = seg > 0.01 ? (clamped - r.cum[lo]) / seg : 0;
+        return new double[]{ r.lng[lo] + (r.lng[hi] - r.lng[lo]) * f, r.lat[lo] + (r.lat[hi] - r.lat[lo]) * f };
+    }
+
+    private static double segBearingDeg(double lng1, double lat1, double lng2, double lat2) {
+        double cosL = Math.cos(Math.toRadians((lat1 + lat2) * 0.5));
+        return (Math.toDegrees(Math.atan2((lng2 - lng1) * cosL, lat2 - lat1)) + 360.0) % 360.0;
+    }
+
+    private static double angDiffDeg(double a, double b) {
+        return ((b - a + 540.0) % 360.0) - 180.0;
+    }
+
+    private static void drawRouteTurnArrows(Canvas c, Route r, int tz, double cx, double cy, float sc,
+                                            double bestProg, double limitM, float routeFillW) {
+        final int n = r.lng.length;
+        if (n < 3) return;
+        final double totalLen = r.cum[n - 1];
+        if (totalLen < 22) return;
+        // Kumpulkan titik belokan dari daftar step (lewati depart/arrive/straight)
+        List<double[]> anchors = new ArrayList<>(); // {distM, forceFlag}
+        int searchFrom = 0;
+        if (r.steps != null) {
+            for (int s = 0; s < r.steps.size(); s++) {
+                Step st = r.steps.get(s);
+                if (st == null) continue;
+                String t = st.type == null ? "" : st.type.toLowerCase(Locale.US);
+                String mod = st.mod == null ? "" : st.mod.toLowerCase(Locale.US);
+                if ("depart".equals(t) || "arrive".equals(t)) continue;
+                if ("continue".equals(t) && (mod.isEmpty() || "straight".equals(mod))) continue;
+                int ri = st.ri;
+                if (ri < 0 || ri >= n) {
+                    int bestIdx = -1; double bestD = 38.0;
+                    for (int i = searchFrom; i < n; i++) {
+                        double d = haversine(st.lat, st.lng, r.lat[i], r.lng[i]);
+                        if (d < bestD) { bestD = d; bestIdx = i; }
+                        if (bestIdx >= 0 && d > bestD + 60.0) break;
+                    }
+                    ri = bestIdx;
+                }
+                if (ri > 0 && ri < n - 1) {
+                    searchFrom = ri;
+                    anchors.add(new double[]{ r.cum[ri], 1.0 });
+                }
+            }
+        }
+        // Fallback geometri bila step tidak lengkap
+        if (anchors.isEmpty()) {
+            double lastD = -100;
+            for (int i = 1; i < n - 1; i++) {
+                double dCur = r.cum[i];
+                if (dCur < 12 || totalLen - dCur < 12 || dCur - lastD < 24) continue;
+                double bIn = segBearingDeg(r.lng[i - 1], r.lat[i - 1], r.lng[i], r.lat[i]);
+                double bOut = segBearingDeg(r.lng[i], r.lat[i], r.lng[i + 1], r.lat[i + 1]);
+                if (Math.abs(angDiffDeg(bIn, bOut)) >= 36.0) {
+                    anchors.add(new double[]{ dCur, 0.0 });
+                    lastD = dCur;
+                }
+            }
+        }
+        if (anchors.isEmpty()) return;
+
+        final float outlineW = Math.max(3.6f / sc, routeFillW * 0.58f);
+        final float coreW = Math.max(2.0f / sc, routeFillW * 0.34f);
+        final float headLen = Math.max(5.5f / sc, routeFillW * 0.62f);
+        final float headHalfW = Math.max(4.0f / sc, routeFillW * 0.44f);
+        final float headOutlineW = Math.max(1.4f / sc, (outlineW - coreW) * 0.72f);
+
+        Paint outlineP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        outlineP.setStyle(Paint.Style.STROKE);
+        outlineP.setStrokeJoin(Paint.Join.ROUND);
+        outlineP.setStrokeCap(Paint.Cap.ROUND);
+        outlineP.setColor(0xFF0B2F66);
+        outlineP.setStrokeWidth(outlineW);
+
+        Paint coreP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        coreP.setStyle(Paint.Style.STROKE);
+        coreP.setStrokeJoin(Paint.Join.ROUND);
+        coreP.setStrokeCap(Paint.Cap.ROUND);
+        coreP.setColor(0xFFFFFFFF);
+        coreP.setStrokeWidth(coreW);
+
+        Paint headFillP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        headFillP.setStyle(Paint.Style.FILL);
+        headFillP.setColor(0xFFFFFFFF);
+
+        Paint headStrokeP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        headStrokeP.setStyle(Paint.Style.STROKE);
+        headStrokeP.setStrokeJoin(Paint.Join.ROUND);
+        headStrokeP.setColor(0xFF0B2F66);
+        headStrokeP.setStrokeWidth(headOutlineW);
+
+        for (int a = 0; a < anchors.size(); a++) {
+            double curD = anchors.get(a)[0];
+            boolean forced = anchors.get(a)[1] > 0.5;
+            if (curD < bestProg - 12 || curD > bestProg + limitM + 10) continue;
+
+            double prevD = a > 0 ? anchors.get(a - 1)[0] : 0;
+            double nextD = a < anchors.size() - 1 ? anchors.get(a + 1)[0] : totalLen;
+            double availBack = Math.max(6, (curD - prevD) * 0.44);
+            double availFwd = Math.max(6, (nextD - curD) * 0.44);
+            double arm = Math.min(18, Math.max(9, Math.min(availBack, availFwd)));
+            double dStart = Math.max(0, curD - arm);
+            double dEnd = Math.min(totalLen, curD + arm);
+            if (dEnd - dStart < 10) continue;
+
+            double[] pStart = sampleRouteDist(r, dStart);
+            double[] pMid = sampleRouteDist(r, curD);
+            double[] pEnd = sampleRouteDist(r, dEnd);
+            double turnAbs = Math.abs(angDiffDeg(
+                    segBearingDeg(pStart[0], pStart[1], pMid[0], pMid[1]),
+                    segBearingDeg(pMid[0], pMid[1], pEnd[0], pEnd[1])
+            ));
+            if ((!forced && turnAbs < 28.0) || (forced && turnAbs < 16.0)) continue;
+
+            double dLineEnd = Math.max(dStart + 6, dEnd - 2.4);
+            double[] pLineStart = sampleRouteDist(r, dStart);
+            double[] pLineEnd = sampleRouteDist(r, dLineEnd);
+            Path ap = new Path();
+            ap.moveTo((float) (worldX(pLineStart[0], tz) - cx), (float) (worldY(pLineStart[1], tz) - cy));
+            float lastX = (float) (worldX(pLineStart[0], tz) - cx);
+            float lastY = (float) (worldY(pLineStart[1], tz) - cy);
+            for (int i = 1; i < n - 1; i++) {
+                if (r.cum[i] > dStart + 0.5 && r.cum[i] < dLineEnd - 0.5) {
+                    lastX = (float) (worldX(r.lng[i], tz) - cx);
+                    lastY = (float) (worldY(r.lat[i], tz) - cy);
+                    ap.lineTo(lastX, lastY);
+                }
+            }
+            float endLineX = (float) (worldX(pLineEnd[0], tz) - cx);
+            float endLineY = (float) (worldY(pLineEnd[1], tz) - cy);
+            ap.lineTo(endLineX, endLineY);
+
+            c.drawPath(ap, outlineP);
+            c.drawPath(ap, coreP);
+
+            // Kepala panah putih segitiga sejajar arah keluar belokan
+            float tipX = (float) (worldX(pEnd[0], tz) - cx);
+            float tipY = (float) (worldY(pEnd[1], tz) - cy);
+            float dx = tipX - lastX;
+            float dy = tipY - lastY;
+            if (dx * dx + dy * dy < 0.01f) { dx = tipX - (float) (worldX(pMid[0], tz) - cx); dy = tipY - (float) (worldY(pMid[1], tz) - cy); }
+            float ang = (float) Math.atan2(dy, dx);
+
+            Path hp = new Path();
+            hp.moveTo(headLen * 0.55f, 0);
+            hp.lineTo(-headLen * 0.55f, -headHalfW);
+            hp.lineTo(-headLen * 0.32f, 0);
+            hp.lineTo(-headLen * 0.55f, headHalfW);
+            hp.close();
+
+            c.save();
+            c.translate(tipX, tipY);
+            c.rotate((float) Math.toDegrees(ang));
+            c.drawPath(hp, headStrokeP);
+            c.drawPath(hp, headFillP);
+            c.restore();
         }
     }
 

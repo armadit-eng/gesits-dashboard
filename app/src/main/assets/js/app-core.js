@@ -23913,18 +23913,25 @@ function midSyncFollowMapRoute(){
   if(!midFollowMap || !midFollowMapReady) return;
   try{
     if(!navActive || !routeCoords || routeCoords.length < 2){
-      if(midFollowMap.getLayer('mid-follow-route-line')) midFollowMap.removeLayer('mid-follow-route-line');
-      if(midFollowMap.getLayer('mid-follow-route-casing')) midFollowMap.removeLayer('mid-follow-route-casing');
-      if(midFollowMap.getSource('mid-follow-route')) midFollowMap.removeSource('mid-follow-route');
+      ['mid-follow-turn-heads','mid-follow-turn-core','mid-follow-turn-outline','mid-follow-route-line','mid-follow-route-casing'].forEach(l=>{ if(midFollowMap.getLayer(l)) midFollowMap.removeLayer(l); });
+      ['mid-follow-turn-heads','mid-follow-turn-arrows','mid-follow-route'].forEach(s=>{ if(midFollowMap.getSource(s)) midFollowMap.removeSource(s); });
       return;
     }
     const fc = { type:'FeatureCollection', features:[{ type:'Feature', properties:{}, geometry:{ type:'LineString', coordinates: routeCoords } }] };
     const isNight = (currentStyle==='night');
+    const compactMid = _isCompactVectorRoadStyle(midFollowMap);
+    const activeRoute = (allRoutes && allRoutes[selectedRouteIdx]) ? allRoutes[selectedRouteIdx] : { geometry:{ coordinates: routeCoords }, legs:[{ steps: routeSteps || [] }] };
+    const turnData = _buildRouteTurnArrowsFC(activeRoute);
+    const tLinesFc = { type:'FeatureCollection', features: turnData.lines };
+    const tHeadsFc = { type:'FeatureCollection', features: turnData.heads };
+
     if(midFollowMap.getSource('mid-follow-route')){
       midFollowMap.getSource('mid-follow-route').setData(fc);
+      if(midFollowMap.getSource('mid-follow-turn-arrows')) midFollowMap.getSource('mid-follow-turn-arrows').setData(tLinesFc);
+      if(midFollowMap.getSource('mid-follow-turn-heads')) midFollowMap.getSource('mid-follow-turn-heads').setData(tHeadsFc);
     } else {
       const beforeId = (typeof _findRouteBeforeLabelId==='function') ? _findRouteBeforeLabelId(midFollowMap) : undefined;
-      const compactMid = _isCompactVectorRoadStyle(midFollowMap);
+      const headImgId = _ensureRouteTurnHeadImage(midFollowMap, isNight);
       midFollowMap.addSource('mid-follow-route', { type:'geojson', data: fc });
       midFollowMap.addLayer({
         id:'mid-follow-route-casing', type:'line', source:'mid-follow-route',
@@ -23935,6 +23942,27 @@ function midSyncFollowMapRoute(){
         id:'mid-follow-route-line', type:'line', source:'mid-follow-route',
         layout:{ 'line-cap':'round', 'line-join':'round' },
         paint:{ 'line-color': isNight ? '#3b8eff' : '#2979ff', 'line-width': _routeWidthExpr(compactMid, 'route'), 'line-opacity': 1.0 }
+      }, beforeId);
+      midFollowMap.addSource('mid-follow-turn-arrows', { type:'geojson', data: tLinesFc });
+      midFollowMap.addSource('mid-follow-turn-heads', { type:'geojson', data: tHeadsFc });
+      midFollowMap.addLayer({
+        id:'mid-follow-turn-outline', type:'line', source:'mid-follow-turn-arrows', minzoom:13,
+        layout:{ 'line-cap':'round', 'line-join':'round' },
+        paint:{ 'line-color': isNight ? '#061326' : '#0b2f66', 'line-width': _routeWidthExpr(compactMid, 'arrow-outline'),
+          'line-opacity':['interpolate',['linear'],['zoom'],13,0,14.2,0.95] }
+      }, beforeId);
+      midFollowMap.addLayer({
+        id:'mid-follow-turn-core', type:'line', source:'mid-follow-turn-arrows', minzoom:13,
+        layout:{ 'line-cap':'round', 'line-join':'round' },
+        paint:{ 'line-color':'#ffffff', 'line-width': _routeWidthExpr(compactMid, 'arrow-core'),
+          'line-opacity':['interpolate',['linear'],['zoom'],13,0,14.2,1.0] }
+      }, beforeId);
+      midFollowMap.addLayer({
+        id:'mid-follow-turn-heads', type:'symbol', source:'mid-follow-turn-heads', minzoom:13,
+        layout:{ 'icon-image': headImgId, 'icon-size': _routeTurnHeadSizeExpr(compactMid),
+          'icon-rotate':['get','bearing'], 'icon-rotation-alignment':'map', 'icon-pitch-alignment':'map',
+          'icon-allow-overlap':true, 'icon-ignore-placement':true },
+        paint:{ 'icon-opacity':['interpolate',['linear'],['zoom'],13,0,14.2,1.0] }
       }, beforeId);
     }
   }catch(_){}
