@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.177",
-  "versionCode": 158,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.177/GesitsDashboard-v1.0.1.177-vc158-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.177",
-  "notes": "- Add GeoAR live view mode"
+  "version": "1.0.1.178",
+  "versionCode": 159,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.178/GesitsDashboard-v1.0.1.178-vc159-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.178",
+  "notes": "- Update core app config and navigation features"
 }
