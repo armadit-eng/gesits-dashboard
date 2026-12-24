@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.176",
-  "versionCode": 157,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.176/GesitsDashboard-v1.0.1.176-vc157-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.176",
-  "notes": "- Add AR spatial projection mode and turn card UI"
+  "version": "1.0.1.177",
+  "versionCode": 158,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.177/GesitsDashboard-v1.0.1.177-vc158-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.177",
+  "notes": "- Add GeoAR live view mode"
 }
