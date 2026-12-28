@@ -1614,25 +1614,41 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261224_2';
+const WHATS_NEW_REV = '20261229_1';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'nav_road_width_arrows',
-    tag: 'BARU',
-    title: 'Rute Selebar Jalan & Panah Belokan',
-    locPath: 'Navigasi → Mulai Rute',
-    desc: 'Lebar garis rute biru kini otomatis menyesuaikan lebar jalan saat diperbesar, lengkap dengan tanda panah putih melengkung di setiap belokan yang dilalui.',
-    spotlightSel: '#navSearchBar',
-    tabIdx: 2,
-    tabName: 'navigasi',
+    id: 'fardriver_nav_trip_save',
+    tag: 'PERBAIKAN',
+    title: 'Simpan Trip Navigasi Khusus Fardriver',
+    locPath: 'Statistik → Riwayat Perjalanan',
+    desc: 'Trip navigasi yang selesai kini otomatis tercatat lengkap dengan jarak, durasi, dan telemetri meski hanya terhubung ke Fardriver tanpa MID.',
+    spotlightSel: '#tripLogCard',
+    tabIdx: 3,
+    tabName: 'stats',
     openFn: () => {
-      _markFeatureDiscovered('nav_road_width_arrows');
+      _markFeatureDiscovered('fardriver_nav_trip_save');
       const tabs = document.querySelectorAll('.tab');
-      if(typeof switchTab === 'function' && tabs[2]) switchTab('navigasi', tabs[2]);
+      if(typeof switchTab === 'function' && tabs[3]) switchTab('stats', tabs[3]);
+    }
+  },
+  {
+    id: 'fardriver_throttle_chart',
+    tag: 'PERBAIKAN',
+    title: 'Grafik Throttle Status Fardriver',
+    locPath: 'Diagnosis → Throttle Status',
+    desc: 'Grafik Throttle Status kini langsung membaca data bukaan gas dari stream Fardriver secara real-time tanpa perlu koneksi MID.',
+    spotlightSel: '#dtab1',
+    tabIdx: 1,
+    tabName: 'diagnosis',
+    openFn: () => {
+      _markFeatureDiscovered('fardriver_throttle_chart');
+      const tabs = document.querySelectorAll('.tab');
+      if(typeof switchTab === 'function' && tabs[1]) switchTab('diagnosis', tabs[1]);
+      if(typeof switchDiagTab === 'function') setTimeout(() => switchDiagTab('throttle'), 120);
     }
   }
 ];

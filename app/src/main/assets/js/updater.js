@@ -343,7 +343,7 @@ function updateSmartAlert(){
     // kalau di antaranya sempat charging, itu ikut "ketutup" jadi kayak gak
     // pernah kejadian (persis kasus yg pernah dilaporkan). Cuma muncul pas
     // motor lagi diem (spd<=1) biar gak ganggu pas lagi jalan.
-    const distSoFar = Math.max(0, motoData.odo - tripStartOdo);
+    const distSoFar = getTripKm();
     level='sa-blue'; ico='calendar';
     text = `Trip masih nyambung dari kemarin (${distSoFar.toFixed(1)} km) — reset dulu biar data hari ini gak campur`;
     act='Reset'; cb=openResetTripModal;

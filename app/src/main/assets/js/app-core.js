@@ -9420,7 +9420,7 @@ function getTripSpeedKmh(){
 // selain itu hasil integrasi kecepatan (GPS).
 let _odoAnchor = null; // {start, odo, kmInt, max}: titik acuan saat ODO motor terakhir berubah
 function getTripKm(){
-  if(isConnected && tripStartOdo!=null && Number.isFinite(Number(motoData.odo))){
+  if(isConnected && motorConnMode!=='fardriver' && tripStartOdo!=null && Number.isFinite(Number(motoData.odo))){
     const odo=Number(motoData.odo), d=odo-Number(tripStartOdo);
     if(d>=0){
       // ODO hanya dibaca dari MID tiap beberapa detik (dan ditahan saat frame AT+MAPS jalan), resolusinya juga kasar.
@@ -10235,8 +10235,26 @@ function _fdWriteHex(hex){
   }
 }
 
+let _fdThrMode = 'auto', _fdThrIdleLow = false, _fdThrLastPushAt = 0;
+function _fdDecodeThrottlePct(rawThr, spd, ip){
+  if(!Number.isFinite(rawThr) || rawThr < 0 || rawThr > 4096) return null;
+  if(rawThr > 1050) _fdThrMode = 'adc';
+  else if(_fdThrMode === 'auto'){
+    if(rawThr <= 120) _fdThrIdleLow = true;
+    else if((spd || 0) <= 1 && Math.abs(ip || 0) < 1 && rawThr >= 400) _fdThrMode = 'adc';
+    else if(_fdThrIdleLow) _fdThrMode = 'permille';
+  }
+  if(_fdThrMode === 'permille'){
+    return Math.round(Math.max(0, Math.min(100, rawThr / 10)));
+  }
+  // 12-bit ADC tegangan throttle Hall: ~0.85V (0%) s/d ~4.15V (100%)
+  const vThr = rawThr * 3.3 * 1.5 / 4096.0;
+  return Math.round(Math.max(0, Math.min(100, (vThr - 0.85) / (4.15 - 0.85) * 100)));
+}
+
 window.onFardriverConnected = function(name){
   _fdConnectedAt = Date.now();
+  _fdThrMode = 'auto'; _fdThrIdleLow = false; _fdThrLastPushAt = 0;
   fardriverData.connected = true;
   fardriverData.connectionState = 'connected';
   fardriverData.lastRxAt = 0;
@@ -10251,6 +10269,7 @@ window.onFardriverConnected = function(name){
     wasManualDisconnect = false;
     window._motorLastDataAt = Date.now();
     setBtState('connected');
+    if(typeof startTelemLogger === 'function') startTelemLogger();
   }
   _fdUpdatePairUI();
   showToast('🎛️ Fardriver tersambung');
@@ -10298,9 +10317,15 @@ function _fdOnDisconnected(){
   _fdNotifyChar = null; _fdWriteChar = null;
   _fdRxBuf = new Uint8Array(0);
   if(motorConnMode === 'fardriver'){
+    if(typeof _commitArrivedNavTrip === 'function' && _navArrived){
+      try{ _commitArrivedNavTrip(false); }catch(e){}
+    }
     motorConnMode = 'classic';
     isConnected = false;
     setBtState('disconnected');
+    if(typeof stopTelemLogger === 'function' && !battery2Available() && !bmsBattAvailable()){
+      stopTelemLogger();
+    }
     if(typeof autoPinParkedLocation === 'function') autoPinParkedLocation('fardriver_disconnect');
   }
   _fdUpdatePairUI();
@@ -10481,8 +10506,9 @@ function _fdHandleRawChunk(chunk){
         parseResponse('AT+SPD=' + spdKmh, 'fardriver');
       }
     } else if(addr === 0xE8){
-      // byte0-1: tegangan ÷ 10 (V); byte4-5: arus baterai ÷ 4 (A, bertanda)
+      // byte0-1: tegangan ÷ 10 (V); byte2-3: per_mille / ADC throttle; byte4-5: arus baterai ÷ 4 (A, bertanda)
       const vp = +(_u16(_fdRxBuf, d + 0) * 0.1).toFixed(1);
+      const rawThr = _u16(_fdRxBuf, d + 2);
       const rawI = +(_i16le(_fdRxBuf, d + 4) * 0.25).toFixed(1);
       const ip = +(FD_CONFIG.invertCurrent ? rawI : -rawI).toFixed(1);
       if(vp >= 10 && vp <= 180){
@@ -10490,6 +10516,20 @@ function _fdHandleRawChunk(chunk){
         fardriverData.ibat = ip;
         parseResponse('AT+VBAT=' + vp, 'fardriver');
         parseResponse('AT+IBAT=' + ip, 'fardriver');
+      }
+      const thrPct = _fdDecodeThrottlePct(rawThr, fardriverData.spd, ip);
+      if(thrPct !== null){
+        fardriverData.throttleRaw = rawThr;
+        fardriverData.throttleV = +(rawThr * 3.3 * 1.5 / 4096.0).toFixed(2);
+        fardriverData.throttle = thrPct;
+        const _nowFd = Date.now();
+        if(motorConnMode === 'fardriver' && (_nowFd - _fdThrLastPushAt >= 250)){
+          _fdThrLastPushAt = _nowFd;
+          parseResponse('AT+TRT=' + thrPct, 'fardriver');
+        }
+      }
+      if(_fdFrameLogCount < 25){
+        log(`Fardriver 0xE8 thrRaw=${rawThr} thr=${fardriverData.throttle}% u3=${_i16le(_fdRxBuf, d+6)} u4=${_i16le(_fdRxBuf, d+8)} td=${_i16le(_fdRxBuf, d+10)}`,'sys');
       }
     } else if(addr === 0xEE){
       // arus fasa A/C (24-bit signed)
@@ -10862,6 +10902,11 @@ function parseResponse(raw, source='motor'){
       // drpd salah nambahin durasi seolah motor jalan terus selama jeda itu.
       {
         const _nowTs = Date.now();
+        if(motorConnMode==='fardriver' && tripBaselineArmed && num > 2){
+          tripBaselineArmed = false;
+          localStorage.setItem('trip_baseline_armed', '0');
+          _captureTripStartBaseline();
+        }
         if(!tripMoveStarted && !tripBaselineArmed && num > 1){
           _markTripMoveStarted(_nowTs);
         }
@@ -13123,25 +13168,43 @@ function _tripSnapReset(){
 }
 function _tripSnapTake(kind){
   _tripSnap = { kind, ts:Date.now(), km:getTripKm(), wh:tripEnergyWh, regen:tripRegenWh, move:tripMovingMs, soc:getEffSoc(),
-                up:_altAcc.up, dn:_altAcc.dn, dest:(kind==='nav' ? (destLabel||'') : '') };
+                up:_altAcc.up, dn:_altAcc.dn, dest:(kind==='nav' ? (destLabel||'') : ''),
+                pathIdx:(Array.isArray(tripPath) ? tripPath.length : 0) };
   try{ localStorage.setItem(TRIP_SNAP_KEY, JSON.stringify(_tripSnap)); }catch(e){}
 }
 
+function _tripPathDistKm(fromIdx){
+  if(!Array.isArray(tripPath) || tripPath.length < 2) return 0;
+  const start = (Number.isFinite(fromIdx) && fromIdx >= 0 && fromIdx < tripPath.length - 1) ? fromIdx : 0;
+  let gpsM = 0;
+  for(let i = start + 1; i < tripPath.length; i++){
+    gpsM += haversine(tripPath[i-1][1], tripPath[i-1][0], tripPath[i][1], tripPath[i][0]);
+  }
+  return gpsM / 1000;
+}
+
 function _tripSumBuild(kind){
-  const sn = _tripSnap || { km:0, wh:0, regen:0, move:0, soc:null, up:0, dn:0, dest:'' };
+  const sn = _tripSnap || { km:0, wh:0, regen:0, move:0, soc:null, up:0, dn:0, dest:'', pathIdx:0 };
   let curKm = getTripKm();
   // Fallback GPS path bila motor tidak tersambung / tripKmInt kosong tapi lintasan GPS tercatat
-  if(curKm < 0.02 && Array.isArray(tripPath) && tripPath.length >= 2){
-    let gpsM = 0;
-    for(let i=1;i<tripPath.length;i++) gpsM += haversine(tripPath[i-1][1],tripPath[i-1][0],tripPath[i][1],tripPath[i][0]);
-    if(gpsM >= 20) curKm = gpsM/1000;
+  if(curKm < 0.02){
+    const fullGpsKm = _tripPathDistKm(0);
+    if(fullGpsKm >= 0.02) curKm = fullGpsKm;
   }
   const resetOccurred = (curKm + 0.02 < Number(sn.km||0)) || (tripEnergyWh + 1 < Number(sn.wh||0));
   const partial = resetOccurred && Number(sn.km||0) > 0.05;
   let km = Math.max(0, resetOccurred ? curKm : (curKm - Number(sn.km||0)));
+  if(km < 0.05){
+    const segGpsKm = _tripPathDistKm(resetOccurred ? 0 : Number(sn.pathIdx||0));
+    if(segGpsKm >= 0.05) km = segGpsKm;
+  }
   let wh = Math.max(0, resetOccurred ? tripEnergyWh : (tripEnergyWh - Number(sn.wh||0)));
   let regen = Math.max(0, resetOccurred ? tripRegenWh : (tripRegenWh - Number(sn.regen||0)));
   let moveMs = Math.max(0, resetOccurred ? tripMovingMs : (tripMovingMs - Number(sn.move||0)));
+  if(moveMs <= 0 && km >= 0.05 && sn.ts){
+    const wallMs = Date.now() - Number(sn.ts);
+    if(wallMs > 0 && wallMs < 6*3600*1000) moveMs = wallMs;
+  }
   let up = Math.round(Math.max(0, _altAcc.up >= Number(sn.up||0) ? (_altAcc.up - Number(sn.up||0)) : _altAcc.up));
   let dn = Math.round(Math.max(0, _altAcc.dn >= Number(sn.dn||0) ? (_altAcc.dn - Number(sn.dn||0)) : _altAcc.dn));
   let pred = null;
@@ -13207,15 +13270,29 @@ function _tripSumSheetRender(sm){
   document.getElementById('tsTitle').innerHTML = _icoFlag + (sm.kind==='nav' ? 'Sampai di tujuan' : 'Trip selesai');
   document.getElementById('tsBody').innerHTML = h;
 }
-function tripSumShow(sm){
-  _tripSum = sm; _tripSumUntil = Date.now()+TRIP_SUM_MS; _tripSumShownAt = Date.now();
+function tripSumShow(sm, showUi = true){
   const log = getTripLogS(); log.unshift(sm); while(log.length>30) log.pop();
   localStorage.setItem(TRIP_SUM_LOG_KEY, JSON.stringify(log));
   _tripSnapTake('ride');                                          // trip berikutnya mulai dari sini
-  _tripSumPushNative();
-  try{ _tripSumSheetRender(sm); openNpSheet('tripSumSheet'); }catch(e){}
-  try{ showToast(`🏁 ${sm.km.toFixed(1)} km · ${sm.min} mnt` + (sm.whKm!=null ? ` · ${Math.round(sm.whKm)} Wh/km` : '')); }catch(e){}
+  if(showUi){
+    _tripSum = sm; _tripSumUntil = Date.now()+TRIP_SUM_MS; _tripSumShownAt = Date.now();
+    _tripSumPushNative();
+    try{ _tripSumSheetRender(sm); openNpSheet('tripSumSheet'); }catch(e){}
+    try{ showToast(`🏁 ${sm.km.toFixed(1)} km · ${sm.min} mnt` + (sm.whKm!=null ? ` · ${Math.round(sm.whKm)} Wh/km` : '')); }catch(e){}
+  }
   try{ renderTripLogCard(); }catch(e){}
+}
+function _commitArrivedNavTrip(allowUi){
+  if(!_navArrived) return false;
+  _navArrived = false;
+  try{
+    const sm = _tripSumBuild('nav');
+    if(sm && sm.km >= 0.05){
+      tripSumShow(sm, allowUi !== false && getNavSettings().tripSummary !== false);
+      return true;
+    }
+  }catch(e){}
+  return false;
 }
 function tripEndRide(){          // tombol AKHIRI (free ride)
   const sm = _tripSumBuild('ride');
@@ -14782,7 +14859,7 @@ function drawChart(){
 
   // Legend
   ctx.font='10px Inter,sans-serif'; ctx.textAlign='left'; ctx.fillStyle=thrCol;
-  ctx.fillText('🎚 Throttle (AT+TRT)',8,14);
+  ctx.fillText(motorConnMode==='fardriver' ? '🎚 Throttle (Fardriver)' : '🎚 Throttle (AT+TRT)',8,14);
   ctx.restore();
 }
 
@@ -23078,8 +23155,7 @@ function toggleNavMapTheme(){
 
 function stopNavigation(keepMultiStops){
   try{ _predFinish(); }catch(e){}   // bandingkan prediksi energi vs aktual (harus sebelum state navigasi dibersihkan)
-  { const _arr = _navArrived; _navArrived = false;                  // ringkasan trip hanya saat TIBA (bukan batal manual)
-    if(_arr && getNavSettings().tripSummary!==false){ try{ const sm=_tripSumBuild('nav'); if(sm && sm.km>=0.05) tripSumShow(sm); }catch(e){} } }
+  if(typeof _commitArrivedNavTrip==='function'){ _commitArrivedNavTrip(true); }
   if(_tpRestoreOn!==null){ PHYS.on=_tpRestoreOn; _tpRestoreOn=null; }   // "tanpa model massa" hanya berlaku untuk perjalanan itu
   if(!keepMultiStops && typeof _navMultiStops!=='undefined') _navMultiStops=[];
   navActive=false;
