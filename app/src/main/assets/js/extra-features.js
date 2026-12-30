@@ -1614,38 +1614,23 @@ _spRefreshHomeCardExtras();
 // ══════════════════════════════════════════════════════════════════════════
 // 4. PANDUAN FITUR BARU & LOKASI UPDATE (ANTI BINGUNG USER)
 // ══════════════════════════════════════════════════════════════════════════
-const WHATS_NEW_REV = '20261229_1';
+const WHATS_NEW_REV = '20261230_1';
 const WHATS_NEW_SEEN_KEY = 'gesits_whatsnew_seen_rev';
 const WHATS_NEW_BANNER_DISMISSED_KEY = 'gesits_whatsnew_banner_dismissed';
 const DISCOVERED_FEATS_KEY = 'gesits_discovered_features';
 
 const WHATS_NEW_FEATURES = [
   {
-    id: 'fardriver_nav_trip_save',
+    id: 'throttle_chart_hidpi_scale',
     tag: 'PERBAIKAN',
-    title: 'Simpan Trip Navigasi Khusus Fardriver',
-    locPath: 'Statistik → Riwayat Perjalanan',
-    desc: 'Trip navigasi yang selesai kini otomatis tercatat lengkap dengan jarak, durasi, dan telemetri meski hanya terhubung ke Fardriver tanpa MID.',
-    spotlightSel: '#tripLogCard',
-    tabIdx: 3,
-    tabName: 'stats',
-    openFn: () => {
-      _markFeatureDiscovered('fardriver_nav_trip_save');
-      const tabs = document.querySelectorAll('.tab');
-      if(typeof switchTab === 'function' && tabs[3]) switchTab('stats', tabs[3]);
-    }
-  },
-  {
-    id: 'fardriver_throttle_chart',
-    tag: 'PERBAIKAN',
-    title: 'Grafik Throttle Status Fardriver',
+    title: 'Grafik Throttle Tajam & Skala Otomatis',
     locPath: 'Diagnosis → Throttle Status',
-    desc: 'Grafik Throttle Status kini langsung membaca data bukaan gas dari stream Fardriver secara real-time tanpa perlu koneksi MID.',
+    desc: 'Grafik Throttle Status kini mendukung layar HiDPI agar tajam tidak blur, label 0% tidak terpotong, serta sumbu-Y otomatis menyesuaikan bukaan gas dan memperbaiki deteksi skala Fardriver.',
     spotlightSel: '#dtab1',
     tabIdx: 1,
     tabName: 'diagnosis',
     openFn: () => {
-      _markFeatureDiscovered('fardriver_throttle_chart');
+      _markFeatureDiscovered('throttle_chart_hidpi_scale');
       const tabs = document.querySelectorAll('.tab');
       if(typeof switchTab === 'function' && tabs[1]) switchTab('diagnosis', tabs[1]);
       if(typeof switchDiagTab === 'function') setTimeout(() => switchDiagTab('throttle'), 120);

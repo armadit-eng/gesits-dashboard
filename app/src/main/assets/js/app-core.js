@@ -10235,15 +10235,22 @@ function _fdWriteHex(hex){
   }
 }
 
-let _fdThrMode = 'auto', _fdThrIdleLow = false, _fdThrLastPushAt = 0;
+let _fdThrMode = 'auto', _fdThrMinSeen = null, _fdThrMaxSeen = null, _fdThrLastPushAt = 0;
 function _fdDecodeThrottlePct(rawThr, spd, ip){
   if(!Number.isFinite(rawThr) || rawThr < 0 || rawThr > 4096) return null;
-  if(rawThr > 1050) _fdThrMode = 'adc';
-  else if(_fdThrMode === 'auto'){
-    if(rawThr <= 120) _fdThrIdleLow = true;
-    else if((spd || 0) <= 1 && Math.abs(ip || 0) < 1 && rawThr >= 400) _fdThrMode = 'adc';
-    else if(_fdThrIdleLow) _fdThrMode = 'permille';
+  if(_fdThrMinSeen === null || rawThr < _fdThrMinSeen) _fdThrMinSeen = rawThr;
+  if(_fdThrMaxSeen === null || rawThr > _fdThrMaxSeen) _fdThrMaxSeen = rawThr;
+
+  if(_fdThrMaxSeen > 1050){
+    _fdThrMode = 'adc';
+  } else if(_fdThrMinSeen <= 120){
+    // Jika pernah turun mendekati 0 (idle 0..120) dan belum pernah >1050, anggap per-mille 0..1000
+    _fdThrMode = 'permille';
+  } else if(_fdThrMinSeen >= 400){
+    // Floor istirahat ala Hall 0.5V-1.2V (belum pernah <=120)
+    _fdThrMode = 'adc';
   }
+
   if(_fdThrMode === 'permille'){
     return Math.round(Math.max(0, Math.min(100, rawThr / 10)));
   }
@@ -10254,7 +10261,7 @@ function _fdDecodeThrottlePct(rawThr, spd, ip){
 
 window.onFardriverConnected = function(name){
   _fdConnectedAt = Date.now();
-  _fdThrMode = 'auto'; _fdThrIdleLow = false; _fdThrLastPushAt = 0;
+  _fdThrMode = 'auto'; _fdThrMinSeen = null; _fdThrMaxSeen = null; _fdThrLastPushAt = 0;
   fardriverData.connected = true;
   fardriverData.connectionState = 'connected';
   fardriverData.lastRxAt = 0;
@@ -14760,16 +14767,25 @@ function updateSpeedo(spd){
 let _throttleTapIdx = null;
 let _throttleTapTimer = null;
 let _throttleCanvasBound = false;
+let _throttleChartLayout = { padLeft: 36, plotW: 1 };
+
+function _throttleNiceMax(peak){
+  if(!Number.isFinite(peak) || peak <= 0) return 100;
+  const target = peak * 1.2;
+  const steps = [10, 20, 25, 50, 100];
+  for(const s of steps){
+    if(target <= s) return s;
+  }
+  return Math.ceil(target / 25) * 25;
+}
 
 function _bindThrottleCanvasInteraction(canvas){
-  // Cuma bind sekali per elemen canvas (drawChart dipanggil berkali2 tiap
-  // detik saat tab Diagnosis aktif, jangan numpuk listener).
   if(_throttleCanvasBound) return;
   _throttleCanvasBound = true;
   const handleTap = (clientX)=>{
     const rect = canvas.getBoundingClientRect();
-    const x = clientX - rect.left;
-    const ratio = Math.max(0, Math.min(1, x / rect.width));
+    const x = clientX - rect.left - _throttleChartLayout.padLeft;
+    const ratio = Math.max(0, Math.min(1, x / Math.max(1, _throttleChartLayout.plotW)));
     const idx = Math.round(ratio * (throttleHistory.length - 1));
     _throttleTapIdx = idx;
     clearTimeout(_throttleTapTimer);
@@ -14782,85 +14798,139 @@ function _bindThrottleCanvasInteraction(canvas){
 
 function drawChart(){
   const canvas=document.getElementById('throttleCanvas');
-  if(!canvas) return;
+  if(!canvas || !canvas.parentElement) return;
   _bindThrottleCanvasInteraction(canvas);
-  const rect=canvas.parentElement.getBoundingClientRect();
-  const YAXIS_W=26; // ruang buat label sumbu-Y di kiri
-  const w=rect.width-22-YAXIS_W, h=rect.height-22;
-  if(w<=0||h<=0) return;
-  canvas.width=rect.width-22; canvas.height=h;
-  const ctx=canvas.getContext('2d');
-  ctx.clearRect(0,0,canvas.width,h);
+  const cssW = Math.floor(canvas.clientWidth || (canvas.parentElement.clientWidth - 22));
+  const cssH = Math.floor(canvas.clientHeight || (canvas.parentElement.clientHeight - 22));
+  if(cssW <= 0 || cssH <= 0) return;
 
-  const sx=w/(throttleHistory.length-1);
-  // Skala 0-100% (asumsi AT+TRT dlm persen), auto-adjust kalau ternyata nilainya di luar itu
-  const maxTrt = Math.max(100, ...throttleHistory);
-  const toY = (v)=> h-(v/maxTrt)*h*0.85;
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  const targetW = Math.round(cssW * dpr);
+  const targetH = Math.round(cssH * dpr);
+  if(canvas.width !== targetW || canvas.height !== targetH){
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
 
-  // ── Sumbu-Y: 3 grid line + label nilai asli (0 / setengah / maksimum) ──
-  ctx.font='8px Inter,sans-serif'; ctx.textAlign='right';
-  [0, maxTrt/2, maxTrt].forEach(v=>{
-    const y=toY(v);
-    const light=document.body.classList.contains('light');
-    ctx.strokeStyle=light?'rgba(32,39,51,0.10)':'rgba(255,255,255,0.06)'; ctx.lineWidth=1;
-    ctx.beginPath(); ctx.moveTo(YAXIS_W,y); ctx.lineTo(canvas.width,y); ctx.stroke();
-    ctx.fillStyle=light?'rgba(55,65,81,0.72)':'rgba(255,255,255,0.35)';
-    ctx.fillText(Math.round(v)+'%', YAXIS_W-4, y+3);
+  const PAD = { top: 26, right: 10, bottom: 12, left: 36 };
+  const plotW = Math.max(1, cssW - PAD.left - PAD.right);
+  const plotH = Math.max(1, cssH - PAD.top - PAD.bottom);
+  _throttleChartLayout = { padLeft: PAD.left, plotW };
+
+  const peak = Math.max(0, ...throttleHistory);
+  const maxTrt = _throttleNiceMax(peak);
+  const sx = plotW / Math.max(1, throttleHistory.length - 1);
+  const xOf = (i)=> PAD.left + i * sx;
+  const yOf = (v)=> PAD.top + plotH - (Math.max(0, Math.min(maxTrt, v)) / maxTrt) * plotH;
+
+  const pal = _chartPalette();
+  const light = pal.light;
+  const thrCol = light ? '#b45309' : '#ffca28';
+  const thrRgb = light ? '180,83,9' : '255,202,40';
+
+  // Gridlines pixel-snapped + label sumbu-Y rapi (tidak terpotong di bawah)
+  ctx.font = '500 9.5px Inter,sans-serif';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  [0, maxTrt / 2, maxTrt].forEach(v=>{
+    const y = Math.round(yOf(v)) + 0.5;
+    ctx.strokeStyle = v === 0 ? (light ? 'rgba(23,32,43,0.16)' : 'rgba(255,255,255,0.11)') : pal.grid;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(PAD.left, y);
+    ctx.lineTo(PAD.left + plotW, y);
+    ctx.stroke();
+    ctx.fillStyle = pal.label;
+    const lbl = (v % 1 === 0 ? String(Math.round(v)) : v.toFixed(1)) + '%';
+    ctx.fillText(lbl, PAD.left - 6, y);
   });
 
-  const light=document.body.classList.contains('light');
-  const thrCol = light ? '#b45309' : '#ffca28';
-  const thrFill = light ? 'rgba(180,83,9,0.12)' : 'rgba(255,202,40,0.12)';
+  // Vertical gradient fill matching Telemetri & Efisiensi Live
+  const grad = ctx.createLinearGradient(0, PAD.top, 0, PAD.top + plotH);
+  grad.addColorStop(0, `rgba(${thrRgb},${light ? '0.24' : '0.30'})`);
+  grad.addColorStop(1, `rgba(${thrRgb},0.02)`);
 
-  ctx.save();
-  ctx.translate(YAXIS_W,0);
-
-  // Area di bawah garis throttle
-  ctx.beginPath(); ctx.moveTo(0,h);
-  throttleHistory.forEach((v,i)=>ctx.lineTo(i*sx, toY(v)));
-  ctx.lineTo(w,h); ctx.closePath();
-  ctx.fillStyle=thrFill; ctx.fill();
-
-  // Garis throttle
   ctx.beginPath();
-  throttleHistory.forEach((v,i)=>i===0?ctx.moveTo(0,toY(v)):ctx.lineTo(i*sx,toY(v)));
-  ctx.strokeStyle=thrCol; ctx.lineWidth=2.5; ctx.lineJoin='round'; ctx.stroke();
+  ctx.moveTo(xOf(0), yOf(0));
+  throttleHistory.forEach((v, i)=> ctx.lineTo(xOf(i), yOf(v)));
+  ctx.lineTo(xOf(throttleHistory.length - 1), yOf(0));
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
 
-  // Titik nilai terkini (paling kanan) — readout live tanpa perlu tap
-  const lastIdx = throttleHistory.length-1;
-  const lastVal = throttleHistory[lastIdx];
-  const lastX = lastIdx*sx, lastY = toY(lastVal);
-  ctx.beginPath(); ctx.arc(lastX,lastY,3.5,0,Math.PI*2);
-  ctx.fillStyle=thrCol; ctx.fill();
+  // Garis utama throttle tajam & halus
+  ctx.beginPath();
+  throttleHistory.forEach((v, i)=> i === 0 ? ctx.moveTo(xOf(i), yOf(v)) : ctx.lineTo(xOf(i), yOf(v)));
+  ctx.strokeStyle = thrCol;
+  ctx.lineWidth = 2.2;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.stroke();
 
-  // Tooltip pas user tap/klik titik tertentu di chart
-  if(_throttleTapIdx!==null && throttleHistory[_throttleTapIdx]!==undefined){
+  // Titik nilai terkini (paling kanan) dengan ring tipis
+  const lastIdx = throttleHistory.length - 1;
+  const lastVal = throttleHistory[lastIdx] || 0;
+  const lastX = xOf(lastIdx), lastY = yOf(lastVal);
+  ctx.beginPath(); ctx.arc(lastX, lastY, 5.5, 0, Math.PI * 2);
+  ctx.fillStyle = `rgba(${thrRgb},0.22)`; ctx.fill();
+  ctx.beginPath(); ctx.arc(lastX, lastY, 3, 0, Math.PI * 2);
+  ctx.fillStyle = thrCol; ctx.fill();
+
+  // Tooltip saat tap titik tertentu
+  if(_throttleTapIdx !== null && throttleHistory[_throttleTapIdx] !== undefined){
     const tv = throttleHistory[_throttleTapIdx];
-    const tx = _throttleTapIdx*sx, ty = toY(tv);
-    ctx.strokeStyle=light?'rgba(32,39,51,0.28)':'rgba(255,255,255,0.35)'; ctx.setLineDash([3,3]); ctx.lineWidth=1;
-    ctx.beginPath(); ctx.moveTo(tx,0); ctx.lineTo(tx,h); ctx.stroke();
+    const tx = xOf(_throttleTapIdx), ty = yOf(tv);
+    ctx.strokeStyle = light ? 'rgba(32,39,51,0.32)' : 'rgba(255,255,255,0.36)';
+    ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(Math.round(tx) + 0.5, PAD.top); ctx.lineTo(Math.round(tx) + 0.5, PAD.top + plotH); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.beginPath(); ctx.arc(tx,ty,4,0,Math.PI*2);
-    ctx.fillStyle='#fff'; ctx.fill();
-    ctx.strokeStyle=thrCol; ctx.lineWidth=2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(tx, ty, 4, 0, Math.PI * 2);
+    ctx.fillStyle = light ? '#fff' : '#0b1620'; ctx.fill();
+    ctx.strokeStyle = thrCol; ctx.lineWidth = 2; ctx.stroke();
 
-    const label = Math.round(tv)+'%';
-    ctx.font='10px Inter,sans-serif';
-    const labelW = ctx.measureText(label).width+10;
-    let boxX = tx-labelW/2; boxX=Math.max(2,Math.min(w-labelW-2,boxX));
-    const boxY = Math.max(2, ty-22);
-    ctx.fillStyle=light?'rgba(255,255,255,0.96)':'rgba(10,20,30,0.92)';
-    ctx.strokeStyle=light?'rgba(180,83,9,0.55)':'rgba(255,202,40,0.6)'; ctx.lineWidth=1;
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(boxX,boxY,labelW,16,4) : ctx.rect(boxX,boxY,labelW,16);
+    const label = Math.round(tv) + '%';
+    ctx.font = '600 10px Inter,sans-serif';
+    const labelW = ctx.measureText(label).width + 12;
+    const boxX = Math.max(PAD.left, Math.min(PAD.left + plotW - labelW, tx - labelW / 2));
+    const boxY = Math.max(PAD.top + 2, ty - 24);
+    ctx.fillStyle = light ? 'rgba(255,255,255,0.96)' : 'rgba(10,20,30,0.94)';
+    ctx.strokeStyle = `rgba(${thrRgb},0.65)`; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(boxX, boxY, labelW, 18, 5) : ctx.rect(boxX, boxY, labelW, 18);
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle=thrCol; ctx.textAlign='center';
-    ctx.fillText(label, boxX+labelW/2, boxY+11);
+    ctx.fillStyle = thrCol; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, boxX + labelW / 2, boxY + 9.5);
   }
 
-  // Legend
-  ctx.font='10px Inter,sans-serif'; ctx.textAlign='left'; ctx.fillStyle=thrCol;
-  ctx.fillText(motorConnMode==='fardriver' ? '🎚 Throttle (Fardriver)' : '🎚 Throttle (AT+TRT)',8,14);
-  ctx.restore();
+  // Header kiri: judul & sumber
+  ctx.font = '600 11px Inter,sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = thrCol;
+  const isFd = (motorConnMode === 'fardriver');
+  ctx.fillText(isFd ? 'Throttle (Fardriver)' : 'Throttle (AT+TRT)', PAD.left, 11);
+
+  // Header kanan: nilai live % + info skala/raw ringan untuk Fardriver
+  ctx.textAlign = 'right';
+  const liveTxt = Math.round(lastVal) + '%';
+  ctx.font = '700 11.5px Inter,sans-serif';
+  ctx.fillStyle = pal.labelStrong;
+  ctx.fillText(liveTxt, cssW - PAD.right, 11);
+  const liveW = ctx.measureText(liveTxt).width;
+  if(isFd && Number.isFinite(fardriverData.throttleRaw)){
+    ctx.font = '500 9.5px Inter,sans-serif';
+    ctx.fillStyle = pal.label;
+    const rawInfo = (_fdThrMode === 'permille')
+      ? `raw ${fardriverData.throttleRaw}`
+      : `raw ${fardriverData.throttleRaw} · ${(fardriverData.throttleV||0).toFixed(2)}V`;
+    ctx.fillText(rawInfo, cssW - PAD.right - liveW - 8, 11);
+  } else if(maxTrt < 100){
+    ctx.font = '500 9.5px Inter,sans-serif';
+    ctx.fillStyle = pal.label;
+    ctx.fillText(`skala 0–${maxTrt}%`, cssW - PAD.right - liveW - 8, 11);
+  }
 }
 
 // ═══════════════════════════════════════════
