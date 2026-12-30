@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.180",
-  "versionCode": 161,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.180/GesitsDashboard-v1.0.1.180-vc161-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.180",
-  "notes": "- Add native android bridge and update trip features"
+  "version": "1.0.1.181",
+  "versionCode": 162,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.181/GesitsDashboard-v1.0.1.181-vc162-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.181",
+  "notes": "- Update app configuration and feature release logs"
 }
