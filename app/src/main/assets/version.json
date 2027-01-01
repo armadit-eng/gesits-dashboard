@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.182",
-  "versionCode": 163,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.182/GesitsDashboard-v1.0.1.182-vc163-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.182",
-  "notes": "- Add files via upload\n- Delete app/src/main/java/com/gesits/dashboard/NativeMapStreamer.java"
+  "version": "1.0.1.183",
+  "versionCode": 164,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.183/GesitsDashboard-v1.0.1.183-vc164-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.183",
+  "notes": "- Delete app/src/main/assets/js/app-core.js"
 }
