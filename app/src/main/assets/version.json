@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.184",
-  "versionCode": 165,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.184/GesitsDashboard-v1.0.1.184-vc165-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.184",
-  "notes": "- Penambahan label jalan"
+  "version": "1.0.1.185",
+  "versionCode": 166,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.185/GesitsDashboard-v1.0.1.185-vc166-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.185",
+  "notes": "- Pembaruan stabilitas, perbaikan bug, dan peningkatan performa aplikasi."
 }
