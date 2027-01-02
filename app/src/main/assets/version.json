@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.189",
-  "versionCode": 170,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.189/GesitsDashboard-v1.0.1.189-vc170-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.189",
-  "notes": "- Pembaruan stabilitas, perbaikan bug, dan peningkatan performa aplikasi."
+  "version": "1.0.1.190",
+  "versionCode": 171,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.190/GesitsDashboard-v1.0.1.190-vc171-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.190",
+  "notes": "- Delete app/src/main/assets/js/app-core.js"
 }
