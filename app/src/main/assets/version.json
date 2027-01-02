@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1.187",
-  "versionCode": 168,
-  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.187/GesitsDashboard-v1.0.1.187-vc168-debug.apk",
-  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.187",
-  "notes": "- Pembaruan stabilitas, perbaikan bug, dan peningkatan performa aplikasi."
+  "version": "1.0.1.188",
+  "versionCode": 169,
+  "apkUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/download/1.0.1.188/GesitsDashboard-v1.0.1.188-vc169-debug.apk",
+  "releaseUrl": "https://github.com/armadit-eng/gesits-dashboard/releases/tag/1.0.1.188",
+  "notes": "- Delete app/src/main/assets/js/wilayah.js"
 }
